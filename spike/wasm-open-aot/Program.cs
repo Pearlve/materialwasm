@@ -47,28 +47,35 @@ public static class Program
 
         try
         {
-            var request = Http.GetAsync("https://api.github.com/repos/Pearlve/materialwasm");
-            if (!request.Wait(8000))
-            {
-                Log("http", "no answer after 8 s (status " + request.Status + ")");
-            }
-            else if (request.IsCompletedSuccessfully)
-            {
-                using var response = request.Result;
-                var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                Log("http", $"{(int)response.StatusCode} {response.ReasonPhrase}, {body.Length} chars");
-            }
-            else
-            {
-                Log("http", "failed: " + request.Exception?.GetType().Name + " " + request.Exception?.Message);
-            }
+            using var plain = Http.GetAsync("https://api.github.com/repos/Pearlve/materialwasm").GetAwaiter().GetResult();
+            Log("http", "plain HttpClient: " + (int)plain.StatusCode);
         }
         catch (Exception error)
         {
-            Log("http", "failed: " + error.GetType().Name + " " + error.Message);
+            Log("http", "plain HttpClient failed: " + error.GetType().Name);
+        }
+
+        try
+        {
+            using var client = new HttpClient(new FetchHandler());
+            using var response = client.GetAsync("https://api.github.com/repos/Pearlve/materialwasm").GetAwaiter().GetResult();
+            var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            Log("http", $"fetch handler: {(int)response.StatusCode} {response.ReasonPhrase}, {body.Length} chars");
+        }
+        catch (Exception error)
+        {
+            Log("http", "fetch handler failed: " + error.GetType().Name + " " + error.Message);
         }
 
         Log("done", "all checks finished");
+    }
+
+    private static int _counter = 42;
+
+    [System.Runtime.InteropServices.UnmanagedCallersOnly(EntryPoint = "ping")]
+    public static unsafe int Ping()
+    {
+        return _counter;
     }
 
     private static string Show(string name) =>

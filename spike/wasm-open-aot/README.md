@@ -9,49 +9,59 @@ ahead of time with NativeAOT-LLVM (`Microsoft.DotNet.ILCompiler.LLVM`
 | Check | Result |
 | --- | --- |
 | Build | Works. The publish ends with one SDK error (see below), but writes all files. |
-| wasm size | 2,652,784 bytes raw, **905,144 bytes gzip** |
-| JS glue | 180,668 bytes |
-| Start | first line at **54 ms**, all checks done at **56 ms** (localhost, warm cache) |
+| wasm size | 2,659,384 raw, **906,682 gzip**, **639,737 brotli** |
+| JS glue | 181,367 raw, 38,240 brotli |
+| Start | first line at **66 ms**, all checks done at **84 ms** (localhost) |
 | LINQ | Works |
 | Environment values | Read works (`PATH=/`), but the page cannot add its own values |
-| HttpClient | **Fails** |
+| HttpClient | **Works** through a fetch handler: `200 OK, 5921 chars` |
+| JavaScript calls C# | **Works**: `Module._ping()` returned `42` |
 
-Verdict: **not good enough yet**. LINQ and the runtime work. HttpClient does not
-work, and JavaScript cannot call into managed code.
+Verdict: **good enough to continue**. Both gaps have a recipe now.
 
-## Size and speed against the other stacks
+## Size against the other stacks
 
-| Stack | Size |
-| --- | --- |
-| NativeAOT-LLVM (this spike) | 905,144 gzip wasm + 180,668 JS |
-| Mono `spike/wasm-open` | 1,956,289 gzip (all wasm and js) |
-| NetWasm demo | 560,680 (one file) |
+| Stack | Bytes over the wire (brotli) | Files |
+| --- | --- | --- |
+| NativeAOT-LLVM (this spike) | 678,667 | 3 |
+| Mono with InvariantGlobalization | 1,106,936 | 15 |
+| Mono with ICU | 1,770,497 | 16 |
+| NetWasm demo | 560,680 | 1 |
 
-The AOT module is about half the Mono download, but it is still 1.6 times the
-whole NetWasm demo, for a much smaller app.
+The AOT page is 39% smaller than the improved Mono page, and it is three files
+instead of fifteen.
 
-## What fails
+## How to call JavaScript from C#
 
-1. **HttpClient.** `Http.GetAsync` throws
+1. Write a JavaScript library file, `fetchlib.js`, with
+   `mergeInto(LibraryManager.library, { ... })`.
+2. Add `<LinkerArg Include="--js-library=fetchlib.js" />`. Use a relative path:
+   an absolute Windows path loses its backslashes in the response file.
+3. Add `<DirectPInvoke Include="__Internal" />`. Without it the call throws
    `Lazy PInvoke resolution is not supported when targeting WebAssembly`.
-   NativeAOT-LLVM has no browser HTTP handler. The socket P/Invokes are not
-   linked into the module, so the call cannot resolve.
-2. **JavaScript to C#.** `[UnmanagedCallersOnly(EntryPoint = "start")]` shows up
-   in the wasm export list, but a call from JavaScript aborts with
-   `Fatal error. Invalid Program: attempted to call a UnmanagedCallersOnly
-   method from managed code`. `[JSExport]` is not exported at all. After `Main`
-   returns, the runtime is shut down, so the page cannot call back in.
-   The page therefore only reads the `Console.WriteLine` output through
-   `Module.print`.
-3. **Custom environment values.** `Module.ENV` is not wired into the generated
-   glue, so `APP_NAME` and `BUILD` arrive as `null`. `PATH` and the other
-   emscripten defaults do arrive, so `Environment.GetEnvironmentVariable`
-   itself works.
-4. **Publish error.** The publish ends with
-   `error : WasmAssembliesToBundle item is empty. No assemblies to process`
-   from `WasmApp.Common.targets`. The Mono wasm SDK targets run after the AOT
-   link. The output files are correct. A `NativeAOT=Static` publish does not
-   show this error.
+4. Declare the method as `[DllImport("__Internal", EntryPoint = "net_fetch")]`.
+5. Do not call `_malloc` in the JavaScript library. It is not in scope. Pass a
+   buffer from C# and copy into it.
+
+## How to call C# from JavaScript
+
+1. Mark the method `[UnmanagedCallersOnly(EntryPoint = "ping")]`.
+2. Add `<EmccExtraArgs>-sEXPORTED_FUNCTIONS=["_main","_ping"]</EmccExtraArgs>`.
+   Keep `_main` in the list, or the app never starts.
+3. Call `Module._ping()` from the page.
+
+## What still does not work
+
+- `HttpClient` with its default handler throws `PlatformNotSupportedException`.
+  You must supply a handler that calls `fetch`.
+- `Module.ENV` is not wired into the generated glue, so the page cannot add
+  environment values. `PATH` and the other emscripten defaults do arrive.
+- The publish ends with
+  `error : WasmAssembliesToBundle item is empty. No assemblies to process`
+  from `WasmApp.Common.targets`. The Mono wasm SDK targets run after the AOT
+  link. The output files are correct.
+- The fetch handler uses synchronous XHR, which blocks the page. A real app
+  should use async `fetch` with Asyncify or a callback.
 
 ## How to build
 
@@ -75,8 +85,11 @@ Serve `out/` with the `application/wasm` MIME type and open `index.html`.
 
 ## Files
 
-- `Program.cs`: the three checks, run inside `Main`.
-- `wwwroot/index.html`: sets `Module.print` and shows the lines with the time.
+- `Program.cs`: the three checks, run inside `Main`, plus the `ping` export.
+- `FetchHandler.cs`: an `HttpMessageHandler` that calls the JavaScript function.
+- `fetchlib.js`: the JavaScript library with `net_fetch`.
+- `wwwroot/index.html`: sets `Module.print`, shows the lines, calls `_ping`.
 - `WasmOpenAot.csproj`: `net10.0`, `browser-wasm`, `PublishTrimmed`,
-  `InvariantGlobalization`, `DebugType=none`, `OptimizationPreference=Size`.
+  `InvariantGlobalization`, `DebugType=none`, `OptimizationPreference=Size`,
+  `DirectPInvoke`, `LinkerArg` and `EmccExtraArgs`.
 - `nuget.config`: the `dotnet-experimental` feed.

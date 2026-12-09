@@ -33,6 +33,16 @@
         ? `\n[time] first line at ${firstLineAt} ms, done at ${Math.round(now)} ms`
         : '';
       log.textContent = lines.join('\n') + footer;
+
+      if (text.startsWith('[done]')) {
+        setTimeout(() => {
+          try {
+            addLine('[ping] JavaScript called C# and got ' + Module._ping());
+          } catch (error) {
+            addLine('[ping] JavaScript call failed: ' + error.message);
+          }
+        }, 1000);
+      }
     }
 
     var Module = {
