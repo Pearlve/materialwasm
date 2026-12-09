@@ -4,6 +4,10 @@ It reads the IL of a compiled C# assembly and writes one **binary wasm file**
 directly. There is no text form and no assembler step. The module imports the
 memory of the mini runtime, so compiled code and the collector share one heap.
 
+This is the same model as NetWasm: Roslyn emits the CIL, and the compiler turns
+that CIL into wasm. No .NET runtime goes to the browser. The core library and
+the collector are ours, in `spike/mini-runtime`.
+
 ## Run it
 
 ```bash

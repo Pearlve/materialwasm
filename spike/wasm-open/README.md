@@ -132,6 +132,12 @@ the ICU data back, or a smaller ICU set.
 NetWasm ships one 560,680-byte file. This is what each lever does to the Mono
 page, measured with brotli.
 
+Note: the sizes are not like for like. NetWasm has no .NET runtime in the
+browser. It reads the CIL that Roslyn emits and compiles it to wasm directly,
+with its own core library and garbage collector. Mono and NativeAOT-LLVM both
+carry a runtime, so a fair open match is `spike/il2wasm` with
+`spike/mini-runtime`.
+
 | Change | Bytes over the wire |
 | --- | --- |
 | Baseline, with ICU | 1,770,497 |
