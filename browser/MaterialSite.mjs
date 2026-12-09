@@ -1,12 +1,12 @@
 const startup = Object.freeze({
-  buildFingerprint: "5a0a0925f70db8e049cbe56c1c2161686202d0888685d7919a2f28cf8f091544",
-  manifestSha256: "6c9e269d1714e9a9b3096fa7ccc9d7eb8cc503fcd85f715011452bdfcad0a556",
+  buildFingerprint: "043aa83d3a24e066bf2066d16c8bb1426254b9480f7ea8147f750dac0f7ef3d0",
+  manifestSha256: "99cefadcf53288b120cb7caab352caa61348a5f8aa723a10b21d8d14394bc512",
 });
 const exports = Object.freeze(["start","stop"]);
 const page = import("./netwasm.page.mjs");
 page.catch(() => {});
 if (typeof document !== "undefined" && document.head !== null) {
-  for (const path of ["./netwasm.page.mjs","./netwasm.runtime.BtsZq8ua.mjs","./netwasm.runtime.C_zQd_o6.mjs","./netwasm.runtime.DFloXpyi.mjs","./netwasm.runtime.DOOVqDDl.mjs","./netwasm.runtime.DqTgN-QX.mjs","./netwasm.runtime.lqDkKBc_.mjs","./netwasm.runtime.page.B1ZktpGW.mjs"]) {
+  for (const path of ["./netwasm.page.mjs","./netwasm.runtime.BtsZq8ua.mjs","./netwasm.runtime.C_zQd_o6.mjs","./netwasm.runtime.DFloXpyi.mjs","./netwasm.runtime.DOOVqDDl.mjs","./netwasm.runtime.DqTgN-QX.mjs","./netwasm.runtime.filesystem.Sa93wYYc.mjs","./netwasm.runtime.lqDkKBc_.mjs","./netwasm.runtime.page.B1ZktpGW.mjs"]) {
     const link = document.createElement("link");
     link.rel = "modulepreload";
     link.href = new URL(path, import.meta.url).href;
@@ -19,6 +19,18 @@ for (const path of ["deployment.json","MaterialSite.wasm","MaterialSite.raw-adap
   const response = fetch(url);
   response.catch(() => {});
   prefetched.set(url, response);
+}
+let loaded = null;
+page.then(module => { loaded = module; }, () => {});
+export async function mount(guestPath, source) {
+  return (await page).mount(guestPath, source);
+}
+export async function sync(guestPath) {
+  return (await page).sync(guestPath);
+}
+export function unmount(guestPath) {
+  if (loaded === null) throw new TypeError(`'${guestPath}' is not mounted`);
+  return loaded.unmount(guestPath);
 }
 export function open(options) {
   return page.then(({ openPage }) => openPage(Object.freeze({ exports, options, prefetched, startup })));

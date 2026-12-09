@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "semanticBuildId": "4636a2577cb83c80c917e9492533f78c7882f24a2b9227fde24659d47f21d712",
+  "semanticBuildId": "6593361fd1943778824afd4f92f0f5138d955d86c44af4cff6ea1d8598ef4208",
   "deploymentKind": "raw",
   "profile": "netwasm0.1",
   "target": "wasm32",
@@ -14,49 +14,51 @@
     "hosting": "0.16.1",
     "toolchain": "0.16.1"
   },
-  "buildFingerprint": "5a0a0925f70db8e049cbe56c1c2161686202d0888685d7919a2f28cf8f091544",
-  "runtimeFeatures": [],
+  "buildFingerprint": "043aa83d3a24e066bf2066d16c8bb1426254b9480f7ea8147f750dac0f7ef3d0",
+  "runtimeFeatures": [
+    "local-time"
+  ],
   "artifacts": [
     {
       "relativePath": "MaterialSite.raw-adapter.mjs",
       "role": "raw-adapter",
       "mediaType": "text/javascript",
-      "sha256": "2d6825dd930abfb979874c3efa1200d98e1836860ac4d82ff7107d58a814e96b",
+      "sha256": "862217f944e86f7f22481c7e62ccf740d86407b01ed87b8f13ff9e7685828905",
       "schemaVersion": null
     },
     {
       "relativePath": "MaterialSite.wasm",
       "role": "application",
       "mediaType": "application/wasm",
-      "sha256": "70ecce6d02f6883fbd2e436fb4a608cde0a3047ee20a8c81af80802da0c4ff50",
+      "sha256": "07b04da7eacf41b6c71dc8e2ec1c54a8ebfd103e1e96451ff3a0b72c6762c75c",
       "schemaVersion": null
     },
     {
       "relativePath": "MaterialSite.wasm.type-symbols",
       "role": "type-symbols",
       "mediaType": "application/vnd.netwasm.type-symbols;version=1",
-      "sha256": "7d8a43370e81d4989021c889e6ea1fa51971f6df0cf249dd8a093c3c97a6cba3",
+      "sha256": "de767e8542032ee004322e6ef18189c5cb38f3f9ea7265400ee6b51b4c9ef5df",
       "schemaVersion": 1
     },
     {
       "relativePath": "interop.json",
       "role": "interop-manifest",
       "mediaType": "application/json",
-      "sha256": "0cc9269efc94ceff517366e9836dd4acd0a9d002c5aa70279bfabc225303d652",
+      "sha256": "09200a7969365cfbfe6f4981876b85532b0f4aa4b5bc746b8009ad7ce03b0916",
       "schemaVersion": 1
     },
     {
       "relativePath": "netwasm.page.mjs",
       "role": "hosting-javascript",
       "mediaType": "text/javascript",
-      "sha256": "71145d6c15e2a019a0d260fad7c5a67c23606666bc437d5aad1d16c50499ee1e",
+      "sha256": "135fc6d4eef2e4452b90b5d5bda5d8859a230b59057053f44e9a8e4e0358c241",
       "schemaVersion": null
     },
     {
       "relativePath": "runtime-layout.json",
       "role": "runtime-layout",
       "mediaType": "application/json",
-      "sha256": "7beb31ffdefc66239d8fd5d4a9ba8dc1d6945e8091dcd25c784211e5b24edf2a",
+      "sha256": "9163a150a5e05174a6f2927c6f61b9d5ae0fb523bf4e31fda1485335795a07bf",
       "schemaVersion": 1
     }
   ],
@@ -64,6 +66,9 @@
     "wasi:cli/environment@0.3.2",
     "wasi:cli/stderr@0.3.2",
     "wasi:clocks/monotonic-clock@0.3.2",
+    "wasi:clocks/system-clock@0.3.2",
+    "wasi:filesystem/preopens@0.3.2",
+    "wasi:filesystem/types@0.3.2",
     "wasi:random/random@0.3.2"
   ],
   "requiredImports": [
@@ -91,6 +96,47 @@
       "parameters": [],
       "results": [
         "wasi:clocks/monotonic-clock@0.3.2#mark"
+      ]
+    },
+    {
+      "interface": "wasi:clocks/system-clock@0.3.2",
+      "name": "now",
+      "parameters": [],
+      "results": [
+        "wasi:clocks/system-clock@0.3.2#instant"
+      ]
+    },
+    {
+      "interface": "wasi:filesystem/preopens@0.3.2",
+      "name": "get-directories",
+      "parameters": [],
+      "results": [
+        "list\u003Ctuple\u003Cown\u003Cwasi:filesystem/types@0.3.2#descriptor\u003E,string\u003E\u003E"
+      ]
+    },
+    {
+      "interface": "wasi:filesystem/types@0.3.2",
+      "name": "[method]descriptor.open-at",
+      "parameters": [
+        "borrow\u003Cwasi:filesystem/types@0.3.2#descriptor\u003E",
+        "wasi:filesystem/types@0.3.2#path-flags",
+        "string",
+        "wasi:filesystem/types@0.3.2#open-flags",
+        "wasi:filesystem/types@0.3.2#descriptor-flags"
+      ],
+      "results": [
+        "result\u003Cown\u003Cwasi:filesystem/types@0.3.2#descriptor\u003E,wasi:filesystem/types@0.3.2#error-code\u003E"
+      ]
+    },
+    {
+      "interface": "wasi:filesystem/types@0.3.2",
+      "name": "[method]descriptor.read-via-stream",
+      "parameters": [
+        "borrow\u003Cwasi:filesystem/types@0.3.2#descriptor\u003E",
+        "wasi:filesystem/types@0.3.2#filesize"
+      ],
+      "results": [
+        "tuple\u003Cstream\u003Cu8\u003E,future\u003Cresult\u003Cunit,wasi:filesystem/types@0.3.2#error-code\u003E\u003E\u003E"
       ]
     },
     {

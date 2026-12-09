@@ -1,14 +1,33 @@
 {
   "schemaVersion": 3,
   "target": "wasm32",
-  "applicationStaticDataEnd": 131476,
+  "applicationStaticDataEnd": 150844,
   "managedExecutableEntryPoint": null,
   "runtimeFeatures": [
     "finalization",
+    "local-time",
+    "object-clone",
     "random-seed",
     "uninitialized-arrays"
   ],
-  "nativeImports": [],
+  "nativeImports": [
+    {
+      "libraryName": "libc",
+      "entryPoint": "cos",
+      "parameters": [
+        "f64"
+      ],
+      "returnType": "f64"
+    },
+    {
+      "libraryName": "libc",
+      "entryPoint": "sin",
+      "parameters": [
+        "f64"
+      ],
+      "returnType": "f64"
+    }
+  ],
   "importModules": [
     "material.dom"
   ]
