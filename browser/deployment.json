@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "semanticBuildId": "1d1ca25b58e15f5b030d64eb1d8c387075ae03d00a6ce43b2dd1fc77c01ca50c",
+  "semanticBuildId": "4636a2577cb83c80c917e9492533f78c7882f24a2b9227fde24659d47f21d712",
   "deploymentKind": "raw",
   "profile": "netwasm0.1",
   "target": "wasm32",
@@ -14,7 +14,7 @@
     "hosting": "0.16.1",
     "toolchain": "0.16.1"
   },
-  "buildFingerprint": "5b17cf263d7c5099544ba885a901b7b11ad35d9c85cbf5eee5c96ee02a7d3347",
+  "buildFingerprint": "5a0a0925f70db8e049cbe56c1c2161686202d0888685d7919a2f28cf8f091544",
   "runtimeFeatures": [],
   "artifacts": [
     {
@@ -28,35 +28,35 @@
       "relativePath": "MaterialSite.wasm",
       "role": "application",
       "mediaType": "application/wasm",
-      "sha256": "9eecfd1a479e10aabe24fc5098df9fbe7dbea9b610bc35848ff9933d54050535",
+      "sha256": "70ecce6d02f6883fbd2e436fb4a608cde0a3047ee20a8c81af80802da0c4ff50",
       "schemaVersion": null
     },
     {
       "relativePath": "MaterialSite.wasm.type-symbols",
       "role": "type-symbols",
       "mediaType": "application/vnd.netwasm.type-symbols;version=1",
-      "sha256": "d33d4d6e3ce8916e53b01e79ab568263bf25e92ce22f102372847094051d290c",
+      "sha256": "7d8a43370e81d4989021c889e6ea1fa51971f6df0cf249dd8a093c3c97a6cba3",
       "schemaVersion": 1
     },
     {
       "relativePath": "interop.json",
       "role": "interop-manifest",
       "mediaType": "application/json",
-      "sha256": "4b1aa5e51e91d6390a4bf210cb82c99af8aeb4da45948685f5fc61e8e52cfe5d",
+      "sha256": "0cc9269efc94ceff517366e9836dd4acd0a9d002c5aa70279bfabc225303d652",
       "schemaVersion": 1
     },
     {
       "relativePath": "netwasm.page.mjs",
       "role": "hosting-javascript",
       "mediaType": "text/javascript",
-      "sha256": "fe82767ad9f08fe262a992bf02eb772a1215841dc4b2871742e9845b68c26fe4",
+      "sha256": "71145d6c15e2a019a0d260fad7c5a67c23606666bc437d5aad1d16c50499ee1e",
       "schemaVersion": null
     },
     {
       "relativePath": "runtime-layout.json",
       "role": "runtime-layout",
       "mediaType": "application/json",
-      "sha256": "5995abf8709ff321388e9d0cf0d26f4f1d96b4b5cb12ab62edcb4bc3ed0373dd",
+      "sha256": "7beb31ffdefc66239d8fd5d4a9ba8dc1d6945e8091dcd25c784211e5b24edf2a",
       "schemaVersion": 1
     }
   ],

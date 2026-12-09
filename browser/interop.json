@@ -62,6 +62,21 @@
     },
     {
       "module": "material.dom",
+      "name": "bindContextMenu",
+      "parameters": [
+        "object",
+        "object"
+      ],
+      "result": "subscription",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
       "name": "bindMenu",
       "parameters": [
         "object",
@@ -646,7 +661,7 @@
       "module": "material.dom",
       "importName": "on",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.06000143.2",
+      "exportName": "netwasm.callback.06000148.2",
       "parameters": [],
       "result": "void"
     },
@@ -654,7 +669,7 @@
       "module": "material.dom",
       "importName": "onValue",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.06000144.2",
+      "exportName": "netwasm.callback.06000149.2",
       "parameters": [
         "string"
       ],
@@ -664,7 +679,7 @@
       "module": "material.dom",
       "importName": "onChecked",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.06000145.2",
+      "exportName": "netwasm.callback.0600014a.2",
       "parameters": [
         "bool"
       ],
@@ -674,7 +689,7 @@
       "module": "material.dom",
       "importName": "onSubmit",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.06000147.1",
+      "exportName": "netwasm.callback.0600014c.1",
       "parameters": [],
       "result": "void"
     }

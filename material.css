@@ -533,6 +533,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .md-field--filled-label .md-field__label { top: 0; transform: translateY(-50%); font-size: 0.75rem; font-weight: 550; }
+.md-field--select:focus-within .md-field__label {
+  top: 0;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--md-primary);
+}
+.md-field--select.md-field--filled-label:not(:focus-within) .md-field__label { color: var(--md-on-surface-variant); }
 .md-select__chevron { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--md-on-surface-variant); pointer-events: none; }
 
 .md-field--error .md-field__input { border-color: var(--md-error); }
@@ -1066,6 +1074,25 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-menu__item:hover { background: var(--md-surface-container-high); }
 .md-menu__item .md-icon { color: var(--md-on-surface-variant); font-size: 19px; }
 .md-menu__divider { margin: 6px 4px; }
+
+.md-menu--context {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 120;
+}
+
+.md-ctx-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px dashed var(--md-outline);
+  border-radius: var(--md-shape-sm);
+  color: var(--md-on-surface-variant);
+  font-size: 0.875rem;
+  cursor: context-menu;
+}
 
 /* ---------- Split button ---------- */
 
