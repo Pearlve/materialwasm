@@ -44,6 +44,30 @@ For comparison, the NetWasm demo ships one 560,680 byte `.wasm` file.
 So the open stack costs about 1.9 MB over the wire against about 0.55 MB, and it
 wins on licence and on how much of .NET works without extra work.
 
+## Can we get one .wasm file, like NetWasm?
+
+Not with the SDK alone. Three open paths, checked on this machine:
+
+1. **Mono, what this spike uses.** Works today. Many files: the runtime, CoreLib,
+   the libraries and the app, loaded by `dotnet.js`. About 1.9 MB gzip.
+2. **NativeAOT-LLVM** (`dotnet/runtimelab`, MIT). Compiles C# to wasm with ILC and
+   LLVM, so the output is one module with a small JavaScript glue file. A hello
+   world is about 770 KB to 900 KB of wasm. It is experimental, runs only on
+   Windows x64 and Linux x64, needs Emscripten and the `dotnet-experimental`
+   NuGet feed. This is the closest open path to NetWasm.
+3. **WASI single file.** `RuntimeIdentifier=wasi-wasm` with
+   `WasmSingleFileBundle=true` and the WASI SDK. On .NET 11.0.101 the publish
+   produced only `WasiOpen.dll` and no `.wasm` file, so this path does not work
+   today. Microsoft marks WASI as experimental and has no plan for .NET 11.
+
+The SDK's own AOT does not help: `dotnet publish -p:PublishAot=true -r
+browser-wasm` fails with `NETSDK1203: Ahead-of-time compilation is not supported
+for the target runtime identifier 'browser-wasm'`.
+
+NetWasm gets one file because it ships its own compiler, CoreLib and garbage
+collector. That compiler is the closed part, so no open build reproduces its
+size today.
+
 ## Next steps
 
 - Trim harder and check that LINQ survives the trimmer.
