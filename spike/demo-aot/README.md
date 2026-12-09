@@ -1,8 +1,8 @@
 # The demo, compiled ahead of time
 
-This folder is a copy of `MaterialSite` and `MaterialWasm`, built with
-NativeAOT-LLVM instead of NetWasm. The C# components are the same. Only the
-DOM layer changed.
+This folder builds the demo with NativeAOT-LLVM instead of NetWasm. It compiles
+the **same** `MaterialWasm/` sources as the NetWasm build. It keeps only the
+site code and one small back end. So the two builds cannot drift.
 
 ## Result
 
@@ -18,10 +18,22 @@ DOM layer changed.
 
 The NetWasm build of the same page is 560,680 brotli. This copy is 21% smaller.
 
-## What changed
+## How the two builds share one tree
 
-The NetWasm build calls JavaScript through `JSImport` and passes `JSObject`
-handles. NativeAOT-LLVM has no such bridge. So `Dom/Dom.cs` is new:
+The DOM layer is split in two:
+
+- `MaterialWasm/Dom/DomNode.cs` holds the shared API: `DomNode`, `Subscription`
+  and the `Dom` helpers. It has no interop. An element is an `object`.
+- `MaterialWasm/Dom/DomNetWasm.cs` is the NetWasm back end: `JSImport` calls
+  with `JSObject` handles.
+- `spike/demo-aot/DomBackendAot.cs` is the ahead-of-time back end: `DllImport`
+  calls with `int` handles.
+
+Both back ends implement the same static class, `DomBackend`. The AOT project
+compiles `../../MaterialWasm/**/*.cs` and leaves out `DomNetWasm.cs`.
+
+The NetWasm back end calls JavaScript through `JSImport` and passes `JSObject`
+handles. NativeAOT-LLVM has no such bridge, so its back end works like this:
 
 1. A DOM element is an `int` handle: an index into an array in `dom.js`.
 2. Every call is a `[DllImport("__Internal")]` into `dom.js`, with UTF-8
@@ -70,11 +82,12 @@ python serve.py        # http://127.0.0.1:8123
 
 ## Files
 
-- `Dom/Dom.cs`: the handle-based DOM layer and the P/Invoke declarations.
+- `DomBackendAot.cs`: the handle-based DOM back end and the P/Invoke
+  declarations.
 - `dom.js`: the JavaScript library. It holds the element table, the listener
   table and the string buffer.
-- `Components/`, `Theme/`, `Reactive/`, `Site/`: copies of the library and the
-  site, unchanged.
+- `Site/`, `Program.cs`: the demo page. The component library and the theme come
+  from `../../MaterialWasm`.
 - `Program.cs`: `Main`, which builds the page.
 - `DemoAot.csproj`: `net10.0`, `browser-wasm`, `PublishTrimmed`,
   `InvariantGlobalization`, `DirectPInvoke` and `LinkerArg`.

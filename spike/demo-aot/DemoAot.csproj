@@ -15,8 +15,18 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <OptimizationPreference>Size</OptimizationPreference>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EmccExtraArgs>-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
   </PropertyGroup>
+
+  <!-- The same component sources as the NetWasm build, minus its back end. -->
+  <ItemGroup>
+    <Compile Include="..\..\MaterialWasm\**\*.cs"
+             Exclude="..\..\MaterialWasm\bin\**;..\..\MaterialWasm\obj\**;..\..\MaterialWasm\Dom\DomNetWasm.cs" />
+    <Compile Include="DomBackendAot.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="Site\**\*.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <LinkerArg Include="--js-library=dom.js" />
