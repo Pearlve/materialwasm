@@ -44,6 +44,7 @@ internal static class Chrome
         drawer.AddItem("palette", "Theming", "theming");
 
         drawer.AddSection("Resources");
+        drawer.AddExternalItem("code", "MaterialWasm on GitHub", "https://github.com/Pearlve/materialwasm");
         drawer.AddExternalItem("code", "NetWasm on GitHub", "https://github.com/zion-sati/netwasm");
         drawer.AddExternalItem("description", "NetWasm docs", "https://github.com/zion-sati/netwasm/blob/main/docs/README.md");
         drawer.AddExternalItem("extension", "NetWasm.UI", "https://github.com/matengo/NetWasm.UI");
@@ -79,13 +80,13 @@ internal static class Chrome
 
         grid.Add(Column(
             "Project",
-            new[] { "NetWasm compiler", "NetWasm docs", "NetWasm.UI", "DoomSharp" },
+            new[] { "MaterialWasm on GitHub", "NetWasm compiler", "NetWasm docs", "NetWasm.UI" },
             new[]
             {
+                "https://github.com/Pearlve/materialwasm",
                 "https://github.com/zion-sati/netwasm",
                 "https://github.com/zion-sati/netwasm/blob/main/docs/README.md",
                 "https://github.com/matengo/NetWasm.UI",
-                "https://github.com/davidfowl/doomsharp",
             },
             external: true));
 

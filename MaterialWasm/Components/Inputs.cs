@@ -230,10 +230,18 @@ public sealed class SelectField
 
     public SelectField(string label, string[] options, string? selected = null, Action<string>? onChange = null, FieldVariant variant = FieldVariant.Outlined)
     {
-        Root = Dom.Create("label", "md-field md-field--select md-field--fixed-label " + (variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined"));
+        Root = Dom.Create("label", "md-field md-field--select " + (variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined"));
         Root.Add(Dom.Span("md-field__label", label));
         var body = Dom.Div("md-field__body");
         Select = Dom.Create("select", "md-field__input");
+        if (selected is null)
+        {
+            // An empty, hidden first option keeps the label inside the field
+            // until the user picks a value, like an input placeholder.
+            var placeholder = Dom.Create("option");
+            placeholder.SetAttr("value", string.Empty).SetAttr("hidden", string.Empty);
+            Select.Add(placeholder);
+        }
         foreach (var option in options)
         {
             var item = Dom.Create("option");
@@ -244,14 +252,27 @@ public sealed class SelectField
         body.Add(Icons.Create("expand_more", "md-icon md-select__chevron"));
         Root.Add(body);
 
-        if (selected is not null) Select.Value = selected;
-        if (onChange is not null) Select.OnValue("change", onChange);
+        if (selected is not null)
+        {
+            Select.Value = selected;
+            Root.Class("md-field--filled-label");
+        }
+
+        Select.OnValue("change", value =>
+        {
+            Root.ToggleClass("md-field--filled-label", !string.IsNullOrEmpty(value));
+            onChange?.Invoke(value);
+        });
     }
 
     public string Value
     {
         get => Select.Value;
-        set => Select.Value = value;
+        set
+        {
+            Select.Value = value;
+            Root.ToggleClass("md-field--filled-label", !string.IsNullOrEmpty(value));
+        }
     }
 
     public SelectField Name(string name)

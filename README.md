@@ -31,7 +31,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `TextField` — outlined and filled, floating labels, leading/trailing icons,
   supporting and error text, native input types.
 - `TextArea` — multiline field with a floating label.
-- `SelectField` — native select styled as a Material field.
+- `SelectField` — native select styled as a Material field. The label sits
+  inside the field until the user picks a value, then floats to the top edge.
 - `SearchBar` — rounded search field with a clear action and Enter handling.
 - `FileField` — dashed drop-zone style picker that lists selected file names.
 - `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()` and

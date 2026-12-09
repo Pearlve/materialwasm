@@ -108,8 +108,8 @@ internal static class ComponentsSection
         demo.Add(actions);
 
         var areas = Dom.Div("md-form__row").Style("align-items", "start");
-        areas.Add(new SelectField("Small select", new[] { "One", "Two" }).Size(ControlSize.Small).Root);
-        areas.Add(new SelectField("Large select", new[] { "One", "Two" }).Size(ControlSize.Large).Root);
+        areas.Add(new SelectField("Small select", new[] { "One", "Two" }, "One").Size(ControlSize.Small).Root);
+        areas.Add(new SelectField("Large select", new[] { "One", "Two" }, "One").Size(ControlSize.Large).Root);
         demo.Add(areas);
 
         demo.Add(new SearchBar("Small search").Size(ControlSize.Small).Root);
