@@ -21,6 +21,7 @@ internal static class ComponentsSection
             Sizes(),
             Fields(),
             Pickers(),
+            Signals(),
             Validation(),
             Selection(),
             NavigationDemo(),
@@ -203,6 +204,71 @@ internal static class ComponentsSection
         rating.Add(new Rating(3, 5, score => Ui.Notify("Rated " + score + " of 5.")).Root);
         rating.Add(Dom.Span("md-text-sm", "Hover to preview, click to set."));
         demo.Add(rating);
+
+        return card.Root;
+    }
+
+    private static DomNode Signals()
+    {
+        var card = Ui.Specimen(
+            "bolt",
+            "Signals & binding",
+            "A signal holds one value. Text, style and visibility follow it, and a field, switch, slider or rating can write back to it.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var count = new Signal<int>(2);
+        var doubled = new Computed<int>(() => count.Value * 2);
+
+        var counter = Dom.Div("md-signal-row");
+        var value = Dom.Span("md-signal-value");
+        var doubleText = Dom.Span("md-text-sm md-muted");
+        Binding.Text(count, value, number => number.ToString());
+        Binding.Text(doubled, doubleText, number => "doubled: " + number);
+        counter.Add(new IconButton("remove", "Decrease", () => count.Update(number => number - 1)).Root);
+        counter.Add(value);
+        counter.Add(new IconButton("add", "Increase", () => count.Update(number => number + 1)).Root);
+        counter.Add(doubleText);
+        demo.Add(counter);
+
+        var name = new Signal<string>("Ada");
+        var field = new TextField("Your name", leadingIcon: "person");
+        Binding.Bind(name, field);
+        var greeting = Dom.Paragraph("md-text-sm", string.Empty);
+        Binding.Text(name, greeting, text => "Hello, " + (text.Trim().Length == 0 ? "stranger" : text) + ".");
+        demo.Add(field.Root);
+        demo.Add(greeting);
+
+        var radius = new Signal<int>(16);
+        var slider = new Slider("Card radius", 0, 28, 16, null, "px");
+        Binding.Bind(radius, slider);
+        var preview = new Card(CardVariant.Outlined).Title("Bound card").Body("The corner radius follows the slider above.");
+        Binding.Style(radius, preview.Root, "border-radius", number => number + "px");
+        demo.Add(slider.Root);
+        demo.Add(preview.Root);
+
+        var plan = new Signal<string>("Team");
+        var score = new Signal<int>(3);
+        var summary = new Computed<string>(() => "Plan " + plan.Value + " · rated " + score.Value + " of 5");
+        var bound = Dom.Div("md-form__row");
+        var select = new SelectField("Plan", new[] { "Starter", "Team", "Enterprise" }, "Team");
+        var rating = new Rating(3);
+        Binding.Bind(plan, select);
+        Binding.Bind(score, rating);
+        bound.Add(select.Root);
+        bound.Add(rating.Root);
+        demo.Add(bound);
+        var summaryText = Dom.Span("md-text-sm md-muted");
+        Binding.Text(summary, summaryText, text => text);
+        demo.Add(summaryText);
+
+        var showNote = new Signal<bool>(false);
+        var toggle = new Switch("Show the note", false);
+        Binding.Bind(showNote, toggle);
+        var note = new Alert("Bound visibility", "This alert is visible because the switch is on.", AlertSeverity.Success);
+        Binding.Show(showNote, note.Root);
+        demo.Add(toggle.Root);
+        demo.Add(note.Root);
 
         return card.Root;
     }

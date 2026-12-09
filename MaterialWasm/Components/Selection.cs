@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MaterialWasm;
 
@@ -146,6 +147,9 @@ public sealed class Switch
 public sealed class Slider
 {
     private readonly DomNode _output;
+    private readonly int _min;
+    private readonly int _max;
+    private readonly string _suffix;
 
     public DomNode Root { get; }
 
@@ -153,6 +157,9 @@ public sealed class Slider
 
     public Slider(string label, int min, int max, int value, Action<int>? onInput = null, string suffix = "")
     {
+        _min = min;
+        _max = max;
+        _suffix = suffix;
         Root = Dom.Div("md-slider-field");
         var head = Dom.Div("md-slider-field__head");
         head.Add(Dom.Span("md-slider-field__label", label));
@@ -183,7 +190,16 @@ public sealed class Slider
     public int Value
     {
         get => int.TryParse(Input.Value, out var value) ? value : 0;
-        set => Input.Value = value.ToString();
+        set => SetValue(value);
+    }
+
+    /// <summary>Sets the value and updates the readout and the filled track.</summary>
+    public void SetValue(int value)
+    {
+        var clamped = Math.Clamp(value, _min, _max);
+        Input.Value = clamped.ToString();
+        _output.SetText(clamped + _suffix);
+        Input.Style("--md-slider-fill", Percent(clamped, _min, _max));
     }
 
     public Slider Name(string name)
@@ -296,6 +312,7 @@ public sealed class Rating
     private readonly DomNode[] _stars;
     private readonly int _max;
     private readonly Action<int>? _changed;
+    private readonly List<Action<int>> _listeners = new();
 
     private int _value;
 
@@ -340,11 +357,33 @@ public sealed class Rating
         return this;
     }
 
+    /// <summary>Calls the handler after a click on a star. Dispose to stop.</summary>
+    public System.IDisposable OnChange(Action<int> handler)
+    {
+        _listeners.Add(handler);
+        return new RatingSubscription(() => _listeners.Remove(handler));
+    }
+
     private void SetValue(int value)
     {
         _value = Math.Clamp(value, 0, _max);
         Update();
         _changed?.Invoke(_value);
+        foreach (var listener in _listeners.ToArray()) listener(_value);
+    }
+
+    private sealed class RatingSubscription : System.IDisposable
+    {
+        private Action? _stop;
+
+        public RatingSubscription(Action stop) => _stop = stop;
+
+        public void Dispose()
+        {
+            var stop = _stop;
+            _stop = null;
+            stop?.Invoke();
+        }
     }
 
     private void Update()

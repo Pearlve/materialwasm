@@ -202,6 +202,27 @@ the consuming project needs no extra JavaScript for the components. It only
 supplies its own `index.html`, stylesheet and `app.mjs`, which calls the generated
 `open()`/`start()` exports.
 
+### Signals and binding
+
+`Signal<T>` holds one value. `Computed<T>` derives a value from signals.
+`Binding` connects them to controls and nodes:
+
+```csharp
+var name = new Signal<string>("Ada");
+var greeting = new Computed<string>(() => "Hello, " + name.Value + ".");
+
+var field = new TextField("Your name");
+Binding.Bind(name, field);                 // writes both ways
+Binding.Text(greeting, label);             // one way
+Binding.Style(radius, card.Root, "border-radius", value => value + "px");
+Binding.Show(open, panel);                 // visible while true
+```
+
+`Bind` has overloads for `TextField`, `Switch`, `Checkbox`, `Slider`,
+`SelectField` and `Rating`. The one-way helpers are `Text`, `Show`, `Class`,
+`Attribute` and `Style`. Every helper returns `IDisposable`, so a binding can
+be removed. A computed value runs again only when a signal it read changes.
+
 ### Theming
 
 ```csharp

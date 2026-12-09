@@ -200,6 +200,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--md-on-surface-variant);
 }
 .md-muted { color: var(--md-on-surface-variant); }
+.md-hidden { display: none !important; }
+.md-signal-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.md-signal-value {
+  min-width: 2.5ch;
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 .md-lead {
   font-size: 1.05rem;
   line-height: 1.65;
