@@ -646,7 +646,7 @@
       "module": "material.dom",
       "importName": "on",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.0600012e.2",
+      "exportName": "netwasm.callback.06000143.2",
       "parameters": [],
       "result": "void"
     },
@@ -654,7 +654,7 @@
       "module": "material.dom",
       "importName": "onValue",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.0600012f.2",
+      "exportName": "netwasm.callback.06000144.2",
       "parameters": [
         "string"
       ],
@@ -664,7 +664,7 @@
       "module": "material.dom",
       "importName": "onChecked",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.06000130.2",
+      "exportName": "netwasm.callback.06000145.2",
       "parameters": [
         "bool"
       ],
@@ -674,7 +674,7 @@
       "module": "material.dom",
       "importName": "onSubmit",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.06000132.1",
+      "exportName": "netwasm.callback.06000147.1",
       "parameters": [],
       "result": "void"
     }

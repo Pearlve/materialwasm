@@ -102,6 +102,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -737,7 +738,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Chips ---------- */
 
-.md-chip-set { display: flex; flex-wrap: wrap; gap: 8px; }
+.md-chip-set { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .md-chip {
   display: inline-flex;
   align-items: stretch;
@@ -1850,6 +1851,115 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-split__toggle { width: 42px; padding: 0; border-radius: 4px 999px 999px 4px; }
 .md-split__toggle .md-button__label { display: none; }
 .md-split__menu { min-width: 210px; }
+
+/* ---------- Control sizes ---------- */
+/* md-size--small and md-size--large scale height, padding, icon and text
+   together. The normal size is the base style and needs no override. */
+
+.md-size--small.md-button { height: 32px; padding: 0 16px; font-size: 0.8125rem; }
+.md-size--large.md-button { height: 48px; padding: 0 28px; font-size: 0.9375rem; }
+.md-size--small.md-button .md-button__icon { font-size: 16px; }
+.md-size--large.md-button .md-button__icon { font-size: 22px; }
+
+.md-size--small.md-icon-button { width: 32px; height: 32px; font-size: 18px; }
+.md-size--large.md-icon-button { width: 48px; height: 48px; font-size: 26px; }
+
+.md-size--small.md-fab { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; }
+.md-size--large.md-fab { width: 68px; height: 68px; border-radius: 20px; font-size: 28px; }
+.md-size--small.md-fab--extended { width: auto; padding: 0 18px; }
+.md-size--large.md-fab--extended { width: auto; padding: 0 28px; }
+.md-size--small.md-fab .md-fab__label { font-size: 0.82rem; }
+.md-size--large.md-fab .md-fab__label { font-size: 1rem; }
+
+.md-size--small.md-split .md-split__main { height: 32px; padding: 0 14px; font-size: 0.8125rem; }
+.md-size--small.md-split .md-split__toggle { width: 34px; height: 32px; }
+.md-size--large.md-split .md-split__main { height: 48px; padding: 0 22px; font-size: 0.9375rem; }
+.md-size--large.md-split .md-split__toggle { width: 48px; height: 48px; }
+
+.md-size--small .md-field__input { height: 44px; padding-inline: 12px; font-size: 0.9rem; }
+.md-size--large .md-field__input { height: 68px; padding-inline: 20px; font-size: 1.1rem; }
+.md-size--small .md-field__leading { left: 12px; font-size: 18px; }
+.md-size--large .md-field__leading { left: 18px; font-size: 24px; }
+.md-size--small.md-field--leading .md-field__input { padding-left: 40px; }
+.md-size--large.md-field--leading .md-field__input { padding-left: 56px; }
+.md-size--small.md-field--leading .md-field__label { left: 36px; }
+.md-size--large.md-field--leading .md-field__label { left: 52px; }
+.md-size--small.md-field--textarea .md-field__input { min-height: 92px; padding: 22px 12px 10px; font-size: 0.9rem; }
+.md-size--large.md-field--textarea .md-field__input { min-height: 168px; padding: 28px 20px 14px; font-size: 1.05rem; }
+
+.md-size--small.md-search { height: 44px; padding: 0 6px 0 12px; gap: 8px; }
+.md-size--large.md-search { height: 60px; padding: 0 10px 0 20px; gap: 12px; }
+.md-size--small.md-search .md-search__input { font-size: 0.88rem; }
+.md-size--large.md-search .md-search__input { font-size: 1.05rem; }
+.md-size--small.md-search .md-search__icon { font-size: 18px; }
+.md-size--large.md-search .md-search__icon { font-size: 24px; }
+
+.md-size--small.md-upload { min-height: 66px; padding: 10px 14px; gap: 10px; }
+.md-size--large.md-upload { min-height: 104px; padding: 20px 22px; gap: 16px; }
+.md-size--small.md-upload .md-upload__icon { font-size: 24px; }
+.md-size--large.md-upload .md-upload__icon { font-size: 36px; }
+.md-size--small.md-upload .md-upload__label { font-size: 0.82rem; }
+.md-size--large.md-upload .md-upload__label { font-size: 1rem; }
+
+.md-size--small.md-check,
+.md-size--small.md-radio,
+.md-size--small.md-switch { min-height: 32px; gap: 10px; font-size: 0.875rem; }
+.md-size--large.md-check,
+.md-size--large.md-radio,
+.md-size--large.md-switch { min-height: 48px; gap: 14px; font-size: 1rem; }
+.md-size--small.md-radio-group .md-radio { min-height: 32px; gap: 10px; font-size: 0.875rem; }
+.md-size--large.md-radio-group .md-radio { min-height: 48px; gap: 14px; font-size: 1rem; }
+.md-size--small .md-check__box { width: 16px; height: 16px; }
+.md-size--small .md-check__box::after { width: 8px; height: 5px; }
+.md-size--large .md-check__box { width: 22px; height: 22px; }
+.md-size--large .md-check__box::after { width: 12px; height: 7px; }
+.md-size--small .md-radio__box { width: 18px; height: 18px; }
+.md-size--large .md-radio__box { width: 24px; height: 24px; }
+.md-size--small .md-switch__track { width: 44px; height: 28px; border-radius: 14px; }
+.md-size--small .md-switch__track::after { top: 6px; left: 6px; width: 12px; height: 12px; }
+.md-size--small .md-switch__input:checked + .md-switch__track::after {
+  width: 20px;
+  height: 20px;
+  top: 2px;
+  left: 2px;
+  transform: translateX(16px);
+}
+.md-size--large .md-switch__track { width: 62px; height: 38px; border-radius: 19px; }
+.md-size--large .md-switch__track::after { top: 7px; left: 7px; width: 20px; height: 20px; }
+.md-size--large .md-switch__input:checked + .md-switch__track::after {
+  width: 30px;
+  height: 30px;
+  top: 2px;
+  left: 2px;
+  transform: translateX(24px);
+}
+
+.md-size--small .md-slider { height: 24px; }
+.md-size--small .md-slider::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; }
+.md-size--small .md-slider::-moz-range-thumb { width: 16px; height: 16px; }
+.md-size--large .md-slider { height: 40px; }
+.md-size--large .md-slider::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -10px; }
+.md-size--large .md-slider::-moz-range-thumb { width: 24px; height: 24px; }
+
+.md-size--small.md-chip { min-height: 28px; }
+.md-size--small.md-chip .md-chip__action { min-height: 26px; padding: 0 10px; gap: 5px; font-size: 0.76rem; }
+.md-size--small.md-chip .md-chip__icon,
+.md-size--small.md-chip .md-chip__check { font-size: 14px; }
+.md-size--small.md-chip .md-chip__remove { width: 26px; font-size: 14px; }
+.md-size--large.md-chip { min-height: 40px; }
+.md-size--large.md-chip .md-chip__action { min-height: 38px; padding: 0 16px; gap: 8px; font-size: 0.9rem; }
+.md-size--large.md-chip .md-chip__icon,
+.md-size--large.md-chip .md-chip__check { font-size: 19px; }
+.md-size--large.md-chip .md-chip__remove { width: 36px; font-size: 18px; }
+
+.md-size--small.md-segmented .md-segmented__item { height: 28px; padding: 0 12px; font-size: 0.76rem; }
+.md-size--large.md-segmented .md-segmented__item { height: 42px; padding: 0 20px; font-size: 0.9rem; }
+
+.md-size--small.md-tabs .md-tab { height: 40px; min-width: 80px; padding: 0 14px; font-size: 0.8rem; }
+.md-size--large.md-tabs .md-tab { height: 56px; min-width: 118px; padding: 0 22px; font-size: 0.95rem; }
+
+.md-size--small.md-pagination .md-pagination__page { width: 32px; height: 32px; font-size: 0.78rem; }
+.md-size--large.md-pagination .md-pagination__page { width: 46px; height: 46px; font-size: 0.92rem; }
 
 /* ---------- Responsive ---------- */
 
