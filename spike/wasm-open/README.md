@@ -44,6 +44,32 @@ For comparison, the NetWasm demo ships one 560,680 byte `.wasm` file.
 So the open stack costs about 1.9 MB over the wire against about 0.55 MB, and it
 wins on licence and on how much of .NET works without extra work.
 
+## wasm-opt -Oz on the runtime module
+
+`wasm-opt` version 129 (from the Emscripten 6.0.2 pack) with `--all-features`:
+
+| File | Raw | gzip -9 | brotli 11 |
+| --- | --- | --- | --- |
+| `dotnet.native.wasm` before | 3,029,382 | 1,163,270 | 949,336 |
+| `dotnet.native.wasm` after | 2,873,044 | 1,134,617 | 926,725 |
+| Change | -156,338 (-5.2%) | -28,653 (-2.5%) | -22,611 (-2.4%) |
+
+All wasm and js: 5,198,074 to 5,041,736 raw (-3.0%), 1,956,863 to 1,928,210
+gzip (-1.5%).
+
+The optimized module still runs. The page shows the same three checks, with
+`[http] 200 OK, 5921 chars`.
+
+Notes:
+
+- `wasm-opt` 117 (Emscripten 3.1.56 pack) crashes with
+  `unimplemented DCE control flow structure`. Use version 129 or newer.
+- The module needs `--all-features`, because it uses bulk memory.
+- One import is dropped (`env.__syscall_poll_nonblocking`). The export list does
+  not change (194 exports).
+- The page checks the file hash (SRI). After you replace the file, update the
+  hash in `_framework/dotnet.*.js` and in `index.html`.
+
 ## Can we get one .wasm file, like NetWasm?
 
 Not with the SDK alone. Three open paths, checked on this machine:
