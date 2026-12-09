@@ -39,7 +39,7 @@ internal static class Overview
         actions.Add(new Button("Explore components", ButtonVariant.Filled, () => Dom.ScrollTo("components"), "widgets").Large().Root);
 
         var docs = Dom.Create("a", "md-button md-button--outlined md-button--large");
-        docs.SetAttr("href", "https://github.com/zion-sati/netwasm/blob/main/docs/README.md")
+        docs.SetAttr("href", "https://github.com/Pearlve/materialwasm")
             .SetAttr("target", "_blank")
             .SetAttr("rel", "noreferrer");
         docs.Add(Icons.Create("open_in_new", "md-icon md-button__icon"));
