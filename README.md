@@ -13,6 +13,7 @@ single CSS token sheet with light/dark schemes and five accent palettes.
 No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
+**Source:** <https://github.com/Pearlve/materialwasm>  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -202,8 +203,12 @@ narrow.
   confirmed that the C# page mounts: all five sections, the app bar, drawer,
   tables, dialogs, fields and gallery are present in the rendered DOM, with no
   empty icons or managed errors.
-- Visual styling was not reviewed in a real browser window. Serve `publish/`
-  and check the layout at desktop and mobile widths before shipping.
+- The published demo was loaded from GitHub Pages in a headless browser: the
+  C# page mounts, every section and icon renders, and the host serves the module
+  with `Content-Type: application/wasm`.
+- Visual styling was not reviewed in a real browser window. Open
+  <https://pearlve.github.io/materialwasm/> and check the layout at desktop and
+  mobile widths.
 
 ## License
 
