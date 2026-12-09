@@ -70,6 +70,37 @@ Notes:
 - The page checks the file hash (SRI). After you replace the file, update the
   hash in `_framework/dotnet.*.js` and in `index.html`.
 
+## Start time on a cold cache and a slow network
+
+Measured in a fresh private tab (empty cache) against a local server that sends
+the brotli files, adds a fixed latency to each request and limits the whole
+server to one shared bandwidth. The page is done when it prints
+`[done] all checks finished`.
+
+| Network | Latency | Bandwidth | Done at |
+| --- | --- | --- | --- |
+| Local, no limit | 0 ms | none | 2.2 s |
+| Fast 3G | 150 ms | 1.6 Mbit/s | 9.7 s |
+| Slow 3G | 400 ms | 400 kbit/s | **36.5 s** |
+
+The browser downloads 1,770,497 bytes (brotli) for the whole page. The runtime
+module is 949,336 bytes of that, or 54%.
+
+On Slow 3G the time goes like this:
+
+| Step | Time |
+| --- | --- |
+| Page and boot script | 0.8 s |
+| Runtime module arrives | 36.1 s |
+| CoreLib arrives | 27.0 s |
+| ICU data arrives | 15.5 s |
+| HttpClient answer | 36.5 s |
+| All checks done | 36.5 s |
+
+So a user on a slow phone link waits about 36 seconds. Almost all of that is
+download, not start-up: with a fast link the same cold page is ready in 2.2 s,
+and the runtime needs only about 0.45 s after its module arrives.
+
 ## Can we get one .wasm file, like NetWasm?
 
 Not with the SDK alone. Three open paths, checked on this machine:
