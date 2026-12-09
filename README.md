@@ -1,0 +1,217 @@
+# MaterialWasm
+
+A **Material Design 3 component library written in C#** for
+[NetWasm](https://github.com/zion-sati/netwasm), plus a complete responsive
+demo website built with it.
+
+NetWasm compiles C# to WebAssembly and exposes a page host: C# can call a few
+JavaScript DOM functions, and JavaScript can call the C# module's exports.
+MaterialWasm sits on that boundary. Components are ordinary C# objects that
+build DOM nodes once and attach event handlers; the Material look comes from a
+single CSS token sheet with light/dark schemes and five accent palettes.
+
+No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
+
+**Live demo:** <https://pearlve.github.io/materialwasm/>  
+**License:** [MIT](LICENSE)
+
+## What's included
+
+### Actions
+- `Button` — filled, tonal, outlined, text and elevated variants; small, medium
+  and large sizes; leading icons; full width and disabled states.
+- `IconButton` — standard, filled, tonal and outlined variants.
+- `Fab` — regular and extended floating action button.
+- `ThemeToggle` — light/dark icon button that stays in sync with `MaterialTheme`.
+
+### Inputs
+- `TextField` — outlined and filled, floating labels, leading/trailing icons,
+  supporting and error text, native input types.
+- `TextArea` — multiline field with a floating label.
+- `SelectField` — native select styled as a Material field.
+- `SearchBar` — rounded search field with a clear action and Enter handling.
+- `FileField` — dashed drop-zone style picker that lists selected file names.
+- `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()` and
+  `Reset()`.
+
+### Selection
+- `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `Chip` / `ChipSet`, `Segmented`.
+
+### Navigation and layout
+- `TopAppBar`, `NavigationDrawer` (with mobile scrim), `Divider`, `Section`,
+  `Container`, `Breadcrumbs`, `Tabs`, `Pagination`, `Accordion`, `Stepper`.
+
+### Feedback and overlays
+- `Dialog` (native `<dialog>` + backdrop), `Snackbar`, `Menu`, `LinearProgress`,
+  `CircularProgress`, `Alert`, `Badge`, `Avatar`, `Tooltip`.
+
+### Data display
+- `Card` (elevated/filled/outlined, media, content, actions), `ListItem` /
+  `MaterialList`, `Table`, `ExpansionCard`.
+
+### Foundation
+- `DomNode` — fluent wrapper around a DOM element: attributes, classes, styles,
+  children, text/HTML, value/checked state, focus, scrolling and events.
+- `Dom` — factories (`Create`, `Div`, `Span`, `Paragraph`, `Link`, `Icon`) and
+  page helpers (mount, theme, scroll, title).
+- `Icons` — 122 inline Material Symbols (outlined) rendered as SVG.
+- `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange and Rose accents.
+- `material.css` — Material 3 tokens, typography, elevation, state layers,
+  ripples, responsive layout and every component style.
+
+## Quick start
+
+Requirements: **.NET SDK 11** (or 10.0.303+), Node.js 24+ (used by the NetWasm
+toolchain).
+
+```bash
+dotnet restore
+dotnet run --project MaterialSite
+```
+
+`dotnet run` publishes the page and serves it at `http://localhost:5080/`.
+
+Production build:
+
+```bash
+dotnet publish MaterialSite/MaterialSite.csproj -c Release -o publish
+```
+
+Serve `publish/` from any static web server. The deployment is fully static:
+`index.html`, `material.css`, `app.mjs`, and `browser/` with the wasm module and
+generated JavaScript glue.
+
+### Deploying the demo
+
+`dotnet publish` produces a self-contained static folder, so any static host
+works. This repository is published to GitHub Pages from the `gh-pages` branch,
+which contains exactly the contents of `publish/` (plus an empty `.nojekyll` so
+Pages does not run Jekyll over the site):
+
+```bash
+dotnet publish MaterialSite/MaterialSite.csproj -c Release -o publish
+touch publish/.nojekyll
+
+git worktree add --detach .pages
+git -C .pages checkout --orphan gh-pages
+git -C .pages rm -r --cached . -q 2>/dev/null || true
+cp -r publish/. .pages/
+git -C .pages add -A
+git -C .pages commit -m "Deploy demo"
+git -C .pages push -f origin gh-pages
+git worktree remove .pages --force
+```
+
+In the repository settings, **Pages → Build and deployment → Source** must be set
+to *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`. The site is then
+served at `https://<owner>.github.io/<repo>/`.
+
+The host must send `Content-Type: application/wasm` for the `.wasm` file; GitHub
+Pages, Netlify, Cloudflare Pages, Vercel and any static server configured with a
+standard MIME table all do this.
+
+## Using the library
+
+Reference the project (or pack it as a NuGet package) and compose components:
+
+```csharp
+using MaterialWasm;
+
+MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
+
+var page = Container.Create();
+var card = new Card(CardVariant.Elevated)
+    .Title("Ship faster")
+    .Body("Material 3, compiled to wasm.")
+    .Actions(new Button("Get started").Root);
+
+page.Add(card.Root);
+page.Add(new TextField("Work email", "email", leadingIcon: "mail").Root);
+page.Add(new Switch("Auto-deploy", true).Root);
+
+Dom.Mount("#app", page);
+```
+
+The library declares its own JavaScript module:
+
+```xml
+<NetWasmJavaScriptModule Include="wwwroot/material.dom.mjs" Module="material.dom" />
+```
+
+NetWasm bundles a library's module into every application that references it, so
+the consuming project needs no extra JavaScript for the components. It only
+supplies its own `index.html`, stylesheet and `app.mjs`, which calls the generated
+`open()`/`start()` exports.
+
+### Theming
+
+```csharp
+MaterialTheme.Apply(ThemeMode.Dark, Accent.Green); // immediately applies tokens
+MaterialTheme.ToggleMode();
+MaterialTheme.SetAccent(Accent.Rose);
+```
+
+Under the hood this sets `data-theme="light|dark"` and
+`data-accent="violet|blue|green|orange|rose"` on `<html>`. To extend the theme,
+override any `--md-*` custom property:
+
+```css
+:root {
+  --md-accent: #6750a4;
+  --md-primary: var(--md-accent);
+  --md-surface: #fef7ff;
+  --md-shape-lg: 20px;
+}
+```
+
+## Repository layout
+
+```
+MaterialWasm/               Component library (net10.0-netwasm)
+  Dom/                      DomNode, JS imports and the icon set
+  Components/               Actions, inputs, selection, layout, navigation,
+                            feedback, data display
+  Theme/                    MaterialTheme
+  wwwroot/material.dom.mjs  DOM host called from C#
+  wwwroot/material.css      Material 3 tokens and component styles
+MaterialSite/               Demo website (JsModule page host)
+  Program.cs                start/stop exports and page composition
+  Site/                     shell, hero, gallery, form, data, theming
+  index.html, app.mjs       static page shell
+global.json                 pins NetWasm.Sdk 0.16.1
+```
+
+## How the page host works
+
+- `app.mjs` imports `browser/MaterialSite.mjs` — generated by NetWasm — opens
+  the module and calls `start()`.
+- `start()` builds the page in C# and calls `Dom.Mount("#app", site)`.
+- DOM calls compile to `[JSImport]` bindings against `material.dom.mjs`.
+- C# event handlers arrive as JavaScript callbacks through `JSSubscription`;
+  `DomNode` keeps the subscriptions alive.
+
+All DOM writes go through a small set of primitives (`create`, `setAttr`,
+`append`, `on`, `onValue`, `onSubmit`, …), which keeps the wasm-to-JS boundary
+narrow.
+
+## Verification
+
+- `dotnet build` and `dotnet publish -c Release` pass with NetWasm 0.16.1 and
+  the .NET 11.0.101 SDK. The optimized wasm module is about 310 KB.
+- A headless Edge smoke test loaded the published site over a static server and
+  confirmed that the C# page mounts: all five sections, the app bar, drawer,
+  tables, dialogs, fields and gallery are present in the rendered DOM, with no
+  empty icons or managed errors.
+- Visual styling was not reviewed in a real browser window. Serve `publish/`
+  and check the layout at desktop and mobile widths before shipping.
+
+## License
+
+Released under the [MIT License](LICENSE). You may use, modify and redistribute
+the library and demo freely, including commercially, provided the copyright
+notice is retained.
+
+Third-party notice: the inline SVG paths in
+`MaterialWasm/Dom/MaterialIcons.cs` are generated from Google's Material Design
+Icons (`@material-design-icons/svg`), which are licensed under the Apache
+License 2.0. That license continues to apply to those icon paths.

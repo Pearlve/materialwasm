@@ -1,0 +1,269 @@
+using System;
+using System.Runtime.InteropServices.JavaScript;
+
+namespace MaterialWasm;
+
+/// <summary>One action in a dialog footer.</summary>
+public sealed class DialogAction
+{
+    public string Label { get; }
+
+    public Action? Handler { get; }
+
+    public bool Primary { get; }
+
+    public DialogAction(string label, Action? handler = null, bool primary = false)
+    {
+        Label = label;
+        Handler = handler;
+        Primary = primary;
+    }
+}
+
+/// <summary>A modal dialog backed by the native dialog element.</summary>
+public sealed class Dialog
+{
+    public DomNode Root { get; }
+
+    public DomNode Body { get; }
+
+    public Dialog(string title, DomNode content, params DialogAction[] actions)
+    {
+        Root = Dom.Create("dialog", "md-dialog");
+        Root.Aria("label", title);
+        var wrap = Dom.Div("md-dialog__content");
+        wrap.Add(Dom.Create("h2", "md-dialog__title", title));
+        Body = Dom.Div("md-dialog__body");
+        Body.Add(content);
+        wrap.Add(Body);
+        Root.Add(wrap);
+
+        if (actions.Length > 0)
+        {
+            var bar = Dom.Div("md-dialog__actions");
+            foreach (var action in actions)
+            {
+                var captured = action;
+                var button = new Button(
+                    captured.Label,
+                    captured.Primary ? ButtonVariant.Filled : ButtonVariant.Text,
+                    () =>
+                    {
+                        captured.Handler?.Invoke();
+                        Close();
+                    });
+                bar.Add(button.Root);
+            }
+            Root.Add(bar);
+        }
+
+        Dom.AppendToBody(Root);
+    }
+
+    public void Open() => Dom.SetDialog(Root.Handle, true);
+
+    public void Close() => Dom.SetDialog(Root.Handle, false);
+}
+
+/// <summary>A transient status message fixed to the bottom of the page.</summary>
+public sealed class Snackbar
+{
+    private readonly DomNode _message;
+
+    public DomNode Root { get; }
+
+    public Snackbar(string message, string? actionLabel = null, Action? onAction = null)
+    {
+        Root = Dom.Div("md-snackbar");
+        Root.SetAttr("role", "status").Aria("live", "polite");
+        _message = Dom.Span("md-snackbar__message", message);
+        Root.Add(_message);
+
+        if (actionLabel is not null)
+        {
+            var action = Dom.Create("button", "md-snackbar__action", actionLabel);
+            action.SetAttr("type", "button");
+            action.On("click", () =>
+            {
+                onAction?.Invoke();
+                Hide();
+            });
+            Root.Add(action);
+        }
+
+        Dom.AppendToBody(Root);
+    }
+
+    public Snackbar SetMessage(string message)
+    {
+        _message.SetText(message);
+        return this;
+    }
+
+    public void Show(int milliseconds = 4200) => Dom.ShowSnackbar(Root.Handle, milliseconds);
+
+    public void Hide() => Dom.HideSnackbar(Root.Handle);
+}
+
+/// <summary>A menu that opens beside its trigger and closes on outside clicks.</summary>
+public sealed class Menu
+{
+    public DomNode Root { get; }
+
+    public DomNode MenuNode { get; }
+
+    private readonly JSSubscription _subscription;
+
+    public Menu(DomNode trigger)
+    {
+        Root = Dom.Div("md-menu-anchor");
+        Root.Add(trigger);
+        MenuNode = Dom.Div("md-menu");
+        MenuNode.SetAttr("role", "menu");
+        Root.Add(MenuNode);
+        _subscription = Dom.BindMenu(trigger.Handle, MenuNode.Handle);
+    }
+
+    public Menu AddItem(string label, string? icon, Action action)
+    {
+        var item = Dom.Create("button", "md-menu__item");
+        item.SetAttr("type", "button").SetAttr("role", "menuitem");
+        if (icon is not null) item.Add(Icons.Create(icon));
+        item.Add(Dom.Span("md-menu__item-label", label));
+        item.On("click", () =>
+        {
+            action();
+            Dom.CloseMenu(MenuNode.Handle);
+        });
+        MenuNode.Add(item);
+        return this;
+    }
+
+    public Menu AddDivider()
+    {
+        MenuNode.Add(Divider.Create("md-menu__divider"));
+        return this;
+    }
+
+    public Menu Close()
+    {
+        Dom.CloseMenu(MenuNode.Handle);
+        return this;
+    }
+}
+
+/// <summary>A determinate or indeterminate linear progress bar.</summary>
+public sealed class LinearProgress
+{
+    private readonly DomNode _bar;
+
+    public DomNode Root { get; }
+
+    public LinearProgress(int value = 0, bool indeterminate = false)
+    {
+        Root = Dom.Div(indeterminate ? "md-progress md-progress--indeterminate" : "md-progress");
+        Root.SetAttr("role", "progressbar");
+        if (indeterminate)
+        {
+            Root.Aria("label", "Loading");
+            _bar = Dom.Div("md-progress__bar");
+            Root.Add(_bar);
+        }
+        else
+        {
+            _bar = Dom.Div("md-progress__bar");
+            Root.Add(_bar);
+            Set(value);
+        }
+    }
+
+    public void Set(int value)
+    {
+        var clamped = Math.Clamp(value, 0, 100);
+        _bar.Style("width", clamped + "%");
+        Root.Aria("valuenow", clamped.ToString());
+    }
+}
+
+/// <summary>An indeterminate circular progress indicator.</summary>
+public sealed class CircularProgress
+{
+    public DomNode Root { get; }
+
+    public CircularProgress(string label = "Loading")
+    {
+        Root = Dom.Div("md-spinner");
+        Root.SetAttr("role", "progressbar").Aria("label", label);
+    }
+}
+
+public enum AlertSeverity
+{
+    Info,
+    Success,
+    Warning,
+    Error,
+}
+
+/// <summary>An inline highlighted message.</summary>
+public sealed class Alert
+{
+    public DomNode Root { get; }
+
+    public Alert(string title, string message, AlertSeverity severity = AlertSeverity.Info)
+    {
+        Root = Dom.Div("md-alert md-alert--" + SeverityClass(severity));
+        Root.Add(Icons.Create(IconFor(severity), "md-icon md-alert__icon"));
+        var text = Dom.Div("md-alert__text");
+        text.Add(Dom.Create("strong", "md-alert__title", title));
+        text.Add(Dom.Span("md-alert__message", message));
+        Root.Add(text);
+    }
+
+    private static string SeverityClass(AlertSeverity severity) => severity switch
+    {
+        AlertSeverity.Success => "success",
+        AlertSeverity.Warning => "warning",
+        AlertSeverity.Error => "error",
+        _ => "info",
+    };
+
+    private static string IconFor(AlertSeverity severity) => severity switch
+    {
+        AlertSeverity.Success => "check_circle",
+        AlertSeverity.Warning => "warning",
+        AlertSeverity.Error => "error",
+        _ => "info",
+    };
+}
+
+/// <summary>Places a count badge over a child node.</summary>
+public sealed class Badge
+{
+    public DomNode Root { get; }
+
+    public Badge(DomNode child, string text)
+    {
+        Root = Dom.Span("md-badge-wrap");
+        Root.Add(child);
+        Root.Add(Dom.Span("md-badge", text));
+    }
+}
+
+/// <summary>A circular initials or icon avatar.</summary>
+public sealed class Avatar
+{
+    public DomNode Root { get; }
+
+    public Avatar(string initials, string? icon = null)
+    {
+        Root = Dom.Span("md-avatar");
+        if (icon is not null) Root.Add(Icons.Create(icon));
+        else Root.SetText(initials);
+    }
+}
+
+public static class Tooltip
+{
+    public static DomNode Attach(DomNode node, string text) => node.WithTooltip(text);
+}

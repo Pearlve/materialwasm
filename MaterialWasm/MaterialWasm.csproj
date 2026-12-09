@@ -1,0 +1,13 @@
+<Project Sdk="NetWasm.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-netwasm</TargetFramework>
+    <OutputType>Library</OutputType>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>MaterialWasm</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <NetWasmJavaScriptModule Include="wwwroot/material.dom.mjs" Module="material.dom" />
+  </ItemGroup>
+</Project>

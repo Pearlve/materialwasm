@@ -1,0 +1,197 @@
+using System;
+
+namespace MaterialWasm;
+
+public enum ButtonVariant
+{
+    Filled,
+    Tonal,
+    Outlined,
+    Text,
+    Elevated,
+}
+
+/// <summary>A Material 3 button with an optional leading icon.</summary>
+public sealed class Button
+{
+    public DomNode Root { get; }
+
+    public Button(string label, ButtonVariant variant = ButtonVariant.Filled, Action? onClick = null, string? icon = null)
+    {
+        Root = Dom.Create("button", "md-button " + VariantClass(variant));
+        Root.SetAttr("type", "button");
+        if (icon is not null) Root.Add(Icons.Create(icon, "md-icon md-button__icon"));
+        Root.Add(Dom.Span("md-button__label", label));
+        if (onClick is not null) Root.On("click", onClick);
+    }
+
+    public Button OnClick(Action handler)
+    {
+        Root.On("click", handler);
+        return this;
+    }
+
+    public Button Small()
+    {
+        Root.Class("md-button--small");
+        return this;
+    }
+
+    public Button Large()
+    {
+        Root.Class("md-button--large");
+        return this;
+    }
+
+    public Button FullWidth()
+    {
+        Root.Class("md-button--full");
+        return this;
+    }
+
+    public Button Disabled()
+    {
+        Root.SetDisabled(true);
+        return this;
+    }
+
+    public Button Submit()
+    {
+        Root.SetAttr("type", "submit");
+        return this;
+    }
+
+    public Button Id(string id)
+    {
+        Root.Id(id);
+        return this;
+    }
+
+    public Button Tooltip(string text)
+    {
+        Root.WithTooltip(text);
+        return this;
+    }
+
+    private static string VariantClass(ButtonVariant variant) => variant switch
+    {
+        ButtonVariant.Tonal => "md-button--tonal",
+        ButtonVariant.Outlined => "md-button--outlined",
+        ButtonVariant.Text => "md-button--text",
+        ButtonVariant.Elevated => "md-button--elevated",
+        _ => "md-button--filled",
+    };
+}
+
+public enum IconButtonVariant
+{
+    Standard,
+    Filled,
+    Tonal,
+    Outlined,
+}
+
+/// <summary>A 40px circular icon action.</summary>
+public sealed class IconButton
+{
+    private readonly DomNode _icon;
+
+    public DomNode Root { get; }
+
+    public IconButton(string icon, string label, Action? onClick = null, IconButtonVariant variant = IconButtonVariant.Standard)
+    {
+        Root = Dom.Create("button", "md-icon-button" + VariantClass(variant));
+        Root.SetAttr("type", "button").SetAttr("aria-label", label).SetAttr("title", label);
+        _icon = Icons.Create(icon);
+        Root.Add(_icon);
+        if (onClick is not null) Root.On("click", onClick);
+    }
+
+    public IconButton SetIcon(string name)
+    {
+        _icon.SetHtml(Icons.Svg(name));
+        return this;
+    }
+
+    public IconButton SetLabel(string label)
+    {
+        Root.SetAttr("aria-label", label).SetAttr("title", label);
+        return this;
+    }
+
+    public IconButton OnClick(Action handler)
+    {
+        Root.On("click", handler);
+        return this;
+    }
+
+    public IconButton Small()
+    {
+        Root.Class("md-icon-button--small");
+        return this;
+    }
+
+    public IconButton Selected(bool selected)
+    {
+        Root.ToggleClass("md-icon-button--selected", selected);
+        Root.Aria("pressed", selected ? "true" : "false");
+        return this;
+    }
+
+    private static string VariantClass(IconButtonVariant variant) => variant switch
+    {
+        IconButtonVariant.Filled => " md-icon-button--filled",
+        IconButtonVariant.Tonal => " md-icon-button--tonal",
+        IconButtonVariant.Outlined => " md-icon-button--outlined",
+        _ => string.Empty,
+    };
+}
+
+/// <summary>A floating action button, optionally extended with a label.</summary>
+public sealed class Fab
+{
+    public DomNode Root { get; }
+
+    public Fab(string icon, string? label = null, Action? onClick = null)
+    {
+        Root = Dom.Create("button", label is null ? "md-fab" : "md-fab md-fab--extended");
+        Root.SetAttr("type", "button").SetAttr("aria-label", label ?? icon);
+        Root.Add(Icons.Create(icon, "md-icon md-fab__icon"));
+        if (label is not null) Root.Add(Dom.Span("md-fab__label", label));
+        if (onClick is not null) Root.On("click", onClick);
+    }
+
+    public Fab Bottom()
+    {
+        Root.Class("md-fab--bottom");
+        return this;
+    }
+}
+
+/// <summary>An icon button that switches between the light and dark schemes.</summary>
+public sealed class ThemeToggle
+{
+    public IconButton Button { get; }
+
+    public ThemeToggle()
+    {
+        Button = new IconButton(IconFor(MaterialTheme.Mode), LabelFor(MaterialTheme.Mode));
+        Button.Root.WithTooltip("Toggle color theme");
+        Button.OnClick(() =>
+        {
+            MaterialTheme.ToggleMode();
+            Sync();
+        });
+    }
+
+    /// <summary>Refreshes the icon after the theme was changed elsewhere.</summary>
+    public void Sync()
+    {
+        Button.SetIcon(IconFor(MaterialTheme.Mode));
+        Button.SetLabel(LabelFor(MaterialTheme.Mode));
+    }
+
+    private static string IconFor(ThemeMode mode) => mode == ThemeMode.Dark ? "light_mode" : "dark_mode";
+
+    private static string LabelFor(ThemeMode mode) => mode == ThemeMode.Dark ? "Switch to light theme" : "Switch to dark theme";
+}

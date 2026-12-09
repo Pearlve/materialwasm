@@ -1,0 +1,267 @@
+// MaterialWasm DOM host. Runs in the page realm, where the DOM is available.
+// Every function here is called from C# through [JSImport].
+
+const root = document.documentElement;
+
+export function create(tag, className) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  return element;
+}
+
+export function setText(element, text) {
+  if (element) element.textContent = text ?? "";
+}
+
+export function setHtml(element, html) {
+  if (element) element.innerHTML = html ?? "";
+}
+
+export function setAttr(element, name, value) {
+  if (!element) return;
+  if (value === null || value === undefined) element.removeAttribute(name);
+  else element.setAttribute(name, String(value));
+}
+
+export function removeAttr(element, name) {
+  if (element) element.removeAttribute(name);
+}
+
+export function addClass(element, name) {
+  if (element) element.classList.add(name);
+}
+
+export function removeClass(element, name) {
+  if (element) element.classList.remove(name);
+}
+
+export function toggleClass(element, name, on) {
+  if (element) element.classList.toggle(name, !!on);
+}
+
+export function style(element, property, value) {
+  if (element) element.style.setProperty(property, value);
+}
+
+export function append(parent, child) {
+  if (parent && child) parent.appendChild(child);
+}
+
+export function appendToBody(element) {
+  if (element) document.body.appendChild(element);
+}
+
+export function mount(selector, element) {
+  const parent = document.querySelector(selector) || document.body;
+  parent.appendChild(element);
+}
+
+export function remove(element) {
+  if (element) element.remove();
+}
+
+export function on(element, eventName, handler) {
+  if (!element) return { dispose() {} };
+  const listener = () => handler();
+  element.addEventListener(eventName, listener);
+  return {
+    dispose() {
+      element.removeEventListener(eventName, listener);
+    },
+  };
+}
+
+export function onValue(element, eventName, handler) {
+  if (!element) return { dispose() {} };
+  const listener = () => handler(element.value ?? "");
+  element.addEventListener(eventName, listener);
+  return {
+    dispose() {
+      element.removeEventListener(eventName, listener);
+    },
+  };
+}
+
+export function onChecked(element, eventName, handler) {
+  if (!element) return { dispose() {} };
+  const listener = () => handler(!!element.checked);
+  element.addEventListener(eventName, listener);
+  return {
+    dispose() {
+      element.removeEventListener(eventName, listener);
+    },
+  };
+}
+
+export function onEnter(element, handler) {
+  if (!element) return { dispose() {} };
+  const listener = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handler();
+    }
+  };
+  element.addEventListener("keydown", listener);
+  return {
+    dispose() {
+      element.removeEventListener("keydown", listener);
+    },
+  };
+}
+
+export function onSubmit(form, handler) {
+  if (!form) return { dispose() {} };
+  const listener = (event) => {
+    event.preventDefault();
+    handler();
+  };
+  form.addEventListener("submit", listener);
+  return {
+    dispose() {
+      form.removeEventListener("submit", listener);
+    },
+  };
+}
+
+export function getValue(element) {
+  return element ? element.value ?? "" : "";
+}
+
+export function setValue(element, value) {
+  if (element) element.value = value ?? "";
+}
+
+export function getChecked(element) {
+  return !!(element && element.checked);
+}
+
+export function setChecked(element, value) {
+  if (element) element.checked = !!value;
+}
+
+export function setDisabled(element, value) {
+  if (element) element.disabled = !!value;
+}
+
+export function focus(element) {
+  if (element) element.focus({ preventScroll: true });
+}
+
+export function scrollToId(id) {
+  const target = document.getElementById(id);
+  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+export function scrollIntoView(element) {
+  if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+export function scrollTop() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+export function setTitle(title) {
+  document.title = title ?? document.title;
+}
+
+export function setTheme(theme) {
+  root.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute(
+      "content",
+      theme === "dark" ? "#141218" : "#fef7ff",
+    );
+  }
+}
+
+export function setAccent(accent) {
+  root.dataset.accent = accent;
+}
+
+export function setDialog(dialog, open) {
+  if (!dialog) return;
+  if (open) {
+    if (!dialog.open) dialog.showModal();
+  } else if (dialog.open) {
+    dialog.close();
+  }
+}
+
+export function showSnackbar(element, milliseconds) {
+  if (!element) return;
+  element.classList.add("md-snackbar--open");
+  clearTimeout(element.__mdTimer);
+  if (milliseconds > 0) {
+    element.__mdTimer = setTimeout(() => {
+      element.classList.remove("md-snackbar--open");
+    }, milliseconds);
+  }
+}
+
+export function hideSnackbar(element) {
+  if (!element) return;
+  clearTimeout(element.__mdTimer);
+  element.classList.remove("md-snackbar--open");
+}
+
+export function bindMenu(trigger, menu) {
+  if (!trigger || !menu) return { dispose() {} };
+  const onTrigger = (event) => {
+    event.stopPropagation();
+    menu.classList.toggle("md-menu--open");
+  };
+  const onDocument = (event) => {
+    if (!menu.contains(event.target) && !trigger.contains(event.target)) {
+      menu.classList.remove("md-menu--open");
+    }
+  };
+  const onKey = (event) => {
+    if (event.key === "Escape") menu.classList.remove("md-menu--open");
+  };
+  trigger.addEventListener("click", onTrigger);
+  document.addEventListener("click", onDocument);
+  document.addEventListener("keydown", onKey);
+  return {
+    dispose() {
+      trigger.removeEventListener("click", onTrigger);
+      document.removeEventListener("click", onDocument);
+      document.removeEventListener("keydown", onKey);
+    },
+  };
+}
+
+export function closeMenu(menu) {
+  if (menu) menu.classList.remove("md-menu--open");
+}
+
+export function fileNames(input) {
+  if (!input || !input.files) return [];
+  return Array.from(input.files).map((file) => file.name);
+}
+
+export function validate(form) {
+  return form ? form.reportValidity() : false;
+}
+
+export function reset(form) {
+  if (form) form.reset();
+}
+
+// A Material ripple on the interactive surfaces, delegated once per page.
+document.addEventListener("pointerdown", (event) => {
+  const host = event.target.closest?.(
+    ".md-button, .md-icon-button, .md-fab, .md-chip, .md-tab, .md-nav-item, .md-segmented__item",
+  );
+  if (!host || host.disabled) return;
+  const rect = host.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 1.6;
+  const ripple = document.createElement("span");
+  ripple.className = "md-ripple";
+  ripple.style.width = `${size}px`;
+  ripple.style.height = `${size}px`;
+  ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+  ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+  host.appendChild(ripple);
+  ripple.addEventListener("animationend", () => ripple.remove());
+});
