@@ -425,6 +425,16 @@ internal static class ComponentsSection
         };
         demo.Add(new Carousel(slides).Root);
 
+        var area = Dom.Div("md-ctx-area");
+        area.Add(Icons.Create("touch_app", "md-icon"));
+        area.Add(Dom.Span(string.Empty, "Right-click this panel for a context menu"));
+        var context = new ContextMenu(area);
+        context.AddItem("Open in new tab", "open_in_new", () => Ui.Notify("Opened in a new tab."));
+        context.AddItem("Copy link", "content_copy", () => Ui.Notify("Link copied."));
+        context.AddDivider();
+        context.AddItem("Delete", "delete", () => Ui.Notify("Deleted."));
+        demo.Add(area);
+
         return card.Root;
     }
 

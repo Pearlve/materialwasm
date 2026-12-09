@@ -152,6 +152,49 @@ public sealed class Menu
     }
 }
 
+/// <summary>A menu that opens at the pointer when a target is right-clicked.</summary>
+public sealed class ContextMenu
+{
+    private readonly JSSubscription _subscription;
+
+    public DomNode Root { get; }
+
+    public ContextMenu(DomNode target)
+    {
+        Root = Dom.Div("md-menu md-menu--context");
+        Root.SetAttr("role", "menu");
+        Dom.AppendToBody(Root);
+        _subscription = Dom.BindContextMenu(target.Handle, Root.Handle);
+    }
+
+    public ContextMenu AddItem(string label, string? icon, Action action)
+    {
+        var item = Dom.Create("button", "md-menu__item");
+        item.SetAttr("type", "button").SetAttr("role", "menuitem");
+        if (icon is not null) item.Add(Icons.Create(icon));
+        item.Add(Dom.Span("md-menu__item-label", label));
+        item.On("click", () =>
+        {
+            action();
+            Dom.CloseMenu(Root.Handle);
+        });
+        Root.Add(item);
+        return this;
+    }
+
+    public ContextMenu AddDivider()
+    {
+        Root.Add(Divider.Create("md-menu__divider"));
+        return this;
+    }
+
+    public ContextMenu Close()
+    {
+        Dom.CloseMenu(Root.Handle);
+        return this;
+    }
+}
+
 /// <summary>A determinate or indeterminate linear progress bar.</summary>
 public sealed class LinearProgress
 {

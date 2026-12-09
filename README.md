@@ -47,7 +47,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 ### Feedback and overlays
 - `Dialog` (native `<dialog>` + backdrop), `BottomSheet`, `Snackbar`, `Menu`,
-  `LinearProgress`, `CircularProgress`, `Alert`, `Badge`, `Avatar`, `Tooltip`.
+  `ContextMenu` (opens at the pointer on right-click), `LinearProgress`,
+  `CircularProgress`, `Alert`, `Badge`, `Avatar`, `Tooltip`.
 - `Skeleton` — shimmering placeholder for text, circles, rectangles or
   paragraphs, plus a paragraph helper.
 - `EmptyState` — centered placeholder with an icon, copy and optional action.

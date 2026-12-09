@@ -235,6 +235,36 @@ export function closeMenu(menu) {
   if (menu) menu.classList.remove("md-menu--open");
 }
 
+export function bindContextMenu(target, menu) {
+  if (!target || !menu) return { dispose() {} };
+  const close = () => menu.classList.remove("md-menu--open");
+  const onOpen = (event) => {
+    event.preventDefault();
+    menu.classList.add("md-menu--open");
+    const pad = 8;
+    const left = Math.min(event.clientX, window.innerWidth - menu.offsetWidth - pad);
+    const top = Math.min(event.clientY, window.innerHeight - menu.offsetHeight - pad);
+    menu.style.left = `${Math.max(pad, left)}px`;
+    menu.style.top = `${Math.max(pad, top)}px`;
+  };
+  const onOutside = (event) => {
+    if (!menu.contains(event.target)) close();
+  };
+  const onKey = (event) => {
+    if (event.key === "Escape") close();
+  };
+  target.addEventListener("contextmenu", onOpen);
+  document.addEventListener("pointerdown", onOutside);
+  document.addEventListener("keydown", onKey);
+  return {
+    dispose() {
+      target.removeEventListener("contextmenu", onOpen);
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    },
+  };
+}
+
 export function fileNames(input) {
   if (!input || !input.files) return [];
   return Array.from(input.files).map((file) => file.name);

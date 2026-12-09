@@ -265,6 +265,9 @@ public static partial class Dom
     [JSImport("closeMenu", Module)]
     private static extern void JS_CloseMenu(JSObject menu);
 
+    [JSImport("bindContextMenu", Module)]
+    private static extern JSSubscription JS_BindContextMenu(JSObject target, JSObject menu);
+
     [JSImport("fileNames", Module)]
     private static extern string[] JS_FileNames(JSObject input);
 
@@ -339,6 +342,8 @@ public static partial class Dom
     internal static void Reset(JSObject form) => JS_Reset(form);
 
     internal static JSSubscription BindMenu(JSObject trigger, JSObject menu) => JS_BindMenu(trigger, menu);
+
+    internal static JSSubscription BindContextMenu(JSObject target, JSObject menu) => JS_BindContextMenu(target, menu);
 
     /// <summary>Creates an element with an optional class and text.</summary>
     public static DomNode Create(string tag, string className = "", string? text = null)

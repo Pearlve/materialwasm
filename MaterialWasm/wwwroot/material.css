@@ -1067,6 +1067,25 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-menu__item .md-icon { color: var(--md-on-surface-variant); font-size: 19px; }
 .md-menu__divider { margin: 6px 4px; }
 
+.md-menu--context {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 120;
+}
+
+.md-ctx-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px dashed var(--md-outline);
+  border-radius: var(--md-shape-sm);
+  color: var(--md-on-surface-variant);
+  font-size: 0.875rem;
+  cursor: context-menu;
+}
+
 /* ---------- Split button ---------- */
 
 .md-split { position: relative; display: inline-flex; }
