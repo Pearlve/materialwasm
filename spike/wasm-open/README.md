@@ -101,6 +101,32 @@ So a user on a slow phone link waits about 36 seconds. Almost all of that is
 download, not start-up: with a fast link the same cold page is ready in 2.2 s,
 and the runtime needs only about 0.45 s after its module arrives.
 
+## InvariantGlobalization
+
+`<InvariantGlobalization>true</InvariantGlobalization>` removes the ICU data and
+the globalization code from the runtime.
+
+| File | With ICU (brotli) | Invariant (brotli) |
+| --- | --- | --- |
+| `dotnet.native.wasm` | 949,336 | 468,897 |
+| `System.Private.CoreLib.wasm` | 448,204 | 419,377 |
+| `icudt_EFIGS.dat` | 154,180 | 0 |
+| Whole page, over the wire | 1,770,497 | 1,106,936 |
+
+That is 37.5% fewer bytes. The runtime module alone is 50.6% smaller.
+
+| Cold cache | With ICU | Invariant |
+| --- | --- | --- |
+| Local, no limit | 2.2 s | 1.55 s |
+| Slow 3G | 36.5 s | 23.4 s |
+
+The three checks still pass, with `[http] 200 OK, 5921 chars`.
+
+Trade-off: with invariant globalization, dates, numbers and string comparison do
+not follow the user's culture. For a component library that shows fixed English
+text, this is fine. A site that formats dates or money for many countries needs
+the ICU data back, or a smaller ICU set.
+
 ## Can we get one .wasm file, like NetWasm?
 
 Not with the SDK alone. Three open paths, checked on this machine:
