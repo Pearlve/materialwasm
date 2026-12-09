@@ -1,0 +1,692 @@
+{
+  "version": 2,
+  "target": "wasm32",
+  "statusAbi": {
+    "successStatus": 0,
+    "hostFailureStatus": 1,
+    "scalarResultOffset": 0
+  },
+  "targetLayout": {
+    "managedReferenceSize": 4,
+    "stringLengthOffset": 4,
+    "stringDataOffset": 8,
+    "arrayLengthOffset": 4,
+    "arrayDataPointerOffset": 8,
+    "spanReferenceOffset": 0,
+    "spanLengthOffset": 4
+  },
+  "imports": [
+    {
+      "module": "material.dom",
+      "name": "addClass",
+      "parameters": [
+        "object",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "append",
+      "parameters": [
+        "object",
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "appendToBody",
+      "parameters": [
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "bindMenu",
+      "parameters": [
+        "object",
+        "object"
+      ],
+      "result": "subscription",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "closeMenu",
+      "parameters": [
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "create",
+      "parameters": [
+        "string",
+        "string"
+      ],
+      "result": "object",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "fileNames",
+      "parameters": [
+        "object"
+      ],
+      "result": "string[]",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "focus",
+      "parameters": [
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "getValue",
+      "parameters": [
+        "object"
+      ],
+      "result": "string",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "hideSnackbar",
+      "parameters": [
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "mount",
+      "parameters": [
+        "string",
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "on",
+      "parameters": [
+        "object",
+        "string",
+        "callback"
+      ],
+      "result": "subscription",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "onChecked",
+      "parameters": [
+        "object",
+        "string",
+        "callback"
+      ],
+      "result": "subscription",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "onSubmit",
+      "parameters": [
+        "object",
+        "callback"
+      ],
+      "result": "subscription",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "onValue",
+      "parameters": [
+        "object",
+        "string",
+        "callback"
+      ],
+      "result": "subscription",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "removeAttr",
+      "parameters": [
+        "object",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "removeClass",
+      "parameters": [
+        "object",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "reset",
+      "parameters": [
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "scrollToId",
+      "parameters": [
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setAccent",
+      "parameters": [
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setAttr",
+      "parameters": [
+        "object",
+        "string",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setChecked",
+      "parameters": [
+        "object",
+        "bool"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setDialog",
+      "parameters": [
+        "object",
+        "bool"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setDisabled",
+      "parameters": [
+        "object",
+        "bool"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setHtml",
+      "parameters": [
+        "object",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setText",
+      "parameters": [
+        "object",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setTheme",
+      "parameters": [
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "setValue",
+      "parameters": [
+        "object",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "showSnackbar",
+      "parameters": [
+        "object",
+        "i32"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "style",
+      "parameters": [
+        "object",
+        "string",
+        "string"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "toggleClass",
+      "parameters": [
+        "object",
+        "string",
+        "bool"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
+      "name": "validate",
+      "parameters": [
+        "object"
+      ],
+      "result": "bool",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "error_offer_export",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "call": "direct",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "error_pending_managed",
+      "parameters": [],
+      "result": "i64",
+      "call": "direct",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "error_pending_message",
+      "parameters": [],
+      "result": "string",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "error_take",
+      "parameters": [],
+      "result": "i32",
+      "call": "direct",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "value_copy",
+      "parameters": [
+        "i32"
+      ],
+      "result": "i32",
+      "call": "direct",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "value_element",
+      "parameters": [
+        "i32",
+        "i32"
+      ],
+      "result": "i32",
+      "call": "direct",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "value_length",
+      "parameters": [
+        "i32"
+      ],
+      "result": "i32",
+      "call": "direct",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "value_release",
+      "parameters": [
+        "i32"
+      ],
+      "result": "void",
+      "call": "direct",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    },
+    {
+      "module": "netwasm.host.v1",
+      "name": "value_string",
+      "parameters": [
+        "i32"
+      ],
+      "result": "string",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "NetWasm.CoreLib"
+    }
+  ],
+  "exports": [
+    {
+      "name": "start",
+      "parameters": [],
+      "result": "void",
+      "parameterNames": [],
+      "nonNullableParameters": [],
+      "nonNullableResult": false,
+      "asyncReturn": null,
+      "statusExport": null,
+      "resultExport": null,
+      "completeExport": null,
+      "completionResult": null
+    },
+    {
+      "name": "stop",
+      "parameters": [],
+      "result": "void",
+      "parameterNames": [],
+      "nonNullableParameters": [],
+      "nonNullableResult": false,
+      "asyncReturn": null,
+      "statusExport": null,
+      "resultExport": null,
+      "completeExport": null,
+      "completionResult": null
+    }
+  ],
+  "callbacks": [
+    {
+      "module": "material.dom",
+      "importName": "on",
+      "parameterIndex": 2,
+      "exportName": "netwasm.callback.0600012e.2",
+      "parameters": [],
+      "result": "void"
+    },
+    {
+      "module": "material.dom",
+      "importName": "onValue",
+      "parameterIndex": 2,
+      "exportName": "netwasm.callback.0600012f.2",
+      "parameters": [
+        "string"
+      ],
+      "result": "void"
+    },
+    {
+      "module": "material.dom",
+      "importName": "onChecked",
+      "parameterIndex": 2,
+      "exportName": "netwasm.callback.06000130.2",
+      "parameters": [
+        "bool"
+      ],
+      "result": "void"
+    },
+    {
+      "module": "material.dom",
+      "importName": "onSubmit",
+      "parameterIndex": 1,
+      "exportName": "netwasm.callback.06000132.1",
+      "parameters": [],
+      "result": "void"
+    }
+  ],
+  "witImports": [
+    {
+      "interface": "wasi:clocks/monotonic-clock@0.3.2",
+      "function": "now"
+    }
+  ],
+  "importModules": [
+    "material.dom"
+  ],
+  "moduleImports": []
+}

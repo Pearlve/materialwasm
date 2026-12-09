@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 3,
+  "target": "wasm32",
+  "applicationStaticDataEnd": 130140,
+  "managedExecutableEntryPoint": null,
+  "runtimeFeatures": [
+    "finalization",
+    "random-seed",
+    "uninitialized-arrays"
+  ],
+  "nativeImports": [],
+  "importModules": [
+    "material.dom"
+  ]
+}

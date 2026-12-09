@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "semanticBuildId": "7b3f8a46f25b38b36656c81a632e6cf2e6cfd2a1815a8a275d1e33d1d8dafe32",
+  "deploymentKind": "raw",
+  "profile": "netwasm0.1",
+  "target": "wasm32",
+  "featureSet": "none",
+  "executionContract": "netwasm:browser/jsexport@1.0.0",
+  "versions": {
+    "sdk": "0.16.1",
+    "compiler": "0.16.1",
+    "runtime": "0.16.1",
+    "runtimeAbi": "netwasm.runtime.v1",
+    "hosting": "0.16.1",
+    "toolchain": "0.16.1"
+  },
+  "buildFingerprint": "c6f88277f5b36e39179d2706766f9fd8ce656a9985b7be8ae0c3b25607ff5c2e",
+  "runtimeFeatures": [],
+  "artifacts": [
+    {
+      "relativePath": "MaterialSite.raw-adapter.mjs",
+      "role": "raw-adapter",
+      "mediaType": "text/javascript",
+      "sha256": "2d6825dd930abfb979874c3efa1200d98e1836860ac4d82ff7107d58a814e96b",
+      "schemaVersion": null
+    },
+    {
+      "relativePath": "MaterialSite.wasm",
+      "role": "application",
+      "mediaType": "application/wasm",
+      "sha256": "70d3c1cc84bd3c0b94cc46fac9490e04f15870b9b9a41ff72065ebfe1403ea97",
+      "schemaVersion": null
+    },
+    {
+      "relativePath": "MaterialSite.wasm.type-symbols",
+      "role": "type-symbols",
+      "mediaType": "application/vnd.netwasm.type-symbols;version=1",
+      "sha256": "8db0018d6d2d3c371e2b7a3c6df717513d1282af09ec57fe281579785d6ed309",
+      "schemaVersion": 1
+    },
+    {
+      "relativePath": "interop.json",
+      "role": "interop-manifest",
+      "mediaType": "application/json",
+      "sha256": "21e45587b37cd19af963c92f059bf74bc4048bc0b24dbc0a7a9485f90eee42c5",
+      "schemaVersion": 1
+    },
+    {
+      "relativePath": "netwasm.page.mjs",
+      "role": "hosting-javascript",
+      "mediaType": "text/javascript",
+      "sha256": "fe82767ad9f08fe262a992bf02eb772a1215841dc4b2871742e9845b68c26fe4",
+      "schemaVersion": null
+    },
+    {
+      "relativePath": "runtime-layout.json",
+      "role": "runtime-layout",
+      "mediaType": "application/json",
+      "sha256": "4188fcbd7e467d13447ee12986dac4053d274f91635cfc3b45eea84aaa1fc575",
+      "schemaVersion": 1
+    }
+  ],
+  "requiredImportModules": [
+    "wasi:cli/environment@0.3.2",
+    "wasi:cli/stderr@0.3.2",
+    "wasi:clocks/monotonic-clock@0.3.2",
+    "wasi:random/random@0.3.2"
+  ],
+  "requiredImports": [
+    {
+      "interface": "wasi:cli/environment@0.3.2",
+      "name": "get-environment",
+      "parameters": [],
+      "results": [
+        "list\u003Ctuple\u003Cstring,string\u003E\u003E"
+      ]
+    },
+    {
+      "interface": "wasi:cli/stderr@0.3.2",
+      "name": "write-via-stream",
+      "parameters": [
+        "stream\u003Cu8\u003E"
+      ],
+      "results": [
+        "future\u003Cresult\u003Cunit,wasi:cli/stderr@0.3.2#error-code\u003E\u003E"
+      ]
+    },
+    {
+      "interface": "wasi:clocks/monotonic-clock@0.3.2",
+      "name": "now",
+      "parameters": [],
+      "results": [
+        "wasi:clocks/monotonic-clock@0.3.2#mark"
+      ]
+    },
+    {
+      "interface": "wasi:random/random@0.3.2",
+      "name": "get-random-u64",
+      "parameters": [],
+      "results": [
+        "u64"
+      ]
+    }
+  ],
+  "exports": []
+}
