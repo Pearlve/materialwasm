@@ -27,6 +27,18 @@ check('Negate(7)', p.Negate(7), -7);
 check('Greater(5, 3)', p.Greater(5, 3), 1);
 check('Greater(3, 5)', p.Greater(3, 5), 0);
 
+// Branches.
+check('Max(3, 7)', p.Max(3, 7), 7);
+check('Max(9, 2)', p.Max(9, 2), 9);
+check('Abs(-5)', p.Abs(-5), 5);
+check('Abs(4)', p.Abs(4), 4);
+
+// Loops.
+check('Sum(5)', p.Sum(5), 10);
+check('Sum(0)', p.Sum(0), 0);
+check('Factorial(5)', p.Factorial(5), 120);
+check('Factorial(1)', p.Factorial(1), 1);
+
 // The runtime still works after the compiled code ran, on the same memory.
 const text = rt.string_new(5);
 for (let i = 0; i < 5; i++) rt.string_set(text, i, 'heap!'.charCodeAt(i));

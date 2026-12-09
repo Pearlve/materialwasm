@@ -1,28 +1,57 @@
 # Il2Wasm: a small C# to WebAssembly compiler
 
-It reads the IL of a compiled C# assembly and writes one wasm module. The module
-imports the memory of the mini runtime, so compiled code and the collector share
-one heap.
+It reads the IL of a compiled C# assembly and writes one **binary wasm file**
+directly. There is no text form and no assembler step. The module imports the
+memory of the mini runtime, so compiled code and the collector share one heap.
 
 ## Run it
 
 ```bash
 cd spike/il2wasm
-npm install
-npm test        # build the sample, compile it, assemble it, run it
+npm test        # build the sample, compile it to sample.wasm, run it
+```
+
+The compile step is one command:
+
+```bash
+dotnet run -- sample/bin/Release/net11.0/Sample.dll sample.wasm
 ```
 
 ## How it works
 
 1. `dotnet build sample -c Release` compiles the tiny C# program.
-2. `dotnet run -- sample/bin/Release/net11.0/Sample.dll sample.wat` loads the
-   assembly, reads each public static method body with
-   `MethodBody.GetILAsByteArray()`, and writes wasm text.
-3. `assemble.mjs` turns the text into `sample.wasm` with wabt.
-4. `test.mjs` starts the mini runtime, then the compiled module with
+2. `dotnet run` loads the assembly, reads each public static method body with
+   `MethodBody.GetILAsByteArray()`, and writes the wasm binary itself: the type,
+   import, function, export and code sections, with LEB128 numbers.
+3. `test.mjs` starts the mini runtime, then the compiled module with
    `{ env: { memory: rt.memory } }`, and calls the exports.
 
 IL and wasm are both stack machines, so most opcodes map one to one.
+
+## Branches
+
+IL branches are unstructured. wasm control flow is structured. The compiler
+splits each method into basic blocks at every branch target, then runs the
+blocks from a dispatch loop:
+
+```wat
+(block $exit
+  (loop $loop
+    (block $b0 (block $b1 (block $b2
+      local.get $pc
+      br_table $b0 $b1 $b2 $exit
+    ) ;; end $b2
+      ;; code for block 2
+    ) ;; end $b1
+      ;; code for block 1
+    ) ;; end $b0
+      ;; code for block 0
+  )
+)
+```
+
+Each block ends with `pc = <next block>` and `br $loop`, or with `return`. This
+handles `if`, `else`, `while`, `for` and `do` without a relooper.
 
 ## Opcodes that work
 
@@ -36,7 +65,10 @@ IL and wasm are both stack machines, so most opcodes map one to one.
 | `neg` | `0 - x` through a temp local |
 | `dup`, `pop` | temp local, `drop` |
 | `ceq`, `cgt`, `clt` | `i32.eq`, `i32.gt_s`, `i32.lt_s` |
-| `call` | `call $Name` |
+| `br`, `br.s` | `pc = target`, `br $loop` |
+| `brtrue`, `brfalse` | `if` / `else` around the `pc` write |
+| `beq`, `bne.un`, `bgt`, `bge`, `blt`, `ble` and the unsigned forms | compare, then `if` / `else` |
+| `call` | `call $index` |
 | `ret` | `return` |
 
 ## Result
@@ -50,26 +82,32 @@ ok   Local(4) = 10
 ok   Negate(7) = -7
 ok   Greater(5, 3) = 1
 ok   Greater(3, 5) = 0
+ok   Max(3, 7) = 7
+ok   Max(9, 2) = 9
+ok   Abs(-5) = 5
+ok   Abs(4) = 4
+ok   Sum(5) = 10
+ok   Sum(0) = 0
+ok   Factorial(5) = 120
+ok   Factorial(1) = 1
 ok   runtime heap still works = 5
 ```
 
-The generated module is 216 bytes.
+The generated module is 700 bytes for 11 methods.
 
 ## Limits
 
-- **No branches.** `br`, `br.s`, `brtrue` and `brfalse` are not supported, so
-  `if`, `while` and `for` fail. This is the next big step: IL branches are
-  unstructured, wasm control flow is structured, so the compiler needs a
-  control-flow graph and a relooper.
-- **Build in Release.** A Debug build adds `nop` and `br.s` for the debugger, so
-  the compiler stops with `IL 0x2B ... is not supported yet`.
 - **Ints only.** No `long`, `float`, `double`, objects, arrays or strings.
+- **No `switch`.** It needs `br_table` on the IL side; the dispatch loop is
+  already in place for it.
+- **Build in Release.** A Debug build adds `nop` and `br.s` for the debugger.
 - **No exceptions, no generics, no virtual calls, no delegates.**
+- **The dispatch loop is slow.** Every block jump goes through `pc` and
+  `br_table`. A relooper that emits `if` and `loop` directly would be faster.
 
 ## Next steps
 
-1. Branches: build a control-flow graph, then emit `block`/`loop`/`if` or a
-   dispatch loop with `br_table`.
+1. `switch`, which is a small addition to the dispatch loop.
 2. Objects: `newobj`, field loads and stores, and a type id in the heap header
    so the collector is precise.
 3. Strings: `ldstr` and calls into the runtime's string functions.

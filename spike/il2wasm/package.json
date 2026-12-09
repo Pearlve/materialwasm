@@ -5,10 +5,7 @@
   "description": "Small C# IL to WebAssembly compiler spike",
   "type": "module",
   "scripts": {
-    "compile": "dotnet build sample/Sample.csproj -c Release && dotnet run -- sample/bin/Release/net11.0/Sample.dll sample.wat && node assemble.mjs",
+    "compile": "dotnet build sample/Sample.csproj -c Release && dotnet run -- sample/bin/Release/net11.0/Sample.dll sample.wasm",
     "test": "npm run compile && node test.mjs"
-  },
-  "devDependencies": {
-    "wabt": "^1.0.39"
   }
 }
