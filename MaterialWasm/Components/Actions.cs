@@ -224,6 +224,68 @@ public sealed class SplitButton
 }
 
 /// <summary>An icon button that switches between the light and dark schemes.</summary>
+/// <summary>A floating action button that expands into a short list of actions.</summary>
+public sealed class SpeedDial
+{
+    private readonly DomNode _actions;
+    private readonly DomNode _toggle;
+    private bool _open;
+
+    public DomNode Root { get; }
+
+    public SpeedDial(string icon = "add", string label = "Quick actions")
+    {
+        Root = Dom.Div("md-speed-dial");
+        _actions = Dom.Div("md-speed-dial__actions");
+        Root.Add(_actions);
+
+        _toggle = Dom.Create("button", "md-fab md-speed-dial__toggle");
+        _toggle.SetAttr("type", "button")
+            .Aria("label", label)
+            .Aria("expanded", "false")
+            .Aria("haspopup", "true");
+        _toggle.Add(Icons.Create(icon));
+        _toggle.On("click", Toggle);
+        Root.Add(_toggle);
+    }
+
+    public SpeedDial AddAction(string icon, string label, Action action)
+    {
+        var item = Dom.Create("button", "md-speed-dial__item");
+        item.SetAttr("type", "button").Aria("label", label);
+        item.Add(Dom.Span("md-speed-dial__label", label));
+        var badge = Dom.Span("md-speed-dial__icon");
+        badge.Add(Icons.Create(icon));
+        item.Add(badge);
+        item.On("click", () =>
+        {
+            Close();
+            action();
+        });
+        _actions.Add(item);
+        return this;
+    }
+
+    public SpeedDial Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    public void Open() => Set(true);
+
+    public void Close() => Set(false);
+
+    private void Toggle() => Set(!_open);
+
+    private void Set(bool open)
+    {
+        _open = open;
+        Root.ToggleClass("md-speed-dial--open", open);
+        _toggle.Aria("expanded", open ? "true" : "false");
+    }
+}
+
 public sealed class ThemeToggle
 {
     public IconButton Button { get; }

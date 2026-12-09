@@ -116,6 +116,15 @@ public sealed class DomNode : IDisposable
         return this;
     }
 
+    /// <summary>Runs a handler with the key name for every keydown event.</summary>
+    public DomNode OnKey(Action<string> handler)
+    {
+        _subscriptions.Add(Dom.OnKey(Handle, handler));
+        return this;
+    }
+
+    public bool HasClass(string name) => Dom.HasClass(Handle, name);
+
     public string Value
     {
         get => Dom.GetValue(Handle);
@@ -189,6 +198,9 @@ public static partial class Dom
 
     [JSImport("toggleClass", Module)]
     private static extern void JS_ToggleClass(JSObject element, string name, bool on);
+
+    [JSImport("hasClass", Module)]
+    private static extern bool JS_HasClass(JSObject element, string name);
 
     [JSImport("style", Module)]
     private static extern void JS_SetStyle(JSObject element, string property, string value);
@@ -268,6 +280,12 @@ public static partial class Dom
     [JSImport("bindContextMenu", Module)]
     private static extern JSSubscription JS_BindContextMenu(JSObject target, JSObject menu);
 
+    [JSImport("onKey", Module)]
+    private static extern JSSubscription JS_OnKey(JSObject element, Action<string> handler);
+
+    [JSImport("bindOutside", Module)]
+    private static extern JSSubscription JS_BindOutside(JSObject panel, JSObject except);
+
     [JSImport("fileNames", Module)]
     private static extern string[] JS_FileNames(JSObject input);
 
@@ -288,6 +306,8 @@ public static partial class Dom
     internal static void RemoveClass(JSObject element, string name) => JS_RemoveClass(element, name);
 
     internal static void ToggleClass(JSObject element, string name, bool on) => JS_ToggleClass(element, name, on);
+
+    internal static bool HasClass(JSObject element, string name) => JS_HasClass(element, name);
 
     internal static void SetText(JSObject element, string text) => JS_SetText(element, text);
 
@@ -344,6 +364,10 @@ public static partial class Dom
     internal static JSSubscription BindMenu(JSObject trigger, JSObject menu) => JS_BindMenu(trigger, menu);
 
     internal static JSSubscription BindContextMenu(JSObject target, JSObject menu) => JS_BindContextMenu(target, menu);
+
+    internal static JSSubscription OnKey(JSObject element, Action<string> handler) => JS_OnKey(element, handler);
+
+    internal static JSSubscription BindOutside(JSObject panel, JSObject except) => JS_BindOutside(panel, except);
 
     /// <summary>Creates an element with an optional class and text.</summary>
     public static DomNode Create(string tag, string className = "", string? text = null)

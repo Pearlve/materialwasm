@@ -271,6 +271,74 @@ public sealed class ChipSet
 }
 
 /// <summary>A connected set of buttons where exactly one is selected.</summary>
+/// <summary>A row of stars that records a score from one to five.</summary>
+public sealed class Rating
+{
+    private readonly DomNode[] _stars;
+    private readonly int _max;
+    private readonly Action<int>? _changed;
+
+    private int _value;
+
+    public DomNode Root { get; }
+
+    public Rating(int value = 0, int max = 5, Action<int>? onChange = null)
+    {
+        _max = Math.Max(1, max);
+        _value = Math.Clamp(value, 0, _max);
+        _changed = onChange;
+        _stars = new DomNode[_max];
+
+        Root = Dom.Div("md-rating");
+        Root.SetAttr("role", "radiogroup").Aria("label", "Rating");
+
+        // The stars are reversed so CSS can fill the hovered star and every star
+        // before it without extra JavaScript.
+        for (var i = _max; i >= 1; i--)
+        {
+            var score = i;
+            var star = Dom.Create("button", "md-rating__star");
+            star.SetAttr("type", "button");
+            star.Aria("label", score + (score == 1 ? " star" : " stars"));
+            star.Add(Icons.Create("star"));
+            star.On("click", () => SetValue(score));
+            _stars[i - 1] = star;
+            Root.Add(star);
+        }
+
+        Update();
+    }
+
+    public int Value
+    {
+        get => _value;
+        set => SetValue(value);
+    }
+
+    public Rating Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    private void SetValue(int value)
+    {
+        _value = Math.Clamp(value, 0, _max);
+        Update();
+        _changed?.Invoke(_value);
+    }
+
+    private void Update()
+    {
+        for (var i = 0; i < _max; i++)
+        {
+            var on = i < _value;
+            _stars[i].ToggleClass("md-rating__star--on", on);
+            _stars[i].Aria("checked", on ? "true" : "false");
+        }
+    }
+}
+
 public sealed class Segmented
 {
     private readonly DomNode[] _items;

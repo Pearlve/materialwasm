@@ -1,3 +1,4 @@
+using System;
 using MaterialWasm;
 
 namespace MaterialSite;
@@ -17,6 +18,7 @@ internal static class ComponentsSection
         grid.Add(Buttons());
         grid.Add(Sizes());
         grid.Add(Fields());
+        grid.Add(Pickers());
         grid.Add(Selection());
         grid.Add(NavigationDemo());
         grid.Add(Feedback());
@@ -164,6 +166,33 @@ internal static class ComponentsSection
         demo.Add(new SearchBar("Search components").Root);
         demo.Add(new TextArea("Message", 3).Root);
         demo.Add(new FileField("Attach a brief", "application/pdf,image/*").Root);
+
+        return card.Root;
+    }
+
+    private static DomNode Pickers()
+    {
+        var card = Ui.Specimen(
+            "today",
+            "Pickers, suggestions & rating",
+            "A month calendar, a clock dial, a field that suggests options as you type, and a star rating with a hover preview.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var row = Dom.Div("md-form__row").Style("align-items", "start");
+        row.Add(new DatePicker(DateTime.Today, date => Ui.Notify("Date set to " + date.ToString("d MMMM yyyy") + ".")).Root);
+        row.Add(new TimePicker(10, 30, time => Ui.Notify("Time set to " + time.ToString(@"hh\:mm") + ".")).Root);
+        demo.Add(row);
+
+        demo.Add(new Autocomplete(
+            "Find a component",
+            new[] { "Autocomplete", "Button", "Carousel", "DatePicker", "Dialog", "Switch", "TimePicker" },
+            value => Ui.Notify("Picked " + value + ".")).Root);
+
+        var rating = Dom.Div("md-row");
+        rating.Add(new Rating(3, 5, score => Ui.Notify("Rated " + score + " of 5.")).Root);
+        rating.Add(Dom.Span("md-text-sm", "Hover to preview, click to set."));
+        demo.Add(rating);
 
         return card.Root;
     }
@@ -424,6 +453,15 @@ internal static class ComponentsSection
             Slide("One wasm artifact", "No virtual DOM and no JavaScript framework at runtime.", "linear-gradient(135deg, #8b5000, #6750a4)"),
         };
         demo.Add(new Carousel(slides).Root);
+
+        var dialRow = Dom.Div("md-row").Style("align-items", "end").Style("min-height", "210px");
+        dialRow.Add(Dom.Span("md-text-sm", "Speed dial:"));
+        var dial = new SpeedDial("edit", "Quick actions");
+        dial.AddAction("edit", "Edit", () => Ui.Notify("Edit selected."));
+        dial.AddAction("share", "Share", () => Ui.Notify("Shared."));
+        dial.AddAction("delete", "Delete", () => Ui.Notify("Deleted."));
+        dialRow.Add(dial.Root);
+        demo.Add(dialRow);
 
         var area = Dom.Div("md-ctx-area");
         area.Add(Icons.Create("touch_app", "md-icon"));

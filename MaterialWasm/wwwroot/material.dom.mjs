@@ -39,6 +39,10 @@ export function toggleClass(element, name, on) {
   if (element) element.classList.toggle(name, !!on);
 }
 
+export function hasClass(element, name) {
+  return !!element && element.classList.contains(name);
+}
+
 export function style(element, property, value) {
   if (element) element.style.setProperty(property, value);
 }
@@ -261,6 +265,33 @@ export function bindContextMenu(target, menu) {
       target.removeEventListener("contextmenu", onOpen);
       document.removeEventListener("pointerdown", onOutside);
       document.removeEventListener("keydown", onKey);
+    },
+  };
+}
+
+export function onKey(element, handler) {
+  if (!element) return { dispose() {} };
+  const listener = (event) => handler(event.key ?? "");
+  element.addEventListener("keydown", listener);
+  return {
+    dispose() {
+      element.removeEventListener("keydown", listener);
+    },
+  };
+}
+
+// Closes a popover panel when the pointer lands outside it and its trigger.
+export function bindOutside(panel, except) {
+  if (!panel) return { dispose() {} };
+  const listener = (event) => {
+    if (panel.contains(event.target)) return;
+    if (except && except.contains(event.target)) return;
+    panel.classList.remove("md-combo--open");
+  };
+  document.addEventListener("pointerdown", listener);
+  return {
+    dispose() {
+      document.removeEventListener("pointerdown", listener);
     },
   };
 }

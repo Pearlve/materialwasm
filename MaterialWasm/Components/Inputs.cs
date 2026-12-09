@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices.JavaScript;
 
 namespace MaterialWasm;
 
@@ -218,6 +220,162 @@ public sealed class TextArea
     {
         ControlSizeCss.Apply(Root, size);
         return this;
+    }
+}
+
+/// <summary>A text field that suggests matching options while the user types.</summary>
+public sealed class Autocomplete
+{
+    private readonly TextField _field;
+    private readonly DomNode _panel;
+    private readonly DomNode _empty;
+    private readonly DomNode[] _items;
+    private readonly string[] _options;
+    private readonly List<int> _visible = new();
+    private readonly JSSubscription _outside;
+    private readonly Action<string>? _changed;
+    private int _active = -1;
+
+    public DomNode Root { get; }
+
+    public Autocomplete(string label, string[] options, Action<string>? onChange = null, string? leadingIcon = "search")
+    {
+        _options = options;
+        _changed = onChange;
+
+        Root = Dom.Div("md-combo");
+        _field = new TextField(label, leadingIcon: leadingIcon).Autocomplete("off");
+        Root.Add(_field.Root);
+
+        _panel = Dom.Div("md-combo__panel");
+        _panel.SetAttr("role", "listbox");
+        Root.Add(_panel);
+
+        _items = new DomNode[options.Length];
+        for (var i = 0; i < options.Length; i++)
+        {
+            var index = i;
+            var item = Dom.Create("button", "md-combo__item");
+            item.SetAttr("type", "button").SetAttr("role", "option");
+            item.Add(Icons.Create("search", "md-icon md-combo__item-icon"));
+            item.Add(Dom.Span("md-combo__item-label", options[i]));
+            item.On("click", () => Choose(index));
+            _items[i] = item;
+            _panel.Add(item);
+        }
+
+        _empty = Dom.Span("md-combo__empty", "No matches");
+        _panel.Add(_empty);
+
+        _field.OnInput(text =>
+        {
+            Filter(text);
+            Open(true);
+        });
+        _field.Input.On("focus", () => Open(true));
+        _field.Input.OnKey(HandleKey);
+        _outside = Dom.BindOutside(Root.Handle, _field.Root.Handle);
+    }
+
+    public string Value
+    {
+        get => _field.Value;
+        set => _field.SetValue(value);
+    }
+
+    public Autocomplete Name(string name)
+    {
+        _field.Name(name);
+        return this;
+    }
+
+    public Autocomplete Required()
+    {
+        _field.Required();
+        return this;
+    }
+
+    public Autocomplete OnChange(Action<string> handler)
+    {
+        _field.Input.OnValue("change", handler);
+        return this;
+    }
+
+    public Autocomplete Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    private void HandleKey(string key)
+    {
+        switch (key)
+        {
+            case "ArrowDown":
+                Move(1);
+                break;
+            case "ArrowUp":
+                Move(-1);
+                break;
+            case "Enter":
+                if (_active >= 0 && _active < _visible.Count)
+                {
+                    Choose(_visible[_active]);
+                }
+                break;
+            case "Escape":
+                Open(false);
+                break;
+        }
+    }
+
+    private void Move(int step)
+    {
+        if (!Root.HasClass("md-combo--open")) Open(true);
+        if (_visible.Count == 0) return;
+
+        _active = _active < 0
+            ? (step > 0 ? 0 : _visible.Count - 1)
+            : (_active + step + _visible.Count) % _visible.Count;
+
+        for (var i = 0; i < _visible.Count; i++)
+        {
+            _items[_visible[i]].ToggleClass("md-combo__item--active", i == _active);
+        }
+    }
+
+    private void Filter(string text)
+    {
+        _visible.Clear();
+        _active = -1;
+
+        for (var i = 0; i < _options.Length; i++)
+        {
+            var match = text.Length == 0 || _options[i].Contains(text, StringComparison.OrdinalIgnoreCase);
+            _items[i].ToggleClass("md-combo__item--hidden", !match);
+            _items[i].ToggleClass("md-combo__item--active", false);
+            if (match) _visible.Add(i);
+        }
+
+        _empty.ToggleClass("md-combo__empty--hidden", _visible.Count > 0);
+    }
+
+    private void Choose(int index)
+    {
+        _field.SetValue(_options[index]);
+        Open(false);
+        _changed?.Invoke(_options[index]);
+    }
+
+    private void Open(bool open)
+    {
+        Root.ToggleClass("md-combo--open", open);
+        if (open) Filter(_field.Value);
+        else
+        {
+            _active = -1;
+            for (var i = 0; i < _items.Length; i++) _items[i].ToggleClass("md-combo__item--active", false);
+        }
     }
 }
 

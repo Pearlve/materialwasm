@@ -23,6 +23,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `Button` — filled, tonal, outlined, text and elevated variants; small, medium
   and large sizes; leading icons; full width and disabled states.
 - `IconButton` — standard, filled, tonal and outlined variants.
+- `SpeedDial` — a FAB that expands into a short list of labelled actions.
 - `Fab` — regular and extended floating action button.
 - `SplitButton` — a primary action joined to a menu of related actions.
 - `ThemeToggle` — light/dark icon button that stays in sync with `MaterialTheme`.
@@ -33,6 +34,12 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `TextArea` — multiline field with a floating label.
 - `SelectField` — native select styled as a Material field. The label sits
   inside the field until the user picks a value, then floats to the top edge.
+- `Autocomplete` — text field that filters a list of suggestions while the user
+  types, with arrow-key, Enter and Escape handling.
+- `DatePicker` — docked month calendar with previous/next month, today marker
+  and a selected day.
+- `TimePicker` — clock dial with an hour step, a minute step and an AM/PM
+  toggle.
 - `SearchBar` — rounded search field with a clear action and Enter handling.
 - `FileField` — dashed drop-zone style picker that lists selected file names.
 - `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()` and
@@ -40,6 +47,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 ### Selection
 - `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `Chip` / `ChipSet`, `Segmented`.
+- `Rating` — star score from one to five with a hover preview.
 
 ### Navigation and layout
 - `TopAppBar`, `NavigationDrawer` (with mobile scrim), `Divider`, `Section`,
