@@ -58,18 +58,23 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `TopAppBar`, `NavigationDrawer` (with mobile scrim), `Divider`, `Section`,
   `Container`, `Breadcrumbs`, `Tabs`, `Pagination`, `Accordion`, `Stepper`.
 - `NavigationRail` and `NavigationBar` — compact vertical and bottom navigation.
+- `BottomAppBar` — a bar of icon actions at the bottom edge with a slot for a
+  FAB.
 
 ### Feedback and overlays
-- `Dialog` (native `<dialog>` + backdrop), `BottomSheet`, `Snackbar`, `Menu`,
+- `Dialog` (native `<dialog>` + backdrop), `BottomSheet`, `SideSheet` (slides
+  in from either side edge), `Snackbar`, `Menu`,
   `ContextMenu` (opens at the pointer on right-click), `LinearProgress`,
-  `CircularProgress`, `Alert`, `Badge`, `Avatar`, `Tooltip`.
+  `CircularProgress`, `Alert`, `Banner` (in-flow message with an action and a
+  dismiss control), `Badge`, `Avatar`, `Tooltip`.
 - `Skeleton` — shimmering placeholder for text, circles, rectangles or
   paragraphs, plus a paragraph helper.
 - `EmptyState` — centered placeholder with an icon, copy and optional action.
 
 ### Data display
 - `Card` (elevated/filled/outlined, media, content, actions), `ListItem` /
-  `MaterialList`, `Table`, `ExpansionCard`, `Carousel`, `Timeline`.
+  `MaterialList`, `Table` (with `Sortable()` headers and `Selectable()` rows),
+  `ExpansionCard`, `Carousel`, `Timeline`.
 
 ### Foundation
 - `DomNode` — fluent wrapper around a DOM element: attributes, classes, styles,

@@ -211,9 +211,20 @@ export function hideSnackbar(element) {
 
 export function bindMenu(trigger, menu) {
   if (!trigger || !menu) return { dispose() {} };
+  // Keeps the menu inside the viewport, even when its trigger sits near an edge.
+  const place = () => {
+    menu.style.right = "";
+    const pad = 8;
+    const rect = menu.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    let shift = 0;
+    if (rect.right > vw - pad) shift = vw - pad - rect.right;
+    if (rect.left + shift < pad) shift = pad - rect.left;
+    if (shift !== 0) menu.style.right = `${-shift}px`;
+  };
   const onTrigger = (event) => {
     event.stopPropagation();
-    menu.classList.toggle("md-menu--open");
+    if (menu.classList.toggle("md-menu--open")) place();
   };
   const onDocument = (event) => {
     if (!menu.contains(event.target) && !trigger.contains(event.target)) {
@@ -326,3 +337,28 @@ document.addEventListener("pointerdown", (event) => {
   host.appendChild(ripple);
   ripple.addEventListener("animationend", () => ripple.remove());
 });
+
+export function prepend(parent, child) {
+  if (parent && child) parent.prepend(child);
+}
+
+// Reorders the body rows of a table by the text of one column.
+export function sortTable(table, column, ascending) {
+  const body = table?.tBodies?.[0];
+  if (!body) return;
+  const rows = Array.from(body.rows);
+  const text = (row) => (row.cells[column]?.textContent ?? "").trim();
+  const numeric = (value) => /^-?[\d.,\s]+$/.test(value);
+  rows.sort((a, b) => {
+    const av = text(a);
+    const bv = text(b);
+    let result;
+    if (av && bv && numeric(av) && numeric(bv)) {
+      result = parseFloat(av.replace(/[^\d.-]/g, "")) - parseFloat(bv.replace(/[^\d.-]/g, ""));
+    } else {
+      result = av.localeCompare(bv, undefined, { numeric: true, sensitivity: "base" });
+    }
+    return ascending ? result : -result;
+  });
+  for (const row of rows) body.appendChild(row);
+}

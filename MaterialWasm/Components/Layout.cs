@@ -62,6 +62,42 @@ public sealed class TopAppBar
     }
 }
 
+/// <summary>A bar of icon actions at the bottom edge, with a slot for a FAB.</summary>
+public sealed class BottomAppBar
+{
+    public DomNode Root { get; }
+
+    public DomNode Actions { get; }
+
+    public BottomAppBar()
+    {
+        Root = Dom.Create("nav", "md-bottom-app-bar");
+        Root.Aria("label", "Bottom actions");
+        Actions = Dom.Div("md-bottom-app-bar__actions");
+        Root.Add(Actions);
+    }
+
+    public BottomAppBar AddAction(string icon, string label, Action? onClick = null, bool selected = false)
+    {
+        var button = new IconButton(icon, label, onClick);
+        button.Root.Class("md-bottom-app-bar__action");
+        if (selected)
+        {
+            button.Root.Class("md-bottom-app-bar__action--active").Aria("current", "page");
+        }
+        Actions.Add(button.Root);
+        return this;
+    }
+
+    public BottomAppBar Fab(Fab fab)
+    {
+        var slot = Dom.Div("md-bottom-app-bar__fab");
+        slot.Add(fab.Root);
+        Root.Add(slot);
+        return this;
+    }
+}
+
 /// <summary>A fixed navigation drawer with a mobile scrim.</summary>
 public sealed class NavigationDrawer
 {

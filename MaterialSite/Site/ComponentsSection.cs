@@ -26,6 +26,7 @@ internal static class ComponentsSection
             Selection(),
             NavigationDemo(),
             Feedback(),
+            Banners(),
             Cards(),
             Lists(),
             LoadingStates(),
@@ -469,6 +470,33 @@ internal static class ComponentsSection
         return card.Root;
     }
 
+    private static DomNode Banners()
+    {
+        var card = Ui.Specimen(
+            "campaign",
+            "Banner",
+            "A full-width message that stays in the page flow, with one action and a dismiss control.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        demo.Add(new Banner(
+            "Trial ends in 3 days",
+            "Add a payment method to keep the workspace and its build history.",
+            AlertSeverity.Warning)
+            .Action("Add payment", () => Ui.Notify("Payment settings opened."))
+            .Dismiss(() => Ui.Notify("Banner dismissed."))
+            .Root);
+
+        demo.Add(new Banner(
+            "Deploy finished",
+            "The site is live at pearlve.github.io/materialwasm.",
+            AlertSeverity.Success)
+            .Action("Open site", () => Ui.Notify("Site opened."))
+            .Root);
+
+        return card.Root;
+    }
+
     private static DomNode LoadingStates()
     {
         var card = Ui.Specimen(
@@ -536,6 +564,15 @@ internal static class ComponentsSection
         bar.AddItem("palette", "Theme", "theming");
         demo.Add(bar.Root);
 
+        var bottom = new BottomAppBar();
+        bottom.AddAction("home", "Home", () => Ui.Notify("Home."), selected: true);
+        bottom.AddAction("search", "Search", () => Ui.Notify("Search."));
+        bottom.AddAction("notifications", "Alerts", () => Ui.Notify("Alerts."));
+        var barFab = new Fab("add", null, () => Ui.Notify("New item."));
+        barFab.Root.Aria("label", "New item");
+        bottom.Fab(barFab);
+        demo.Add(bottom.Root);
+
         return card.Root;
     }
 
@@ -554,8 +591,21 @@ internal static class ComponentsSection
             new DialogAction("Cancel"),
             new DialogAction("Copy link", () => Ui.Notify("Link copied."), primary: true));
 
+        var sheetBody = Dom.Div("md-stack");
+        sheetBody.Add(Dom.Paragraph("md-text-sm md-muted", "A side sheet slides in from the edge and keeps the page behind it visible."));
+        sheetBody.Add(new TextField("Project name", "text", FieldVariant.Outlined, null, "folder").Root);
+        sheetBody.Add(new SelectField("Visibility", new[] { "Private", "Team", "Public" }, "Team").Root);
+        sheetBody.Add(new Switch("Email on deploy", true).Root);
+
+        var sideSheet = new SideSheet(
+            "Project settings",
+            sheetBody,
+            new DialogAction("Close"),
+            new DialogAction("Save", () => Ui.Notify("Settings saved."), primary: true));
+
         var row = Dom.Div("md-row");
         row.Add(new Button("Open bottom sheet", ButtonVariant.Tonal, sheet.Open, "arrow_upward").Root);
+        row.Add(new Button("Open side sheet", ButtonVariant.Outlined, sideSheet.Open, "view_sidebar").Root);
 
         var split = new SplitButton("Publish", () => Ui.Notify("Published to the staging URL."), "rocket_launch");
         split.AddItem("Publish to preview", "visibility", () => Ui.Notify("Published to preview."));
@@ -573,14 +623,14 @@ internal static class ComponentsSection
         };
         demo.Add(new Carousel(slides).Root);
 
-        var dialRow = Dom.Div("md-row").Style("align-items", "end").Style("min-height", "210px");
-        dialRow.Add(Dom.Span("md-text-sm", "Speed dial:"));
+        var dialStage = Dom.Div("md-dial-stage");
+        dialStage.Add(Dom.Span("md-dial-stage__hint", "Speed dial: tap the pencil"));
         var dial = new SpeedDial("edit", "Quick actions");
         dial.AddAction("edit", "Edit", () => Ui.Notify("Edit selected."));
         dial.AddAction("share", "Share", () => Ui.Notify("Shared."));
         dial.AddAction("delete", "Delete", () => Ui.Notify("Deleted."));
-        dialRow.Add(dial.Root);
-        demo.Add(dialRow);
+        dialStage.Add(dial.Root);
+        demo.Add(dialStage);
 
         var area = Dom.Div("md-ctx-area");
         area.Add(Icons.Create("touch_app", "md-icon"));

@@ -17,6 +17,7 @@ internal static class DataSection
         grid.Add(Inventory());
         grid.Add(AtAGlance());
         container.Add(grid);
+        container.Add(SortableTable());
         section.Add(container);
         return section.Root;
     }
@@ -42,6 +43,34 @@ internal static class DataSection
         footer.Add(new Pagination(5, 2, page => Ui.Notify("Inventory page " + page + ".")).Root);
         card.Body(footer);
 
+        return card.Root;
+    }
+
+    private static DomNode SortableTable()
+    {
+        var card = new Card(CardVariant.Outlined);
+        card.Title("Sortable table");
+        card.Subtitle("Click a header to sort · tick rows to select");
+
+        var table = new Table("Control", "Layer", "Since");
+        table.AddRow("Button", "Actions", "0.1");
+        table.AddRow("Text field", "Inputs", "0.1");
+        table.AddRow("Dialog", "Overlay", "0.2");
+        table.AddRow("Tabs", "Navigation", "0.3");
+        table.AddRow("Table", "Data", "0.4");
+        table.AddRow("Tooltip", "Overlay", "0.5");
+
+        var status = Dom.Span("md-text-xs md-muted", "No rows selected");
+        table.Selectable(count => status.SetText(count switch
+        {
+            0 => "No rows selected",
+            1 => "1 row selected",
+            _ => count + " rows selected",
+        }));
+        table.Sortable();
+
+        card.Body(table.Root);
+        card.Body(status);
         return card.Root;
     }
 

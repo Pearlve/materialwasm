@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MaterialWasm;
 
@@ -146,6 +147,19 @@ public sealed class MaterialList
 /// <summary>A table with a header row and string or node cells.</summary>
 public sealed class Table
 {
+    private readonly List<string> _headers = new();
+    private readonly List<DomNode> _headCells = new();
+    private readonly List<DomNode> _sortIcons = new();
+    private readonly List<DomNode> _sortButtons = new();
+    private readonly List<DomNode> _rows = new();
+    private readonly List<(DomNode Row, DomNode Check)> _rowChecks = new();
+    private readonly DomNode _headRow;
+    private DomNode? _selectAll;
+    private bool _selectable;
+    private int _sortColumn = -1;
+    private bool _sortAscending = true;
+    private Action<int>? _onSelection;
+
     public DomNode Root { get; }
 
     public DomNode Element { get; }
@@ -158,23 +172,77 @@ public sealed class Table
         Element = Dom.Create("table", "md-table");
 
         var head = Dom.Create("thead");
-        var row = Dom.Create("tr");
+        _headRow = Dom.Create("tr");
         foreach (var header in headers)
         {
+            _headers.Add(header);
             var cell = Dom.Create("th");
             cell.SetAttr("scope", "col").SetText(header);
-            row.Add(cell);
+            _headRow.Add(cell);
+            _headCells.Add(cell);
         }
-        head.Add(row);
+        head.Add(_headRow);
 
         Body = Dom.Create("tbody");
         Element.Add(head, Body);
         Root.Add(Element);
     }
 
+    /// <summary>Turns every header into a button that sorts the rows.</summary>
+    public Table Sortable()
+    {
+        for (var i = 0; i < _headCells.Count; i++)
+        {
+            var index = i;
+            var cell = _headCells[i];
+            cell.SetText(null);
+
+            var button = Dom.Create("button", "md-table__sort");
+            button.SetAttr("type", "button");
+            button.Add(Dom.Span("md-table__sort-label", _headers[i]));
+            var icon = Icons.Create("unfold_more", "md-icon md-table__sort-icon");
+            button.Add(icon);
+            button.On("click", () => SortBy(index));
+
+            cell.Add(button);
+            cell.SetAttr("aria-sort", "none");
+            _sortButtons.Add(button);
+            _sortIcons.Add(icon);
+        }
+        return this;
+    }
+
+    /// <summary>Adds a checkbox column. The handler receives the selected row count.</summary>
+    public Table Selectable(Action<int>? onSelectionChanged = null)
+    {
+        if (_selectable) return this;
+        _selectable = true;
+        _onSelection = onSelectionChanged;
+
+        var head = Dom.Create("th", "md-table__select-cell");
+        head.SetAttr("scope", "col");
+        _selectAll = Dom.Create("input", "md-table__check");
+        _selectAll.SetAttr("type", "checkbox").Aria("label", "Select all rows");
+        _selectAll.OnChecked("change", on =>
+        {
+            foreach (var pair in _rowChecks)
+            {
+                pair.Check.Checked = on;
+                pair.Row.ToggleClass("md-table__row--selected", on);
+            }
+            NotifySelection();
+        });
+        head.Add(_selectAll);
+        _headRow.Prepend(head);
+
+        foreach (var row in _rows) AddCheckCell(row);
+        return this;
+    }
+
     public DomNode AddRow(params string[] cells)
     {
         var row = Dom.Create("tr");
+        if (_selectable) AddCheckCell(row);
         foreach (var value in cells)
         {
             var cell = Dom.Create("td");
@@ -182,12 +250,14 @@ public sealed class Table
             row.Add(cell);
         }
         Body.Add(row);
+        _rows.Add(row);
         return row;
     }
 
     public DomNode AddRow(params DomNode[] cells)
     {
         var row = Dom.Create("tr");
+        if (_selectable) AddCheckCell(row);
         foreach (var value in cells)
         {
             var cell = Dom.Create("td");
@@ -195,6 +265,7 @@ public sealed class Table
             row.Add(cell);
         }
         Body.Add(row);
+        _rows.Add(row);
         return row;
     }
 
@@ -202,6 +273,48 @@ public sealed class Table
     {
         Root.Id(id);
         return this;
+    }
+
+    private void SortBy(int column)
+    {
+        _sortAscending = _sortColumn == column ? !_sortAscending : true;
+        _sortColumn = column;
+        Dom.SortTable(Element.Handle, column + (_selectable ? 1 : 0), _sortAscending);
+
+        for (var i = 0; i < _sortButtons.Count; i++)
+        {
+            var active = i == column;
+            _sortButtons[i].ToggleClass("md-table__sort--active", active);
+            _headCells[i].SetAttr("aria-sort", active ? (_sortAscending ? "ascending" : "descending") : "none");
+            _sortIcons[i].SetHtml(Icons.Svg(active ? (_sortAscending ? "arrow_upward" : "arrow_downward") : "unfold_more"));
+        }
+    }
+
+    private void AddCheckCell(DomNode row)
+    {
+        var cell = Dom.Create("td", "md-table__select-cell");
+        var check = Dom.Create("input", "md-table__check");
+        check.SetAttr("type", "checkbox").Aria("label", "Select row");
+        check.OnChecked("change", on =>
+        {
+            row.ToggleClass("md-table__row--selected", on);
+            NotifySelection();
+        });
+        cell.Add(check);
+        row.Prepend(cell);
+        _rowChecks.Add((row, check));
+    }
+
+    private void NotifySelection()
+    {
+        var count = 0;
+        foreach (var pair in _rowChecks)
+        {
+            if (pair.Check.Checked) count++;
+        }
+
+        if (_selectAll is not null) _selectAll.Checked = count > 0 && count == _rowChecks.Count;
+        _onSelection?.Invoke(count);
     }
 }
 

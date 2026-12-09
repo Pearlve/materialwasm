@@ -86,6 +86,20 @@ public sealed class DomNode : IDisposable
 
     public DomNode Add(string text) => Add(Dom.Span(string.Empty, text));
 
+    /// <summary>Inserts a child before the current first child.</summary>
+    public DomNode Prepend(DomNode child)
+    {
+        Dom.Prepend(Handle, child.Handle);
+        return this;
+    }
+
+    /// <summary>Removes the element from the document.</summary>
+    public DomNode Remove()
+    {
+        Dom.Remove(Handle);
+        return this;
+    }
+
     public DomNode On(string eventName, Action handler)
     {
         _subscriptions.Add(Dom.OnEvent(Handle, eventName, handler));
@@ -208,6 +222,12 @@ public static partial class Dom
     [JSImport("append", Module)]
     private static extern void JS_Append(JSObject parent, JSObject child);
 
+    [JSImport("prepend", Module)]
+    private static extern void JS_Prepend(JSObject parent, JSObject child);
+
+    [JSImport("sortTable", Module)]
+    private static extern void JS_SortTable(JSObject table, int column, bool ascending);
+
     [JSImport("appendToBody", Module)]
     private static extern void JS_AppendToBody(JSObject element);
 
@@ -320,6 +340,10 @@ public static partial class Dom
     internal static void SetStyle(JSObject element, string property, string value) => JS_SetStyle(element, property, value);
 
     internal static void Append(JSObject parent, JSObject child) => JS_Append(parent, child);
+
+    internal static void Prepend(JSObject parent, JSObject child) => JS_Prepend(parent, child);
+
+    internal static void SortTable(JSObject table, int column, bool ascending) => JS_SortTable(table, column, ascending);
 
     internal static void Remove(JSObject element) => JS_Remove(element);
 

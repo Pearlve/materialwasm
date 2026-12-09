@@ -422,6 +422,14 @@ public sealed class Segmented
         return this;
     }
 
+    /// <summary>Moves the selection without firing the change handler.</summary>
+    public void Select(int index)
+    {
+        if (index < 0 || index >= _items.Length) return;
+        _selected = index;
+        Apply();
+    }
+
     public void Choose(int index)
     {
         if (index < 0 || index >= _items.Length) return;

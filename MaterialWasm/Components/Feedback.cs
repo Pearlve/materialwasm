@@ -280,6 +280,63 @@ public sealed class Alert
     };
 }
 
+/// <summary>A full-width message that stays in the page flow.</summary>
+public sealed class Banner
+{
+    private readonly DomNode _actions;
+
+    public DomNode Root { get; }
+
+    public Banner(string title, string message, AlertSeverity severity = AlertSeverity.Info)
+    {
+        Root = Dom.Div("md-banner md-banner--" + SeverityName(severity));
+        Root.SetAttr("role", severity == AlertSeverity.Error ? "alert" : "status");
+        Root.Add(Icons.Create(IconName(severity), "md-icon md-banner__icon"));
+
+        var text = Dom.Div("md-banner__text");
+        text.Add(Dom.Create("strong", "md-banner__title", title));
+        text.Add(Dom.Span("md-banner__message", message));
+        Root.Add(text);
+
+        _actions = Dom.Div("md-banner__actions");
+        Root.Add(_actions);
+    }
+
+    public Banner Action(string label, Action onClick)
+    {
+        _actions.Add(new Button(label, ButtonVariant.Text, onClick).Root);
+        return this;
+    }
+
+    public Banner Dismiss(Action? onDismiss = null)
+    {
+        var close = new IconButton("close", "Dismiss", () =>
+        {
+            Root.Remove();
+            onDismiss?.Invoke();
+        });
+        close.Small();
+        _actions.Add(close.Root);
+        return this;
+    }
+
+    private static string SeverityName(AlertSeverity severity) => severity switch
+    {
+        AlertSeverity.Success => "success",
+        AlertSeverity.Warning => "warning",
+        AlertSeverity.Error => "error",
+        _ => "info",
+    };
+
+    private static string IconName(AlertSeverity severity) => severity switch
+    {
+        AlertSeverity.Success => "check_circle",
+        AlertSeverity.Warning => "warning",
+        AlertSeverity.Error => "error",
+        _ => "info",
+    };
+}
+
 /// <summary>Places a count badge over a child node.</summary>
 public sealed class Badge
 {
@@ -419,6 +476,64 @@ public sealed class BottomSheet
         }
 
         Dom.AppendToBody(Root);
+    }
+
+    public void Open() => Dom.SetDialog(Root.Handle, true);
+
+    public void Close() => Dom.SetDialog(Root.Handle, false);
+}
+
+public enum SheetSide
+{
+    End,
+    Start,
+}
+
+/// <summary>A modal sheet that slides in from the side edge.</summary>
+public sealed class SideSheet
+{
+    public DomNode Root { get; }
+
+    public DomNode Body { get; }
+
+    public SideSheet(string title, DomNode content, params DialogAction[] actions)
+    {
+        Root = Dom.Create("dialog", "md-side-sheet");
+        Root.Aria("label", title);
+
+        var wrap = Dom.Div("md-side-sheet__content");
+        wrap.Add(Dom.Create("h2", "md-side-sheet__title", title));
+        Body = Dom.Div("md-side-sheet__body");
+        Body.Add(content);
+        wrap.Add(Body);
+        Root.Add(wrap);
+
+        if (actions.Length > 0)
+        {
+            var bar = Dom.Div("md-side-sheet__actions");
+            foreach (var action in actions)
+            {
+                var captured = action;
+                var button = new Button(
+                    captured.Label,
+                    captured.Primary ? ButtonVariant.Filled : ButtonVariant.Text,
+                    () =>
+                    {
+                        captured.Handler?.Invoke();
+                        Close();
+                    });
+                bar.Add(button.Root);
+            }
+            Root.Add(bar);
+        }
+
+        Dom.AppendToBody(Root);
+    }
+
+    public SideSheet Side(SheetSide side)
+    {
+        Root.ToggleClass("md-side-sheet--start", side == SheetSide.Start);
+        return this;
     }
 
     public void Open() => Dom.SetDialog(Root.Handle, true);

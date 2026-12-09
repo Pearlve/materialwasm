@@ -21,14 +21,16 @@ internal static class ThemingSection
         modeCopy.Add(Dom.Create("strong", string.Empty, "Appearance"));
         modeCopy.Add(Dom.Span(string.Empty, "Light and dark use the same component tree."));
         modeRow.Add(modeCopy);
-        modeRow.Add(new Segmented(
+        var mode = new Segmented(
             new[] { "Light", "Dark" },
             MaterialTheme.Mode == ThemeMode.Dark ? 1 : 0,
             index =>
             {
                 MaterialTheme.SetMode(index == 1 ? ThemeMode.Dark : ThemeMode.Light);
                 Chrome.Toggle?.Sync();
-            }).Root);
+            });
+        MaterialTheme.Changed += () => mode.Select(MaterialTheme.Mode == ThemeMode.Dark ? 1 : 0);
+        modeRow.Add(mode.Root);
         card.Root.Add(modeRow);
 
         var accentRow = Dom.Div("md-theme-row");
@@ -44,7 +46,7 @@ internal static class ThemingSection
         var swatchNodes = new DomNode[accents.Length];
 
         var preview = Dom.Div("md-accent-preview");
-        var previewCopy = Dom.Div();
+        var previewCopy = Dom.Div("md-accent-preview__copy");
         var previewTitle = Dom.Span("md-accent-preview__title", accentTitles[(int)MaterialTheme.CurrentAccent]);
         previewCopy.Add(previewTitle);
         previewCopy.Add(Dom.Span("md-accent-preview__body", "Primary, container and on-colors are derived from this accent."));
