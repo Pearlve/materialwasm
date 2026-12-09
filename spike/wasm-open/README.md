@@ -127,6 +127,43 @@ not follow the user's culture. For a component library that shows fixed English
 text, this is fine. A site that formats dates or money for many countries needs
 the ICU data back, or a smaller ICU set.
 
+## Can we cut it to NetWasm's size?
+
+NetWasm ships one 560,680-byte file. This is what each lever does to the Mono
+page, measured with brotli.
+
+| Change | Bytes over the wire |
+| --- | --- |
+| Baseline, with ICU | 1,770,497 |
+| Add `InvariantGlobalization` | 1,106,936 |
+| Add `wasm-opt -Oz` on the runtime module | 1,092,838 |
+| Add `WasmEnableWebcil=false` and `WasmDedup=true` | 1,092,838 (no change) |
+| Add `WasmEnableExceptionHandling=false` | about 1,088,000, and exceptions stop working |
+
+The floor is the runtime module (454,799) plus CoreLib (419,377): 874,176 bytes
+before any app code. NetWasm's whole demo is 560,680. So Mono cannot reach that
+size, because its runtime and CoreLib alone are 1.6 times the whole NetWasm app.
+
+### One file, like NetWasm
+
+`WasmSingleFileBundle=true` is the documented one-file mode. On Windows it fails:
+
+```
+error MSB4018: The "EmitBundleObjectFiles" task failed unexpectedly.
+An error occurred trying to start process '...\emscripten\emcc'
+The specified executable is not a valid application for this OS platform.
+```
+
+The SDK runs `emcc`, which is a shell script on Windows, instead of `emcc.bat`.
+Setting `WasmClang` to `emcc.bat` does not help, because the task builds the path
+itself. On Linux or macOS the same publish should work. It also does not make the
+download smaller; it only makes one file.
+
+### What does reach NetWasm's size
+
+NativeAOT-LLVM: 678,667 bytes brotli in 3 files, with HTTP and JavaScript calls
+working. See `spike/wasm-open-aot`.
+
 ## Can we get one .wasm file, like NetWasm?
 
 Not with the SDK alone. Three open paths, checked on this machine:
