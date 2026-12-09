@@ -57,19 +57,35 @@ internal static class FormsSection
         form.Add(new FileField("Attach a brief", "application/pdf,image/*").Root);
 
         form.Add(new Checkbox("Send me the MaterialWasm newsletter").Root);
-        form.Add(new Checkbox("I agree to the privacy policy").Required().Root);
+        var privacy = new Checkbox("I agree to the privacy policy").Required();
+        form.Add(privacy.Root);
+
+        var errors = new ValidationProvider(form);
+        errors.Required(firstName, "Enter your first name.");
+        errors.Check(firstName, value => value.Length == 0 || value.Trim().Length >= 2 ? null : "Use at least two characters.");
+        errors.Required(lastName, "Enter your last name.");
+        errors.Required(email, "Enter your work email.");
+        errors.Email(email);
+        errors.Required(topic, "Choose what you need.");
+        errors.Required(details, "Tell us about the project.");
+        errors.Check(details, value => value.Length == 0 || value.Trim().Length >= 20 ? null : "Add a little more detail (20 characters or more).");
+        errors.Required(privacy, "Accept the privacy policy to continue.");
 
         var actions = Dom.Div("md-form__actions");
         actions.Add(new Button("Send request", ButtonVariant.Filled, null, "send").Submit().Root);
-        actions.Add(new Button("Reset", ButtonVariant.Text, form.Reset).Root);
+        actions.Add(new Button("Reset", ButtonVariant.Text, () =>
+        {
+            form.Reset();
+            errors.Clear();
+        }).Root);
         actions.Add(Dom.Span("md-text-xs md-muted", "No data leaves this demo page."));
         form.Add(actions);
 
         form.OnSubmit(() =>
         {
-            if (!form.Validate())
+            if (!errors.Validate())
             {
-                Ui.Notify("Please complete the required fields.");
+                Ui.Notify("Please fix the highlighted fields.");
                 return;
             }
 

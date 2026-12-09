@@ -5,6 +5,8 @@ namespace MaterialWasm;
 /// <summary>A Material checkbox. The input stays in the DOM for native form semantics.</summary>
 public sealed class Checkbox
 {
+    private DomNode? _error;
+
     public DomNode Root { get; }
 
     public DomNode Input { get; }
@@ -29,13 +31,30 @@ public sealed class Checkbox
 
     public Checkbox Required()
     {
-        Input.SetAttr("required", "");
+        Input.SetAttr("required", "").Aria("required", "true");
+        Root.Class("md-check--required");
         return this;
     }
 
     public Checkbox Name(string name)
     {
         Input.SetAttr("name", name);
+        return this;
+    }
+
+    public Checkbox Error(string? message)
+    {
+        Root.ToggleClass("md-check--error", message is not null);
+        Input.Aria("invalid", message is null ? "false" : "true");
+        if (message is null) return this;
+
+        if (_error is null)
+        {
+            _error = Dom.Span("md-check__error");
+            Root.Add(_error);
+        }
+
+        _error.SetText(message);
         return this;
     }
 

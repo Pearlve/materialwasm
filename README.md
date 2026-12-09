@@ -42,8 +42,13 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   toggle.
 - `SearchBar` — rounded search field with a clear action and Enter handling.
 - `FileField` — dashed drop-zone style picker that lists selected file names.
-- `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()` and
-  `Reset()`.
+- `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()`,
+  `NoValidate()` and `Reset()`.
+- `ValidationProvider` — one rule per field. `Validate()` marks each field with
+  its message and focuses the first one that fails. Fields clear their own error
+  when the user edits them. Rules: `Required`, `Email` and `Check`.
+- A required field shows a red star on its label, for fields, selects and
+  checkboxes.
 
 ### Selection
 - `Checkbox`, `RadioGroup`, `Switch`, `Slider`, `Chip` / `ChipSet`, `Segmented`.
@@ -74,6 +79,9 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `Icons` — 122 inline Material Symbols (outlined) rendered as SVG.
 - `ControlSize` — `Small`, `Normal` or `Large`. `Size(ControlSize)` on every
   control scales its height, padding, icon and text together.
+- `Motion` — `FadeUp` and `FadeIn` entrance animations for any node. Cards rise
+  on hover, dialogs and sheets fade in, and the clock hand and tab panels move
+  between states. All motion stops under `prefers-reduced-motion`.
 - `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange and Rose accents.
 - `material.css` — Material 3 tokens, typography, elevation, state layers,
   ripples, responsive layout and every component style.

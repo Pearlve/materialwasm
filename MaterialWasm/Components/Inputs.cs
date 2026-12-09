@@ -77,7 +77,7 @@ public sealed class TextField
 
     public TextField Required()
     {
-        Input.SetAttr("required", "");
+        Input.SetAttr("required", "").Aria("required", "true");
         Root.Class("md-field--required");
         return this;
     }
@@ -103,6 +103,7 @@ public sealed class TextField
     public TextField Error(string? message)
     {
         Root.ToggleClass("md-field--error", message is not null);
+        Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null) return this;
 
         if (_support is null)
@@ -181,7 +182,8 @@ public sealed class TextArea
 
     public TextArea Required()
     {
-        Input.SetAttr("required", "");
+        Input.SetAttr("required", "").Aria("required", "true");
+        Root.Class("md-field--required");
         return this;
     }
 
@@ -200,6 +202,7 @@ public sealed class TextArea
     public TextArea Error(string? message)
     {
         Root.ToggleClass("md-field--error", message is not null);
+        Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null) return this;
         if (_support is null)
         {
@@ -301,6 +304,12 @@ public sealed class Autocomplete
         return this;
     }
 
+    public Autocomplete Error(string? message)
+    {
+        _field.Error(message);
+        return this;
+    }
+
     public Autocomplete Size(ControlSize size)
     {
         ControlSizeCss.Apply(Root, size);
@@ -382,6 +391,8 @@ public sealed class Autocomplete
 /// <summary>A native select presented as a filled Material field.</summary>
 public sealed class SelectField
 {
+    private DomNode? _support;
+
     public DomNode Root { get; }
 
     public DomNode Select { get; }
@@ -441,7 +452,24 @@ public sealed class SelectField
 
     public SelectField Required()
     {
-        Select.SetAttr("required", "");
+        Select.SetAttr("required", "").Aria("required", "true");
+        Root.Class("md-field--required");
+        return this;
+    }
+
+    public SelectField Error(string? message)
+    {
+        Root.ToggleClass("md-field--error", message is not null);
+        Select.Aria("invalid", message is null ? "false" : "true");
+        if (message is null) return this;
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-field__support");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
         return this;
     }
 
@@ -571,6 +599,13 @@ public sealed class MaterialForm
     public MaterialForm OnSubmit(Action handler)
     {
         Root.OnSubmit(handler);
+        return this;
+    }
+
+    /// <summary>Stops the browser's own validation bubbles so C# can report errors.</summary>
+    public MaterialForm NoValidate()
+    {
+        Root.SetAttr("novalidate", "");
         return this;
     }
 

@@ -15,18 +15,28 @@ internal static class ComponentsSection
             "Each specimen below is live C#. Buttons respond, fields accept input, menus open, and dialogs trap focus with the native dialog element."));
 
         var grid = Dom.Div("md-showcase");
-        grid.Add(Buttons());
-        grid.Add(Sizes());
-        grid.Add(Fields());
-        grid.Add(Pickers());
-        grid.Add(Selection());
-        grid.Add(NavigationDemo());
-        grid.Add(Feedback());
-        grid.Add(Cards());
-        grid.Add(Lists());
-        grid.Add(LoadingStates());
-        grid.Add(ResponsiveNav());
-        grid.Add(Overlays());
+        var cards = new[]
+        {
+            Buttons(),
+            Sizes(),
+            Fields(),
+            Pickers(),
+            Validation(),
+            Selection(),
+            NavigationDemo(),
+            Feedback(),
+            Cards(),
+            Lists(),
+            LoadingStates(),
+            ResponsiveNav(),
+            Overlays(),
+        };
+
+        for (var i = 0; i < cards.Length; i++)
+        {
+            grid.Add(Motion.FadeUp(cards[i], Math.Min(i, 6) * 40));
+        }
+
         container.Add(grid);
         section.Add(container);
         return section.Root;
@@ -194,6 +204,49 @@ internal static class ComponentsSection
         rating.Add(Dom.Span("md-text-sm", "Hover to preview, click to set."));
         demo.Add(rating);
 
+        return card.Root;
+    }
+
+    private static DomNode Validation()
+    {
+        var card = Ui.Specimen(
+            "rule",
+            "Required fields & errors",
+            "Required labels carry a star. The error provider checks every field on submit, marks the field, and clears the message as you type.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var broken = new TextField("Work email", "email", FieldVariant.Outlined, "We reply within one business day", "mail").Required();
+        broken.Error("Enter a valid email address.");
+        demo.Add(broken.Root);
+
+        var form = new MaterialForm();
+        var name = new TextField("Your name").Required();
+        var email = new TextField("Work email", "email", leadingIcon: "mail").Required();
+        var topic = new SelectField("What do you need?", new[] { "A design system", "A marketing site", "An internal tool" }).Required();
+
+        var errors = new ValidationProvider(form);
+        errors.Required(name, "Enter your name.");
+        errors.Email(email);
+        errors.Required(topic);
+
+        var row = Dom.Div("md-form__row");
+        row.Add(name.Root);
+        row.Add(email.Root);
+        form.Add(row);
+        form.Add(topic.Root);
+
+        var actions = Dom.Div("md-form__actions");
+        actions.Add(new Button("Check fields", ButtonVariant.Filled, null, "check").Submit().Root);
+        actions.Add(new Button("Clear errors", ButtonVariant.Text, errors.Clear).Root);
+        form.Add(actions);
+
+        form.OnSubmit(() =>
+        {
+            if (errors.Validate()) Ui.Notify("All fields look good.");
+        });
+
+        demo.Add(form.Root);
         return card.Root;
     }
 

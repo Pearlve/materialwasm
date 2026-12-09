@@ -544,8 +544,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-select__chevron { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--md-on-surface-variant); pointer-events: none; }
 
 .md-field--error .md-field__input { border-color: var(--md-error); }
+.md-field--error .md-field__input:focus { border-color: var(--md-error); box-shadow: inset 0 0 0 1px var(--md-error); }
 .md-field--error .md-field__label,
 .md-field--error .md-field__support { color: var(--md-error); }
+.md-field--error .md-field__input:focus + .md-field__label { color: var(--md-error); }
+.md-field--filled.md-field--error .md-field__input,
+.md-field--filled.md-field--error .md-field__input:focus { border-bottom-color: var(--md-error); }
+
+/* A required field marks its label with a star, before and after the float. */
+.md-field--required .md-field__label::after,
+.md-check--required .md-check__label::after,
+.md-radio--required .md-radio__label::after {
+  content: " *";
+  color: var(--md-error);
+  font-weight: 700;
+}
+
+.md-check--error { flex-wrap: wrap; }
+.md-check--error .md-check__box { border-color: var(--md-error); }
+.md-check--error .md-check__label { color: var(--md-error); }
+.md-check__error { flex-basis: 100%; padding-left: 30px; color: var(--md-error); font-size: 0.75rem; line-height: 1.4; }
 
 .md-field--textarea .md-field__input {
   height: auto;
@@ -2114,6 +2132,49 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-speed-dial--open .md-speed-dial__item:nth-last-child(4) { transition-delay: 0.09s; }
 .md-speed-dial__toggle { position: relative; }
 .md-speed-dial--open .md-speed-dial__toggle { background: var(--md-primary); color: var(--md-on-primary); }
+
+/* ---------- Motion ---------- */
+
+@keyframes md-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes md-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes md-pop {
+  0% { transform: scale(0.86); }
+  60% { transform: scale(1.06); }
+  100% { transform: none; }
+}
+@keyframes md-pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes md-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes md-sheet-up {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: none; }
+}
+
+.md-animate-in { animation: md-fade-up 0.34s cubic-bezier(0.2, 0, 0, 1) both; }
+.md-animate-fade { animation: md-fade 0.3s ease both; }
+
+/* Small cues on the components that change state. */
+.md-dialog[open] { animation: md-dialog-in 0.2s cubic-bezier(0.2, 0, 0, 1); }
+.md-sheet[open] { animation: md-sheet-up 0.26s cubic-bezier(0.2, 0, 0, 1); }
+.md-combo--open .md-combo__panel { animation: md-pop-in 0.16s ease-out; }
+.md-tab-panel--active { animation: md-fade 0.2s ease; }
+.md-datepicker__day--selected { animation: md-pop 0.2s ease-out; }
+.md-clock__hand { transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1); }
+.md-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.md-card:hover { transform: translateY(-2px); box-shadow: var(--md-shadow-2); }
+.md-rating__star { transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease; }
+.md-rating__star:active { transform: scale(0.88); }
 
 /* ---------- Control sizes ---------- */
 /* md-size--small and md-size--large scale height, padding, icon and text
