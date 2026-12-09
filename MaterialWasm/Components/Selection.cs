@@ -358,10 +358,10 @@ public sealed class Rating
     }
 
     /// <summary>Calls the handler after a click on a star. Dispose to stop.</summary>
-    public System.IDisposable OnChange(Action<int> handler)
+    public IDisposable OnChange(Action<int> handler)
     {
         _listeners.Add(handler);
-        return new RatingSubscription(() => _listeners.Remove(handler));
+        return new Subscription(() => _listeners.Remove(handler));
     }
 
     private void SetValue(int value)
@@ -370,20 +370,6 @@ public sealed class Rating
         Update();
         _changed?.Invoke(_value);
         foreach (var listener in _listeners.ToArray()) listener(_value);
-    }
-
-    private sealed class RatingSubscription : System.IDisposable
-    {
-        private Action? _stop;
-
-        public RatingSubscription(Action stop) => _stop = stop;
-
-        public void Dispose()
-        {
-            var stop = _stop;
-            _stop = null;
-            stop?.Invoke();
-        }
     }
 
     private void Update()

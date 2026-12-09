@@ -6,79 +6,43 @@ namespace MaterialWasm;
 public static class Binding
 {
     /// <summary>Two-way binding between a signal and a text field.</summary>
-    public static IDisposable Bind(this Signal<string> signal, TextField field)
-    {
-        var input = field.Input.OnValue("input", value => signal.Set(value));
-        var output = signal.Subscribe(value => field.SetValue(value));
-        return new Subscription(() =>
-        {
-            input.Dispose();
-            output.Dispose();
-        });
-    }
+    public static IDisposable Bind(this Signal<string> signal, TextField field) =>
+        Pair(
+            Dom.OnValue(field.Input.Handle, "input", value => signal.Set(value)),
+            signal.Subscribe(value => field.SetValue(value)));
 
     /// <summary>Two-way binding between a signal and a switch.</summary>
-    public static IDisposable Bind(this Signal<bool> signal, Switch control)
-    {
-        var input = control.Input.OnChecked("change", value => signal.Set(value));
-        var output = signal.Subscribe(value => control.IsChecked = value);
-        return new Subscription(() =>
-        {
-            input.Dispose();
-            output.Dispose();
-        });
-    }
+    public static IDisposable Bind(this Signal<bool> signal, Switch control) =>
+        Pair(
+            Dom.OnChecked(control.Input.Handle, "change", value => signal.Set(value)),
+            signal.Subscribe(value => control.IsChecked = value));
 
     /// <summary>Two-way binding between a signal and a checkbox.</summary>
-    public static IDisposable Bind(this Signal<bool> signal, Checkbox control)
-    {
-        var input = control.Input.OnChecked("change", value => signal.Set(value));
-        var output = signal.Subscribe(value => control.IsChecked = value);
-        return new Subscription(() =>
-        {
-            input.Dispose();
-            output.Dispose();
-        });
-    }
+    public static IDisposable Bind(this Signal<bool> signal, Checkbox control) =>
+        Pair(
+            Dom.OnChecked(control.Input.Handle, "change", value => signal.Set(value)),
+            signal.Subscribe(value => control.IsChecked = value));
 
     /// <summary>Two-way binding between a signal and a slider.</summary>
-    public static IDisposable Bind(this Signal<int> signal, Slider control)
-    {
-        var input = control.Input.OnValue("input", text =>
-        {
-            if (int.TryParse(text, out var value)) signal.Set(value);
-        });
-        var output = signal.Subscribe(control.SetValue);
-        return new Subscription(() =>
-        {
-            input.Dispose();
-            output.Dispose();
-        });
-    }
+    public static IDisposable Bind(this Signal<int> signal, Slider control) =>
+        Pair(
+            Dom.OnValue(control.Input.Handle, "input", text =>
+            {
+                if (int.TryParse(text, out var value)) signal.Set(value);
+            }),
+            signal.Subscribe(control.SetValue));
 
     /// <summary>Two-way binding between a signal and a select field.</summary>
-    public static IDisposable Bind(this Signal<string> signal, SelectField field)
-    {
-        var input = field.Select.OnValue("change", value => signal.Set(value));
-        var output = signal.Subscribe(value => field.Value = value);
-        return new Subscription(() =>
-        {
-            input.Dispose();
-            output.Dispose();
-        });
-    }
+    public static IDisposable Bind(this Signal<string> signal, SelectField field) =>
+        Pair(
+            Dom.OnValue(field.Select.Handle, "change", value => signal.Set(value)),
+            signal.Subscribe(value => field.Value = value));
 
     /// <summary>Two-way binding between a signal and a star rating.</summary>
-    public static IDisposable Bind(this Signal<int> signal, Rating rating)
-    {
-        var input = rating.OnChange(value => signal.Set(value));
-        var output = signal.Subscribe(value => rating.Value = value);
-        return new Subscription(() =>
-        {
-            input.Dispose();
-            output.Dispose();
-        });
-    }
+    public static IDisposable Bind(this Signal<int> signal, Rating rating) =>
+        Pair(
+            rating.OnChange(value => signal.Set(value)),
+            signal.Subscribe(value => rating.Value = value));
 
     /// <summary>Writes the signal text into a node.</summary>
     public static IDisposable Text(this IReadSignal<string> signal, DomNode node) =>
@@ -103,4 +67,11 @@ public static class Binding
     /// <summary>Sets one style property from the signal value.</summary>
     public static IDisposable Style<T>(this IReadSignal<T> signal, DomNode node, string property, Func<T, string> format) =>
         signal.Subscribe(value => node.Style(property, format(value)));
+
+    private static IDisposable Pair(IDisposable fromControl, IDisposable toControl) =>
+        new Subscription(() =>
+        {
+            fromControl.Dispose();
+            toControl.Dispose();
+        });
 }

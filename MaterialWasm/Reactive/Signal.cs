@@ -21,15 +21,12 @@ public sealed class Signal<T> : ReactiveNode, IReadSignal<T>
 
     public T Value
     {
-        get => Read();
+        get
+        {
+            Dependency.Track(this);
+            return _value;
+        }
         set => Set(value);
-    }
-
-    /// <summary>Reads the value and records it as a dependency of a computed value.</summary>
-    public T Read()
-    {
-        if (!ReferenceEquals(Dependency.Current, this)) Dependency.Track(this);
-        return _value;
     }
 
     public void Set(T value)
@@ -51,8 +48,6 @@ public sealed class Signal<T> : ReactiveNode, IReadSignal<T>
         handler(_value);
         return new Subscription(() => _subscribers.Remove(handler));
     }
-
-    internal override void Invalidate() => NotifyObservers();
 }
 
 /// <summary>A value computed from signals. It recomputes when a dependency changes.</summary>
@@ -72,7 +67,7 @@ public sealed class Computed<T> : ReactiveNode, IReadSignal<T>
         get
         {
             if (_dirty && !_running) Recompute();
-            if (!ReferenceEquals(Dependency.Current, this)) Dependency.Track(this);
+            Dependency.Track(this);
             return _cache;
         }
     }
@@ -117,21 +112,19 @@ public sealed class Computed<T> : ReactiveNode, IReadSignal<T>
 }
 
 /// <summary>A node in the reactive graph: a signal or a computed value.</summary>
-public abstract class ReactiveNode : ITrackable
+public abstract class ReactiveNode
 {
     private readonly List<ReactiveNode> _observers = new();
-    private readonly List<ITrackable> _dependencies = new();
-
-    internal abstract void Invalidate();
+    private readonly List<ReactiveNode> _dependencies = new();
 
     internal void Observe(ReactiveNode observer)
     {
         if (!_observers.Contains(observer)) _observers.Add(observer);
     }
 
-    void ITrackable.Forget(ReactiveNode observer) => _observers.Remove(observer);
+    internal void Forget(ReactiveNode observer) => _observers.Remove(observer);
 
-    internal void Remember(ITrackable source)
+    internal void Remember(ReactiveNode source)
     {
         if (!_dependencies.Contains(source)) _dependencies.Add(source);
     }
@@ -142,15 +135,12 @@ public abstract class ReactiveNode : ITrackable
         _dependencies.Clear();
     }
 
-    protected void NotifyObservers()
+    internal virtual void Invalidate() => NotifyObservers();
+
+    private protected void NotifyObservers()
     {
         foreach (var observer in _observers.ToArray()) observer.Invalidate();
     }
-}
-
-internal interface ITrackable
-{
-    void Forget(ReactiveNode observer);
 }
 
 /// <summary>Keeps the computed value that is reading signals right now.</summary>
