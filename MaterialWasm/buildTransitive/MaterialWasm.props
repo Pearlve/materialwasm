@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    The Material 3 stylesheet that ships inside this package.  An app copies it
+    into its output and publish folder with:
+
+      <Content Include="$(MaterialWasmCss)" Link="material.css"
+               CopyToOutputDirectory="PreserveNewest"
+               CopyToPublishDirectory="PreserveNewest" />
+  -->
+  <PropertyGroup>
+    <MaterialWasmCss Condition="'$(MaterialWasmCss)' == ''">$(MSBuildThisFileDirectory)..\contentFiles\any\any\material.css</MaterialWasmCss>
+  </PropertyGroup>
+</Project>
