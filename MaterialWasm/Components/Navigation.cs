@@ -84,6 +84,12 @@ public sealed class Tabs
         Apply();
     }
 
+    public Tabs Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
     private void Apply()
     {
         for (var i = 0; i < _tabs.Length; i++)
@@ -136,6 +142,12 @@ public sealed class Pagination
     }
 
     public int Current => _current;
+
+    public Pagination Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
 
     public void Select(int page)
     {

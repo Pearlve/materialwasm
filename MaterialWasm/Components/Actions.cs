@@ -31,17 +31,15 @@ public sealed class Button
         return this;
     }
 
-    public Button Small()
+    public Button Size(ControlSize size)
     {
-        Root.Class("md-button--small");
+        ControlSizeCss.Apply(Root, size);
         return this;
     }
 
-    public Button Large()
-    {
-        Root.Class("md-button--large");
-        return this;
-    }
+    public Button Small() => Size(ControlSize.Small);
+
+    public Button Large() => Size(ControlSize.Large);
 
     public Button FullWidth()
     {
@@ -125,11 +123,15 @@ public sealed class IconButton
         return this;
     }
 
-    public IconButton Small()
+    public IconButton Size(ControlSize size)
     {
-        Root.Class("md-icon-button--small");
+        ControlSizeCss.Apply(Root, size);
         return this;
     }
+
+    public IconButton Small() => Size(ControlSize.Small);
+
+    public IconButton Large() => Size(ControlSize.Large);
 
     public IconButton Selected(bool selected)
     {
@@ -166,6 +168,16 @@ public sealed class Fab
         Root.Class("md-fab--bottom");
         return this;
     }
+
+    public Fab Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    public Fab Small() => Size(ControlSize.Small);
+
+    public Fab Large() => Size(ControlSize.Large);
 }
 
 /// <summary>A primary action joined to a menu of related actions.</summary>
@@ -201,6 +213,12 @@ public sealed class SplitButton
     public SplitButton AddDivider()
     {
         Menu.AddDivider();
+        return this;
+    }
+
+    public SplitButton Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
         return this;
     }
 }

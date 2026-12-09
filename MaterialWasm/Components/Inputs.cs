@@ -135,6 +135,12 @@ public sealed class TextField
         return this;
     }
 
+    public TextField Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
     private static string VariantClass(FieldVariant variant) =>
         variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined";
 }
@@ -207,6 +213,12 @@ public sealed class TextArea
         Input.Focus();
         return this;
     }
+
+    public TextArea Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
 }
 
 /// <summary>A native select presented as a filled Material field.</summary>
@@ -259,6 +271,12 @@ public sealed class SelectField
         Select.OnValue("change", handler);
         return this;
     }
+
+    public SelectField Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
 }
 
 /// <summary>A rounded search field with an inline clear action.</summary>
@@ -288,6 +306,12 @@ public sealed class SearchBar
 
         if (onInput is not null) Input.OnValue("input", onInput);
         if (onSubmit is not null) Input.OnEnter(onSubmit);
+    }
+
+    public SearchBar Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
     }
 
     public string Value
@@ -327,6 +351,12 @@ public sealed class FileField
             _name.SetText(names.Length == 0 ? "No file selected" : string.Join(", ", names));
             onChange?.Invoke(names);
         });
+    }
+
+    public FileField Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
     }
 
     public FileField Required()

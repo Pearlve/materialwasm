@@ -38,6 +38,12 @@ public sealed class Checkbox
         Input.SetAttr("name", name);
         return this;
     }
+
+    public Checkbox Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
 }
 
 /// <summary>A group of radio buttons that reports the selected value.</summary>
@@ -71,6 +77,12 @@ public sealed class RadioGroup
             }
         }
     }
+
+    public RadioGroup Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
 }
 
 /// <summary>A Material switch with a native checkbox underneath.</summary>
@@ -101,6 +113,12 @@ public sealed class Switch
     public Switch Name(string name)
     {
         Input.SetAttr("name", name);
+        return this;
+    }
+
+    public Switch Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
         return this;
     }
 }
@@ -155,6 +173,12 @@ public sealed class Slider
         return this;
     }
 
+    public Slider Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
     private static string Percent(int value, int min, int max)
     {
         if (max <= min) return "0%";
@@ -200,6 +224,12 @@ public sealed class Chip
     }
 
     public bool IsSelected => _selected;
+
+    public Chip Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
 
     public Chip SetSelected(bool selected)
     {
@@ -273,6 +303,12 @@ public sealed class Segmented
     }
 
     public int Selected => _selected;
+
+    public Segmented Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
 
     public void Choose(int index)
     {

@@ -14,6 +14,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
+**Version:** 0.1.0 pre-release  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -23,7 +24,6 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   and large sizes; leading icons; full width and disabled states.
 - `IconButton` — standard, filled, tonal and outlined variants.
 - `Fab` — regular and extended floating action button.
-- `SplitButton` — a primary action joined to a dropdown menu of alternatives.
 - `SplitButton` — a primary action joined to a menu of related actions.
 - `ThemeToggle` — light/dark icon button that stays in sync with `MaterialTheme`.
 
@@ -48,10 +48,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 ### Feedback and overlays
 - `Dialog` (native `<dialog>` + backdrop), `BottomSheet`, `Snackbar`, `Menu`,
   `LinearProgress`, `CircularProgress`, `Alert`, `Badge`, `Avatar`, `Tooltip`.
-- `Skeleton` — text, circle and rectangle loading placeholders with a paragraph
-  helper. `EmptyState` — centered placeholder with an optional action.
-- `BottomSheet` — modal sheet that slides up from the bottom edge.
-- `Skeleton` — shimmering placeholder for text, circles, rectangles or paragraphs.
+- `Skeleton` — shimmering placeholder for text, circles, rectangles or
+  paragraphs, plus a paragraph helper.
 - `EmptyState` — centered placeholder with an icon, copy and optional action.
 
 ### Data display
@@ -64,6 +62,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `Dom` — factories (`Create`, `Div`, `Span`, `Paragraph`, `Link`, `Icon`) and
   page helpers (mount, theme, scroll, title).
 - `Icons` — 122 inline Material Symbols (outlined) rendered as SVG.
+- `ControlSize` — `Small`, `Normal` or `Large`. `Size(ControlSize)` on every
+  control scales its height, padding, icon and text together.
 - `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange and Rose accents.
 - `material.css` — Material 3 tokens, typography, elevation, state layers,
   ripples, responsive layout and every component style.

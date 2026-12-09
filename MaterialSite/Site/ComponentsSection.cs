@@ -15,6 +15,7 @@ internal static class ComponentsSection
 
         var grid = Dom.Div("md-showcase");
         grid.Add(Buttons());
+        grid.Add(Sizes());
         grid.Add(Fields());
         grid.Add(Selection());
         grid.Add(NavigationDemo());
@@ -53,6 +54,92 @@ internal static class ComponentsSection
         icons.Add(new IconButton("delete", "Delete", null, IconButtonVariant.Filled).Root);
         icons.Add(new Fab("add", "New project", () => Ui.Notify("FAB clicked.")).Root);
         demo.Add(icons);
+
+        return card.Root;
+    }
+
+    private static DomNode Sizes()
+    {
+        var card = Ui.Specimen(
+            "tune",
+            "Control sizes",
+            "Small, normal or large. Every control scales its height, padding, icon and text together, so mixed sizes still line up.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var buttons = Dom.Div("md-row");
+        buttons.Add(new Button("Small", ButtonVariant.Filled).Small().Root);
+        buttons.Add(new Button("Normal", ButtonVariant.Filled).Root);
+        buttons.Add(new Button("Large", ButtonVariant.Filled).Large().Root);
+        buttons.Add(new IconButton("favorite", "Favorite small").Small().Root);
+        buttons.Add(new IconButton("favorite", "Favorite normal").Root);
+        buttons.Add(new IconButton("favorite", "Favorite large").Large().Root);
+        demo.Add(buttons);
+
+        var fields = Dom.Div("md-form__row");
+        fields.Add(new TextField("Small field", leadingIcon: "person").Size(ControlSize.Small).Root);
+        fields.Add(new TextField("Large field", leadingIcon: "person").Size(ControlSize.Large).Root);
+        demo.Add(fields);
+
+        var checks = Dom.Div("md-row");
+        checks.Add(new Checkbox("Small", true).Size(ControlSize.Small).Root);
+        checks.Add(new Checkbox("Normal", true).Root);
+        checks.Add(new Checkbox("Large", true).Size(ControlSize.Large).Root);
+        checks.Add(new Switch("Small", true).Size(ControlSize.Small).Root);
+        checks.Add(new Switch("Large", true).Size(ControlSize.Large).Root);
+        demo.Add(checks);
+
+        var chips = new ChipSet();
+        chips.Add(new Chip("Small", icon: "label", filter: true).Size(ControlSize.Small));
+        chips.Add(new Chip("Normal", icon: "label", filter: true));
+        chips.Add(new Chip("Large", icon: "label", filter: true).Size(ControlSize.Large));
+        demo.Add(chips.Root);
+
+        var controls = Dom.Div("md-row");
+        controls.Add(new Segmented(new[] { "S", "M" }, 0).Size(ControlSize.Small).Root);
+        controls.Add(new Segmented(new[] { "S", "M", "L" }, 1).Size(ControlSize.Large).Root);
+        demo.Add(controls);
+
+        var actions = Dom.Div("md-row");
+        actions.Add(new Fab("add", "Small").Small().Root);
+        actions.Add(new Fab("add", "Large").Large().Root);
+        actions.Add(new SplitButton("Small", null, "rocket_launch").Size(ControlSize.Small).Root);
+        actions.Add(new SplitButton("Large", null, "rocket_launch").Size(ControlSize.Large).Root);
+        demo.Add(actions);
+
+        var areas = Dom.Div("md-form__row").Style("align-items", "start");
+        areas.Add(new SelectField("Small select", new[] { "One", "Two" }).Size(ControlSize.Small).Root);
+        areas.Add(new SelectField("Large select", new[] { "One", "Two" }).Size(ControlSize.Large).Root);
+        demo.Add(areas);
+
+        demo.Add(new SearchBar("Small search").Size(ControlSize.Small).Root);
+        demo.Add(new SearchBar("Large search").Size(ControlSize.Large).Root);
+
+        var notes = Dom.Div("md-form__row").Style("align-items", "start");
+        notes.Add(new TextArea("Small note", 2).Size(ControlSize.Small).Root);
+        notes.Add(new TextArea("Large note", 2).Size(ControlSize.Large).Root);
+        demo.Add(notes);
+
+        var uploads = Dom.Div("md-form__row").Style("align-items", "start");
+        uploads.Add(new FileField("Small upload", "image/*").Size(ControlSize.Small).Root);
+        uploads.Add(new FileField("Large upload", "image/*").Size(ControlSize.Large).Root);
+        demo.Add(uploads);
+
+        var tabsRow = Dom.Div("md-row");
+        tabsRow.Add(new Tabs(
+            new[] { "One", "Two" },
+            new DomNode[] { Dom.Span(string.Empty, "Small panel"), Dom.Span(string.Empty, "Two") })
+            .Size(ControlSize.Small).Root);
+        tabsRow.Add(new Tabs(
+            new[] { "One", "Two" },
+            new DomNode[] { Dom.Span(string.Empty, "Large panel"), Dom.Span(string.Empty, "Two") })
+            .Size(ControlSize.Large).Root);
+        demo.Add(tabsRow);
+
+        var pages = Dom.Div("md-row");
+        pages.Add(new Pagination(3, 1).Size(ControlSize.Small).Root);
+        pages.Add(new Pagination(3, 1).Size(ControlSize.Large).Root);
+        demo.Add(pages);
 
         return card.Root;
     }

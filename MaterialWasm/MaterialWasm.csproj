@@ -6,6 +6,12 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <RootNamespace>MaterialWasm</RootNamespace>
+    <Version>0.1.0</Version>
+    <PackageId>MaterialWasm</PackageId>
+    <Authors>Pearlve</Authors>
+    <Description>Material Design 3 components in C# for NetWasm.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
   </PropertyGroup>
   <ItemGroup>
     <NetWasmJavaScriptModule Include="wwwroot/material.dom.mjs" Module="material.dom" />
