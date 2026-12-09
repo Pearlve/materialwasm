@@ -30,7 +30,9 @@ The DOM layer is split in two:
   calls with `int` handles.
 
 Both back ends implement the same static class, `DomBackend`. The AOT project
-compiles `../../MaterialWasm/**/*.cs` and leaves out `DomNetWasm.cs`.
+compiles `../../MaterialWasm/**/*.cs` and `../../MaterialSite/Site/**/*.cs`,
+and leaves out `DomNetWasm.cs`. The only file it owns is `Program.cs`, because
+the NetWasm page exports `start` and this one starts from `Main`.
 
 The NetWasm back end calls JavaScript through `JSImport` and passes `JSObject`
 handles. NativeAOT-LLVM has no such bridge, so its back end works like this:
@@ -86,8 +88,10 @@ python serve.py        # http://127.0.0.1:8123
   declarations.
 - `dom.js`: the JavaScript library. It holds the element table, the listener
   table and the string buffer.
-- `Site/`, `Program.cs`: the demo page. The component library and the theme come
-  from `../../MaterialWasm`.
+- `Program.cs`: the demo page, built from `Main`.
+- `../../MaterialSite/Site`: the same page sections as the NetWasm build.
+- `../../MaterialWasm`: the same component library and theme as the NetWasm
+  build.
 - `Program.cs`: `Main`, which builds the page.
 - `DemoAot.csproj`: `net10.0`, `browser-wasm`, `PublishTrimmed`,
   `InvariantGlobalization`, `DirectPInvoke` and `LinkerArg`.
