@@ -31,7 +31,9 @@ internal static class ComponentsSection
             Lists(),
             LoadingStates(),
             ResponsiveNav(),
+            BottomAppBars(),
             Overlays(),
+            SideSheets(),
         };
 
         for (var i = 0; i < cards.Length; i++)
@@ -564,14 +566,73 @@ internal static class ComponentsSection
         bar.AddItem("palette", "Theme", "theming");
         demo.Add(bar.Root);
 
-        var bottom = new BottomAppBar();
-        bottom.AddAction("home", "Home", () => Ui.Notify("Home."), selected: true);
-        bottom.AddAction("search", "Search", () => Ui.Notify("Search."));
-        bottom.AddAction("notifications", "Alerts", () => Ui.Notify("Alerts."));
-        var barFab = new Fab("add", null, () => Ui.Notify("New item."));
-        barFab.Root.Aria("label", "New item");
-        bottom.Fab(barFab);
-        demo.Add(bottom.Root);
+        return card.Root;
+    }
+
+    private static DomNode BottomAppBars()
+    {
+        var card = Ui.Specimen(
+            "menu",
+            "Bottom app bar",
+            "A bar of icon actions at the bottom edge, with a slot for a FAB.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var bar = new BottomAppBar();
+        bar.AddAction("home", "Home", () => Ui.Notify("Home."), selected: true);
+        bar.AddAction("search", "Search", () => Ui.Notify("Search."));
+        bar.AddAction("notifications", "Alerts", () => Ui.Notify("Alerts."));
+        var fab = new Fab("add", null, () => Ui.Notify("New item."));
+        fab.Root.Aria("label", "New item");
+        bar.Fab(fab);
+        demo.Add(bar.Root);
+
+        var actions = new BottomAppBar();
+        actions.AddAction("edit", "Edit", () => Ui.Notify("Edit."));
+        actions.AddAction("share", "Share", () => Ui.Notify("Share."));
+        actions.AddAction("delete", "Delete", () => Ui.Notify("Delete."));
+        demo.Add(actions.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode SideSheets()
+    {
+        var card = Ui.Specimen(
+            "view_sidebar",
+            "Side sheet",
+            "A panel that slides in from the edge, on the native dialog element. Escape and a backdrop click close it.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var body = Dom.Div("md-stack");
+        body.Add(Dom.Paragraph("md-text-sm md-muted", "Settings stay next to the page instead of covering it."));
+        body.Add(new TextField("Project name", "text", FieldVariant.Outlined, null, "folder").Root);
+        body.Add(new SelectField("Visibility", new[] { "Private", "Team", "Public" }, "Team").Root);
+        body.Add(new Switch("Email on deploy", true).Root);
+
+        var end = new SideSheet(
+            "Project settings",
+            body,
+            new DialogAction("Close"),
+            new DialogAction("Save", () => Ui.Notify("Settings saved."), primary: true));
+
+        var startBody = Dom.Div("md-stack");
+        startBody.Add(Dom.Paragraph("md-text-sm md-muted", "The same sheet can open from the start edge."));
+        startBody.Add(new Checkbox("Published only", true).Root);
+        startBody.Add(new Checkbox("Owned by me").Root);
+
+        var start = new SideSheet(
+            "Filters",
+            startBody,
+            new DialogAction("Reset"),
+            new DialogAction("Apply", () => Ui.Notify("Filters applied."), primary: true))
+            .Side(SheetSide.Start);
+
+        var row = Dom.Div("md-row");
+        row.Add(new Button("Open from the end", ButtonVariant.Tonal, end.Open, "view_sidebar").Root);
+        row.Add(new Button("Open from the start", ButtonVariant.Outlined, start.Open, "view_sidebar").Root);
+        demo.Add(row);
 
         return card.Root;
     }
@@ -591,21 +652,8 @@ internal static class ComponentsSection
             new DialogAction("Cancel"),
             new DialogAction("Copy link", () => Ui.Notify("Link copied."), primary: true));
 
-        var sheetBody = Dom.Div("md-stack");
-        sheetBody.Add(Dom.Paragraph("md-text-sm md-muted", "A side sheet slides in from the edge and keeps the page behind it visible."));
-        sheetBody.Add(new TextField("Project name", "text", FieldVariant.Outlined, null, "folder").Root);
-        sheetBody.Add(new SelectField("Visibility", new[] { "Private", "Team", "Public" }, "Team").Root);
-        sheetBody.Add(new Switch("Email on deploy", true).Root);
-
-        var sideSheet = new SideSheet(
-            "Project settings",
-            sheetBody,
-            new DialogAction("Close"),
-            new DialogAction("Save", () => Ui.Notify("Settings saved."), primary: true));
-
         var row = Dom.Div("md-row");
         row.Add(new Button("Open bottom sheet", ButtonVariant.Tonal, sheet.Open, "arrow_upward").Root);
-        row.Add(new Button("Open side sheet", ButtonVariant.Outlined, sideSheet.Open, "view_sidebar").Root);
 
         var split = new SplitButton("Publish", () => Ui.Notify("Published to the staging URL."), "rocket_launch");
         split.AddItem("Publish to preview", "visibility", () => Ui.Notify("Published to preview."));
