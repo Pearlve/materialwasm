@@ -1,0 +1,480 @@
+// The DOM side of the AOT demo. C# calls these through P/Invoke, so every
+// string is a UTF-8 pointer and every element is an integer handle.
+
+mergeInto(LibraryManager.library, {
+  $domState: {
+    elements: [null],
+    subs: [null],
+    scratch: 0,
+    size: 0,
+  },
+
+  $domGet: function (handle) {
+    return domState.elements[handle] || null;
+  },
+
+  $domPut: function (element) {
+    domState.elements.push(element);
+    return domState.elements.length - 1;
+  },
+
+  // Copies a JS string into the buffer C# gave us and returns its address.
+  $domWrite: function (text) {
+    if (!domState.scratch) return 0;
+    var value = text == null ? "" : String(text);
+    var length = lengthBytesUTF8(value);
+    if (length >= domState.size) length = domState.size - 1;
+    stringToUTF8(value, domState.scratch, length + 1);
+    return domState.scratch;
+  },
+
+  $domAddSub: function (element, eventName, listener) {
+    element.addEventListener(eventName, listener);
+    domState.subs.push({ element: element, name: eventName, listener: listener });
+    return domState.subs.length - 1;
+  },
+
+  // A Material ripple on the interactive surfaces, delegated once per page.
+  $domRipple: function () {
+    document.addEventListener("pointerdown", function (event) {
+      var host = event.target.closest && event.target.closest(
+        ".md-button, .md-icon-button, .md-fab, .md-chip, .md-tab, .md-nav-item, .md-segmented__item",
+      );
+      if (!host || host.disabled) return;
+      var rect = host.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height) * 1.6;
+      var ripple = document.createElement("span");
+      ripple.className = "md-ripple";
+      ripple.style.width = size + "px";
+      ripple.style.height = size + "px";
+      ripple.style.left = event.clientX - rect.left - size / 2 + "px";
+      ripple.style.top = event.clientY - rect.top - size / 2 + "px";
+      host.appendChild(ripple);
+      ripple.addEventListener("animationend", function () {
+        ripple.remove();
+      });
+    });
+  },
+
+  dom_log: function (textPtr) {
+    console.log(UTF8ToString(textPtr));
+  },
+
+  dom_init__deps: ["$domState", "$domWrite", "$domRipple"],
+  dom_init: function (scratch, size) {
+    domState.scratch = scratch;
+    domState.size = size;
+    domRipple();
+  },
+
+  dom_off__deps: ["$domState"],
+  dom_off: function (id) {
+    var sub = domState.subs[id];
+    if (!sub) return;
+    sub.element.removeEventListener(sub.name, sub.listener);
+    domState.subs[id] = null;
+  },
+
+  dom_create__deps: ["$domGet", "$domPut"],
+  dom_create: function (tagPtr, classPtr) {
+    var element = document.createElement(UTF8ToString(tagPtr));
+    var className = UTF8ToString(classPtr);
+    if (className) element.className = className;
+    return domPut(element);
+  },
+
+  dom_setText__deps: ["$domGet"],
+  dom_setText: function (handle, textPtr) {
+    var element = domGet(handle);
+    if (element) element.textContent = UTF8ToString(textPtr);
+  },
+
+  dom_setHtml__deps: ["$domGet"],
+  dom_setHtml: function (handle, htmlPtr) {
+    var element = domGet(handle);
+    if (element) element.innerHTML = UTF8ToString(htmlPtr);
+  },
+
+  dom_setAttr__deps: ["$domGet"],
+  dom_setAttr: function (handle, namePtr, valuePtr) {
+    var element = domGet(handle);
+    if (element) element.setAttribute(UTF8ToString(namePtr), UTF8ToString(valuePtr));
+  },
+
+  dom_removeAttr__deps: ["$domGet"],
+  dom_removeAttr: function (handle, namePtr) {
+    var element = domGet(handle);
+    if (element) element.removeAttribute(UTF8ToString(namePtr));
+  },
+
+  dom_addClass__deps: ["$domGet"],
+  dom_addClass: function (handle, namePtr) {
+    var element = domGet(handle);
+    if (element) element.classList.add(UTF8ToString(namePtr));
+  },
+
+  dom_removeClass__deps: ["$domGet"],
+  dom_removeClass: function (handle, namePtr) {
+    var element = domGet(handle);
+    if (element) element.classList.remove(UTF8ToString(namePtr));
+  },
+
+  dom_toggleClass__deps: ["$domGet"],
+  dom_toggleClass: function (handle, namePtr, on) {
+    var element = domGet(handle);
+    if (element) element.classList.toggle(UTF8ToString(namePtr), !!on);
+  },
+
+  dom_hasClass__deps: ["$domGet"],
+  dom_hasClass: function (handle, namePtr) {
+    var element = domGet(handle);
+    return element && element.classList.contains(UTF8ToString(namePtr)) ? 1 : 0;
+  },
+
+  dom_style__deps: ["$domGet"],
+  dom_style: function (handle, propertyPtr, valuePtr) {
+    var element = domGet(handle);
+    if (element) element.style.setProperty(UTF8ToString(propertyPtr), UTF8ToString(valuePtr));
+  },
+
+  dom_append__deps: ["$domGet"],
+  dom_append: function (parentHandle, childHandle) {
+    var parent = domGet(parentHandle);
+    var child = domGet(childHandle);
+    if (parent && child) parent.appendChild(child);
+  },
+
+  dom_prepend__deps: ["$domGet"],
+  dom_prepend: function (parentHandle, childHandle) {
+    var parent = domGet(parentHandle);
+    var child = domGet(childHandle);
+    if (parent && child) parent.prepend(child);
+  },
+
+  dom_appendToBody__deps: ["$domGet"],
+  dom_appendToBody: function (handle) {
+    var element = domGet(handle);
+    if (element) document.body.appendChild(element);
+  },
+
+  dom_mount__deps: ["$domGet"],
+  dom_mount: function (selectorPtr, handle) {
+    var element = domGet(handle);
+    if (!element) return;
+    var parent = document.querySelector(UTF8ToString(selectorPtr)) || document.body;
+    parent.appendChild(element);
+  },
+
+  dom_remove__deps: ["$domGet"],
+  dom_remove: function (handle) {
+    var element = domGet(handle);
+    if (element) element.remove();
+  },
+
+  dom_on__deps: ["$domGet", "$domAddSub"],
+  dom_on: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function () {
+      wasmTable.get(callback)(id);
+    });
+  },
+
+  dom_onValue__deps: ["$domGet", "$domAddSub", "$domWrite"],
+  dom_onValue: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function () {
+      wasmTable.get(callback)(id, domWrite(element.value ?? ""));
+    });
+  },
+
+  dom_onChecked__deps: ["$domGet", "$domAddSub"],
+  dom_onChecked: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function () {
+      wasmTable.get(callback)(id, element.checked ? 1 : 0);
+    });
+  },
+
+  dom_onEnter__deps: ["$domGet", "$domAddSub"],
+  dom_onEnter: function (handle, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, "keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        wasmTable.get(callback)(id);
+      }
+    });
+  },
+
+  dom_onSubmit__deps: ["$domGet", "$domAddSub"],
+  dom_onSubmit: function (handle, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, "submit", function (event) {
+      event.preventDefault();
+      wasmTable.get(callback)(id);
+    });
+  },
+
+  dom_onKey__deps: ["$domGet", "$domAddSub", "$domWrite"],
+  dom_onKey: function (handle, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, "keydown", function (event) {
+      wasmTable.get(callback)(id, domWrite(event.key ?? ""));
+    });
+  },
+
+  dom_getValue__deps: ["$domGet", "$domWrite"],
+  dom_getValue: function (handle) {
+    var element = domGet(handle);
+    return domWrite(element ? element.value ?? "" : "");
+  },
+
+  dom_setValue__deps: ["$domGet"],
+  dom_setValue: function (handle, valuePtr) {
+    var element = domGet(handle);
+    if (element) element.value = UTF8ToString(valuePtr);
+  },
+
+  dom_getChecked__deps: ["$domGet"],
+  dom_getChecked: function (handle) {
+    var element = domGet(handle);
+    return element && element.checked ? 1 : 0;
+  },
+
+  dom_setChecked__deps: ["$domGet"],
+  dom_setChecked: function (handle, value) {
+    var element = domGet(handle);
+    if (element) element.checked = !!value;
+  },
+
+  dom_setDisabled__deps: ["$domGet"],
+  dom_setDisabled: function (handle, value) {
+    var element = domGet(handle);
+    if (element) element.disabled = !!value;
+  },
+
+  dom_focus__deps: ["$domGet"],
+  dom_focus: function (handle) {
+    var element = domGet(handle);
+    if (element) element.focus({ preventScroll: true });
+  },
+
+  dom_scrollToId: function (idPtr) {
+    var target = document.getElementById(UTF8ToString(idPtr));
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  },
+
+  dom_scrollIntoView__deps: ["$domGet"],
+  dom_scrollIntoView: function (handle) {
+    var element = domGet(handle);
+    if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+  },
+
+  dom_scrollTop: function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  },
+
+  dom_setTitle: function (titlePtr) {
+    var title = UTF8ToString(titlePtr);
+    if (title) document.title = title;
+  },
+
+  dom_setTheme: function (themePtr) {
+    var theme = UTF8ToString(themePtr);
+    document.documentElement.dataset.theme = theme;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#141218" : "#fef7ff");
+  },
+
+  dom_setAccent: function (accentPtr) {
+    document.documentElement.dataset.accent = UTF8ToString(accentPtr);
+  },
+
+  dom_setDialog__deps: ["$domGet"],
+  dom_setDialog: function (handle, open) {
+    var dialog = domGet(handle);
+    if (!dialog) return;
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  },
+
+  dom_showSnackbar__deps: ["$domGet"],
+  dom_showSnackbar: function (handle, milliseconds) {
+    var element = domGet(handle);
+    if (!element) return;
+    element.classList.add("md-snackbar--open");
+    clearTimeout(element.__mdTimer);
+    if (milliseconds > 0) {
+      element.__mdTimer = setTimeout(function () {
+        element.classList.remove("md-snackbar--open");
+      }, milliseconds);
+    }
+  },
+
+  dom_hideSnackbar__deps: ["$domGet"],
+  dom_hideSnackbar: function (handle) {
+    var element = domGet(handle);
+    if (!element) return;
+    clearTimeout(element.__mdTimer);
+    element.classList.remove("md-snackbar--open");
+  },
+
+  dom_bindMenu__deps: ["$domGet"],
+  dom_bindMenu: function (triggerHandle, menuHandle) {
+    var trigger = domGet(triggerHandle);
+    var menu = domGet(menuHandle);
+    if (!trigger || !menu) return 0;
+    // Keeps the menu inside the viewport, even when its trigger sits near an edge.
+    var place = function () {
+      menu.style.right = "";
+      var pad = 8;
+      var rect = menu.getBoundingClientRect();
+      var vw = document.documentElement.clientWidth;
+      var shift = 0;
+      if (rect.right > vw - pad) shift = vw - pad - rect.right;
+      if (rect.left + shift < pad) shift = pad - rect.left;
+      if (shift !== 0) menu.style.right = -shift + "px";
+    };
+    var onTrigger = function (event) {
+      event.stopPropagation();
+      if (menu.classList.toggle("md-menu--open")) place();
+    };
+    var onDocument = function (event) {
+      if (!menu.contains(event.target) && !trigger.contains(event.target)) {
+        menu.classList.remove("md-menu--open");
+      }
+    };
+    var onKey = function (event) {
+      if (event.key === "Escape") menu.classList.remove("md-menu--open");
+    };
+    trigger.addEventListener("click", onTrigger);
+    document.addEventListener("click", onDocument);
+    document.addEventListener("keydown", onKey);
+    domState.subs.push({
+      element: trigger,
+      name: "click",
+      listener: onTrigger,
+      extra: [
+        [document, "click", onDocument],
+        [document, "keydown", onKey],
+      ],
+    });
+    return domState.subs.length - 1;
+  },
+
+  dom_closeMenu__deps: ["$domGet"],
+  dom_closeMenu: function (handle) {
+    var menu = domGet(handle);
+    if (menu) menu.classList.remove("md-menu--open");
+  },
+
+  dom_bindContextMenu__deps: ["$domGet"],
+  dom_bindContextMenu: function (targetHandle, menuHandle) {
+    var target = domGet(targetHandle);
+    var menu = domGet(menuHandle);
+    if (!target || !menu) return 0;
+    var close = function () {
+      menu.classList.remove("md-menu--open");
+    };
+    var onOpen = function (event) {
+      event.preventDefault();
+      menu.classList.add("md-menu--open");
+      var pad = 8;
+      var left = Math.min(event.clientX, window.innerWidth - menu.offsetWidth - pad);
+      var top = Math.min(event.clientY, window.innerHeight - menu.offsetHeight - pad);
+      menu.style.left = Math.max(pad, left) + "px";
+      menu.style.top = Math.max(pad, top) + "px";
+    };
+    var onOutside = function (event) {
+      if (!menu.contains(event.target)) close();
+    };
+    var onKey = function (event) {
+      if (event.key === "Escape") close();
+    };
+    target.addEventListener("contextmenu", onOpen);
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("keydown", onKey);
+    domState.subs.push({
+      element: target,
+      name: "contextmenu",
+      listener: onOpen,
+      extra: [
+        [document, "pointerdown", onOutside],
+        [document, "keydown", onKey],
+      ],
+    });
+    return domState.subs.length - 1;
+  },
+
+  dom_bindOutside__deps: ["$domGet"],
+  dom_bindOutside: function (panelHandle, exceptHandle) {
+    var panel = domGet(panelHandle);
+    var except = domGet(exceptHandle);
+    if (!panel) return 0;
+    var listener = function (event) {
+      if (panel.contains(event.target)) return;
+      if (except && except.contains(event.target)) return;
+      panel.classList.remove("md-combo--open");
+    };
+    document.addEventListener("pointerdown", listener);
+    domState.subs.push({ element: document, name: "pointerdown", listener: listener });
+    return domState.subs.length - 1;
+  },
+
+  dom_sortTable__deps: ["$domGet"],
+  dom_sortTable: function (handle, column, ascending) {
+    var table = domGet(handle);
+    var body = table && table.tBodies ? table.tBodies[0] : null;
+    if (!body) return;
+    var rows = Array.from(body.rows);
+    var text = function (row) {
+      var cell = row.cells[column];
+      return (cell ? cell.textContent : "").trim();
+    };
+    var numeric = function (value) {
+      return /^-?[\d.,\s]+$/.test(value);
+    };
+    rows.sort(function (a, b) {
+      var av = text(a);
+      var bv = text(b);
+      var result;
+      if (av && bv && numeric(av) && numeric(bv)) {
+        result = parseFloat(av.replace(/[^\d.-]/g, "")) - parseFloat(bv.replace(/[^\d.-]/g, ""));
+      } else {
+        result = av.localeCompare(bv, undefined, { numeric: true, sensitivity: "base" });
+      }
+      return ascending ? result : -result;
+    });
+    for (var i = 0; i < rows.length; i++) body.appendChild(rows[i]);
+  },
+
+  dom_fileNames__deps: ["$domGet", "$domWrite"],
+  dom_fileNames: function (handle) {
+    var input = domGet(handle);
+    if (!input || !input.files) return domWrite("");
+    var names = [];
+    for (var i = 0; i < input.files.length; i++) names.push(input.files[i].name);
+    return domWrite(names.join("\n"));
+  },
+
+  dom_validate__deps: ["$domGet"],
+  dom_validate: function (handle) {
+    var form = domGet(handle);
+    return form && form.reportValidity() ? 1 : 0;
+  },
+
+  dom_reset__deps: ["$domGet"],
+  dom_reset: function (handle) {
+    var form = domGet(handle);
+    if (form) form.reset();
+  },
+});
