@@ -23,6 +23,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   and large sizes; leading icons; full width and disabled states.
 - `IconButton` — standard, filled, tonal and outlined variants.
 - `Fab` — regular and extended floating action button.
+- `SplitButton` — a primary action joined to a dropdown menu of alternatives.
+- `SplitButton` — a primary action joined to a menu of related actions.
 - `ThemeToggle` — light/dark icon button that stays in sync with `MaterialTheme`.
 
 ### Inputs
@@ -41,14 +43,20 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 ### Navigation and layout
 - `TopAppBar`, `NavigationDrawer` (with mobile scrim), `Divider`, `Section`,
   `Container`, `Breadcrumbs`, `Tabs`, `Pagination`, `Accordion`, `Stepper`.
+- `NavigationRail` and `NavigationBar` — compact vertical and bottom navigation.
 
 ### Feedback and overlays
-- `Dialog` (native `<dialog>` + backdrop), `Snackbar`, `Menu`, `LinearProgress`,
-  `CircularProgress`, `Alert`, `Badge`, `Avatar`, `Tooltip`.
+- `Dialog` (native `<dialog>` + backdrop), `BottomSheet`, `Snackbar`, `Menu`,
+  `LinearProgress`, `CircularProgress`, `Alert`, `Badge`, `Avatar`, `Tooltip`.
+- `Skeleton` — text, circle and rectangle loading placeholders with a paragraph
+  helper. `EmptyState` — centered placeholder with an optional action.
+- `BottomSheet` — modal sheet that slides up from the bottom edge.
+- `Skeleton` — shimmering placeholder for text, circles, rectangles or paragraphs.
+- `EmptyState` — centered placeholder with an icon, copy and optional action.
 
 ### Data display
 - `Card` (elevated/filled/outlined, media, content, actions), `ListItem` /
-  `MaterialList`, `Table`, `ExpansionCard`.
+  `MaterialList`, `Table`, `ExpansionCard`, `Carousel`, `Timeline`.
 
 ### Foundation
 - `DomNode` — fluent wrapper around a DOM element: attributes, classes, styles,

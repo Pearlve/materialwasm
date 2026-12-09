@@ -205,6 +205,122 @@ public sealed class Table
     }
 }
 
+/// <summary>A single-slide carousel with previous and next controls.</summary>
+public sealed class Carousel
+{
+    private readonly DomNode[] _slides;
+    private DomNode[]? _dots;
+    private DomNode? _count;
+    private int _index;
+
+    public DomNode Root { get; }
+
+    public Carousel(DomNode[] slides, bool controls = true)
+    {
+        Root = Dom.Div("md-carousel");
+        var viewport = Dom.Div("md-carousel__viewport");
+        _slides = new DomNode[slides.Length];
+
+        for (var i = 0; i < slides.Length; i++)
+        {
+            var slide = Dom.Div("md-carousel__slide");
+            slide.Add(slides[i]);
+            _slides[i] = slide;
+            viewport.Add(slide);
+        }
+
+        Root.Add(viewport);
+
+        if (controls && slides.Length > 0)
+        {
+            var bar = Dom.Div("md-carousel__controls");
+
+            var previous = new IconButton("arrow_back", "Previous slide", Previous);
+            bar.Add(previous.Small().Root);
+
+            var dots = Dom.Div("md-carousel__dots");
+            _dots = new DomNode[slides.Length];
+            for (var i = 0; i < slides.Length; i++)
+            {
+                var index = i;
+                var dot = Dom.Create("button", "md-carousel__dot");
+                dot.SetAttr("type", "button").Aria("label", "Go to slide " + (i + 1));
+                dot.On("click", () => Select(index));
+                _dots[i] = dot;
+                dots.Add(dot);
+            }
+            bar.Add(dots);
+
+            var next = new IconButton("arrow_forward", "Next slide", Next);
+            bar.Add(next.Small().Root);
+
+            _count = Dom.Span("md-carousel__count", "1 / " + slides.Length);
+            bar.Add(_count);
+            Root.Add(bar);
+        }
+
+        Apply();
+    }
+
+    public int Index => _index;
+
+    public void Select(int index)
+    {
+        if (_slides.Length == 0) return;
+        _index = (index % _slides.Length + _slides.Length) % _slides.Length;
+        Apply();
+    }
+
+    public void Next() => Select(_index + 1);
+
+    public void Previous() => Select(_index - 1);
+
+    private void Apply()
+    {
+        for (var i = 0; i < _slides.Length; i++)
+        {
+            var active = i == _index;
+            _slides[i].ToggleClass("md-carousel__slide--active", active);
+            _slides[i].Aria("hidden", active ? "false" : "true");
+            if (_dots is not null) _dots[i].ToggleClass("md-carousel__dot--active", active);
+        }
+
+        _count?.SetText((_index + 1) + " / " + _slides.Length);
+    }
+}
+
+/// <summary>A vertical timeline of events or steps.</summary>
+public sealed class Timeline
+{
+    public DomNode Root { get; }
+
+    public Timeline()
+    {
+        Root = Dom.Create("ol", "md-timeline");
+    }
+
+    public Timeline Add(string title, string? time = null, string? body = null, string? icon = null, bool done = false)
+    {
+        var item = Dom.Create("li", done ? "md-timeline__item md-timeline__item--done" : "md-timeline__item");
+
+        var marker = Dom.Span("md-timeline__marker");
+        if (icon is not null) marker.Add(Icons.Create(icon));
+        else marker.SetText(done ? "✓" : "•");
+        item.Add(marker);
+
+        var content = Dom.Div("md-timeline__content");
+        var head = Dom.Div("md-timeline__head");
+        head.Add(Dom.Span("md-timeline__title", title));
+        if (time is not null) head.Add(Dom.Span("md-timeline__time", time));
+        content.Add(head);
+        if (body is not null) content.Add(Dom.Paragraph("md-timeline__text", body));
+        item.Add(content);
+
+        Root.Add(item);
+        return this;
+    }
+}
+
 /// <summary>An expandable card for grouping secondary content.</summary>
 public sealed class ExpansionCard
 {

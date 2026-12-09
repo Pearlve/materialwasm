@@ -178,6 +178,88 @@ public sealed class Accordion
     }
 }
 
+/// <summary>A compact vertical navigation rail for medium widths.</summary>
+public sealed class NavigationRail
+{
+    private readonly List<DomNode> _items = new();
+
+    public DomNode Root { get; }
+
+    public DomNode Header { get; }
+
+    public DomNode Items { get; }
+
+    public DomNode Footer { get; }
+
+    public NavigationRail()
+    {
+        Root = Dom.Create("nav", "md-rail");
+        Root.Aria("label", "Navigation rail");
+        Header = Dom.Div("md-rail__header");
+        Items = Dom.Div("md-rail__items");
+        Footer = Dom.Div("md-rail__footer");
+        Root.Add(Header, Items, Footer);
+    }
+
+    public DomNode AddItem(string icon, string label, string targetId, bool active = false)
+    {
+        var item = Dom.Create("a", "md-rail__item" + (active ? " md-rail__item--active" : string.Empty));
+        item.SetAttr("href", "#" + targetId).Aria("label", label);
+
+        var badge = Dom.Span("md-rail__icon");
+        badge.Add(Icons.Create(icon));
+        item.Add(badge);
+        item.Add(Dom.Span("md-rail__label", label));
+        item.On("click", () => SetActive(item));
+
+        Items.Add(item);
+        _items.Add(item);
+        return item;
+    }
+
+    private void SetActive(DomNode active)
+    {
+        foreach (var item in _items) item.RemoveClass("md-rail__item--active");
+        active.Class("md-rail__item--active");
+    }
+}
+
+/// <summary>A bottom navigation bar for compact, phone-sized layouts.</summary>
+public sealed class NavigationBar
+{
+    private readonly List<DomNode> _items = new();
+
+    public DomNode Root { get; }
+
+    public NavigationBar()
+    {
+        Root = Dom.Create("nav", "md-bottom-nav");
+        Root.Aria("label", "Bottom navigation");
+    }
+
+    public DomNode AddItem(string icon, string label, string targetId, bool active = false)
+    {
+        var item = Dom.Create("a", "md-bottom-nav__item" + (active ? " md-bottom-nav__item--active" : string.Empty));
+        item.SetAttr("href", "#" + targetId).Aria("label", label);
+
+        var badge = Dom.Span("md-bottom-nav__icon");
+        badge.Add(Icons.Create(icon));
+        item.Add(badge);
+        item.Add(Dom.Span("md-bottom-nav__label", label));
+        item.On("click", () => SetActive(item));
+
+        Root.Add(item);
+        _items.Add(item);
+        return item;
+    }
+
+    private void SetActive(DomNode active)
+    {
+        foreach (var item in _items) item.RemoveClass("md-bottom-nav__item--active");
+        active.Class("md-bottom-nav__item--active");
+    }
+}
+
 /// <summary>A list of anchored steps.</summary>
 public sealed class Stepper
 {

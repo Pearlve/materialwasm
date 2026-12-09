@@ -21,6 +21,9 @@ internal static class ComponentsSection
         grid.Add(Feedback());
         grid.Add(Cards());
         grid.Add(Lists());
+        grid.Add(LoadingStates());
+        grid.Add(ResponsiveNav());
+        grid.Add(Overlays());
         container.Add(grid);
         section.Add(container);
         return section.Root;
@@ -229,6 +232,122 @@ internal static class ComponentsSection
             .Root);
 
         return card.Root;
+    }
+
+    private static DomNode LoadingStates()
+    {
+        var card = Ui.Specimen(
+            "schedule",
+            "Loading, empty and timeline",
+            "Shimmering placeholders, a centered empty state, and a vertical timeline for progress that has history.");
+        var demo = Ui.Demo(card, stack: true);
+
+        var skeletonCard = Dom.Div("md-mini-card");
+        var head = Dom.Div("md-skeleton-row");
+        head.Add(new Skeleton(SkeletonShape.Circle).Root);
+        var headLines = Dom.Div("md-stack");
+        headLines.Add(new Skeleton(SkeletonShape.Text, "70%").Root);
+        headLines.Add(new Skeleton(SkeletonShape.Text, "45%").Root);
+        head.Add(headLines);
+        skeletonCard.Add(head);
+        skeletonCard.Add(Skeleton.Paragraph(2));
+        skeletonCard.Add(new Skeleton(SkeletonShape.Rect, null, "82px").Root);
+        demo.Add(skeletonCard);
+
+        demo.Add(new EmptyState(
+            "folder",
+            "No projects yet",
+            "Projects you create appear here. Start from a template or import an existing repository.",
+            new Button("New project", ButtonVariant.Tonal, () => Ui.Notify("New project dialog would open here."), "add").Root).Root);
+
+        var timeline = new Timeline();
+        timeline.Add("Brief approved", "09:12", "Scope and budget signed off by the client.", done: true);
+        timeline.Add("Design tokens", "11:40", "Light, dark and five accent palettes generated.", done: true);
+        timeline.Add("Component build", "Now", "Navigation, sheets and loading states are wired to the DOM.", icon: "sync");
+        demo.Add(timeline.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode ResponsiveNav()
+    {
+        var card = Ui.Specimen(
+            "grid_view",
+            "Navigation rail & bar",
+            "Two compact navigation patterns: a vertical rail for medium widths and a bottom bar for phones.");
+        var demo = Ui.Demo(card, stack: true);
+
+        var rail = new NavigationRail();
+        rail.AddItem("home", "Home", "overview", true);
+        rail.AddItem("widgets", "Components", "components");
+        rail.AddItem("table_chart", "Data", "data");
+        rail.AddItem("palette", "Theme", "theming");
+
+        var shell = Dom.Div("md-rail-demo");
+        shell.Add(rail.Root);
+        var preview = Dom.Div("md-stack");
+        preview.Add(Dom.Span("md-label", "RAIL PATTERN"));
+        preview.Add(new Alert(
+            "Icons stay put",
+            "The rail keeps one column of icon and label targets and moves the selection with a click.",
+            AlertSeverity.Info).Root);
+        shell.Add(preview);
+        demo.Add(shell);
+
+        var bar = new NavigationBar();
+        bar.AddItem("home", "Home", "overview", true);
+        bar.AddItem("widgets", "Components", "components");
+        bar.AddItem("edit_note", "Forms", "forms");
+        bar.AddItem("palette", "Theme", "theming");
+        demo.Add(bar.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode Overlays()
+    {
+        var card = Ui.Specimen(
+            "touch_app",
+            "Sheets, carousel & split actions",
+            "A bottom sheet on the native dialog element, a single-slide carousel with dots, and a split button that joins a menu to its primary action.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var sheet = new BottomSheet(
+            "Share this build",
+            Dom.Paragraph(string.Empty, "The sheet rises from the bottom edge. Escape and a backdrop click close it, like any other dialog."),
+            new DialogAction("Cancel"),
+            new DialogAction("Copy link", () => Ui.Notify("Link copied."), primary: true));
+
+        var row = Dom.Div("md-row");
+        row.Add(new Button("Open bottom sheet", ButtonVariant.Tonal, sheet.Open, "arrow_upward").Root);
+
+        var split = new SplitButton("Publish", () => Ui.Notify("Published to the staging URL."), "rocket_launch");
+        split.AddItem("Publish to preview", "visibility", () => Ui.Notify("Published to preview."));
+        split.AddItem("Publish and notify", "notifications", () => Ui.Notify("Published and the team was notified."));
+        split.AddDivider();
+        split.AddItem("Schedule release", "schedule", () => Ui.Notify("Release scheduled."));
+        row.Add(split.Root);
+        demo.Add(row);
+
+        var slides = new[]
+        {
+            Slide("Compose, do not configure", "Each component is a C# object with a root node and event handlers.", "linear-gradient(135deg, #6750a4, #9a4058)"),
+            Slide("Tokens do the styling", "One CSS token sheet drives both schemes and all five accents.", "linear-gradient(135deg, #0061a4, #006c4c)"),
+            Slide("One wasm artifact", "No virtual DOM and no JavaScript framework at runtime.", "linear-gradient(135deg, #8b5000, #6750a4)"),
+        };
+        demo.Add(new Carousel(slides).Root);
+
+        return card.Root;
+    }
+
+    private static DomNode Slide(string title, string body, string gradient)
+    {
+        var slide = Dom.Div("md-carousel__slide-content");
+        slide.Style("background-image", gradient);
+        slide.Add(Dom.Span("md-carousel__slide-title", title));
+        slide.Add(Dom.Paragraph("md-carousel__slide-text", body));
+        return slide;
     }
 
     private static DomNode Lists()

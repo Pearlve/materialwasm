@@ -267,3 +267,118 @@ public static class Tooltip
 {
     public static DomNode Attach(DomNode node, string text) => node.WithTooltip(text);
 }
+
+public enum SkeletonShape
+{
+    Text,
+    Circle,
+    Rect,
+}
+
+/// <summary>A shimmering placeholder shown while real content loads.</summary>
+public sealed class Skeleton
+{
+    public DomNode Root { get; }
+
+    public Skeleton(SkeletonShape shape = SkeletonShape.Text, string? width = null, string? height = null)
+    {
+        Root = Dom.Create("span", "md-skeleton md-skeleton--" + ShapeName(shape));
+        Root.Aria("hidden", "true");
+        if (width is not null) Root.Style("width", width);
+        if (height is not null) Root.Style("height", height);
+    }
+
+    /// <summary>A stack of text lines that stands in for a paragraph.</summary>
+    public static DomNode Paragraph(int lines = 3)
+    {
+        var group = Dom.Div("md-skeleton md-skeleton--lines");
+        group.Aria("hidden", "true");
+
+        for (var i = 0; i < lines; i++)
+        {
+            var line = Dom.Span("md-skeleton md-skeleton--text");
+            if (i == lines - 1) line.Style("width", "62%");
+            group.Add(line);
+        }
+
+        return group;
+    }
+
+    private static string ShapeName(SkeletonShape shape) => shape switch
+    {
+        SkeletonShape.Circle => "circle",
+        SkeletonShape.Rect => "rect",
+        _ => "text",
+    };
+}
+
+/// <summary>A centered placeholder for a collection with no content.</summary>
+public sealed class EmptyState
+{
+    public DomNode Root { get; }
+
+    public EmptyState(string icon, string title, string body, DomNode? action = null)
+    {
+        Root = Dom.Div("md-empty");
+
+        var badge = Dom.Div("md-empty__icon");
+        badge.Add(Icons.Create(icon));
+        Root.Add(badge);
+        Root.Add(Dom.Span("md-empty__title", title));
+        Root.Add(Dom.Paragraph("md-empty__body", body));
+
+        if (action is not null)
+        {
+            var row = Dom.Div("md-empty__action");
+            row.Add(action);
+            Root.Add(row);
+        }
+    }
+}
+
+/// <summary>A modal sheet that slides up from the bottom edge.</summary>
+public sealed class BottomSheet
+{
+    public DomNode Root { get; }
+
+    public DomNode Body { get; }
+
+    public BottomSheet(string title, DomNode content, params DialogAction[] actions)
+    {
+        Root = Dom.Create("dialog", "md-sheet");
+        Root.Aria("label", title);
+        Root.Add(Dom.Div("md-sheet__handle"));
+
+        var wrap = Dom.Div("md-sheet__content");
+        wrap.Add(Dom.Create("h2", "md-sheet__title", title));
+        Body = Dom.Div("md-sheet__body");
+        Body.Add(content);
+        wrap.Add(Body);
+        Root.Add(wrap);
+
+        if (actions.Length > 0)
+        {
+            var bar = Dom.Div("md-sheet__actions");
+            foreach (var action in actions)
+            {
+                var captured = action;
+                var button = new Button(
+                    captured.Label,
+                    captured.Primary ? ButtonVariant.Filled : ButtonVariant.Text,
+                    () =>
+                    {
+                        captured.Handler?.Invoke();
+                        Close();
+                    });
+                bar.Add(button.Root);
+            }
+            Root.Add(bar);
+        }
+
+        Dom.AppendToBody(Root);
+    }
+
+    public void Open() => Dom.SetDialog(Root.Handle, true);
+
+    public void Close() => Dom.SetDialog(Root.Handle, false);
+}

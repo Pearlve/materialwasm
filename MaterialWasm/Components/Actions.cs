@@ -168,6 +168,43 @@ public sealed class Fab
     }
 }
 
+/// <summary>A primary action joined to a menu of related actions.</summary>
+public sealed class SplitButton
+{
+    public DomNode Root { get; }
+
+    public Menu Menu { get; }
+
+    public SplitButton(string label, Action? onClick = null, string? icon = null, ButtonVariant variant = ButtonVariant.Filled)
+    {
+        Root = Dom.Div("md-split");
+
+        var main = new Button(label, variant, onClick, icon);
+        main.Root.Class("md-split__main");
+        Root.Add(main.Root);
+
+        var toggle = new Button(string.Empty, variant, null, "expand_more");
+        toggle.Root.Class("md-split__toggle").SetAttr("aria-label", "More actions").SetAttr("title", "More actions");
+
+        Menu = new Menu(toggle.Root);
+        Menu.Root.Class("md-split__anchor");
+        Menu.MenuNode.Class("md-split__menu");
+        Root.Add(Menu.Root);
+    }
+
+    public SplitButton AddItem(string label, string? icon, Action action)
+    {
+        Menu.AddItem(label, icon, action);
+        return this;
+    }
+
+    public SplitButton AddDivider()
+    {
+        Menu.AddDivider();
+        return this;
+    }
+}
+
 /// <summary>An icon button that switches between the light and dark schemes.</summary>
 public sealed class ThemeToggle
 {
