@@ -17,7 +17,7 @@ internal static class Chrome
         bar.AddNav("Data", "data");
         bar.AddNav("Theming", "theming");
 
-        var github = Dom.Create("a", "md-button md-button--outlined md-button--small");
+        var github = Dom.Create("a", "md-button md-button--outlined md-button--small md-app-bar__github");
         github.SetAttr("href", "https://github.com/zion-sati/netwasm")
               .SetAttr("target", "_blank")
               .SetAttr("rel", "noreferrer");

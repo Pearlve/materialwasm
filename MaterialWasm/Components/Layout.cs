@@ -20,7 +20,8 @@ public sealed class TopAppBar
     {
         Root = Dom.Create("header", "md-app-bar");
         Leading = Dom.Div("md-app-bar__leading");
-        Title = Dom.Create("div", "md-app-bar__title", title);
+        Title = Dom.Div("md-app-bar__title");
+        Title.Add(Dom.Span("md-app-bar__title-text", title));
         Nav = Dom.Div("md-app-bar__nav");
         Actions = Dom.Div("md-app-bar__actions");
 
