@@ -2,7 +2,11 @@ import http.server
 import os
 import socketserver
 
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "out"))
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.environ.get("ROOT") or os.path.join(here, "out")
+port = int(os.environ.get("PORT") or "8123")
+
+os.chdir(root)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -11,9 +15,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         ".wasm": "application/wasm",
         ".js": "text/javascript",
         ".mjs": "text/javascript",
+        ".d.mts": "text/javascript",
     }
 
 
-with socketserver.TCPServer(("127.0.0.1", 8123), Handler) as httpd:
-    print("serving out/ on http://127.0.0.1:8123", flush=True)
+with socketserver.TCPServer(("127.0.0.1", port), Handler) as httpd:
+    print(f"serving {root} on http://127.0.0.1:{port}", flush=True)
     httpd.serve_forever()
