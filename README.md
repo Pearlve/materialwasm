@@ -16,7 +16,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.1.0 pre-release  
+**Version:** 0.1.2  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -43,6 +43,9 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `TimePicker` — clock dial with an hour step, a minute step and an AM/PM
   toggle.
 - `SearchBar` — rounded search field with a clear action and Enter handling.
+- `OtpField` — a row of single-digit boxes for a one-time code. Typing moves
+  to the next box, Backspace steps back, a paste spreads over the boxes, and a
+  full code calls `onComplete`.
 - `FileField` — dashed drop-zone style picker that lists selected file names.
 - `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()`,
   `NoValidate()` and `Reset()`.
@@ -96,11 +99,11 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 ## Install from NuGet
 
 ```bash
-dotnet add package MaterialWasm --prerelease
+dotnet add package MaterialWasm
 ```
 
-0.1.0 is a pre-release, so `--prerelease` is required (or pin it with
-`--version 0.1.0`).
+0.1.2 is a stable release, so no `--prerelease` flag is needed. To pin the
+version, run `dotnet add package MaterialWasm --version 0.1.2`.
 
 The package carries three things:
 
@@ -124,6 +127,36 @@ Then link it in `index.html`:
 ```html
 <link rel="stylesheet" href="material.css" />
 ```
+
+### The ahead-of-time package
+
+`MaterialAOTWasm` holds the same components, built with NativeAOT-LLVM instead
+of NetWasm. It uses no NetWasm code.
+
+```bash
+dotnet add package MaterialAOTWasm
+```
+
+It carries the C# library, `dom.js`, `material.css`, `Aot.SetStart` and the
+build settings this app type needs. A targets file in the package links
+`dom.js` into the module and lets a P/Invoke to `__Internal` resolve inside
+it.
+
+Every control, with the call that makes it and an example, is in
+[MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md).
+
+To make a new app with every file it needs, use the template:
+
+```bash
+dotnet new install MaterialAOTWasm.Templates
+dotnet new mataot -n MyApp
+cd MyApp
+bash publish.sh        # finds emscripten, then publish to out/
+python serve.py        # http://127.0.0.1:8123/
+```
+
+The publish needs one script because emcc reads four values from its config
+file that the .NET SDK does not set. The package README shows the values.
 
 ## Quick start
 
@@ -261,10 +294,20 @@ MaterialWasm/               Component library (net10.0-netwasm)
   Theme/                    MaterialTheme
   wwwroot/material.dom.mjs  DOM host called from C#
   wwwroot/material.css      Material 3 tokens and component styles
+MaterialAOTWasm/            Ahead-of-time package (net10.0)
+  Aot/                      Aot.SetStart, Aot.Log, Aot.Error
+  Dom/                      the NativeAOT-LLVM back end and dom.js
+  buildTransitive/          the props and targets the package supplies
+MaterialAOTSite/            The same page, built ahead of time
+  Program.cs                Main, and the start method the page calls
+  build.sh                  finds emscripten, then publish to out/
+  index.html                page shell that calls Module.onMaterialStart
 MaterialSite/               Demo website (JsModule page host)
   Program.cs                start/stop exports and page composition
   Site/                     shell, hero, gallery, form, data, theming
   index.html, app.mjs       static page shell
+SctsReg/                    SCTS member portal migrated from Angular
+                            (see SctsReg/README.md)
 global.json                 pins NetWasm.Sdk 0.16.1
 ```
 
@@ -295,6 +338,25 @@ narrow.
 - Visual styling was not reviewed in a real browser window. Open
   <https://pearlve.github.io/materialwasm/> and check the layout at desktop and
   mobile widths.
+
+## License and NetWasm
+
+MaterialWasm is released under the [MIT License](LICENSE). You may use it,
+change it, and sell it, for commercial work.
+
+The NetWasm build needs the NetWasm compiler, `NetWasm.Sdk`. NetWasm is not open
+source: it uses the **NetWasm Community License 1.0**, a source-available
+license. Under that license, an organization with fewer than 250 employees and
+revenue under USD 10 million may use NetWasm internally for commercial work,
+including production builds, and may sell what it builds. A larger organization
+needs the paid sponsorship tier that covers its developers. Shipping NetWasm
+itself in a product, or letting other people run the compiler through your
+service, needs a written agreement with the NetWasm licensor
+(<https://github.com/zion-sati/netwasm>). Output of the compiler, such as the
+wasm module and its glue, stays yours.
+
+The ahead-of-time build in `MaterialAOTSite` uses NativeAOT-LLVM and no
+NetWasm code. It carries no NetWasm license terms.
 
 ## License
 

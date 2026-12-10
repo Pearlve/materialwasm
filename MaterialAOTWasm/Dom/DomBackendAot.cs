@@ -216,7 +216,11 @@ internal static unsafe class DomBackend
         try
         {
             var listener = DomOn(H(element), a, &InvokeAction, id);
-            return new Subscription(() => DomOff(listener));
+            return new Subscription(() =>
+            {
+                DomOff(listener);
+                Callbacks.Remove(id);
+            });
         }
         finally { NativeMemory.Free(a); }
     }
@@ -228,7 +232,11 @@ internal static unsafe class DomBackend
         try
         {
             var listener = DomOnValue(H(element), a, &InvokeValue, id);
-            return new Subscription(() => DomOff(listener));
+            return new Subscription(() =>
+            {
+                DomOff(listener);
+                Callbacks.Remove(id);
+            });
         }
         finally { NativeMemory.Free(a); }
     }
@@ -240,7 +248,11 @@ internal static unsafe class DomBackend
         try
         {
             var listener = DomOnChecked(H(element), a, &InvokeChecked, id);
-            return new Subscription(() => DomOff(listener));
+            return new Subscription(() =>
+            {
+                DomOff(listener);
+                Callbacks.Remove(id);
+            });
         }
         finally { NativeMemory.Free(a); }
     }
@@ -332,8 +344,19 @@ internal static unsafe class DomBackend
 
     public static Subscription BindDialogBackdrop(object dialog)
     {
-        var listener = DomBindDialogBackdrop(H(dialog));
+        var listener = DomBindDialogBackdrop(H(dialog), null, 0);
         return new Subscription(() => DomOff(listener));
+    }
+
+    public static Subscription BindDialogBackdrop(object dialog, Action onBackdrop)
+    {
+        var id = Callbacks.Add(onBackdrop);
+        var listener = DomBindDialogBackdrop(H(dialog), &InvokeAction, id);
+        return new Subscription(() =>
+        {
+            DomOff(listener);
+            Callbacks.Remove(id);
+        });
     }
 
     public static Subscription BindOutside(object panel, object except)
@@ -424,12 +447,19 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_closeMenu")] private static extern void DomCloseMenu(int menu);
     [DllImport(Library, EntryPoint = "dom_bindContextMenu")] private static extern int DomBindContextMenu(int target, int menu);
     [DllImport(Library, EntryPoint = "dom_bindOutside")] private static extern int DomBindOutside(int panel, int except);
-    [DllImport(Library, EntryPoint = "dom_bindDialogBackdrop")] private static extern int DomBindDialogBackdrop(int dialog);
+    [DllImport(Library, EntryPoint = "dom_bindDialogBackdrop")] private static extern int DomBindDialogBackdrop(int dialog, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_fileNames")] private static extern byte* DomFileNames(int input);
     [DllImport(Library, EntryPoint = "dom_validate")] private static extern int DomValidate(int form);
     [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);
     [DllImport(Library, EntryPoint = "dom_scrollTop")] private static extern void DomScrollTop();
     [DllImport(Library, EntryPoint = "dom_setTitle")] private static extern void DomSetTitle(byte* title);
+    [DllImport(Library, EntryPoint = "dom_copyText")] private static extern int DomCopyText(byte* text);
+
+    internal static bool CopyText(string text)
+    {
+        var a = Utf8(text);
+        return DomCopyText(a) != 0;
+    }
     [DllImport(Library, EntryPoint = "dom_off")] private static extern void DomOff(int id);
 }
 
@@ -460,5 +490,14 @@ internal static class Callbacks
         var id = ++_next;
         Checked[id] = handler;
         return id;
+    }
+
+    // A disposed listener drops its handler here. Without this the table kept
+    // every dialog button and toast handler for the life of the page.
+    public static void Remove(int id)
+    {
+        Actions.Remove(id);
+        Values.Remove(id);
+        Checked.Remove(id);
     }
 }

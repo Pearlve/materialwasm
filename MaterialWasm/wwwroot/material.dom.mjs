@@ -168,6 +168,31 @@ export function setTitle(title) {
   document.title = title ?? document.title;
 }
 
+// Copies text. A hidden textarea works without a secure context, so it is tried
+// first; the async clipboard API is the fallback.
+export function copyText(text) {
+  const area = document.createElement("textarea");
+  area.value = text ?? "";
+  area.setAttribute("readonly", "true");
+  area.style.position = "fixed";
+  area.style.top = "-1000px";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  area.remove();
+  if (!ok && navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text ?? "").catch(() => {});
+  }
+  // true means the copy happened now. false means the caller cannot know yet.
+  return ok;
+}
+
 export function setTheme(theme) {
   root.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -194,7 +219,7 @@ export function setDialog(dialog, open) {
 
 // Closes a modal dialog when the pointer lands on the backdrop behind it.
 // A click inside the dialog box keeps it open.
-export function bindDialogBackdrop(dialog) {
+export function bindDialogBackdrop(dialog, callback) {
   if (!dialog) return { dispose() {} };
   const onBackdrop = (event) => {
     if (!dialog.open || event.target !== dialog) return;
@@ -204,7 +229,9 @@ export function bindDialogBackdrop(dialog) {
       event.clientX <= box.right &&
       event.clientY >= box.top &&
       event.clientY <= box.bottom;
-    if (!inside) dialog.close();
+    if (inside) return;
+    dialog.close();
+    if (callback) callback();
   };
   dialog.addEventListener("click", onBackdrop);
   return {

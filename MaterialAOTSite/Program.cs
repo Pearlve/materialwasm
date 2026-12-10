@@ -7,12 +7,12 @@ public static unsafe class App
 {
     /// <summary>
     /// The runtime calls this on load. It hands the page a pointer to
-    /// <see cref="Start"/>, so the page calls C# the same way the NetWasm
-    /// build does: <c>Module.md_start()</c>.
+    /// <see cref="Start"/>, so the page calls C# through
+    /// <c>Module.onMaterialStart</c>.
     /// </summary>
     public static void Main()
     {
-        DomBackend.SetStart(&Start);
+        Aot.SetStart(&Start);
         Console.WriteLine("[demo] Main ran. The page starts through Module.onMaterialStart.");
     }
 

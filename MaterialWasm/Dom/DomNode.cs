@@ -93,9 +93,15 @@ public sealed class DomNode : IDisposable
         return this;
     }
 
-    /// <summary>Removes the element from the document.</summary>
+    /// <summary>
+    /// Removes the element from the document and frees the handlers on this node,
+    /// so a control that closes for good leaves nothing behind. Handlers on child
+    /// nodes stay: dispose those before you remove the parent. A node that you
+    /// remove cannot go back on the page with its handlers, so make a new one.
+    /// </summary>
     public DomNode Remove()
     {
+        Dispose();
         Dom.Remove(Handle);
         return this;
     }
@@ -271,6 +277,8 @@ public static class Dom
 
     internal static Subscription BindDialogBackdrop(object dialog) => DomBackend.BindDialogBackdrop(dialog);
 
+    internal static Subscription BindDialogBackdrop(object dialog, Action onBackdrop) => DomBackend.BindDialogBackdrop(dialog, onBackdrop);
+
     /// <summary>Creates an element with an optional class and text.</summary>
     public static DomNode Create(string tag, string className = "", string? text = null)
     {
@@ -307,4 +315,7 @@ public static class Dom
     public static void SetAccent(string accent) => DomBackend.SetAccent(accent);
 
     public static void SetTitle(string title) => DomBackend.SetTitle(title);
+
+    /// <summary>Copies text to the clipboard. False means the copy did not happen now.</summary>
+    public static bool CopyText(string text) => DomBackend.CopyText(text);
 }

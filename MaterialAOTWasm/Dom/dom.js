@@ -312,6 +312,31 @@ mergeInto(LibraryManager.library, {
     window.scrollTo({ top: 0, behavior: "smooth" });
   },
 
+  // Copies text to the clipboard. A hidden textarea works without a secure
+  // context, so it is tried first; the async API is the fallback.
+  dom_copyText: function (textPtr) {
+    var text = UTF8ToString(textPtr);
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "true");
+    area.style.position = "fixed";
+    area.style.top = "-1000px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (error) {
+      ok = false;
+    }
+    area.remove();
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(function () {});
+    }
+    // 1 means the copy happened now. 0 means the caller cannot know yet.
+    return ok ? 1 : 0;
+  },
   dom_setTitle: function (titlePtr) {
     var title = UTF8ToString(titlePtr);
     if (title) document.title = title;
@@ -342,7 +367,7 @@ mergeInto(LibraryManager.library, {
   // Closes a modal dialog when the pointer lands on the backdrop behind it.
   // A click inside the dialog box keeps it open.
   dom_bindDialogBackdrop__deps: ["$domGet", "$domAddSub"],
-  dom_bindDialogBackdrop: function (handle) {
+  dom_bindDialogBackdrop: function (handle, callback, id) {
     var dialog = domGet(handle);
     if (!dialog) return 0;
     var onBackdrop = function (event) {
@@ -353,7 +378,9 @@ mergeInto(LibraryManager.library, {
         event.clientX <= box.right &&
         event.clientY >= box.top &&
         event.clientY <= box.bottom;
-      if (!inside) dialog.close();
+      if (inside) return;
+      dialog.close();
+      if (callback) wasmTable.get(callback)(id);
     };
     return domAddSub(dialog, "click", onBackdrop);
   },

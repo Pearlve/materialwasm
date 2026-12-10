@@ -1,0 +1,72 @@
+<Project>
+  <!--
+    Every DOM call in this package is a DllImport into "__Internal", and the C
+    side of it lives in dom.js. So the link step must do two things: link
+    dom.js into the module, and let a P/Invoke to "__Internal" resolve inside
+    the module. emscripten wants forward slashes in a path, so the value has
+    them.
+  -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <LinkerArg Include="--js-library=$(MaterialAOTWasmDomJs.Replace('\', '/'))" />
+    <DirectPInvoke Include="__Internal" />
+  </ItemGroup>
+
+  <!--
+    A plain build, which dotnet run does first, makes the wasm SDK relink the
+    Mono runtime pack when a setting such as InvariantGlobalization differs
+    from it. This app has no Mono runtime, and the link below makes the
+    module, so that relink is turned off. Without this, dotnet run stops in
+    emcc before the app is ready.
+  -->
+  <Target Name="MaterialAOTWasmNoMonoRelink" BeforeTargets="_SetWasmBuildNativeDefaults"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <ItemGroup>
+      <_PropertiesThatTriggerRelinking Remove="@(_PropertiesThatTriggerRelinking)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <WasmBuildNative Condition="'$(WasmBuildNative)' == ''">false</WasmBuildNative>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    dotnet run. A browser-wasm app has no program that the dotnet host can
+    start, so this target gives the Run target another command: publish the app
+    into one folder, then serve that folder with the Node binary that the
+    emscripten pack brings. Ctrl+C stops the server. Set
+    MaterialAOTWasmDotnetRun=false to turn this off.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <MaterialAOTWasmRunDir Condition="'$(MaterialAOTWasmRunDir)' == ''">$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\run</MaterialAOTWasmRunDir>
+    <MaterialAOTWasmServeJs Condition="'$(MaterialAOTWasmServeJs)' == ''">$(MSBuildThisFileDirectory)serve.js</MaterialAOTWasmServeJs>
+  </PropertyGroup>
+
+  <Target Name="MaterialAOTWasmRun" BeforeTargets="Run" AfterTargets="ComputeRunArguments"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmDotnetRun)' != 'false'">
+
+    <!-- The wasm SDK finds the emscripten packs and puts their paths in these
+         properties. emcc reads four values from the environment and the SDK
+         sets none of them, so the publish below passes them on. -->
+    <PropertyGroup>
+      <_MaterialAOTWasmEmscriptenTools Condition="'$(EmscriptenSdkToolsPath)' != ''">$([MSBuild]::NormalizeDirectory($(EmscriptenSdkToolsPath)))</_MaterialAOTWasmEmscriptenTools>
+      <_MaterialAOTWasmCacheRoot>$(EmscriptenSdkToolsPath.Replace('.Sdk.', '.Cache.'))</_MaterialAOTWasmCacheRoot>
+      <_MaterialAOTWasmCache>$([MSBuild]::NormalizeDirectory($(_MaterialAOTWasmCacheRoot), 'emscripten', 'cache'))</_MaterialAOTWasmCache>
+      <_MaterialAOTWasmNodePath Condition="'$(OS)' == 'Windows_NT'">$([MSBuild]::NormalizePath($(EmscriptenNodeToolsPath), 'bin', 'node.exe'))</_MaterialAOTWasmNodePath>
+      <_MaterialAOTWasmNodePath Condition="'$(OS)' != 'Windows_NT'">$([MSBuild]::NormalizePath($(EmscriptenNodeToolsPath), 'bin', 'node'))</_MaterialAOTWasmNodePath>
+    </PropertyGroup>
+
+    <Warning Condition="'$(_MaterialAOTWasmNodePath)' == '' or !Exists('$(_MaterialAOTWasmNodePath)')"
+             Text="dotnet run needs the emscripten packs, which the wasm-tools workload installs. Run: dotnet workload install wasm-tools" />
+
+    <!-- The app is the publish output: emcc links the module there. -->
+    <Exec Condition="'$(_MaterialAOTWasmNodePath)' != '' and Exists('$(_MaterialAOTWasmNodePath)')"
+          Command="dotnet publish &quot;$(MSBuildProjectFullPath)&quot; -c $(Configuration) -r browser-wasm -o &quot;$(MaterialAOTWasmRunDir)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          EnvironmentVariables="DOTNET_EMSCRIPTEN_LLVM_ROOT=$(_MaterialAOTWasmEmscriptenTools)bin;DOTNET_EMSCRIPTEN_BINARYEN_ROOT=$(_MaterialAOTWasmEmscriptenTools);DOTNET_EMSCRIPTEN_NODE_JS=$(_MaterialAOTWasmNodePath);EM_CACHE=$(_MaterialAOTWasmCache)" />
+
+    <PropertyGroup Condition="'$(_MaterialAOTWasmNodePath)' != '' and Exists('$(_MaterialAOTWasmNodePath)')">
+      <RunCommand>$(_MaterialAOTWasmNodePath)</RunCommand>
+      <RunArguments>"$(MaterialAOTWasmServeJs)" --root "$(MaterialAOTWasmRunDir)"</RunArguments>
+      <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+    </PropertyGroup>
+  </Target>
+</Project>

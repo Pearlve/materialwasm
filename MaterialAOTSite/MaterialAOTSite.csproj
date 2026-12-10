@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MaterialAOTSite</AssemblyName>
+    <RootNamespace>MaterialSite</RootNamespace>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The page sources are shared with the NetWasm build, which names NetWasm.
+         This build says the ahead-of-time wording instead. -->
+    <DefineConstants>$(DefineConstants);MATERIAL_AOT</DefineConstants>
+  </PropertyGroup>
+
+  <!-- The components and the ahead-of-time back end come from the package
+       project. It sets the build up for browser-wasm: trimmed, no
+       globalization, no debug info, and emcc exports main. -->
+  <ItemGroup>
+    <ProjectReference Include="..\MaterialAOTWasm\MaterialAOTWasm.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="ConsoleShim.cs" />
+    <Compile Include="HttpSample.cs" />
+    <Compile Include="Program.cs" />
+    <!-- The page sections: one source tree, no copy. -->
+    <Compile Include="..\MaterialSite\Site\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <LinkerArg Include="--js-library=fetchlib.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- A project reference does not carry buildTransitive files, so import the
+       two files the package would import, and point dom.js at the source
+       tree. -->
+  <PropertyGroup>
+    <MaterialAOTWasmDomJs>..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
+    <MaterialAOTWasmCss>..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
+  </PropertyGroup>
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+  </ItemGroup>
+
+</Project>

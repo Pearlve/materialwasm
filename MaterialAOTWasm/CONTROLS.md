@@ -1,0 +1,1758 @@
+# Controls
+
+Every control in this package, with the call that makes it and an example.
+The controls planned next are in [CONTROLS-PLAN.md](CONTROLS-PLAN.md).
+
+## Before you start
+
+A page is one `DomNode` tree. `Main` hands the page the start method, and the
+start method builds the tree and mounts it:
+
+```csharp
+using MaterialWasm;
+
+public static unsafe class Program
+{
+    public static void Main() => Aot.SetStart(&Start);
+
+    [UnmanagedCallersOnly]
+    private static void Start()
+    {
+        MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
+
+        var page = Dom.Div("md-page");
+        Dom.Mount("#app", page);
+    }
+}
+```
+
+Each control is an object with a `Root` node. Add the root to a container:
+
+```csharp
+page.Add(new Button("Save").Root);
+```
+
+Three rules apply to every control:
+
+- `Root` is a `DomNode`. Add it, or set attributes on it.
+- A control is set up at creation. Most settings are chainable methods
+  (`Size`, `Name`, `Required`), and each returns the control.
+- `Dom` has the plain helpers: `Div`, `Span`, `Paragraph`, `Link`, `Icon`,
+  `Create`, `Mount`, `AppendToBody`, `ScrollTo`, `SetTheme`, `SetAccent`,
+  `SetTitle`.
+
+`DomNode` has the DOM calls: `Add`, `SetText`, `SetHtml`, `SetAttr`, `Class`,
+`RemoveClass`, `ToggleClass`, `Id`, `Style`, `Role`, `Aria`, `On`,
+`OnValue`, `OnChecked`, `OnSubmit`, `OnKey`, `OnEnter`, `Focus`,
+`ScrollIntoView`, `WithTooltip`, `SetDisabled`, `Value`, `Checked`, `Remove`,
+`Dispose`.
+
+`Remove` takes the element off the page and frees the handlers on that node, so
+a control that goes away for good leaves nothing behind. Handlers on child
+nodes stay, so dispose those first. A node that you remove cannot go back on the
+page with its handlers: make a new one.
+
+## Sizes
+
+```csharp
+public enum ControlSize { Small, Normal, Large }
+```
+
+Every control with a `Size` method takes one of these:
+
+```csharp
+page.Add(new Button("Small", ButtonVariant.Filled).Small().Root);
+page.Add(new Button("Large", ButtonVariant.Filled).Large().Root);
+```
+
+## Theme
+
+```csharp
+public enum ThemeMode { Light, Dark }
+public enum Accent { Violet, Blue, Green, Orange, Rose }
+```
+
+```csharp
+MaterialTheme.Apply(ThemeMode.Dark, Accent.Green);
+MaterialTheme.SetMode(ThemeMode.Light);      // keeps the accent
+MaterialTheme.SetAccent(Accent.Rose);        // keeps the mode
+MaterialTheme.Changed += () => Aot.Log("theme changed");
+```
+
+## Actions
+
+### Button
+
+A Material 3 button with an optional leading icon.
+
+```csharp
+public Button(string label, ButtonVariant variant = ButtonVariant.Filled,
+              Action? onClick = null, string? icon = null)
+public enum ButtonVariant { Filled, Tonal, Outlined, Text, Elevated }
+```
+
+```csharp
+page.Add(new Button("Save", ButtonVariant.Filled, () => Aot.Log("saved"), "check").Root);
+page.Add(new Button("Cancel", ButtonVariant.Text).Root);
+```
+
+Members: `OnClick(Action)`, `Disabled()`, `FullWidth()`, `Submit()`,
+`Size(ControlSize)`, `Small()`, `Large()`, `Id(string)`, `Tooltip(string)`.
+
+### IconButton
+
+A round icon action. `label` is the accessible name, and the tooltip.
+
+```csharp
+public IconButton(string icon, string label, Action? onClick = null,
+                  IconButtonVariant variant = IconButtonVariant.Standard)
+public enum IconButtonVariant { Standard, Filled, Tonal, Outlined }
+```
+
+```csharp
+page.Add(new IconButton("favorite", "Favorite", () => Aot.Log("liked")).Root);
+```
+
+Members: `SetIcon(string)`, `SetLabel(string)`, `OnClick(Action)`,
+`Selected(bool)`, `Size(ControlSize)`.
+
+### Fab
+
+The floating action button.
+
+```csharp
+public Fab(string icon, string? label = null, Action? onClick = null)
+```
+
+```csharp
+page.Add(new Fab("add", "New item", () => Aot.Log("new")).Root);
+page.Add(new Fab("edit").Bottom().Root);   // fixed to the page corner
+```
+
+Members: `Bottom()`, `Size(ControlSize)`, `Small()`, `Large()`.
+
+### SplitButton
+
+A main button with a menu on the side.
+
+```csharp
+public SplitButton(string label, Action? onClick = null, string? icon = null,
+                   ButtonVariant variant = ButtonVariant.Filled)
+```
+
+```csharp
+var split = new SplitButton("Publish", () => Aot.Log("publish"));
+split.AddItem("Publish and close", "check", () => Aot.Log("publish and close"));
+split.AddDivider();
+split.AddItem("Schedule", "schedule", () => Aot.Log("schedule"));
+page.Add(split.Root);
+```
+
+Members: `Menu`, `AddItem(string, string?, Action)`, `AddDivider()`,
+`Size(ControlSize)`.
+
+### ProgressButton
+
+A button that shows a spinner while its work runs and blocks a second click.
+
+```csharp
+public ProgressButton(string label, Action work, ButtonVariant variant = ButtonVariant.Filled)
+```
+
+```csharp
+var save = new ProgressButton("Save", () => Aot.Log("saved"));
+page.Add(save.Root);
+```
+
+Members: `Busy(bool)` for work that ends later, `IsBusy`, `Root`. The spinner
+shows only while `IsBusy` is true, so work that returns at once is too quick to
+see it.
+
+### SpeedDial
+
+A fan of actions behind one button.
+
+```csharp
+public SpeedDial(string icon = "add", string label = "Quick actions")
+```
+
+```csharp
+var dial = new SpeedDial();
+dial.AddAction("note_add", "New note", () => Aot.Log("note"));
+dial.AddAction("photo_camera", "New photo", () => Aot.Log("photo"));
+page.Add(dial.Root);
+```
+
+Members: `AddAction(string icon, string label, Action)`, `Open()`, `Close()`,
+`Size(ControlSize)`.
+
+### ThemeToggle
+
+A ready-made button that switches between light and dark.
+
+```csharp
+public ThemeToggle()
+```
+
+```csharp
+var toggle = new ThemeToggle();
+page.Add(toggle.Button.Root);
+toggle.Sync();   // match the current theme when the page changes it
+```
+
+## Inputs
+
+### TextField
+
+One line of text, with a floating label.
+
+```csharp
+public TextField(string label, string type = "text",
+                 FieldVariant variant = FieldVariant.Outlined,
+                 string? supporting = null, string? leadingIcon = null)
+public enum FieldVariant { Outlined, Filled }
+```
+
+```csharp
+var email = new TextField("Email", "email", FieldVariant.Outlined, "Work address", "mail")
+    .Name("email")
+    .Required()
+    .OnInput(value => Aot.Log("typed: " + value));
+page.Add(email.Root);
+```
+
+Members: `SetValue(string)`, `OnInput(Action<string>)`, `Name(string)`,
+`Id(string)`, `Required()`, `MaxLength(int)`, `Error(string?)`,
+`TrailingIcon(string, Action?)`, `Autocomplete(string)`, `Focus()`,
+`Attribute(string, string)`, `Size(ControlSize)`, `Value`, `Input`.
+
+### TextArea
+
+Several lines of text.
+
+```csharp
+public TextArea(string label, int rows = 4, FieldVariant variant = FieldVariant.Outlined)
+```
+
+```csharp
+page.Add(new TextArea("Notes", 6).OnInput(text => Aot.Log(text)).Root);
+```
+
+Members: `Name`, `Required`, `MaxLength`, `Error`, `OnInput`, `Focus`,
+`Size`.
+
+### Autocomplete
+
+A text field with a suggestion list.
+
+```csharp
+public Autocomplete(string label, string[] options,
+                    Action<string>? onChange = null, string? leadingIcon = "search")
+```
+
+```csharp
+var city = new Autocomplete("City", new[] { "Oslo", "Oulu", "Oulu region" },
+                            value => Aot.Log("city: " + value));
+page.Add(city.Root);
+```
+
+Members: `Value`, `Values`, `OnChange(Action<string>)`, `Name`, `Required`,
+`Error`, `Size`.
+
+Arrow keys move in the list, Enter picks, Escape closes. The part of each
+option that matches the typed text is bold.
+
+**`Source`** replaces the fixed array with a function. The function runs on
+each keystroke and returns the options for that text.
+
+```csharp
+var city = new Autocomplete("City", cities)
+    .Source(text => cities.Where(c => c.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+                          .ToArray());
+page.Add(city.Root);
+```
+
+**`Multi`** turns a pick into a chip in the field and keeps the list open. The
+second number is the limit; 0 means no limit. `Values` returns the picks.
+
+```csharp
+var tags = new Autocomplete("Labels", new[] { "Design", "Docs", "Build" }, value => Aot.Log(value))
+    .Multi(3);
+page.Add(tags.Root);
+```
+
+Backspace in an empty field removes the last chip.
+
+### NumberField
+
+A number with a minus button and a plus button.
+
+```csharp
+public NumberField(string label, double min = 0, double max = 100, double value = 0,
+                   double step = 1, Action<double>? onChange = null, string? supporting = null)
+```
+
+```csharp
+var seats = new NumberField("Seats", 1, 20, 3, 1, value => Aot.Log("seats: " + value));
+page.Add(seats.Root);
+```
+
+Members: `Value`, `Set(double)`, `Input`, `Size`. A value below `min` or above
+`max` is moved to the limit.
+
+### TagInput
+
+A text field that turns what you type into a chip when you press Enter.
+
+```csharp
+public TagInput(string label, int max = 8, Action<string[]>? onChange = null,
+                string[]? initial = null)
+```
+
+```csharp
+var labels = new TagInput("Labels", 5, tags => Aot.Log(string.Join(",", tags)),
+                          new[] { "Design" });
+page.Add(labels.Root);
+```
+
+Members: `Values`, `Add(string)`, `Remove(string)`. An empty tag, a tag that is
+already there, or a tag above the limit is ignored.
+
+### CopyButton
+
+An icon button that copies text and flashes a check mark. It calls `onCopied`
+after the copy, so the page can show a snackbar.
+
+```csharp
+public CopyButton(string text, string label = "Copy", Action? onCopied = null)
+```
+
+```csharp
+var copy = new CopyButton("dotnet add package MaterialAOTWasm", "Copy the install command",
+                          () => Aot.Log("copied"));
+page.Add(copy.Root);
+```
+
+Members: `Size`. The copy uses a hidden textarea, so it works without a secure
+context and without a permission prompt. The check mark shows only when the
+browser reports that the copy happened.
+
+### MaskedField
+
+A field with a fixed pattern. In the pattern a `#` is a digit, and any other
+character is a literal. The text is put into shape on blur or on Enter, not on
+each key, so the caret does not jump while you type.
+
+```csharp
+public MaskedField(string label, string pattern, Action<string>? onChange = null,
+                   string? supporting = null)
+```
+
+```csharp
+var phone = new MaskedField("Phone", "(###) ###-####", value => Aot.Log(value));
+page.Add(phone.Root);
+```
+
+Members: `Value` (with the pattern), `Digits`, `SetValue(string)`, `Input`,
+`Root`. The pattern is the supporting text unless you pass your own.
+
+### ColorField
+
+A row of colour buttons with one chosen.
+
+```csharp
+public ColorField(string label, string selected, Action<string>? onChange = null,
+                  string[]? colors = null)
+```
+
+```csharp
+var color = new ColorField("Accent colour", "#6750a4", value => Aot.Log(value));
+page.Add(color.Root);
+```
+
+Members: `Value`, `Root`. Without `colors` the field shows six colours.
+
+### SelectField
+
+A list of options, one of them chosen.
+
+```csharp
+public SelectField(string label, string[] options, string? selected = null,
+                   Action<string>? onChange = null,
+                   FieldVariant variant = FieldVariant.Outlined)
+```
+
+```csharp
+var size = new SelectField("Size", new[] { "Small", "Normal", "Large" }, "Normal",
+                           value => Aot.Log("size: " + value));
+page.Add(size.Root);
+```
+
+Members: `Value`, `OnChange(Action<string>)`, `Name`, `Required`, `Error`,
+`Size`, `Select`.
+
+### SearchBar
+
+A search field with a submit action.
+
+```csharp
+public SearchBar(string placeholder = "Search", Action<string>? onInput = null,
+                 Action? onSubmit = null)
+```
+
+```csharp
+var search = new SearchBar("Search controls", null, () => Aot.Log("search"));
+page.Add(search.Root);
+```
+
+Members: `Value`, `Size`.
+
+### FileField
+
+A file picker that shows the chosen names.
+
+```csharp
+public FileField(string label, string accept = "*/*", bool multiple = false,
+                 Action<string[]>? onChange = null)
+```
+
+```csharp
+page.Add(new FileField("Images", "image/*", true,
+                       names => Aot.Log(names.Length + " files")).Root);
+```
+
+Members: `Required`, `Name`, `Size`.
+
+### OtpField
+
+A box per digit of a code.
+
+```csharp
+public OtpField(string label = "Verification code", int length = 6,
+                Action<string>? onChange = null, Action<string>? onComplete = null,
+                string? supporting = null)
+```
+
+```csharp
+var code = new OtpField("Code", 6, null, value => Aot.Log("code: " + value));
+page.Add(code.Root);
+```
+
+Members: `Value`, `IsComplete`, `Name`, `Error`, `Size`, `Focus`, `Clear`.
+
+### MaterialForm
+
+A form that groups fields and runs one submit handler.
+
+```csharp
+public MaterialForm(string? id = null)
+```
+
+```csharp
+var form = new MaterialForm("signup")
+    .Add(email.Root)
+    .Add(new Button("Send").Submit().Root)
+    .OnSubmit(() => Aot.Log("sent"));
+page.Add(form.Root);
+```
+
+Members: `Add(DomNode)`, `OnSubmit(Action)`, `NoValidate()`, `Validate()`,
+`Reset()`.
+
+### ValidationProvider
+
+Rules for the fields of one form. `Validate()` shows the messages and returns
+`true` when every rule passes.
+
+```csharp
+public ValidationProvider(MaterialForm form, bool clearOnInput = true)
+```
+
+```csharp
+var rules = new ValidationProvider(form)
+    .Required(email, "Enter your email.")
+    .Email(email)
+    .Required(agree);
+page.Add(new Button("Send", ButtonVariant.Filled, () => rules.Validate()).Root);
+```
+
+Members: `Required(TextField | TextArea | SelectField | Checkbox, string?)`,
+`Email(TextField, string?)`, `Check(TextField | TextArea, Func<string, string?>)`,
+`Validate()`, `Clear()`.
+
+### RequiredMark
+
+The star that marks a label as required, with the word for screen readers.
+The fields above add it for you. Use it on a label you make yourself.
+
+```csharp
+public RequiredMark(bool required = true)
+```
+
+```csharp
+var label = Dom.Span("md-required-label", "Delivery address");
+label.Add(new RequiredMark().Root);
+page.Add(label);
+```
+
+Members: `Show(bool)`, `Root`.
+
+### RequiredLabel
+
+A label with the required star, for a control that makes no label of its own,
+such as a segmented control or a group of chips.
+
+```csharp
+public RequiredLabel(string text, bool required = true)
+```
+
+```csharp
+page.Add(new RequiredLabel("Team size").Root);
+page.Add(new Segmented(new[] { "1-5", "6-20" }, 0).Root);
+```
+
+Members: `Show(bool)`, `Mark`, `Root`.
+
+### ErrorProvider
+
+One error message per control that you name, with an icon. Use it for the
+controls that keep no error text of their own, like a tag input or a group;
+`ValidationProvider` covers the fields it knows.
+
+```csharp
+public ErrorProvider()
+```
+
+```csharp
+var errors = new ErrorProvider();
+page.Add(tags.Root);
+page.Add(errors.Root);
+errors.SetError(tags.Root, tags.Values.Length == 0 ? "Add one tag." : null);
+```
+
+Members: `SetError(DomNode, string?)`, `Message(DomNode)`, `Clear()`,
+`HasErrors`, `Root`. `SetError` marks the control with `aria-invalid` and
+`aria-describedby`, and a null message clears both. Add `Root` just after the
+control: it holds one line per message and a line that is cleared takes no
+space. It does not keep its own list of rules, so call `SetError` when the
+value changes.
+
+## Selection
+
+### Checkbox
+
+```csharp
+public Checkbox(string label, bool isChecked = false, Action<bool>? onChange = null)
+```
+
+```csharp
+var agree = new Checkbox("I agree", false, on => Aot.Log("agree: " + on));
+page.Add(agree.Root);
+```
+
+Members: `IsChecked`, `Required`, `Name`, `Error`, `Size`.
+
+### RadioGroup
+
+```csharp
+public RadioGroup(string name, string[] options, string? selected = null,
+                  Action<string>? onChange = null)
+```
+
+```csharp
+page.Add(new RadioGroup("plan", new[] { "Free", "Team", "Business" }, "Team",
+                        plan => Aot.Log("plan: " + plan)).Root);
+```
+
+Members: `Size`.
+
+### Switch
+
+```csharp
+public Switch(string label, bool isChecked = false, Action<bool>? onChange = null)
+```
+
+```csharp
+var alerts = new Switch("Email alerts", true, on => Aot.Log("alerts: " + on));
+page.Add(alerts.Root);
+```
+
+Members: `IsChecked`, `Name`, `Size`.
+
+### Slider
+
+```csharp
+public Slider(string label, int min, int max, int value,
+              Action<int>? onInput = null, string suffix = "")
+```
+
+```csharp
+var volume = new Slider("Volume", 0, 100, 40, v => Aot.Log("volume: " + v), "%");
+page.Add(volume.Root);
+```
+
+Members: `Value`, `SetValue(int)`, `Name`, `Size`.
+
+### RangeSlider
+
+Two sliders for a low and a high value. Each is a normal `Slider`, and the low
+one cannot pass the high one.
+
+```csharp
+public RangeSlider(string label, int min, int max, int low, int high,
+                   Action<int, int>? onChange = null, string suffix = "")
+```
+
+```csharp
+var price = new RangeSlider("Price", 0, 1000, 200, 800,
+                            (low, high) => Aot.Log(low + " to " + high), " kr");
+page.Add(price.Root);
+```
+
+Members: `Low`, `High`, `Root`.
+
+### Chip
+
+```csharp
+public Chip(string label, string? icon = null, bool selected = false,
+            bool filter = false, bool removable = false,
+            Action<bool>? onToggle = null, Action? onRemove = null)
+```
+
+```csharp
+page.Add(new Chip("Design", "palette", false, true, false, on => Aot.Log("design: " + on)).Root);
+page.Add(new Chip("Old tag", null, false, false, true, null, () => Aot.Log("removed")).Root);
+```
+
+Members: `IsSelected`, `SetSelected(bool)`, `Size`, `Remove()`. `Remove` takes the
+chip off the page and frees the handlers on its own buttons; `TagInput` and a
+multi `Autocomplete` use it to drop a tag.
+
+### ChipSet
+
+A row of chips.
+
+```csharp
+public ChipSet()
+```
+
+```csharp
+var chips = new ChipSet();
+chips.Add(new Chip("One", null, true, true));
+chips.Add(new Chip("Two", null, false, true));
+page.Add(chips.Root);
+```
+
+Members: `Add(Chip)`.
+
+### Rating
+
+```csharp
+public Rating(int value = 0, int max = 5, Action<int>? onChange = null)
+```
+
+```csharp
+var rating = new Rating(3, 5, stars => Aot.Log("stars: " + stars));
+page.Add(rating.Root);
+```
+
+Members: `Value`, `OnChange(Action<int>)` (returns `IDisposable`), `Size`.
+
+### Segmented
+
+A row of choices, one selected.
+
+```csharp
+public Segmented(string[] labels, int selected = 0,
+                 Action<int>? onSelect = null, string? icon = null)
+```
+
+```csharp
+page.Add(new Segmented(new[] { "Day", "Week", "Month" }, 1,
+                       index => Aot.Log("range: " + index)).Root);
+```
+
+Members: `Selected`, `Select(int)`, `Choose(int)`, `Size`.
+
+## Navigation
+
+### Breadcrumbs
+
+```csharp
+public Breadcrumbs(string[] labels, string?[]? targets = null)
+```
+
+```csharp
+page.Add(new Breadcrumbs(new[] { "Home", "Products", "Detail" },
+                         new[] { "#home", "#products", null }).Root);
+```
+
+### Tabs
+
+```csharp
+public Tabs(string[] labels, DomNode[] contents, int selected = 0)
+```
+
+```csharp
+var tabs = new Tabs(new[] { "Overview", "Details" },
+                    new[] { Dom.Paragraph("md-text", "One."),
+                            Dom.Paragraph("md-text", "Two.") });
+page.Add(tabs.Root);
+tabs.Select(1);
+```
+
+Members: `Select(int)`, `Size`.
+
+### Pagination
+
+```csharp
+public Pagination(int pages, int current = 1, Action<int>? onSelect = null)
+```
+
+```csharp
+page.Add(new Pagination(9, 1, pageNumber => Aot.Log("page: " + pageNumber)).Root);
+```
+
+Members: `Current`, `Select(int)`, `Size`.
+
+### Accordion
+
+```csharp
+public Accordion(string title, DomNode content, bool open = false)
+```
+
+```csharp
+page.Add(new Accordion("Shipping", Dom.Paragraph("md-text", "Ships in 2 days.")).Root);
+```
+
+Members: `Root`.
+
+### NavigationRail
+
+A vertical strip of destinations.
+
+```csharp
+public NavigationRail()
+```
+
+```csharp
+var rail = new NavigationRail();
+rail.AddItem("home", "Home", "overview", true);
+rail.AddItem("widgets", "Parts", "parts");
+page.Add(rail.Root);
+```
+
+Members: `AddItem(string icon, string label, string targetId, bool active)`,
+`Header`, `Items`, `Footer`.
+
+### NavigationBar
+
+A bottom bar of destinations.
+
+```csharp
+public NavigationBar()
+```
+
+```csharp
+var bar = new NavigationBar();
+bar.AddItem("home", "Home", "overview", true);
+bar.AddItem("settings", "Settings", "settings");
+page.Add(bar.Root);
+```
+
+Members: `AddItem(string icon, string label, string targetId, bool active)`.
+
+### ResponsiveNav
+
+One list of links, shown as a rail on a wide page and as a bottom bar under
+905px. The switch is CSS, so there is no resize handler.
+
+```csharp
+public ResponsiveNav()
+```
+
+```csharp
+var nav = new ResponsiveNav()
+    .AddItem("home", "Home", "overview", true)
+    .AddItem("widgets", "Parts", "components");
+page.Add(nav.Root);
+```
+
+Members: `AddItem(icon, label, targetId, active)`, `Bar`, `Rail`, `Root`.
+
+### TableOfContents
+
+A list of page links with a marked item.
+
+```csharp
+public TableOfContents(string title = "On this page")
+```
+
+```csharp
+var contents = new TableOfContents()
+    .Add("Buttons", "buttons")
+    .Add("Fields", "fields")
+    .SetActive("fields");
+page.Add(contents.Root);
+```
+
+Members: `Add(label, targetId)`, `SetActive(targetId)`, `Root`. A click marks
+its own link. The list does not follow the scroll position: call `SetActive`
+when the page knows which section is on screen.
+
+### AnchorBar
+
+A sticky row of anchor links. On a narrow page the row scrolls sideways.
+
+```csharp
+public AnchorBar(string label = "On this page")
+```
+
+```csharp
+var anchors = new AnchorBar();
+anchors.Add("Overview", "overview").Add("Parts", "components");
+page.Add(anchors.Root);
+```
+
+Members: `Add(label, targetId)`, `Root`. Put it inside a page that scrolls, so
+it can stay at the top.
+
+### Wizard
+
+Steps, one page at a time, and a Back and Next button.
+
+```csharp
+public Wizard(string[] titles, Action? onFinish = null)
+```
+
+```csharp
+var wizard = new Wizard(new[] { "Name", "Details", "Finish" }, () => Aot.Log("done"))
+    .Add(Dom.Paragraph("md-text", "Step 1: choose a name."))
+    .Add(Dom.Paragraph("md-text", "Step 2: add the details."))
+    .Add(Dom.Paragraph("md-text", "Step 3: review."));
+page.Add(wizard.Root);
+```
+
+Members: `Add(DomNode page)`, `Next()`, `Back()`, `GoTo(int)`, `Step`, `Count`,
+`Body`, `Root`. Add one page for each title. On the last page Next calls the
+finish action instead of moving on.
+
+### Stepper
+
+A row of numbered steps.
+
+```csharp
+public Stepper(string[] steps, int active = 0)
+```
+
+```csharp
+page.Add(new Stepper(new[] { "Cart", "Address", "Payment" }, 1).Root);
+```
+
+## Data display
+
+### TreeView
+
+A nested list. A row with children opens and closes on a click, and the caret
+turns. It is CSS and one event per row, with no JavaScript.
+
+```csharp
+public TreeView(string className = "")
+```
+
+```csharp
+var tree = new TreeView();
+var site = tree.Add("MaterialWasm", "folder", true);
+site.Add("Components");
+var inner = site.Add("Site", "folder");
+inner.Add("Chrome.cs");
+page.Add(tree.Root);
+```
+
+Members: `Add(TreeItem)`, and `Add(string label, string? icon = null, bool open = false)`,
+which returns the new row so children can go straight onto it.
+
+### TreeItem
+
+One row of a `TreeView`.
+
+```csharp
+public TreeItem(string label, string? icon = null, bool open = false)
+```
+
+```csharp
+var item = new TreeItem("Docs", "folder");
+item.Add("README.md");
+page.Add(item.Root);
+```
+
+Members: `Add(TreeItem)`, `Add(string label, string? icon = null, bool open = false)`,
+`Children` for other content, `Root`. The first child puts a caret on the row.
+
+### Stat
+
+A label, a big number and an optional trend.
+
+```csharp
+public Stat(string label, string value, string? trend = null, StatTone tone = StatTone.Neutral)
+public enum StatTone { Neutral, Positive, Negative }
+```
+
+```csharp
+page.Add(new Stat("Downloads", "12,404", "+8% this week", StatTone.Positive).Root);
+```
+
+A positive tone colours the trend green, a negative tone red.
+
+### DescriptionList
+
+Label and value pairs, in two columns. Under 600px the value moves below the
+label.
+
+```csharp
+public DescriptionList()
+```
+
+```csharp
+var details = new DescriptionList()
+    .Add("Package", "MaterialAOTWasm 0.1.2")
+    .Add("Runtime", "NativeAOT-LLVM, wasm32");
+page.Add(details.Root);
+```
+
+Members: `Add(string label, string value)` and `Add(string label, DomNode value)`.
+
+### Calendar
+
+A month grid. Each day is a button, and a pick calls your handler.
+
+```csharp
+public Calendar(DateTime month, Action<DateTime>? onPick = null)
+```
+
+```csharp
+var calendar = new Calendar(DateTime.Today, day => Aot.Log("picked " + day.Day));
+page.Add(calendar.Root);
+```
+
+Members: `Month`, `Selected`, `SetMonth(DateTime)`. The arrow buttons move one
+month back or forward. The week starts on Monday.
+
+### Card
+
+```csharp
+public Card(CardVariant variant = CardVariant.Elevated, string tag = "article")
+public enum CardVariant { Elevated, Filled, Outlined }
+```
+
+```csharp
+var card = new Card(CardVariant.Outlined)
+    .Title("Release 0.1.2")
+    .Subtitle("Ahead-of-time package")
+    .Body("One wasm module, no JavaScript framework.")
+    .Actions(new Button("Open", ButtonVariant.Text, () => Aot.Log("open")).Root);
+page.Add(card.Root);
+```
+
+Members: `Content`, `Media(DomNode)`, `Image(string src, string alt)`,
+`Title(string)`, `Subtitle(string)`, `Body(string | DomNode)`,
+`Actions(params DomNode[])`, `Id(string)`.
+
+### ListItem
+
+```csharp
+public ListItem(string headline, string? supporting = null, string? leadingIcon = null,
+                DomNode? trailing = null, Action? onClick = null)
+```
+
+```csharp
+page.Add(new ListItem("Build passed", "42 s", "check_circle", null,
+                      () => Aot.Log("build")).Root);
+```
+
+Members: `Root`.
+
+### MaterialList
+
+```csharp
+public MaterialList()
+```
+
+```csharp
+var list = new MaterialList();
+list.Add(new ListItem("Theme", "Light scheme", "palette"));
+list.Add(new ListItem("Build", "Passed", "check_circle"));
+page.Add(list.Root);
+```
+
+Members: `Add(ListItem)`, `Add(DomNode)`.
+
+### Table
+
+```csharp
+public Table(params string[] headers)
+```
+
+```csharp
+var table = new Table("Name", "Owner", "State").Sortable();
+table.AddRow("Site", "Pearlve", "Live");
+table.AddRow("Docs", "Pearlve", "Draft");
+page.Add(table.Root);
+```
+
+Members: `Sortable()`, `Selectable(Action<int>?)`, `AddRow(params string[])`,
+`AddRow(params DomNode[])`, `Id(string)`, `Body`.
+
+### DataGrid
+
+A table with a text filter and pages.
+
+```csharp
+public DataGrid(params string[] headers)
+public DataGrid(int pageSize, params string[] headers)
+```
+
+```csharp
+var grid = new DataGrid(5, "Name", "Owner", "State")
+    .AddRow("Site", "Pearlve", "Live")
+    .AddRow("Docs", "Ada", "Draft");
+
+grid.Search("site");      // keeps the rows that hold the text
+grid.Next();
+page.Add(grid.Root);
+```
+
+Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
+`PageSize(int)`, `Search(string)`, `Next()`, `Previous()`, `RowCount`, `Count`,
+`Page`, `PageCount`, `Element` (the `table`), `Root`. A page size of 0 shows
+every row. Search resets to page 1. The footer shows the count and two buttons,
+and a button is disabled at the first or last page.
+
+### VirtualList
+
+A long list in a scroll box. Every row is a node, and the browser skips layout
+and paint for the rows off the screen.
+
+```csharp
+public VirtualList(int count, string height = "360px",
+                   Func<int, DomNode>? renderItem = null, double rowHeight = 44)
+```
+
+```csharp
+var list = new VirtualList(1000, "320px",
+    index => new ListItem("Row " + index, "Detail").Root);
+page.Add(list.Root);
+```
+
+Members: `Count`, `Items`, `Root`. Without `renderItem` each row shows
+"Row 1", "Row 2" and so on.
+
+This list is not windowed: all rows exist as nodes, and the browser does the
+work only for the rows near the screen. A true window needs the scroll offset
+from JavaScript, which the package does not have yet.
+
+### Carousel
+
+```csharp
+public Carousel(DomNode[] slides, bool controls = true)
+```
+
+```csharp
+var carousel = new Carousel(new[]
+{
+    new Card().Title("One").Root,
+    new Card().Title("Two").Root,
+});
+page.Add(carousel.Root);
+carousel.Next();
+```
+
+Members: `Index`, `Select(int)`, `Next()`, `Previous()`.
+
+### Timeline
+
+```csharp
+public Timeline()
+```
+
+```csharp
+var timeline = new Timeline();
+timeline.Add("Order placed", "09:12", null, "check_circle", true);
+timeline.Add("Shipped", "11:40", "Left the warehouse.", "local_shipping");
+page.Add(timeline.Root);
+```
+
+Members: `Add(string title, string? time, string? body, string? icon, bool done)`.
+
+### ExpansionCard
+
+```csharp
+public ExpansionCard(string title, DomNode content, bool open = false)
+```
+
+```csharp
+page.Add(new ExpansionCard("Details",
+                           Dom.Paragraph("md-text", "Built with NativeAOT-LLVM.")).Root);
+```
+
+## Feedback
+
+### Dialog
+
+A modal window. It needs its actions.
+
+```csharp
+public Dialog(string title, DomNode content, params DialogAction[] actions)
+public DialogAction(string label, Action? handler = null, bool primary = false)
+```
+
+```csharp
+var dialog = new Dialog("Delete item?",
+                        Dom.Paragraph("md-text", "This cannot be undone."),
+                        new DialogAction("Cancel", () => Aot.Log("cancel")),
+                        new DialogAction("Delete", () => Aot.Log("delete"), true));
+page.Add(new Button("Delete", ButtonVariant.Filled, dialog.Open).Root);
+```
+
+Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Body`. A dialog
+puts itself on the page body when you make it, so do not add `Root` yourself.
+`OnClose` runs for any close. `Remove` closes the dialog, takes it off the page
+and frees its handlers and the handlers of its buttons; call it when the dialog
+is done, or use `Confirm.Ask`, which does this for you.
+
+### Snackbar
+
+A short message at the bottom of the page, with one action.
+
+```csharp
+public Snackbar(string message, string? actionLabel = null, Action? onAction = null)
+```
+
+```csharp
+var snack = new Snackbar("Item saved.", "Undo", () => Aot.Log("undo"));
+page.Add(snack.Root);
+snack.Show();          // default 4,200 ms
+snack.SetMessage("Item deleted.").Show(6000);
+```
+
+Members: `Show(int milliseconds = 4200)`, `Hide()`, `SetMessage(string)`.
+
+### Tooltip
+
+A tip on hover and on keyboard focus. It is one attribute and one class, so it
+needs no JavaScript.
+
+```csharp
+public Tooltip(DomNode node, string text)
+public static DomNode Attach(DomNode node, string text)
+```
+
+```csharp
+var save = new Button("Save", ButtonVariant.Filled);
+new Tooltip(save.Root, "Saves the page.");
+page.Add(save.Root);
+```
+
+`Tooltip.Attach(node, text)` does the same and returns the node, for code that
+used it before the control existed.
+
+### Popover
+
+A panel under a node you click. Escape or a click outside closes it.
+
+```csharp
+public Popover(DomNode anchor, DomNode content)
+```
+
+```csharp
+var more = new Popover(
+    new Button("Details", ButtonVariant.Outlined).Root,
+    Dom.Paragraph("md-text", "Built with NativeAOT-LLVM. One wasm module."));
+page.Add(more.Root);
+```
+
+Members: `Open()`, `Close()`, `Panel`. A panel 320px wide or more needs its own
+content width, because `Panel` has a maximum of 320px.
+
+### ToastQueue
+
+Short messages at the bottom of the page. Each one goes away on its own, then
+the next in the queue shows.
+
+```csharp
+public ToastQueue(int max = 3, int milliseconds = 4000)
+```
+
+```csharp
+var toasts = new ToastQueue(2, 3500);
+toasts.Show("Saved.");
+toasts.Show("Copied.");
+```
+
+Members: `Show(string)`, `Pending`, `Root`. The queue puts its own container on
+the page body, so you do not add `Root` yourself. A toast that goes away frees
+its two handlers, so a page that shows many toasts does not keep them. A toast goes away when its
+CSS animation ends. With reduced motion the animation is almost instant, so a
+toast is not readable for that user; show the same text in the page then.
+
+### Confirm
+
+A yes or no dialog from one call.
+
+```csharp
+public static Dialog Ask(string title, string message, Action onYes,
+                         string yesLabel = "Confirm", string noLabel = "Cancel")
+```
+
+```csharp
+var button = new Button("Delete", ButtonVariant.Filled, () => Confirm.Ask(
+    "Delete item?", "This cannot be undone.", () => Aot.Log("deleted"), "Delete"));
+page.Add(button.Root);
+```
+
+The call opens the dialog and returns it. The yes action runs, then the dialog
+closes. Whatever closes it (a button, Escape or the backdrop), the dialog takes
+itself off the page and frees its handlers, so asking again and again leaves no
+nodes behind. Make a `Dialog` yourself when it must stay on the page.
+
+### CommandPalette
+
+A search over commands, in a dialog. The page opens it, for example from a
+button or its own shortcut handler.
+
+```csharp
+public CommandPalette(string placeholder = "Type a command")
+```
+
+```csharp
+var palette = new CommandPalette()
+    .Add("Go to overview", "home", () => Dom.ScrollTo("overview"))
+    .Add("Open the theme", "palette", () => Dom.ScrollTo("theming"));
+
+page.Add(new Button("Commands", ButtonVariant.Outlined, () => palette.Open()).Root);
+```
+
+Members: `Add(label, icon, run)`, `Open()`, `Close()`, `Root`. The palette makes
+one dialog when you make it and uses that dialog for each open, so opening it
+many times adds nothing. The palette adds itself to the page body. Enter runs the first command that matches, a click runs
+its own command, and Escape closes the dialog.
+
+### Menu
+
+A list that opens from a trigger.
+
+```csharp
+public Menu(DomNode trigger)
+```
+
+```csharp
+var menu = new Menu(new Button("Options", ButtonVariant.Outlined).Root);
+menu.AddItem("Rename", "edit", () => Aot.Log("rename"));
+menu.AddDivider();
+menu.AddItem("Delete", "delete", () => Aot.Log("delete"));
+page.Add(menu.Root);
+```
+
+Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
+`Close()`, `MenuNode`.
+
+### ContextMenu
+
+A menu that opens on a right click of its target.
+
+```csharp
+public ContextMenu(DomNode target)
+```
+
+```csharp
+var target = new Card().Title("Right click me").Root;
+var context = new ContextMenu(target);
+context.AddItem("Copy", "content_copy", () => Aot.Log("copy"));
+page.Add(target).Add(context.Root);
+```
+
+Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
+`Close()`.
+
+### LinearProgress
+
+```csharp
+public LinearProgress(int value = 0, bool indeterminate = false)
+```
+
+```csharp
+var progress = new LinearProgress(30);
+page.Add(progress.Root);
+progress.Set(70);
+page.Add(new LinearProgress(0, true).Root);   // no value: it runs
+```
+
+Members: `Set(int)`.
+
+### CircularProgress
+
+```csharp
+public CircularProgress(string label = "Loading")
+```
+
+```csharp
+page.Add(new CircularProgress("Saving").Root);
+```
+
+### Alert
+
+A highlighted message that stays in the page.
+
+```csharp
+public Alert(string title, string message, AlertSeverity severity = AlertSeverity.Info)
+public enum AlertSeverity { Info, Success, Warning, Error }
+```
+
+```csharp
+page.Add(new Alert("Saved", "The page is published.", AlertSeverity.Success).Root);
+page.Add(new Alert("Careful", "This removes the file.", AlertSeverity.Warning).Root);
+```
+
+### Banner
+
+A message across the page top, with one action.
+
+```csharp
+public Banner(string title, string message, AlertSeverity severity = AlertSeverity.Info)
+```
+
+```csharp
+var banner = new Banner("Trial ends soon", "Add a payment method.", AlertSeverity.Warning)
+    .Action("Add card", () => Aot.Log("card"))
+    .Dismiss();
+page.Add(banner.Root);
+```
+
+Members: `Action(string, Action)`, `Dismiss(Action?)`.
+
+### Badge
+
+A small count on another node.
+
+```csharp
+public Badge(DomNode child, string text)
+```
+
+```csharp
+page.Add(new Badge(new IconButton("notifications", "Alerts").Root, "3").Root);
+```
+
+Members: `Badge.Attach(DomNode node, string text)` for a tooltip on any node.
+
+### Avatar
+
+```csharp
+public Avatar(string initials, string? icon = null)
+```
+
+```csharp
+page.Add(new Avatar("MW").Root);
+page.Add(new Avatar(string.Empty, "person").Root);
+```
+
+### Skeleton
+
+A placeholder shown while content loads.
+
+```csharp
+public Skeleton(SkeletonShape shape = SkeletonShape.Text, string? width = null, string? height = null)
+public enum SkeletonShape { Text, Circle, Rect }
+```
+
+```csharp
+page.Add(new Skeleton(SkeletonShape.Text, "60%").Root);
+page.Add(new Skeleton(SkeletonShape.Circle, null, "48px").Root);
+page.Add(Skeleton.Paragraph(3));
+```
+
+Members: `Skeleton.Paragraph(int lines)`.
+
+### EmptyState
+
+```csharp
+public EmptyState(string icon, string title, string body, DomNode? action = null)
+```
+
+```csharp
+page.Add(new EmptyState("inbox", "Nothing here",
+                        "New items show up on this page.",
+                        new Button("Refresh", ButtonVariant.Tonal, () => Aot.Log("refresh")).Root).Root);
+```
+
+### BottomSheet
+
+A sheet that slides up from the bottom.
+
+```csharp
+public BottomSheet(string title, DomNode content, params DialogAction[] actions)
+```
+
+```csharp
+var sheet = new BottomSheet("Share",
+                            Dom.Paragraph("md-text", "Pick a place."),
+                            new DialogAction("Cancel"),
+                            new DialogAction("Share", () => Aot.Log("share"), true));
+page.Add(sheet.Root);
+page.Add(new Button("Share", ButtonVariant.Filled, sheet.Open).Root);
+```
+
+Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Body`. A sheet
+puts itself on the page body when you make it. `Remove` closes the sheet, takes
+it off the page and frees the handlers of the sheet and its buttons; call it
+from `OnClose` when you make a sheet for each open.
+
+### SideSheet
+
+A sheet from the side edge.
+
+```csharp
+public SideSheet(string title, DomNode content, params DialogAction[] actions)
+public enum SheetSide { End, Start }
+```
+
+```csharp
+var side = new SideSheet("Filters", Dom.Paragraph("md-text", "One filter."))
+    .Side(SheetSide.Start);
+page.Add(side.Root);
+page.Add(new Button("Filters", ButtonVariant.Outlined, side.Open).Root);
+```
+
+Members: `Side(SheetSide)`, `Open()`, `Close()`, `OnClose(Action)`, `Remove()`,
+`Body`. `OnClose` and `Remove` work as they do on `BottomSheet`.
+
+## Layout
+
+### Grid
+
+A twelve-column grid. Each child takes a span of 1 to 12 columns. Under
+900px the grid folds to six columns, and under 600px to one.
+
+```csharp
+public Grid(int columns = 12, string gap = "16px")
+```
+
+```csharp
+var grid = new Grid(12, "16px");
+grid.Add(new Card().Title("Four columns").Root, 4);
+grid.Add(new Card().Title("Eight columns").Root, 8);
+page.Add(grid.Root);
+```
+
+Members: `Add(DomNode node, int span = 12)`, `Add(GridItem)`, and
+`Add(DomNode[] cells)` for equal cells.
+
+### GridItem
+
+One cell of a `Grid`, for content that arrives later.
+
+```csharp
+public GridItem(DomNode content, int span = 12)
+```
+
+```csharp
+var cell = new GridItem(new Card().Title("Later").Root, 6);
+cell.Add(new Skeleton(SkeletonShape.Text, "80%").Root);
+page.Add(cell.Root);
+```
+
+Members: `Add(DomNode)`.
+
+### Stack
+
+A group with one gap between its children, vertical or horizontal.
+
+```csharp
+public Stack(StackDirection direction = StackDirection.Vertical, string gap = "12px")
+public enum StackDirection { Vertical, Horizontal }
+```
+
+```csharp
+var actions = new Stack(StackDirection.Horizontal, "10px").Wrap();
+actions.Add(new Button("Save", ButtonVariant.Filled).Root);
+actions.Add(new Button("Cancel", ButtonVariant.Text).Root);
+page.Add(actions.Root);
+```
+
+Members: `Add(DomNode)`, `Add(params DomNode[])`, `Wrap()`.
+
+### Cluster
+
+A row that wraps. Use it for chips, pills and small buttons.
+
+```csharp
+public Cluster(string gap = "8px")
+```
+
+```csharp
+var row = new Cluster();
+row.Add(new Chip("Draft", null, true, true).Root);
+row.Add(new Chip("Design", "palette", false, true).Root);
+page.Add(row.Root);
+```
+
+Members: `Add(DomNode)`, `Add(params DomNode[])`.
+
+### Columns
+
+Two or more equal columns that fold to one on a narrow page.
+
+```csharp
+public Columns(int count = 2, string gap = "16px")
+```
+
+```csharp
+var columns = new Columns(3);
+columns.Add(new Card().Title("One").Root);
+columns.Add(new Card().Title("Two").Root);
+columns.Add(new Card().Title("Three").Root);
+page.Add(columns.Root);
+```
+
+Members: `Add(DomNode)`, `Add(params DomNode[])`.
+
+### Show
+
+Shows a node only on one side of a breakpoint. It is one CSS class, so it
+needs no JavaScript and no resize handler.
+
+```csharp
+public static DomNode Above(Breakpoint breakpoint, DomNode node)
+public static DomNode Below(Breakpoint breakpoint, DomNode node)
+```
+
+```csharp
+page.Add(Show.Above(Breakpoint.Medium, new Chip("Wide page", null, true, true).Root));
+page.Add(Show.Below(Breakpoint.Medium, new Chip("Narrow page", null, true, true).Root));
+```
+
+Both calls wrap the node in a `div`, so use them in a block context.
+
+### Hide
+
+Hides a node on one side of a breakpoint.
+
+```csharp
+public static DomNode Above(Breakpoint breakpoint, DomNode node)
+public static DomNode Below(Breakpoint breakpoint, DomNode node)
+```
+
+```csharp
+page.Add(Hide.Below(Breakpoint.Small, new Card().Title("Desktop only").Root));
+```
+
+### Breakpoint
+
+Three widths, the same ones the stylesheet uses.
+
+```csharp
+public enum Breakpoint { Small = 600, Medium = 905, Large = 1240 }
+```
+
+`Show.Above(Breakpoint.Medium, node)` shows the node at 905px and wider.
+`Show.Below` shows it under 905px. `Hide` does the opposite.
+
+### SplitPane
+
+Two panes side by side with a divider. Under 900px the panes stack.
+
+```csharp
+public SplitPane(DomNode start, DomNode end, double ratio = 0.5)
+```
+
+```csharp
+var split = new SplitPane(list, details, 0.4);
+page.Add(split.Root);
+```
+
+Members: `Start`, `End`, `Root`. The divider is fixed. C# has no pointer
+position, so the panes cannot be dragged; use `ratio` to set the share.
+
+### AppShell
+
+A top bar, an optional navigation rail and the main area, in one call. The
+rail hides under 1080px and the main area keeps the full width.
+
+```csharp
+public AppShell(DomNode topBar, DomNode? content = null)
+```
+
+```csharp
+var rail = new NavigationRail();
+rail.AddItem("home", "Home", "overview", true);
+rail.AddItem("widgets", "Parts", "components");
+
+var shell = new AppShell(new TopAppBar("My app").Root)
+    .Rail(rail)
+    .Add(new Section("overview").Add(Dom.Paragraph("md-text", "Hello.")).Root);
+page.Add(shell.Root);
+```
+
+Members: `Rail(NavigationRail)`, `Add(DomNode)` into the main area, `Flush()`
+for no padding, `Demo()` for a fixed height inside a card. The `Content`
+property is the `main` element itself.
+
+### TopAppBar
+
+```csharp
+public TopAppBar(string title, Action? onMenu = null)
+```
+
+```csharp
+var appBar = new TopAppBar("My app", () => Aot.Log("menu"))
+    .AddNav("Home", "home")
+    .AddNavExternal("Docs", "https://www.nuget.org/packages/MaterialAOTWasm")
+    .AddAction(new IconButton("search", "Search").Root);
+page.Add(appBar.Root);
+```
+
+Members: `Brand(DomNode)`, `AddNav(string label, string targetId)`,
+`AddNavExternal(string label, string href)`, `AddAction(DomNode)`,
+`Leading`, `Title`, `Nav`, `Actions`.
+
+### BottomAppBar
+
+```csharp
+public BottomAppBar()
+```
+
+```csharp
+var bottom = new BottomAppBar()
+    .AddAction("home", "Home", () => Aot.Log("home"), true)
+    .AddAction("settings", "Settings", () => Aot.Log("settings"))
+    .Fab(new Fab("add", null, () => Aot.Log("add")));
+page.Add(bottom.Root);
+```
+
+Members: `AddAction(string icon, string label, Action?, bool selected)`,
+`Fab(Fab)`.
+
+### NavigationDrawer
+
+A side panel of destinations.
+
+```csharp
+public NavigationDrawer()
+```
+
+```csharp
+var drawer = new NavigationDrawer();
+drawer.AddSection("Explore");
+drawer.AddItem("home", "Home", "home", true);
+drawer.AddItem("widgets", "Parts", "parts");
+drawer.AddExternalItem("code", "NuGet", "https://www.nuget.org/packages/MaterialAOTWasm");
+page.Add(drawer.Root);
+```
+
+Members: `AddSection(string)`, `AddItem(string icon, string label, string targetId, bool active)`,
+`AddExternalItem(string icon, string label, string href)`, `Open()`, `Close()`,
+`Toggle()`, `Header`, `Items`, `Footer`.
+
+### Section
+
+A page section with an id, so `Dom.ScrollTo` can reach it.
+
+```csharp
+public Section(string id, string className = "")
+```
+
+```csharp
+var section = new Section("parts");
+section.Add(Dom.Paragraph("md-text", "Every control lives here."));
+page.Add(section.Root);
+Dom.ScrollTo("parts");
+```
+
+Members: `Add(DomNode)`.
+
+### Divider and Container
+
+```csharp
+page.Add(Divider.Create());
+page.Add(Container.Create().Add(Dom.Paragraph("md-text", "Centred content.")));
+```
+
+`Divider.Create(string className)` and `Container.Create(string className)`
+return a plain `DomNode`.
+
+## Pickers
+
+### DatePicker
+
+```csharp
+public DatePicker(DateTime? value = null, Action<DateTime>? onChange = null)
+```
+
+```csharp
+var date = new DatePicker(DateTime.Today, day => Aot.Log(day.ToString("yyyy-MM-dd")));
+page.Add(date.Root);
+```
+
+Members: `Value`.
+
+### TimePicker
+
+```csharp
+public TimePicker(int hour = 10, int minute = 30, Action<TimeSpan>? onChange = null)
+```
+
+```csharp
+var time = new TimePicker(9, 0, value => Aot.Log(value.ToString()));
+page.Add(time.Root);
+```
+
+Members: `Value`.
+
+## Motion
+
+One call on a node, after it is in the page.
+
+```csharp
+public static DomNode FadeUp(DomNode node, int delayMilliseconds = 0)
+public static DomNode FadeIn(DomNode node, int delayMilliseconds = 0)
+```
+
+```csharp
+var card = new Card().Title("Hello").Root;
+page.Add(Motion.FadeUp(card, 120));
+```
+
+## A complete page
+
+```csharp
+using MaterialWasm;
+
+public static unsafe class Program
+{
+    public static void Main() => Aot.SetStart(&Start);
+
+    [UnmanagedCallersOnly]
+    private static void Start()
+    {
+        MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
+
+        var page = Dom.Div("md-page");
+        page.Add(new TopAppBar("Notes", () => Aot.Log("menu")).Root);
+
+        var name = new TextField("Title").Name("title").Required();
+        var body = new TextArea("Note", 4);
+
+        var form = new MaterialForm("note")
+            .Add(name.Root)
+            .Add(body.Root)
+            .Add(new Button("Save", ButtonVariant.Filled, null, "check").Submit().Root)
+            .OnSubmit(() => Aot.Log("saved"));
+
+        page.Add(new Card(CardVariant.Outlined).Title("New note").Body(form.Root).Root);
+
+        var snack = new Snackbar("Note saved.");
+        page.Add(snack.Root);
+
+        Dom.Mount("#app", page);
+    }
+}
+```

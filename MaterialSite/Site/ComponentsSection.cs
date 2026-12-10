@@ -19,6 +19,14 @@ internal static class ComponentsSection
         {
             Buttons(),
             Sizes(),
+            LayoutSpecimen(),
+            AppShellSpecimen(),
+            InputExtras(),
+            OverlaysDemo(),
+            DataViewsDemo(),
+            GridDemo(),
+            NavKitDemo(),
+            Step8Demo(),
             Fields(),
             Pickers(),
             Signals(),
@@ -70,6 +78,260 @@ internal static class ComponentsSection
         icons.Add(new IconButton("delete", "Delete", null, IconButtonVariant.Filled).Root);
         icons.Add(new Fab("add", "New project", () => Ui.Notify("FAB clicked.")).Root);
         demo.Add(icons);
+
+        return card.Root;
+    }
+
+    private static DomNode Step8Demo()
+    {
+        var card = Ui.Specimen(
+            "build",
+            "Mask, range, colour, progress, commands and split",
+            "A phone field with a pattern, a two handle price range, a colour row, a button with a spinner, a command search, and two panes with a divider.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        demo.Add(new MaskedField("Phone", "(###) ###-####", value => Ui.Notify("Phone: " + value)).Root);
+        demo.Add(new RangeSlider("Price", 0, 1000, 200, 800, (low, high) => Ui.Notify(low + " to " + high), " kr").Root);
+        demo.Add(new ColorField("Accent colour", "#6750a4", value => Ui.Notify("Colour: " + value)).Root);
+
+        var progress = new ProgressButton("Save", () => Ui.Notify("Saved."));
+        var row = new Cluster("8px");
+        row.Add(progress.Root);
+        row.Add(new Button("Start a slow job", ButtonVariant.Tonal, () => progress.Busy(true)).Root);
+        row.Add(new Button("Finish it", ButtonVariant.Text, () => progress.Busy(false)).Root);
+        demo.Add(row.Root);
+
+        var palette = new CommandPalette()
+            .Add("Go to the overview", "home", () => Dom.ScrollTo("overview"))
+            .Add("Go to the components", "widgets", () => Dom.ScrollTo("components"))
+            .Add("Go to the forms", "edit", () => Dom.ScrollTo("forms"))
+            .Add("Show a toast", "notifications", () => Ui.Notify("From the palette."));
+        demo.Add(new Button("Search commands", ButtonVariant.Outlined, () => palette.Open(), "search").Root);
+
+        var split = new SplitPane(
+            Dom.Paragraph("md-text", "The first pane takes 40% of the width."),
+            Dom.Paragraph("md-text", "The second pane takes the rest. Under 900px the panes stack."),
+            0.4);
+        demo.Add(split.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode NavKitDemo()
+    {
+        var card = Ui.Specimen(
+            "explore",
+            "Responsive nav, contents, anchors and a wizard",
+            "One link list that turns from a rail into a bottom bar at 905px, a contents list, a sticky anchor row, and a three step wizard.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var nav = new ResponsiveNav()
+            .AddItem("home", "Home", "components", true)
+            .AddItem("widgets", "Parts", "forms")
+            .AddItem("palette", "Theme", "theming");
+        demo.Add(nav.Root);
+
+        var anchors = new AnchorBar();
+        anchors.Add("Overview", "overview").Add("Parts", "components").Add("Forms", "forms");
+        demo.Add(anchors.Root);
+
+        var columns = new Columns(2, "16px");
+
+        var contents = new TableOfContents()
+            .Add("Buttons", "components")
+            .Add("Fields", "forms")
+            .Add("Theme", "theming")
+            .SetActive("forms");
+        columns.Add(contents.Root);
+
+        columns.Add(new Wizard(new[] { "Package", "Details", "Finish" }, () => Ui.Notify("Wizard done."))
+            .Add(Dom.Paragraph("md-text", "Step 1: choose a package name."))
+            .Add(Dom.Paragraph("md-text", "Step 2: add the details."))
+            .Add(Dom.Paragraph("md-text", "Step 3: review and finish."))
+            .Root);
+
+        demo.Add(columns.Root);
+        return card.Root;
+    }
+
+    private static DomNode GridDemo()
+    {
+        var card = Ui.Specimen(
+            "article",
+            "Data grid and long list",
+            "A table with a filter and pages, and a list of 300 rows in a fixed height box. Both are C# only and keep the nodes they make.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var grid = new DataGrid(5, "Package", "Owner", "State");
+        var owners = new[] { "Pearlve", "Ada", "Grace", "Linus" };
+        var states = new[] { "Live", "Draft", "Review" };
+        for (var i = 0; i < 12; i++) grid.AddRow("Package " + (i + 1), owners[i % 4], states[i % 3]);
+
+        demo.Add(new TextField("Filter the grid", leadingIcon: "search")
+            .OnInput(text => grid.Search(text))
+            .Root);
+        demo.Add(grid.Root);
+
+        demo.Add(new VirtualList(300, "260px",
+            index => new ListItem("Row " + (index + 1), "Item " + (index + 1) + " of 300", "description").Root).Root);
+
+        return card.Root;
+    }
+
+    private static DomNode DataViewsDemo()
+    {
+        var card = Ui.Specimen(
+            "account_tree",
+            "Tree, stat, description list and calendar",
+            "Nested rows that open, a big number with a trend, label and value pairs, and a month grid.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var row = new Cluster("24px");
+        row.Add(new Stat("Downloads", "12,404", "+8% this week", StatTone.Positive).Root);
+        row.Add(new Stat("Open issues", "17", "-3 this week", StatTone.Positive).Root);
+        row.Add(new Stat("Build time", "41 s", "+2 s", StatTone.Negative).Root);
+        demo.Add(row.Root);
+
+        var tree = new TreeView();
+        var site = tree.Add("MaterialWasm", "folder", true);
+        site.Add("Components");
+        var siteFolder = site.Add("Site", "folder");
+        siteFolder.Add("Chrome.cs");
+        siteFolder.Add("Overview.cs");
+        tree.Add("Templates", "folder");
+        demo.Add(tree.Root);
+
+        var details = new DescriptionList()
+            .Add("Package", "MaterialAOTWasm 0.1.2")
+            .Add("Runtime", "NativeAOT-LLVM, wasm32")
+            .Add("Module", "1.7 MB, one file");
+        demo.Add(details.Root);
+
+        var calendar = new Calendar(DateTime.Today, day => Ui.Notify("Picked " + day.Day));
+        demo.Add(calendar.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode OverlaysDemo()
+    {
+        var card = Ui.Specimen(
+            "layers",
+            "Tooltip, popover, toast and confirm",
+            "A tip on hover, a panel under a button, toasts that wait their turn, and a yes or no dialog from one call.",
+            wide: true);
+        var demo = Ui.Demo(card);
+
+        var tip = new Button("Hover me", ButtonVariant.Tonal);
+        _ = new Tooltip(tip.Root, "A tip on hover and on focus.");
+        demo.Add(tip.Root);
+
+        var popover = new Popover(
+            new Button("Open panel", ButtonVariant.Outlined).Root,
+            Dom.Paragraph("md-text", "A panel under the button. Escape or a click outside closes it."));
+        demo.Add(popover.Root);
+
+        var toasts = new ToastQueue(2, 3500);
+        var count = 0;
+        demo.Add(new Button("Show toast", ButtonVariant.Filled, () => toasts.Show("Toast " + ++count)).Root);
+        demo.Add(new Button("Queue four", ButtonVariant.Text, () =>
+        {
+            for (var i = 0; i < 4; i++) toasts.Show("Queued " + ++count);
+        }).Root);
+
+        demo.Add(new Button("Delete item", ButtonVariant.Outlined, () => Confirm.Ask(
+            "Delete item?",
+            "This cannot be undone.",
+            () => Ui.Notify("Deleted."),
+            "Delete")).Root);
+
+        return card.Root;
+    }
+
+    private static DomNode InputExtras()
+    {
+        var card = Ui.Specimen(
+            "tag",
+            "Numbers, tags, copy and multi-select",
+            "A number field with a limit, a tag input, a copy button, and an autocomplete that turns picks into chips or takes its list from a function.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        demo.Add(new NumberField("Seats", 1, 20, 3, 1, value => Ui.Notify("Seats: " + value)).Root);
+        demo.Add(new TagInput("Labels", 5, tags => Ui.Notify("Tags: " + string.Join(", ", tags)), new[] { "Design" }).Root);
+
+        var people = new[] { "Ada", "Grace", "Linus", "Margaret" };
+        demo.Add(new Autocomplete("Reviewers", people, value => Ui.Notify("Reviewers: " + value)).Multi(2).Root);
+
+        var cities = new[] { "Oslo", "Oulu", "Oulu region", "Bergen" };
+        demo.Add(new Autocomplete("City", cities)
+            .Source(text => Array.FindAll(cities, c => c.StartsWith(text, StringComparison.OrdinalIgnoreCase)))
+            .Root);
+
+        var row = new Cluster("8px");
+        row.Add(new CopyButton("dotnet add package MaterialAOTWasm", "Copy the install command",
+                               () => Ui.Notify("Copied.")).Root);
+        row.Add(new Chip("Copies the install command", null, false, true).Root);
+        demo.Add(row.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode AppShellSpecimen()
+    {
+        var card = Ui.Specimen(
+            "view_quilt",
+            "App shell and breakpoints",
+            "A top bar, a navigation rail and the main area, from three calls. The rail hides under 1080px. Show and Hide swap the two chips at 905px, with CSS only.",
+            wide: true);
+        var demo = Ui.Demo(card);
+
+        var rail = new NavigationRail();
+        rail.AddItem("home", "Home", "components", true);
+        rail.AddItem("widgets", "Parts", "forms");
+        rail.AddItem("palette", "Theme", "theming");
+
+        var shell = new AppShell(new TopAppBar("Console").Root).Demo().Rail(rail);
+        shell.Add(Show.Above(Breakpoint.Medium, new Chip("Wide page", null, true, true).Root));
+        shell.Add(Show.Below(Breakpoint.Medium, new Chip("Narrow page", null, true, true).Root));
+        shell.Add(new Card(CardVariant.Outlined)
+            .Title("Main area")
+            .Body("The rail hides on a narrow page. This area keeps the full width.")
+            .Root);
+        demo.Add(shell.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode LayoutSpecimen()
+    {
+        var card = Ui.Specimen(
+            "grid_view",
+            "Grid, stack and columns",
+            "A twelve-column grid, equal columns and a wrapping stack. Each one folds to a single column on a narrow page, with no media query in your code.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var grid = new Grid(12, "12px");
+        grid.Add(new Card(CardVariant.Filled).Title("4 columns").Root, 4);
+        grid.Add(new Card(CardVariant.Filled).Title("8 columns").Root, 8);
+        demo.Add(grid.Root);
+
+        var columns = new Columns(3, "12px");
+        columns.Add(new Card(CardVariant.Outlined).Title("One").Root);
+        columns.Add(new Card(CardVariant.Outlined).Title("Two").Root);
+        columns.Add(new Card(CardVariant.Outlined).Title("Three").Root);
+        demo.Add(columns.Root);
+
+        var stack = new Stack(StackDirection.Horizontal, "10px").Wrap();
+        stack.Add(new Button("Save", ButtonVariant.Filled).Root);
+        stack.Add(new Button("Cancel", ButtonVariant.Text).Root);
+        stack.Add(new Chip("Draft", null, true, true).Root);
+        demo.Add(stack.Root);
 
         return card.Root;
     }
@@ -165,7 +427,7 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "edit_note",
             "Text fields",
-            "Outlined and filled fields with floating labels, supporting text, selects, search, textarea and file upload.",
+            "Outlined and filled fields with floating labels, supporting text, selects, search, textarea, file upload and a one-time code.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
@@ -180,6 +442,14 @@ internal static class ComponentsSection
         demo.Add(new SearchBar("Search components").Root);
         demo.Add(new TextArea("Message", 3).Root);
         demo.Add(new FileField("Attach a brief", "application/pdf,image/*").Root);
+
+        // Typing, Backspace and a paste all run in C# through the DOM layer.
+        demo.Add(new OtpField(
+            "Verification code",
+            6,
+            null,
+            code => Ui.Notify("Code " + code + " entered."),
+            "Six digits from the authenticator app. Paste works too.").Root);
 
         return card.Root;
     }
@@ -281,13 +551,28 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "rule",
             "Required fields & errors",
-            "Required labels carry a star. The error provider checks every field on submit, marks the field, and clears the message as you type.",
+            "Required labels carry a star. The validation provider checks every field on submit, marks the field, and clears the message as you type. The error provider does the same for a control that keeps no error text of its own.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
         var broken = new TextField("Work email", "email", FieldVariant.Outlined, "We reply within one business day", "mail").Required();
         broken.Error("Enter a valid email address.");
         demo.Add(broken.Root);
+
+        // A control that makes no label and no error text of its own.
+        var skills = new TagInput("Add a skill");
+        var skillErrors = new ErrorProvider();
+        var skillGroup = Dom.Div("md-field-group");
+        skillGroup.Add(new RequiredLabel("Skills").Root);
+        skillGroup.Add(skills.Root);
+        skillGroup.Add(skillErrors.Root);
+        skillGroup.Add(new Button("Check skills", ButtonVariant.Text, () =>
+        {
+            skillErrors.SetError(
+                skills.Root,
+                skills.Values.Length == 0 ? "Add at least one skill." : null);
+        }).Root);
+        demo.Add(skillGroup);
 
         var form = new MaterialForm();
         var name = new TextField("Your name").Required();
@@ -344,7 +629,7 @@ internal static class ComponentsSection
         Chip? removable = null;
         removable = new Chip("Removable", icon: "label", removable: true, onRemove: () =>
         {
-            removable?.Root.Remove();
+            removable?.Remove();
             Ui.Notify("Chip removed.");
         });
         chips.Add(removable!);
@@ -624,21 +909,32 @@ internal static class ComponentsSection
             new DialogAction("Close"),
             new DialogAction("Save", () => Ui.Notify("Settings saved."), primary: true));
 
-        var startBody = Dom.Div("md-stack");
-        startBody.Add(Dom.Paragraph("md-text-sm md-muted", "The same sheet can open from the start edge."));
-        startBody.Add(new Checkbox("Published only", true).Root);
-        startBody.Add(new Checkbox("Owned by me").Root);
+        var startBody = () =>
+        {
+            var body = Dom.Div("md-stack");
+            body.Add(Dom.Paragraph("md-text-sm md-muted", "This sheet is made on each open, so a closed sheet leaves no nodes. The other one stays on the page."));
+            body.Add(new Checkbox("Published only", true).Root);
+            body.Add(new Checkbox("Owned by me").Root);
+            return body;
+        };
 
-        var start = new SideSheet(
-            "Filters",
-            startBody,
-            new DialogAction("Reset"),
-            new DialogAction("Apply", () => Ui.Notify("Filters applied."), primary: true))
-            .Side(SheetSide.Start);
+        // A sheet that removes itself on close is made again for each open.
+        var openStart = new Button("Open from the start", ButtonVariant.Outlined, null, "view_sidebar");
+        openStart.Root.On("click", () =>
+        {
+            var sheet = new SideSheet(
+                "Filters",
+                startBody(),
+                new DialogAction("Reset"),
+                new DialogAction("Apply", () => Ui.Notify("Filters applied."), primary: true))
+                .Side(SheetSide.Start);
+            sheet.OnClose(() => sheet.Remove());
+            sheet.Open();
+        });
 
         var row = Dom.Div("md-row");
         row.Add(new Button("Open from the end", ButtonVariant.Tonal, end.Open, "view_sidebar").Root);
-        row.Add(new Button("Open from the start", ButtonVariant.Outlined, start.Open, "view_sidebar").Root);
+        row.Add(openStart.Root);
         demo.Add(row);
 
         return card.Root;
@@ -653,14 +949,21 @@ internal static class ComponentsSection
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
-        var sheet = new BottomSheet(
-            "Share this build",
-            Dom.Paragraph(string.Empty, "The sheet rises from the bottom edge. Escape and a backdrop click close it, like any other dialog."),
-            new DialogAction("Cancel"),
-            new DialogAction("Copy link", () => Ui.Notify("Link copied."), primary: true));
+        // A sheet that removes itself on close is made again for each open.
+        var openSheet = new Button("Open bottom sheet", ButtonVariant.Tonal, null, "arrow_upward");
+        openSheet.Root.On("click", () =>
+        {
+            var sheet = new BottomSheet(
+                "Share this build",
+                Dom.Paragraph(string.Empty, "The sheet rises from the bottom edge. Escape and a backdrop click close it, like any other dialog."),
+                new DialogAction("Cancel"),
+                new DialogAction("Copy link", () => Ui.Notify("Link copied."), primary: true));
+            sheet.OnClose(() => sheet.Remove());
+            sheet.Open();
+        });
 
         var row = Dom.Div("md-row");
-        row.Add(new Button("Open bottom sheet", ButtonVariant.Tonal, sheet.Open, "arrow_upward").Root);
+        row.Add(openSheet.Root);
 
         var split = new SplitButton("Publish", () => Ui.Notify("Published to the staging URL."), "rocket_launch");
         split.AddItem("Publish to preview", "visibility", () => Ui.Notify("Published to preview."));
@@ -732,7 +1035,11 @@ internal static class ComponentsSection
             () => Ui.Notify("Theme settings opened.")));
         list.Add(new ListItem(
             "Documentation",
+#if MATERIAL_AOT
+            "Ahead-of-time guide and API reference",
+#else
             "NetWasm guide and API reference",
+#endif
             "description",
             Icons.Create("open_in_new"),
             () => Ui.Notify("Documentation opened.")));

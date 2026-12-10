@@ -1,0 +1,78 @@
+name: Deploy
+
+# Builds both pages from one tree and puts them on gh-pages:
+# the NetWasm demo at the root and the ahead-of-time copy under /aot/.
+on:
+  push:
+    branches: [open-runtime]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the wasm workload when emscripten is missing
+        run: |
+          root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
+          if ls "$root/packs" | grep -qi emscripten; then
+            echo "emscripten packs already present"
+          else
+            dotnet workload install wasm-tools
+          fi
+
+      - name: Build the NetWasm page
+        run: |
+          dotnet publish MaterialSite -c Release -o stage
+          test -f stage/browser/MaterialSite.wasm
+          test -f stage/index.html
+
+      - name: Build the ahead-of-time page
+        run: |
+          bash MaterialAOTSite/build.sh
+          test -f MaterialAOTSite/out/MaterialAOTSite.wasm
+
+      - name: Put the ahead-of-time page under /aot/
+        run: |
+          mkdir -p stage/aot
+          cp MaterialAOTSite/out/index.html stage/aot/index.html
+          cp MaterialAOTSite/out/material.css stage/aot/material.css
+          cp MaterialAOTSite/out/MaterialAOTSite.js stage/aot/MaterialAOTSite.js
+          cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm
+          touch stage/.nojekyll
+
+      - name: Deploy to gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages
+          git worktree add pages origin/gh-pages
+          rm -rf pages/browser pages/aot
+          cp -r stage/browser pages/browser
+          cp stage/app.mjs stage/index.html stage/material.css pages/
+          mkdir -p pages/aot
+          cp stage/aot/* pages/aot/
+          touch pages/.nojekyll
+          cd pages
+          git add -A
+          if git diff --cached --quiet; then
+            echo "the live site already matches this build"
+            exit 0
+          fi
+          git commit -m "Deploy the demo, and the ahead-of-time copy under /aot/"
+          git push origin HEAD:gh-pages

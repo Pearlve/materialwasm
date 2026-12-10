@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>MaterialAOTWasm</AssemblyName>
+    <RootNamespace>MaterialWasm</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Version>0.1.2</Version>
+    <PackageId>MaterialAOTWasm</PackageId>
+    <Authors>Pearlve</Authors>
+    <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>material;material-design;material3;webassembly;wasm;aot;nativeaot;ilcompiler;ui;components;css</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>First public build of the ahead-of-time package. The same components as MaterialWasm, with the NativeAOT-LLVM back end, dom.js and the stylesheet inside.</PackageReleaseNotes>
+    <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The ahead-of-time back end and the JavaScript library it calls. -->
+    <Compile Include="Aot\**\*.cs" />
+    <Compile Include="Dom\**\*.cs" />
+    <!-- The components, the theme and the shared DOM layer: the same files the
+         other package compiles, minus its back end. -->
+    <Compile Include="..\MaterialWasm\Components\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Reactive\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
+    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="\" />
+    <None Update="CONTROLS.md" Pack="true" PackagePath="\" />
+    <None Update="Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
+    <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="contentFiles\any\any\" />
+    <None Include="buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="buildTransitive\MaterialAOTWasm.targets" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="buildTransitive\serve.js" Pack="true" PackagePath="buildTransitive\" />
+  </ItemGroup>
+</Project>
