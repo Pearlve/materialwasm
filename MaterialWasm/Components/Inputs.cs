@@ -235,7 +235,7 @@ public sealed class Autocomplete
     private readonly DomNode[] _items;
     private readonly string[] _options;
     private readonly List<int> _visible = new();
-    private readonly JSSubscription _outside;
+    private readonly Subscription _outside;
     private readonly Action<string>? _changed;
     private int _active = -1;
 

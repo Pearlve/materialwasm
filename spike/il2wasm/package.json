@@ -1,0 +1,11 @@
+{
+  "name": "il2wasm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small C# IL to WebAssembly compiler spike",
+  "type": "module",
+  "scripts": {
+    "compile": "dotnet build sample/Sample.csproj -c Release && dotnet run -- sample/bin/Release/net11.0/Sample.dll sample.wasm",
+    "test": "npm run compile && node test.mjs"
+  }
+}

@@ -1,0 +1,388 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace MaterialWasm;
+
+/// <summary>
+/// The ahead-of-time back end. A DOM element is an int: an index into the
+/// element table in dom.js. Strings travel as UTF-8 pointers.
+/// </summary>
+internal static unsafe class DomBackend
+{
+    private const string Library = "__Internal";
+    private const int ScratchSize = 64 * 1024;
+
+    private static readonly byte* Scratch;
+
+    // An explicit static constructor, so it runs before the first call. A field
+    // initializer alone is not enough here: nothing reads the field, so the
+    // runtime never ran it and dom.js had no buffer to write into.
+    static DomBackend()
+    {
+        var scratch = (byte*)NativeMemory.Alloc(ScratchSize);
+        DomInit(scratch, ScratchSize);
+        Scratch = scratch;
+    }
+
+    private static int H(object handle) => (int)handle;
+
+    // Reads a UTF-8 string that dom.js wrote into the scratch buffer. It walks
+    // the bytes itself, because Marshal.PtrToStringUTF8 returns nothing here.
+    private static string Read(byte* pointer)
+    {
+        if (pointer == null) return string.Empty;
+        var length = 0;
+        while (pointer[length] != 0) length++;
+        if (length == 0) return string.Empty;
+        var bytes = new byte[length];
+        for (var i = 0; i < length; i++) bytes[i] = pointer[i];
+        return Encoding.UTF8.GetString(bytes);
+    }
+
+    private static byte* Utf8(string? value)
+    {
+        var bytes = Encoding.UTF8.GetBytes(value ?? string.Empty);
+        var buffer = (byte*)NativeMemory.Alloc((nuint)bytes.Length + 1);
+        for (var i = 0; i < bytes.Length; i++) buffer[i] = bytes[i];
+        buffer[bytes.Length] = 0;
+        return buffer;
+    }
+
+    /// <summary>Gives the page a C# function it can call after the module loads.</summary>
+    public static void SetStart(delegate* unmanaged<void> start) => DomSetStart(start);
+
+    public static void Log(string text)
+    {
+        var a = Utf8(text);
+        try { DomLog(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static object Create(string tag, string className)
+    {
+        var a = Utf8(tag);
+        var b = Utf8(className);
+        try { return DomCreate(a, b); }
+        finally { NativeMemory.Free(a); NativeMemory.Free(b); }
+    }
+
+    public static void SetText(object element, string text)
+    {
+        var a = Utf8(text);
+        try { DomSetText(H(element), a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void SetHtml(object element, string html)
+    {
+        var a = Utf8(html);
+        try { DomSetHtml(H(element), a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void SetAttribute(object element, string name, string value)
+    {
+        var a = Utf8(name);
+        var b = Utf8(value);
+        try { DomSetAttr(H(element), a, b); }
+        finally { NativeMemory.Free(a); NativeMemory.Free(b); }
+    }
+
+    public static void RemoveAttribute(object element, string name)
+    {
+        var a = Utf8(name);
+        try { DomRemoveAttr(H(element), a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void AddClass(object element, string name)
+    {
+        var a = Utf8(name);
+        try { DomAddClass(H(element), a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void RemoveClass(object element, string name)
+    {
+        var a = Utf8(name);
+        try { DomRemoveClass(H(element), a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void ToggleClass(object element, string name, bool on)
+    {
+        var a = Utf8(name);
+        try { DomToggleClass(H(element), a, on ? 1 : 0); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static bool HasClass(object element, string name)
+    {
+        var a = Utf8(name);
+        try { return DomHasClass(H(element), a) != 0; }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void SetStyle(object element, string property, string value)
+    {
+        var a = Utf8(property);
+        var b = Utf8(value);
+        try { DomStyle(H(element), a, b); }
+        finally { NativeMemory.Free(a); NativeMemory.Free(b); }
+    }
+
+    public static void Append(object parent, object child) => DomAppend(H(parent), H(child));
+
+    public static void Prepend(object parent, object child) => DomPrepend(H(parent), H(child));
+
+    public static void SortTable(object table, int column, bool ascending) =>
+        DomSortTable(H(table), column, ascending ? 1 : 0);
+
+    public static void AppendToBody(object element) => DomAppendToBody(H(element));
+
+    public static void Mount(string selector, object element)
+    {
+        var a = Utf8(selector);
+        try { DomMount(a, H(element)); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void Remove(object element) => DomRemove(H(element));
+
+    public static Subscription On(object element, string eventName, Action handler)
+    {
+        var id = Callbacks.Add(handler);
+        var a = Utf8(eventName);
+        try
+        {
+            var listener = DomOn(H(element), a, &InvokeAction, id);
+            return new Subscription(() => DomOff(listener));
+        }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static Subscription OnValue(object element, string eventName, Action<string> handler)
+    {
+        var id = Callbacks.Add(handler);
+        var a = Utf8(eventName);
+        try
+        {
+            var listener = DomOnValue(H(element), a, &InvokeValue, id);
+            return new Subscription(() => DomOff(listener));
+        }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static Subscription OnChecked(object element, string eventName, Action<bool> handler)
+    {
+        var id = Callbacks.Add(handler);
+        var a = Utf8(eventName);
+        try
+        {
+            var listener = DomOnChecked(H(element), a, &InvokeChecked, id);
+            return new Subscription(() => DomOff(listener));
+        }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static Subscription OnEnter(object element, Action handler)
+    {
+        var id = Callbacks.Add(handler);
+        var listener = DomOnEnter(H(element), &InvokeAction, id);
+        return new Subscription(() => DomOff(listener));
+    }
+
+    public static Subscription OnSubmit(object form, Action handler)
+    {
+        var id = Callbacks.Add(handler);
+        var listener = DomOnSubmit(H(form), &InvokeAction, id);
+        return new Subscription(() => DomOff(listener));
+    }
+
+    public static Subscription OnKey(object element, Action<string> handler)
+    {
+        var id = Callbacks.Add(handler);
+        var listener = DomOnKey(H(element), &InvokeValue, id);
+        return new Subscription(() => DomOff(listener));
+    }
+
+    public static string GetValue(object element) => Read(DomGetValue(H(element)));
+
+    public static void SetValue(object element, string value)
+    {
+        var a = Utf8(value);
+        try { DomSetValue(H(element), a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static bool GetChecked(object element) => DomGetChecked(H(element)) != 0;
+
+    public static void SetChecked(object element, bool value) => DomSetChecked(H(element), value ? 1 : 0);
+
+    public static void SetDisabled(object element, bool value) => DomSetDisabled(H(element), value ? 1 : 0);
+
+    public static void Focus(object element) => DomFocus(H(element));
+
+    public static void ScrollTo(string id)
+    {
+        var a = Utf8(id);
+        try { DomScrollToId(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void ScrollIntoView(object element) => DomScrollIntoView(H(element));
+
+    public static void SetTheme(string theme)
+    {
+        var a = Utf8(theme);
+        try { DomSetTheme(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void SetAccent(string accent)
+    {
+        var a = Utf8(accent);
+        try { DomSetAccent(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void SetDialog(object dialog, bool open) => DomSetDialog(H(dialog), open ? 1 : 0);
+
+    public static void ShowSnackbar(object element, int milliseconds) => DomShowSnackbar(H(element), milliseconds);
+
+    public static void HideSnackbar(object element) => DomHideSnackbar(H(element));
+
+    public static Subscription BindMenu(object trigger, object menu)
+    {
+        var listener = DomBindMenu(H(trigger), H(menu));
+        return new Subscription(() => DomOff(listener));
+    }
+
+    public static void CloseMenu(object menu) => DomCloseMenu(H(menu));
+
+    public static Subscription BindContextMenu(object target, object menu)
+    {
+        var listener = DomBindContextMenu(H(target), H(menu));
+        return new Subscription(() => DomOff(listener));
+    }
+
+    public static Subscription BindOutside(object panel, object except)
+    {
+        var listener = DomBindOutside(H(panel), H(except));
+        return new Subscription(() => DomOff(listener));
+    }
+
+    public static string[] FileNames(object input) =>
+        Read(DomFileNames(H(input))).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    public static bool Validate(object form) => DomValidate(H(form)) != 0;
+
+    public static void Reset(object form) => DomReset(H(form));
+
+    public static void ScrollTop() => DomScrollTop();
+
+    public static void SetTitle(string title)
+    {
+        var a = Utf8(title);
+        try { DomSetTitle(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    [UnmanagedCallersOnly]
+    private static void InvokeAction(int id)
+    {
+        if (Callbacks.Actions.TryGetValue(id, out var handler)) handler();
+    }
+
+    [UnmanagedCallersOnly]
+    private static void InvokeValue(int id, byte* text)
+    {
+        if (Callbacks.Values.TryGetValue(id, out var handler)) handler(Read(text));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void InvokeChecked(int id, int value)
+    {
+        if (Callbacks.Checked.TryGetValue(id, out var handler)) handler(value != 0);
+    }
+
+    [DllImport(Library, EntryPoint = "dom_init")] private static extern void DomInit(byte* scratch, int size);
+    [DllImport(Library, EntryPoint = "dom_log")] private static extern void DomLog(byte* text);
+    [DllImport(Library, EntryPoint = "dom_set_start")] private static extern void DomSetStart(delegate* unmanaged<void> start);
+    [DllImport(Library, EntryPoint = "dom_create")] private static extern int DomCreate(byte* tag, byte* className);
+    [DllImport(Library, EntryPoint = "dom_setText")] private static extern void DomSetText(int element, byte* text);
+    [DllImport(Library, EntryPoint = "dom_setHtml")] private static extern void DomSetHtml(int element, byte* html);
+    [DllImport(Library, EntryPoint = "dom_setAttr")] private static extern void DomSetAttr(int element, byte* name, byte* value);
+    [DllImport(Library, EntryPoint = "dom_removeAttr")] private static extern void DomRemoveAttr(int element, byte* name);
+    [DllImport(Library, EntryPoint = "dom_addClass")] private static extern void DomAddClass(int element, byte* name);
+    [DllImport(Library, EntryPoint = "dom_removeClass")] private static extern void DomRemoveClass(int element, byte* name);
+    [DllImport(Library, EntryPoint = "dom_toggleClass")] private static extern void DomToggleClass(int element, byte* name, int on);
+    [DllImport(Library, EntryPoint = "dom_hasClass")] private static extern int DomHasClass(int element, byte* name);
+    [DllImport(Library, EntryPoint = "dom_style")] private static extern void DomStyle(int element, byte* property, byte* value);
+    [DllImport(Library, EntryPoint = "dom_append")] private static extern void DomAppend(int parent, int child);
+    [DllImport(Library, EntryPoint = "dom_prepend")] private static extern void DomPrepend(int parent, int child);
+    [DllImport(Library, EntryPoint = "dom_sortTable")] private static extern void DomSortTable(int table, int column, int ascending);
+    [DllImport(Library, EntryPoint = "dom_appendToBody")] private static extern void DomAppendToBody(int element);
+    [DllImport(Library, EntryPoint = "dom_mount")] private static extern void DomMount(byte* selector, int element);
+    [DllImport(Library, EntryPoint = "dom_remove")] private static extern void DomRemove(int element);
+    [DllImport(Library, EntryPoint = "dom_on")] private static extern int DomOn(int element, byte* eventName, delegate* unmanaged<int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onValue")] private static extern int DomOnValue(int element, byte* eventName, delegate* unmanaged<int, byte*, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onChecked")] private static extern int DomOnChecked(int element, byte* eventName, delegate* unmanaged<int, int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onEnter")] private static extern int DomOnEnter(int element, delegate* unmanaged<int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_getValue")] private static extern byte* DomGetValue(int element);
+    [DllImport(Library, EntryPoint = "dom_setValue")] private static extern void DomSetValue(int element, byte* value);
+    [DllImport(Library, EntryPoint = "dom_getChecked")] private static extern int DomGetChecked(int element);
+    [DllImport(Library, EntryPoint = "dom_setChecked")] private static extern void DomSetChecked(int element, int value);
+    [DllImport(Library, EntryPoint = "dom_setDisabled")] private static extern void DomSetDisabled(int element, int value);
+    [DllImport(Library, EntryPoint = "dom_focus")] private static extern void DomFocus(int element);
+    [DllImport(Library, EntryPoint = "dom_scrollToId")] private static extern void DomScrollToId(byte* id);
+    [DllImport(Library, EntryPoint = "dom_scrollIntoView")] private static extern void DomScrollIntoView(int element);
+    [DllImport(Library, EntryPoint = "dom_setTheme")] private static extern void DomSetTheme(byte* theme);
+    [DllImport(Library, EntryPoint = "dom_setAccent")] private static extern void DomSetAccent(byte* accent);
+    [DllImport(Library, EntryPoint = "dom_setDialog")] private static extern void DomSetDialog(int dialog, int open);
+    [DllImport(Library, EntryPoint = "dom_showSnackbar")] private static extern void DomShowSnackbar(int element, int milliseconds);
+    [DllImport(Library, EntryPoint = "dom_hideSnackbar")] private static extern void DomHideSnackbar(int element);
+    [DllImport(Library, EntryPoint = "dom_bindMenu")] private static extern int DomBindMenu(int trigger, int menu);
+    [DllImport(Library, EntryPoint = "dom_closeMenu")] private static extern void DomCloseMenu(int menu);
+    [DllImport(Library, EntryPoint = "dom_bindContextMenu")] private static extern int DomBindContextMenu(int target, int menu);
+    [DllImport(Library, EntryPoint = "dom_bindOutside")] private static extern int DomBindOutside(int panel, int except);
+    [DllImport(Library, EntryPoint = "dom_fileNames")] private static extern byte* DomFileNames(int input);
+    [DllImport(Library, EntryPoint = "dom_validate")] private static extern int DomValidate(int form);
+    [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);
+    [DllImport(Library, EntryPoint = "dom_scrollTop")] private static extern void DomScrollTop();
+    [DllImport(Library, EntryPoint = "dom_setTitle")] private static extern void DomSetTitle(byte* title);
+    [DllImport(Library, EntryPoint = "dom_off")] private static extern void DomOff(int id);
+}
+
+/// <summary>The C# handlers the page can call. A listener keeps its id here.</summary>
+internal static class Callbacks
+{
+    public static readonly System.Collections.Generic.Dictionary<int, Action> Actions = new();
+    public static readonly System.Collections.Generic.Dictionary<int, Action<string>> Values = new();
+    public static readonly System.Collections.Generic.Dictionary<int, Action<bool>> Checked = new();
+    private static int _next;
+
+    public static int Add(Action handler)
+    {
+        var id = ++_next;
+        Actions[id] = handler;
+        return id;
+    }
+
+    public static int Add(Action<string> handler)
+    {
+        var id = ++_next;
+        Values[id] = handler;
+        return id;
+    }
+
+    public static int Add(Action<bool> handler)
+    {
+        var id = ++_next;
+        Checked[id] = handler;
+        return id;
+    }
+}

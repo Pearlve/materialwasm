@@ -6,3 +6,5 @@ node_modules/
 .vs/
 .pages/
 nupkg/
+out/
+out-inv/

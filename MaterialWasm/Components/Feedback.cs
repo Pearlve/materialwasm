@@ -112,7 +112,7 @@ public sealed class Menu
 
     public DomNode MenuNode { get; }
 
-    private readonly JSSubscription _subscription;
+    private readonly Subscription _subscription;
 
     public Menu(DomNode trigger)
     {
@@ -155,7 +155,7 @@ public sealed class Menu
 /// <summary>A menu that opens at the pointer when a target is right-clicked.</summary>
 public sealed class ContextMenu
 {
-    private readonly JSSubscription _subscription;
+    private readonly Subscription _subscription;
 
     public DomNode Root { get; }
 

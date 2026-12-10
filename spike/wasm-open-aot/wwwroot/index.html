@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NativeAOT-LLVM spike</title>
+  <style>
+    body { margin: 0; padding: 24px; font: 15px/1.6 system-ui, sans-serif; background: #14121a; color: #e6e0e9; }
+    h1 { margin: 0 0 4px; font-size: 1.3rem; }
+    p { margin: 0 0 18px; color: #cac4d0; }
+    pre { margin: 0; padding: 16px; border-radius: 12px; background: #1f1d26; border: 1px solid #49454f; white-space: pre-wrap; }
+  </style>
+</head>
+
+<body>
+  <h1>NativeAOT-LLVM spike</h1>
+  <p>Environment values, LINQ and HttpClient, compiled ahead of time to one wasm module.</p>
+  <pre id="log">loading…</pre>
+
+  <script>
+    const startedAt = performance.now();
+    const lines = [];
+    const log = document.getElementById('log');
+
+    let firstLineAt = null;
+
+    function addLine(text) {
+      const now = performance.now() - startedAt;
+      if (firstLineAt === null) firstLineAt = Math.round(now);
+      lines.push(text);
+      const footer = text.startsWith('[done]')
+        ? `\n[time] first line at ${firstLineAt} ms, done at ${Math.round(now)} ms`
+        : '';
+      log.textContent = lines.join('\n') + footer;
+
+      if (text.startsWith('[done]')) {
+        setTimeout(() => {
+          try {
+            addLine('[ping] JavaScript called C# and got ' + Module._ping());
+          } catch (error) {
+            addLine('[ping] JavaScript call failed: ' + error.message);
+          }
+        }, 1000);
+      }
+    }
+
+    var Module = {
+      print: addLine,
+      printErr: (text) => addLine('[stderr] ' + text),
+      ENV: { APP_NAME: 'WasmOpen', BUILD: 'spike' }
+    };
+  </script>
+  <script src="WasmOpenAot.js"></script>
+</body>
+
+</html>

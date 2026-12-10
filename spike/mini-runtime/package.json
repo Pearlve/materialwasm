@@ -1,0 +1,14 @@
+{
+  "name": "mini-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Own heap, mark-sweep collector and string corelib for WebAssembly",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node test.mjs"
+  },
+  "devDependencies": {
+    "wabt": "^1.0.36"
+  }
+}

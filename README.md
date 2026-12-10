@@ -4,8 +4,10 @@ A **Material Design 3 component library written in C#** for
 [NetWasm](https://github.com/zion-sati/netwasm), plus a complete responsive
 demo website built with it.
 
-NetWasm compiles C# to WebAssembly and exposes a page host: C# can call a few
-JavaScript DOM functions, and JavaScript can call the C# module's exports.
+NetWasm compiles the CIL that Roslyn emits straight to WebAssembly, with its own
+core library and garbage collector, so no .NET runtime goes to the browser. It
+also exposes a page host: C# can call a few JavaScript DOM functions, and
+JavaScript can call the C# module's exports.
 MaterialWasm sits on that boundary. Components are ordinary C# objects that
 build DOM nodes once and attach event handlers; the Material look comes from a
 single CSS token sheet with light/dark schemes and five accent palettes.
