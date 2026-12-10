@@ -301,6 +301,25 @@ narrow.
   <https://pearlve.github.io/materialwasm/> and check the layout at desktop and
   mobile widths.
 
+## License and NetWasm
+
+MaterialWasm is released under the [MIT License](LICENSE). You may use it,
+change it, and sell it, for commercial work.
+
+The NetWasm build needs the NetWasm compiler, `NetWasm.Sdk`. NetWasm is not open
+source: it uses the **NetWasm Community License 1.0**, a source-available
+license. Under that license, an organization with fewer than 250 employees and
+revenue under USD 10 million may use NetWasm internally for commercial work,
+including production builds, and may sell what it builds. A larger organization
+needs the paid sponsorship tier that covers its developers. Shipping NetWasm
+itself in a product, or letting other people run the compiler through your
+service, needs a written agreement with the NetWasm licensor
+(<https://github.com/zion-sati/netwasm>). Output of the compiler, such as the
+wasm module and its glue, stays yours.
+
+The ahead-of-time build in `spike/demo-aot` uses NativeAOT-LLVM and no NetWasm
+code. It carries no NetWasm license terms.
+
 ## License
 
 Released under the [MIT License](LICENSE). You may use, modify and redistribute
