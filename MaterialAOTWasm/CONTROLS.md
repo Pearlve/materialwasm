@@ -44,7 +44,13 @@ Three rules apply to every control:
 `DomNode` has the DOM calls: `Add`, `SetText`, `SetHtml`, `SetAttr`, `Class`,
 `RemoveClass`, `ToggleClass`, `Id`, `Style`, `Role`, `Aria`, `On`,
 `OnValue`, `OnChecked`, `OnSubmit`, `OnKey`, `OnEnter`, `Focus`,
-`ScrollIntoView`, `WithTooltip`, `SetDisabled`, `Value`, `Checked`, `Remove`.
+`ScrollIntoView`, `WithTooltip`, `SetDisabled`, `Value`, `Checked`, `Remove`,
+`Dispose`.
+
+`Remove` takes the element off the page and frees the handlers on that node, so
+a control that goes away for good leaves nothing behind. Handlers on child
+nodes stay, so dispose those first. A node that you remove cannot go back on the
+page with its handlers: make a new one.
 
 ## Sizes
 
@@ -1393,7 +1399,10 @@ page.Add(sheet.Root);
 page.Add(new Button("Share", ButtonVariant.Filled, sheet.Open).Root);
 ```
 
-Members: `Open()`, `Close()`, `Body`.
+Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Body`. A sheet
+puts itself on the page body when you make it. `Remove` closes the sheet, takes
+it off the page and frees the handlers of the sheet and its buttons; call it
+from `OnClose` when you make a sheet for each open.
 
 ### SideSheet
 
@@ -1411,7 +1420,8 @@ page.Add(side.Root);
 page.Add(new Button("Filters", ButtonVariant.Outlined, side.Open).Root);
 ```
 
-Members: `Side(SheetSide)`, `Open()`, `Close()`, `Body`.
+Members: `Side(SheetSide)`, `Open()`, `Close()`, `OnClose(Action)`, `Remove()`,
+`Body`. `OnClose` and `Remove` work as they do on `BottomSheet`.
 
 ## Layout
 

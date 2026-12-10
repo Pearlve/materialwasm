@@ -93,9 +93,15 @@ public sealed class DomNode : IDisposable
         return this;
     }
 
-    /// <summary>Removes the element from the document.</summary>
+    /// <summary>
+    /// Removes the element from the document and frees the handlers on this node,
+    /// so a control that closes for good leaves nothing behind. Handlers on child
+    /// nodes stay: dispose those before you remove the parent. A node that you
+    /// remove cannot go back on the page with its handlers, so make a new one.
+    /// </summary>
     public DomNode Remove()
     {
+        Dispose();
         Dom.Remove(Handle);
         return this;
     }

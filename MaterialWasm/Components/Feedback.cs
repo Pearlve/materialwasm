@@ -502,6 +502,8 @@ public sealed class BottomSheet
     public DomNode Body { get; }
 
     private readonly Subscription _backdrop;
+    private readonly List<DomNode> _buttons = new();
+    private Action? _closed;
 
     public BottomSheet(string title, DomNode content, params DialogAction[] actions)
     {
@@ -531,17 +533,58 @@ public sealed class BottomSheet
                         Close();
                     });
                 bar.Add(button.Root);
+                _buttons.Add(button.Root);
             }
             Root.Add(bar);
         }
 
         Dom.AppendToBody(Root);
-        _backdrop = Dom.BindDialogBackdrop(Root.Handle);
+        _backdrop = Dom.BindDialogBackdrop(Root.Handle, Finish);
+
+        Root.OnKey(key =>
+        {
+            if (key == "Escape") Close();
+        });
+        Root.On("close", Finish);
     }
 
     public void Open() => Dom.SetDialog(Root.Handle, true);
 
-    public void Close() => Dom.SetDialog(Root.Handle, false);
+    public void Close()
+    {
+        Dom.SetDialog(Root.Handle, false);
+        Finish();
+    }
+
+    /// <summary>Runs once when the sheet closes, whatever closed it.</summary>
+    public BottomSheet OnClose(Action handler)
+    {
+        _closed = handler;
+        return this;
+    }
+
+    private void Finish()
+    {
+        var handler = _closed;
+        _closed = null;
+        handler?.Invoke();
+    }
+
+    /// <summary>
+    /// Takes the sheet off the page and frees the handlers of the sheet and its
+    /// buttons, so a sheet made again and again does not pile up.
+    /// </summary>
+    public BottomSheet Remove()
+    {
+        Dom.SetDialog(Root.Handle, false);
+
+        foreach (var button in _buttons) button.Dispose();
+        Body.Dispose();
+        Root.Dispose();
+        _backdrop.Dispose();
+        Root.Remove();
+        return this;
+    }
 }
 
 public enum SheetSide
@@ -558,6 +601,8 @@ public sealed class SideSheet
     public DomNode Body { get; }
 
     private readonly Subscription _backdrop;
+    private readonly List<DomNode> _buttons = new();
+    private Action? _closed;
 
     public SideSheet(string title, DomNode content, params DialogAction[] actions)
     {
@@ -586,12 +631,19 @@ public sealed class SideSheet
                         Close();
                     });
                 bar.Add(button.Root);
+                _buttons.Add(button.Root);
             }
             Root.Add(bar);
         }
 
         Dom.AppendToBody(Root);
-        _backdrop = Dom.BindDialogBackdrop(Root.Handle);
+        _backdrop = Dom.BindDialogBackdrop(Root.Handle, Finish);
+
+        Root.OnKey(key =>
+        {
+            if (key == "Escape") Close();
+        });
+        Root.On("close", Finish);
     }
 
     public SideSheet Side(SheetSide side)
@@ -602,5 +654,39 @@ public sealed class SideSheet
 
     public void Open() => Dom.SetDialog(Root.Handle, true);
 
-    public void Close() => Dom.SetDialog(Root.Handle, false);
+    public void Close()
+    {
+        Dom.SetDialog(Root.Handle, false);
+        Finish();
+    }
+
+    /// <summary>Runs once when the sheet closes, whatever closed it.</summary>
+    public SideSheet OnClose(Action handler)
+    {
+        _closed = handler;
+        return this;
+    }
+
+    private void Finish()
+    {
+        var handler = _closed;
+        _closed = null;
+        handler?.Invoke();
+    }
+
+    /// <summary>
+    /// Takes the sheet off the page and frees the handlers of the sheet and its
+    /// buttons, so a sheet made again and again does not pile up.
+    /// </summary>
+    public SideSheet Remove()
+    {
+        Dom.SetDialog(Root.Handle, false);
+
+        foreach (var button in _buttons) button.Dispose();
+        Body.Dispose();
+        Root.Dispose();
+        _backdrop.Dispose();
+        Root.Remove();
+        return this;
+    }
 }

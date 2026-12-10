@@ -909,21 +909,32 @@ internal static class ComponentsSection
             new DialogAction("Close"),
             new DialogAction("Save", () => Ui.Notify("Settings saved."), primary: true));
 
-        var startBody = Dom.Div("md-stack");
-        startBody.Add(Dom.Paragraph("md-text-sm md-muted", "The same sheet can open from the start edge."));
-        startBody.Add(new Checkbox("Published only", true).Root);
-        startBody.Add(new Checkbox("Owned by me").Root);
+        var startBody = () =>
+        {
+            var body = Dom.Div("md-stack");
+            body.Add(Dom.Paragraph("md-text-sm md-muted", "This sheet is made on each open, so a closed sheet leaves no nodes. The other one stays on the page."));
+            body.Add(new Checkbox("Published only", true).Root);
+            body.Add(new Checkbox("Owned by me").Root);
+            return body;
+        };
 
-        var start = new SideSheet(
-            "Filters",
-            startBody,
-            new DialogAction("Reset"),
-            new DialogAction("Apply", () => Ui.Notify("Filters applied."), primary: true))
-            .Side(SheetSide.Start);
+        // A sheet that removes itself on close is made again for each open.
+        var openStart = new Button("Open from the start", ButtonVariant.Outlined, null, "view_sidebar");
+        openStart.Root.On("click", () =>
+        {
+            var sheet = new SideSheet(
+                "Filters",
+                startBody(),
+                new DialogAction("Reset"),
+                new DialogAction("Apply", () => Ui.Notify("Filters applied."), primary: true))
+                .Side(SheetSide.Start);
+            sheet.OnClose(() => sheet.Remove());
+            sheet.Open();
+        });
 
         var row = Dom.Div("md-row");
         row.Add(new Button("Open from the end", ButtonVariant.Tonal, end.Open, "view_sidebar").Root);
-        row.Add(new Button("Open from the start", ButtonVariant.Outlined, start.Open, "view_sidebar").Root);
+        row.Add(openStart.Root);
         demo.Add(row);
 
         return card.Root;
@@ -938,14 +949,21 @@ internal static class ComponentsSection
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
-        var sheet = new BottomSheet(
-            "Share this build",
-            Dom.Paragraph(string.Empty, "The sheet rises from the bottom edge. Escape and a backdrop click close it, like any other dialog."),
-            new DialogAction("Cancel"),
-            new DialogAction("Copy link", () => Ui.Notify("Link copied."), primary: true));
+        // A sheet that removes itself on close is made again for each open.
+        var openSheet = new Button("Open bottom sheet", ButtonVariant.Tonal, null, "arrow_upward");
+        openSheet.Root.On("click", () =>
+        {
+            var sheet = new BottomSheet(
+                "Share this build",
+                Dom.Paragraph(string.Empty, "The sheet rises from the bottom edge. Escape and a backdrop click close it, like any other dialog."),
+                new DialogAction("Cancel"),
+                new DialogAction("Copy link", () => Ui.Notify("Link copied."), primary: true));
+            sheet.OnClose(() => sheet.Remove());
+            sheet.Open();
+        });
 
         var row = Dom.Div("md-row");
-        row.Add(new Button("Open bottom sheet", ButtonVariant.Tonal, sheet.Open, "arrow_upward").Root);
+        row.Add(openSheet.Root);
 
         var split = new SplitButton("Publish", () => Ui.Notify("Published to the staging URL."), "rocket_launch");
         split.AddItem("Publish to preview", "visibility", () => Ui.Notify("Published to preview."));
