@@ -77,6 +77,20 @@
     },
     {
       "module": "material.dom",
+      "name": "bindDialogBackdrop",
+      "parameters": [
+        "object"
+      ],
+      "result": "subscription",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
       "name": "bindMenu",
       "parameters": [
         "object",
