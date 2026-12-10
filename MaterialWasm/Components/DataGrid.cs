@@ -8,6 +8,8 @@ public sealed class DataGrid
 {
     private readonly List<string[]> _rows = new();
     private readonly List<string[]> _shown = new();
+    private readonly List<DomNode> _rowNodes = new();
+    private readonly List<List<DomNode>> _rowCells = new();
     private readonly DomNode _body;
     private readonly DomNode _count;
     private readonly DomNode _previous;
@@ -138,17 +140,51 @@ public sealed class DataGrid
         if (_pageCount < 1) _pageCount = 1;
         if (_page > _pageCount) _page = _pageCount;
 
-        _body.SetHtml(string.Empty);
-
         var start = _pageSize > 0 ? (_page - 1) * _pageSize : 0;
         var end = _pageSize > 0 ? Math.Min(start + _pageSize, _shown.Count) : _shown.Count;
 
+        // Row nodes are made once and used again for the next page or filter, so
+        // a fast search adds no node.
+        var used = 0;
         for (var i = start; i < end; i++)
         {
-            var row = Dom.Create("tr");
-            foreach (var text in _shown[i]) row.Add(Dom.Create("td", string.Empty, text));
-            _body.Add(row);
+            var values = _shown[i];
+            DomNode row;
+            List<DomNode> cells;
+
+            if (used < _rowNodes.Count)
+            {
+                row = _rowNodes[used];
+                cells = _rowCells[used];
+            }
+            else
+            {
+                row = Dom.Create("tr");
+                cells = new List<DomNode>();
+                _rowNodes.Add(row);
+                _rowCells.Add(cells);
+                _body.Add(row);
+            }
+
+            while (cells.Count < values.Length)
+            {
+                var cell = Dom.Create("td");
+                row.Add(cell);
+                cells.Add(cell);
+            }
+
+            for (var c = 0; c < cells.Count; c++)
+            {
+                var on = c < values.Length;
+                cells[c].SetText(on ? values[c] : string.Empty);
+                cells[c].Style("display", on ? string.Empty : "none");
+            }
+
+            row.Style("display", string.Empty);
+            used++;
         }
+
+        for (var i = used; i < _rowNodes.Count; i++) _rowNodes[i].Style("display", "none");
 
         _count.SetText(Numbers.Digits(end) + " of " + Numbers.Digits(_shown.Count) + " rows");
         _previous.SetDisabled(_page <= 1);

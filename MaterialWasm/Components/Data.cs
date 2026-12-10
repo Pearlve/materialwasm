@@ -269,6 +269,26 @@ public sealed class Table
         return row;
     }
 
+    /// <summary>
+    /// Takes a row off the table and frees the handler of its checkbox, so a
+    /// table that changes its rows does not keep them.
+    /// </summary>
+    public Table RemoveRow(DomNode row)
+    {
+        _rows.Remove(row);
+
+        for (var i = _rowChecks.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_rowChecks[i].Row, row)) continue;
+            _rowChecks[i].Check.Dispose();
+            _rowChecks.RemoveAt(i);
+        }
+
+        row.Remove();
+        NotifySelection();
+        return this;
+    }
+
     public Table Id(string id)
     {
         Root.Id(id);

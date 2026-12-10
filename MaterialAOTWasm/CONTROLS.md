@@ -1004,7 +1004,8 @@ page.Add(table.Root);
 ```
 
 Members: `Sortable()`, `Selectable(Action<int>?)`, `AddRow(params string[])`,
-`AddRow(params DomNode[])`, `Id(string)`, `Body`.
+`AddRow(params DomNode[])`, `RemoveRow(DomNode)`, `Id(string)`, `Body`.
+`RemoveRow` takes the row off the table and frees the handler of its checkbox.
 
 ### DataGrid
 
@@ -1029,7 +1030,8 @@ Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
 `PageSize(int)`, `Search(string)`, `Next()`, `Previous()`, `RowCount`, `Count`,
 `Page`, `PageCount`, `Element` (the `table`), `Root`. A page size of 0 shows
 every row. Search resets to page 1. The footer shows the count and two buttons,
-and a button is disabled at the first or last page.
+and a button is disabled at the first or last page. Row nodes are made once and
+used again for the next page or filter, so a fast search adds no node.
 
 ### VirtualList
 
