@@ -136,12 +136,11 @@ public sealed class DataGrid
 
     private void Render()
     {
-        _pageCount = _pageSize > 0 ? (_shown.Count + _pageSize - 1) / _pageSize : 1;
-        if (_pageCount < 1) _pageCount = 1;
+        _pageCount = Paging.PageCount(_shown.Count, _pageSize);
         if (_page > _pageCount) _page = _pageCount;
 
-        var start = _pageSize > 0 ? (_page - 1) * _pageSize : 0;
-        var end = _pageSize > 0 ? Math.Min(start + _pageSize, _shown.Count) : _shown.Count;
+        var start = Paging.Start(_page, _pageSize);
+        var end = Paging.End(start, _pageSize, _shown.Count);
 
         // Row nodes are made once and used again for the next page or filter, so
         // a fast search adds no node.

@@ -3,24 +3,6 @@ using System.Collections.Generic;
 
 namespace MaterialWasm;
 
-/// <summary>Small number helpers, so the module keeps the runtime formatter out.</summary>
-internal static class Numbers
-{
-    public static string Digits(long value)
-    {
-        if (value == 0) return "0";
-
-        Span<char> buffer = stackalloc char[20];
-        var index = buffer.Length;
-        while (value > 0 && index > 0)
-        {
-            buffer[--index] = (char)('0' + (int)(value % 10));
-            value /= 10;
-        }
-        return new string(buffer[index..]);
-    }
-}
-
 /// <summary>A number with a minus button, a field and a plus button.</summary>
 public sealed class NumberField
 {
@@ -58,13 +40,13 @@ public sealed class NumberField
         _minus.Root.On("click", () => Set(_value - _step));
 
         _field = new TextField(label, "number", FieldVariant.Outlined, supporting)
-            .Attribute("min", Format(min))
-            .Attribute("max", Format(max))
-            .Attribute("step", Format(step));
-        _field.SetValue(Format(_value));
+            .Attribute("min", Numbers.Format(min))
+            .Attribute("max", Numbers.Format(max))
+            .Attribute("step", Numbers.Format(step));
+        _field.SetValue(Numbers.Format(_value));
         _field.OnInput(text =>
         {
-            if (TryNumber(text, out var parsed)) _value = Clamp(parsed);
+            if (Numbers.TryNumber(text, out var parsed)) _value = Clamp(parsed);
         });
 
         _plus = new IconButton("add", "Increase");
@@ -82,7 +64,7 @@ public sealed class NumberField
     public NumberField Set(double value)
     {
         _value = Clamp(value);
-        _field.SetValue(Format(_value));
+        _field.SetValue(Numbers.Format(_value));
         _changed?.Invoke(_value);
         return this;
     }
@@ -97,72 +79,7 @@ public sealed class NumberField
 
     private double Clamp(double value) => value < _min ? _min : (value > _max ? _max : value);
 
-    // A small reader and writer for numbers. double.TryParse and ToString pull in
-    // the full number code of the runtime, which is tens of KB in a wasm module.
-    private static bool TryNumber(string text, out double value)
-    {
-        value = 0;
-        var negative = false;
-        var index = 0;
-
-        if (text.Length > 0 && (text[0] == '-' || text[0] == '+'))
-        {
-            negative = text[0] == '-';
-            index = 1;
-        }
-
-        var digits = 0;
-        var scale = 1.0;
-        var dot = false;
-
-        for (; index < text.Length; index++)
-        {
-            var c = text[index];
-            if (c == '.' && !dot)
-            {
-                dot = true;
-                continue;
-            }
-            if (c < '0' || c > '9') return false;
-
-            digits++;
-            if (dot)
-            {
-                scale *= 10;
-                value += (c - '0') / scale;
-            }
-            else
-            {
-                value = value * 10 + (c - '0');
-            }
-        }
-
-        if (digits == 0) return false;
-        if (negative) value = -value;
-        return true;
-    }
-
-    private static string Format(double value)
-    {
-        var scaled = (long)Math.Round(value * 1000);
-        var negative = scaled < 0;
-        if (negative) scaled = -scaled;
-
-        var text = Numbers.Digits(scaled / 1000);
-        var part = scaled % 1000;
-        if (part > 0)
-        {
-            var fraction = Numbers.Digits(part);
-            while (fraction.Length < 3) fraction = "0" + fraction;
-            while (fraction.Length > 0 && fraction[fraction.Length - 1] == '0')
-            {
-                fraction = fraction.Substring(0, fraction.Length - 1);
-            }
-            text = text + "." + fraction;
-        }
-
-        return negative ? "-" + text : text;
-    }
+    
 }
 
 /// <summary>A text field that turns what you type into a chip when you press Enter.</summary>

@@ -208,7 +208,7 @@ public sealed class ValidationProvider
         Add(
             field,
             () => field.Value,
-            text => IsEmail(text) ? null : message,
+            text => TextRules.IsEmail(text) ? null : message,
             message => field.Error(message),
             () => field.Focus(),
             handler => field.Input.OnValue("input", value => handler()));
@@ -301,15 +301,6 @@ public sealed class ValidationProvider
 
         if (ClearOnInput) watch(() => show(null));
         return this;
-    }
-
-    private static bool IsEmail(string text)
-    {
-        var at = text.IndexOf('@');
-        if (at <= 0 || at == text.Length - 1) return false;
-        if (text.IndexOf(' ') >= 0) return false;
-        var dot = text.IndexOf('.', at);
-        return dot > at + 1 && dot < text.Length - 1;
     }
 
     private sealed class Rule

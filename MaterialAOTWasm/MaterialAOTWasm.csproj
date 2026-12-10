@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Version>0.1.2</Version>
+    <Version>0.1.3</Version>
     <PackageId>MaterialAOTWasm</PackageId>
     <Authors>Pearlve</Authors>
     <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM.</Description>
@@ -30,6 +30,7 @@
     <!-- The components, the theme and the shared DOM layer: the same files the
          other package compiles, minus its back end. -->
     <Compile Include="..\MaterialWasm\Components\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Core\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
     <Compile Include="..\MaterialWasm\Reactive\**\*.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />

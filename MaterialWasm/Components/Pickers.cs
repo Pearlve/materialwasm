@@ -106,7 +106,7 @@ public sealed class DatePicker
     {
         _title.SetText(MonthNames[_month.Month - 1] + " " + _month.Year);
 
-        var offset = ((int)_month.DayOfWeek + 6) % 7;
+        var offset = CalendarMath.MondayOffset(_month);
         var days = DateTime.DaysInMonth(_month.Year, _month.Month);
         var today = DateTime.Today;
 
