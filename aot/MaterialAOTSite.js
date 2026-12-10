@@ -334,7 +334,7 @@ function abort(what) {
 var wasmBinaryFile;
 
 function findWasmBinary() {
-  return locateFile('MaterialSite.wasm');
+  return locateFile('MaterialAOTSite.wasm');
 }
 
 function getBinarySync(file) {
