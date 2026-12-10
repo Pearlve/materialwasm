@@ -3571,6 +3571,28 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domState.subs.length - 1;
     }
 
+  
+  function domAddSub(element, eventName, listener) {
+      element.addEventListener(eventName, listener);
+      domState.subs.push({ element: element, name: eventName, listener: listener });
+      return domState.subs.length - 1;
+    }
+  function _dom_bindDialogBackdrop(handle) {
+      var dialog = domGet(handle);
+      if (!dialog) return 0;
+      var onBackdrop = function (event) {
+        if (!dialog.open || event.target !== dialog) return;
+        var box = dialog.getBoundingClientRect();
+        var inside =
+          event.clientX >= box.left &&
+          event.clientX <= box.right &&
+          event.clientY >= box.top &&
+          event.clientY <= box.bottom;
+        if (!inside) dialog.close();
+      };
+      return domAddSub(dialog, "click", onBackdrop);
+    }
+
   function _dom_bindMenu(triggerHandle, menuHandle) {
       var trigger = domGet(triggerHandle);
       var menu = domGet(menuHandle);
@@ -3646,12 +3668,22 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
+  var domState = {
+  elements:[null],
+  subs:[null],
+  scratch:0,
+  size:0,
+  needed:0,
+  };
   function domWrite(text) {
+      domState.needed = 0;
       if (!domState.scratch) return 0;
       var value = text == null ? "" : String(text);
       var length = lengthBytesUTF8(value);
-      if (length >= domState.size) length = domState.size - 1;
-      stringToUTF8(value, domState.scratch, length + 1);
+      var room = domState.size - 1;
+      if (length > room) domState.needed = length + 1;
+      var fit = length < room ? length : room;
+      stringToUTF8(value, domState.scratch, fit + 1);
       return domState.scratch;
     }
   function _dom_fileNames(handle) {
@@ -3691,12 +3723,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       element.classList.remove("md-snackbar--open");
     }
 
-  var domState = {
-  elements:[null],
-  subs:[null],
-  scratch:0,
-  size:0,
-  };
   
   
   function domRipple() {
@@ -3725,12 +3751,20 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       domRipple();
     }
 
+  function _dom_log(textPtr) {
+      console.log(UTF8ToString(textPtr));
+    }
+
   
   function _dom_mount(selectorPtr, handle) {
       var element = domGet(handle);
       if (!element) return;
       var parent = document.querySelector(UTF8ToString(selectorPtr)) || document.body;
       parent.appendChild(element);
+    }
+
+  function _dom_needed() {
+      return domState.needed;
     }
 
   function _dom_off(id) {
@@ -3741,11 +3775,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
-  function domAddSub(element, eventName, listener) {
-      element.addEventListener(eventName, listener);
-      domState.subs.push({ element: element, name: eventName, listener: listener });
-      return domState.subs.length - 1;
-    }
   
   function _dom_on(handle, namePtr, callback, id) {
       var element = domGet(handle);
@@ -5072,23 +5101,27 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   }
   }
 
-  function _net_fetch(urlPtr, bufferPtr, capacity, statusPtr) {
+  function _net_fetch(urlPtr, bufferPtr, capacity, id, callbackPtr) {
       var url = UTF8ToString(urlPtr);
-      var xhr = new XMLHttpRequest();
-      try {
-        xhr.open("GET", url, false);
-        xhr.send(null);
-      } catch (error) {
-        HEAP32[statusPtr >> 2] = 0;
-        return -1;
-      }
+      var reply = wasmTable.get(callbackPtr);
   
-      var text = xhr.responseText || "";
-      var size = lengthBytesUTF8(text) + 1;
-      if (size > capacity) size = capacity;
-      stringToUTF8(text, bufferPtr, size);
-      HEAP32[statusPtr >> 2] = xhr.status;
-      return size - 1;
+      fetch(url, { mode: "cors" })
+        .then(function (response) {
+          return response.text().then(function (text) {
+            return { status: response.status, text: text };
+          });
+        })
+        .then(function (result) {
+          var text = result.text == null ? "" : String(result.text);
+          var size = lengthBytesUTF8(text) + 1;
+          var cut = size > capacity ? 1 : 0;
+          if (cut) size = capacity;
+          stringToUTF8(text, bufferPtr, size);
+          reply(id, result.status, size - 1, cut);
+        })
+        .catch(function () {
+          reply(id, 0, -1, 0);
+        });
     }
 
 
@@ -5155,6 +5188,8 @@ var wasmImports = {
   /** @export */
   dom_bindContextMenu: _dom_bindContextMenu,
   /** @export */
+  dom_bindDialogBackdrop: _dom_bindDialogBackdrop,
+  /** @export */
   dom_bindMenu: _dom_bindMenu,
   /** @export */
   dom_bindOutside: _dom_bindOutside,
@@ -5177,7 +5212,11 @@ var wasmImports = {
   /** @export */
   dom_init: _dom_init,
   /** @export */
+  dom_log: _dom_log,
+  /** @export */
   dom_mount: _dom_mount,
+  /** @export */
+  dom_needed: _dom_needed,
   /** @export */
   dom_off: _dom_off,
   /** @export */
@@ -5268,8 +5307,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 663167;
-var ___stop_em_js = Module['___stop_em_js'] = 666186;
+var ___start_em_js = Module['___start_em_js'] = 664935;
+var ___stop_em_js = Module['___stop_em_js'] = 667954;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
