@@ -1096,12 +1096,37 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* Banded rows. A grid keeps its spare rows out of the count with the hidden
    attribute, so the stripes stay right after a filter or a page change. */
-.md-table tbody tr:nth-child(even of :not([hidden])) {
+.md-table tbody tr:nth-child(even of :not([hidden]):not(.md-table__details)) {
   background: color-mix(in srgb, var(--md-on-surface) 3%, transparent);
 }
 
 /* Hover and selection come after the band, so they win on the same row. */
-.md-table tbody tr:hover { background: color-mix(in srgb, var(--md-primary) 4%, transparent); }
+.md-table tbody tr:not(.md-table__details):hover { background: color-mix(in srgb, var(--md-primary) 4%, transparent); }
+
+/* The chevron column that opens a row detail. */
+.md-table__expand-cell { width: 44px; padding-right: 0; }
+.md-table__expand {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+}
+.md-table__expand:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+.md-table__expand .md-icon { font-size: 20px; transition: transform 120ms ease; }
+.md-table__expand--open .md-icon { transform: rotate(90deg); }
+
+/* The detail row under an open row. */
+.md-table__details > td {
+  padding: 4px 16px 16px;
+  background: color-mix(in srgb, var(--md-primary) 3%, transparent);
+}
+.md-table__details-cell { color: var(--md-on-surface-variant); font-size: 0.8125rem; line-height: 1.5; }
 .md-table__sort {
   display: inline-flex;
   align-items: center;

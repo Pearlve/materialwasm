@@ -3771,6 +3771,14 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
       domRipple();
     }
 
+  function _dom_insertAfter(parentHandle, childHandle, refHandle) {
+      var parent = domGet(parentHandle);
+      var child = domGet(childHandle);
+      if (!parent || !child) return;
+      var reference = domGet(refHandle);
+      parent.insertBefore(child, reference ? reference.nextSibling : null);
+    }
+
   function _dom_log(textPtr) {
       console.log(UTF8ToString(textPtr));
     }
@@ -3989,7 +3997,11 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
       var table = domGet(handle);
       var body = table && table.tBodies ? table.tBodies[0] : null;
       if (!body) return;
-      var rows = Array.from(body.rows);
+      // A row-details row belongs to the row above it, so the sort leaves it out
+      // and the caller puts it back.
+      var rows = Array.from(body.rows).filter(function (row) {
+        return !row.classList.contains("md-table__details");
+      });
       var text = function (row) {
         var cell = row.cells[column];
         return (cell ? cell.textContent : "").trim();
@@ -5256,6 +5268,8 @@ var wasmImports = {
   dom_hideSnackbar: _dom_hideSnackbar,
   /** @export */
   dom_init: _dom_init,
+  /** @export */
+  dom_insertAfter: _dom_insertAfter,
   /** @export */
   dom_log: _dom_log,
   /** @export */
