@@ -124,6 +124,13 @@ One command, from Git Bash, finds emscripten and publishes:
 bash MaterialAOTSite/build.sh
 ```
 
+`dotnet run` in this folder does the same and then serves the page on
+`http://127.0.0.1:8123`, so it is the shorter loop while working on the page:
+
+```bash
+dotnet run -c Release
+```
+
 The script holds no path that fits only one machine. It copies `index.html` and
 `material.css` into `out/` through the project file, and prints the file sizes.
 Then run `python MaterialAOTSite/serve.py`.

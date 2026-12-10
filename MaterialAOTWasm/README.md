@@ -5,7 +5,7 @@
 This package holds the Material Design 3 components in C#, compiled ahead of
 time to WebAssembly with NativeAOT-LLVM.
 
-**Version:** 0.1.1 · **License:** MIT
+**Version:** 0.1.2 · **License:** MIT
 
 ## What is inside
 
@@ -58,7 +58,7 @@ The project file then needs only this:
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.1.1" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.1.2" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
   </ItemGroup>
@@ -92,6 +92,34 @@ dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$tools/"
 The template project has `publish.sh`, which finds the newest pack for you.
 `EMSDK` also works: a full emscripten install carries its own paths, and the
 compiler reads it before the packs.
+
+## Run and debug
+
+`dotnet run` publishes the app into
+`bin/<Configuration>/net10.0/browser-wasm/run` and serves that folder. It opens
+the browser and prints the address. Press Ctrl+C to stop it.
+
+```bash
+dotnet run
+dotnet run -- --port 9000   # another port
+dotnet run -- --no-open     # do not open a browser
+```
+
+The server is `serve.js`, which the package puts next to its targets. It sends
+`application/wasm` and `no-store`, so a change shows after a reload of the page.
+The Node binary it needs comes from the emscripten pack, so a machine that can
+publish the app can run it too.
+
+`dotnet run` links the module on each start, so the first start takes about as
+long as a publish. To step through the C# code in the browser developer tools,
+keep debug info:
+
+```bash
+dotnet run -p:MaterialAOTWasmDebugInfo=true
+```
+
+`MaterialAOTWasmDotnetRun=false` turns the support off and keeps the SDK's own
+Run step.
 
 ## Start the app
 

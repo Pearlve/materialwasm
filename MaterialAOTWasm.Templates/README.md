@@ -16,6 +16,16 @@ cd MyApp
 ## Build and open it
 
 ```bash
+dotnet run               # publishes, serves http://127.0.0.1:8123/ and opens it
+```
+
+`dotnet run` publishes into `bin/Release/net10.0/browser-wasm/run` and serves
+that folder, so a change shows after a reload. Ctrl+C stops it. Add
+`-- --port 9000` for another port, or `-- --no-open` to keep the browser shut.
+
+To publish to a folder instead, use the script:
+
+```bash
 bash publish.sh          # Git Bash on Windows, or bash on Linux
 python serve.py          # http://127.0.0.1:8123/
 ```
