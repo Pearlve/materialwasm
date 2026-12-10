@@ -12,7 +12,7 @@ namespace MaterialSite;
 /// imports, so the demo files in <c>MaterialSite</c> write <c>Console.WriteLine</c>
 /// and reach this class, not <c>System.Console</c>. The shared library stays in
 /// <c>MaterialWasm</c> and keeps <c>System.Console</c>; it logs with
-/// <c>DomBackend.Log</c>.
+/// <c>Aot.Log</c>.
 /// </summary>
 internal static class Console
 {
@@ -29,10 +29,10 @@ internal static class Console
     public static void WriteLine(string? text = null)
     {
         if (text is not null) Pending.Append(text);
-        DomBackend.Log(Pending.ToString());
+        Aot.Log(Pending.ToString());
         Pending.Clear();
     }
 
     /// <summary>Sends a line to the browser console as an error.</summary>
-    public static void Error(string? text) => DomBackend.Error(text ?? string.Empty);
+    public static void Error(string? text) => Aot.Error(text ?? string.Empty);
 }

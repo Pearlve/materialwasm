@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>MaterialAOTWasm.Templates</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Pearlve</Authors>
+    <Description>Project template for a MaterialAOTWasm app: dotnet new mataot creates a project that publishes to WebAssembly.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>material;wasm;webassembly;aot;template;dotnet-new</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
+
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="templates\**\*" Exclude="templates\**\bin\**;templates\**\obj\**" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <Compile Remove="templates\**\*.cs" />
+  </ItemGroup>
+</Project>

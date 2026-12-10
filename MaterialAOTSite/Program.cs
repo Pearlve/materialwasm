@@ -12,7 +12,7 @@ public static unsafe class App
     /// </summary>
     public static void Main()
     {
-        DomBackend.SetStart(&Start);
+        Aot.SetStart(&Start);
         Console.WriteLine("[demo] Main ran. The page starts through Module.onMaterialStart.");
     }
 

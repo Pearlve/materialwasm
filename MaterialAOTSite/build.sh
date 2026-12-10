@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the ahead-of-time demo. Run from the repo root or from this folder:
-#   bash spike/demo-aot/build.sh
+# Builds the ahead-of-time page. Run from the repo root or from this folder:
+#   bash MaterialAOTSite/build.sh
 # The publish exits non-zero when it fails, so a caller can trust the code.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -53,6 +53,4 @@ dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build
   exit 1
 }
 
-cp wwwroot/index.html out/index.html
-cp wwwroot/material.css out/material.css
-ls -l out/index.html out/MaterialSite.js out/MaterialSite.wasm out/material.css
+ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css

@@ -1,0 +1,45 @@
+<Project>
+  <!--
+    The files that ship inside this package. An app copies the stylesheet into
+    its output and publish folder with:
+
+      <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
+               CopyToOutputDirectory="PreserveNewest"
+               CopyToPublishDirectory="PreserveNewest" />
+
+    dom.js needs no copy: the targets file passes it to the linker.
+  -->
+  <PropertyGroup>
+    <MaterialAOTWasmCss Condition="'$(MaterialAOTWasmCss)' == ''">$(MSBuildThisFileDirectory)..\contentFiles\any\any\material.css</MaterialAOTWasmCss>
+    <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == ''">$(MSBuildThisFileDirectory)..\contentFiles\any\any\dom.js</MaterialAOTWasmDomJs>
+  </PropertyGroup>
+
+  <!--
+    An app that uses this package is an ahead-of-time WebAssembly app, so the
+    package sets the build up for that. Each value keeps a value the app sets
+    itself, so an app can still change any of them.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == '' and '$(RuntimeIdentifiers)' == ''">
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SelfContained Condition="'$(SelfContained)' == ''">true</SelfContained>
+    <PublishTrimmed Condition="'$(PublishTrimmed)' == ''">true</PublishTrimmed>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
+    <OptimizationPreference Condition="'$(OptimizationPreference)' == ''">Size</OptimizationPreference>
+    <EmccExtraArgs Condition="'$(EmccExtraArgs)' == ''">-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
+    <StackTraceSupport Condition="'$(StackTraceSupport)' == ''">false</StackTraceSupport>
+    <!-- Debug info is the largest part of a wasm module: 4.9 MB with it, 0.9 MB
+         without it. The SDK sets these two before this file, so a portable
+         build is the default and not a choice: turn it off unless the app asked
+         for debug info. A value the app sets itself still wins, because the app
+         is read after this file. -->
+    <DebugType Condition="'$(DebugType)' == 'portable' and '$(MaterialAOTWasmDebugInfo)' != 'true'">none</DebugType>
+    <DebugSymbols Condition="'$(MaterialAOTWasmDebugInfo)' != 'true'">false</DebugSymbols>
+    <!-- emcc makes the module, so the wasm SDK's own publish step must not run:
+         it has no managed assemblies to bundle. -->
+    <DisableAutoWasmPublishApp Condition="'$(DisableAutoWasmPublishApp)' == ''">true</DisableAutoWasmPublishApp>
+  </PropertyGroup>
+</Project>

@@ -44,16 +44,16 @@ jobs:
 
       - name: Build the ahead-of-time page
         run: |
-          bash spike/demo-aot/build.sh
-          test -f spike/demo-aot/out/MaterialSite.wasm
+          bash MaterialAOTSite/build.sh
+          test -f MaterialAOTSite/out/MaterialAOTSite.wasm
 
       - name: Put the ahead-of-time page under /aot/
         run: |
           mkdir -p stage/aot
-          cp spike/demo-aot/out/index.html stage/aot/index.html
-          cp spike/demo-aot/out/material.css stage/aot/material.css
-          cp spike/demo-aot/out/MaterialSite.js stage/aot/MaterialSite.js
-          cp spike/demo-aot/out/MaterialSite.wasm stage/aot/MaterialSite.wasm
+          cp MaterialAOTSite/out/index.html stage/aot/index.html
+          cp MaterialAOTSite/out/material.css stage/aot/material.css
+          cp MaterialAOTSite/out/MaterialAOTSite.js stage/aot/MaterialAOTSite.js
+          cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm
           touch stage/.nojekyll
 
       - name: Deploy to gh-pages

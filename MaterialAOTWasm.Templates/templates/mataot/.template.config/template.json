@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Pearlve",
+  "classifications": ["Web", "WebAssembly", "C#"],
+  "identity": "MaterialAOTWasm.App.0.1",
+  "name": "MaterialAOTWasm app: Material 3 in C#, published to WebAssembly",
+  "shortName": "mataot",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "MaterialAotApp",
+  "preferNameDirectory": true
+}

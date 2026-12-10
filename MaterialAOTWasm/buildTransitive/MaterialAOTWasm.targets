@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Every DOM call in this package is a DllImport into "__Internal", and the C
+    side of it lives in dom.js. So the link step must do two things: link
+    dom.js into the module, and let a P/Invoke to "__Internal" resolve inside
+    the module. emscripten wants forward slashes in a path, so the value has
+    them.
+  -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <LinkerArg Include="--js-library=$(MaterialAOTWasmDomJs.Replace('\', '/'))" />
+    <DirectPInvoke Include="__Internal" />
+  </ItemGroup>
+</Project>
