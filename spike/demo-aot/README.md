@@ -8,7 +8,7 @@ site code and one small back end. So the two builds cannot drift.
 
 | Check | Result |
 | --- | --- |
-| Build | Works. The publish ends with the known `WasmAssembliesToBundle` error, but writes all files. |
+| Build | Works. The publish exits 0. `DisableAutoWasmPublishApp` stops the wasm SDK's own bundle step, which has no managed assemblies to process. |
 | Page | Renders. 2,035 elements under `#app`. |
 | Events | Work. The theme button switches to dark and back. A text field fires its value handler. |
 | HTTP | Works, and does not block: `HTTP 200 · 1025 bytes` arrives after the click returns. |
@@ -138,26 +138,24 @@ There is no timer and no polling: the page runs start when C# hands it over.
 
 ## How to build
 
-One command, from Git Bash, sets the emscripten variables and publishes:
+One command, from Git Bash, finds emscripten and publishes:
 
 ```bash
 bash spike/demo-aot/build.sh
 ```
 
-The script also copies `index.html` and `material.css` into `out/` and prints the
-file sizes. It clears `obj/` first, because the linker skips the JavaScript glue
-when only a `.js` file changed. Then run `python spike/demo-aot/serve.py`.
+The script looks for the emscripten packs that the `wasm-tools` workload puts in
+the .NET SDK, so it holds no path that fits only one machine. An exported
+`DOTNET_EMSCRIPTEN_*` or `EM_CACHE` value still wins. It copies `index.html` and
+`material.css` into `out/` and prints the file sizes. It clears `obj/` first,
+because the linker skips the JavaScript glue when only a `.js` file changed.
+Then run `python spike/demo-aot/serve.py`.
 
-To do it by hand, set the emscripten variables (Git Bash):
+When the publish fails, the script prints the last lines of `build.log` and
+exits with the same error code, so a caller can trust the result.
 
-```bash
-export DOTNET_EMSCRIPTEN_LLVM_ROOT="C:\Program Files\dotnet\packs\Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.win-x64\10.0.16\tools\bin"
-export DOTNET_EMSCRIPTEN_NODE_JS="C:\Program Files\dotnet\packs\Microsoft.NET.Runtime.Emscripten.3.1.56.Node.win-x64\10.0.16\tools\bin\node.exe"
-export DOTNET_EMSCRIPTEN_BINARYEN_ROOT="C:\Program Files\dotnet\packs\Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.win-x64\10.0.16\tools"
-export EM_CACHE="C:\Program Files\dotnet\packs\Microsoft.NET.Runtime.Emscripten.3.1.56.Cache.win-x64\10.0.16\tools\emscripten\cache"
-```
-
-Then:
+To do it by hand, run `bash -x spike/demo-aot/build.sh` to see the four
+export lines it prints, run those four lines, then:
 
 ```bash
 dotnet publish -c Release -o out
@@ -165,6 +163,17 @@ cp wwwroot/index.html out/index.html
 cp wwwroot/material.css out/material.css
 python serve.py        # http://127.0.0.1:8123
 ```
+
+Without those four values, `emcc` stops with `LLVM_ROOT is set to empty value`.
+
+## How the site is deployed
+
+`.github/workflows/deploy.yml` runs on every push to `open-runtime`, and can be
+started by hand. It builds the NetWasm page into `stage/`, runs `build.sh` for
+the ahead-of-time page, copies that copy into `stage/aot/`, then commits only
+the changed files to `gh-pages`. So the root page and `/aot/` come from the same
+commit and cannot drift. The job runs on Windows, because the project uses the
+`runtime.win-x64` compiler package.
 
 ## Files
 

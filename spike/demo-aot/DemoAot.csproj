@@ -17,6 +17,10 @@
     <OptimizationPreference>Size</OptimizationPreference>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EmccExtraArgs>-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
+    <!-- emcc makes the module here, so the wasm SDK's own publish step must not
+         run: it has no managed assemblies to bundle and fails with
+         "WasmAssembliesToBundle item is empty". -->
+    <DisableAutoWasmPublishApp>true</DisableAutoWasmPublishApp>
   </PropertyGroup>
 
   <!-- The same component sources as the NetWasm build, minus its back end. -->

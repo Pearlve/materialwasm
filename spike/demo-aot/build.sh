@@ -1,19 +1,53 @@
 #!/usr/bin/env bash
-# Builds the ahead-of-time demo. Run from Git Bash: bash spike/demo-aot/build.sh
-set -o pipefail
+# Builds the ahead-of-time demo. Run from the repo root or from this folder:
+#   bash spike/demo-aot/build.sh
+# The publish exits non-zero when it fails, so a caller can trust the code.
+set -euo pipefail
 cd "$(dirname "$0")"
 
-export DOTNET_EMSCRIPTEN_LLVM_ROOT="C:/Program Files/dotnet/packs/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.win-x64/10.0.16/tools/bin"
-export DOTNET_EMSCRIPTEN_NODE_JS="C:/Program Files/dotnet/packs/Microsoft.NET.Runtime.Emscripten.3.1.56.Node.win-x64/10.0.16/tools/bin/node.exe"
-export DOTNET_EMSCRIPTEN_BINARYEN_ROOT="C:/Program Files/dotnet/packs/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.win-x64/10.0.16/tools"
-export EM_CACHE="C:/Program Files/dotnet/packs/Microsoft.NET.Runtime.Emscripten.3.1.56.Cache.win-x64/10.0.16/tools/emscripten/cache"
+# Emscripten ships inside the .NET SDK, in the packs that the wasm-tools
+# workload installs. Find them instead of writing a path that only fits one
+# machine. An exported value always wins.
+dotnet_root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
+packs="$dotnet_root/packs"
+
+tools_of() {  # $1 = pack folder; prints the newest <version>/tools inside it
+  local versions
+  versions="$(ls "$1" 2>/dev/null)" || return 1
+  echo "$1/$(echo "$versions" | sort -V | tail -1)/tools"
+}
+
+sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.* 2>/dev/null | head -1)"
+if [ -z "$sdk_pack" ]; then
+  sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.*.Sdk.* 2>/dev/null | sort -V | tail -1)"
+fi
+if [ -z "$sdk_pack" ]; then
+  echo "Emscripten not found in $packs." >&2
+  echo "Run: dotnet workload install wasm-tools" >&2
+  exit 1
+fi
+
+sdk_tools="$(tools_of "$sdk_pack")"
+node_tools="$(tools_of "${sdk_pack/.Sdk./.Node.}")/bin"
+cache_tools="$(tools_of "${sdk_pack/.Sdk./.Cache.}")/emscripten/cache"
+
+node_bin="$node_tools/node"
+[ -f "$node_bin" ] || node_bin="$node_tools/node.exe"
+
+export DOTNET_EMSCRIPTEN_LLVM_ROOT="${DOTNET_EMSCRIPTEN_LLVM_ROOT:-$sdk_tools/bin}"
+export DOTNET_EMSCRIPTEN_BINARYEN_ROOT="${DOTNET_EMSCRIPTEN_BINARYEN_ROOT:-$sdk_tools}"
+export DOTNET_EMSCRIPTEN_NODE_JS="${DOTNET_EMSCRIPTEN_NODE_JS:-$node_bin}"
+export EM_CACHE="${EM_CACHE:-$cache_tools}"
 
 # obj holds the link inputs. Without this the JS glue is not relinked.
 rm -rf obj bin
 
-dotnet publish -c Release -o out > build.log 2>&1
-echo "publish exit: $?"
-tail -5 build.log
+echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT"
+dotnet publish -c Release -o out > build.log 2>&1 || {
+  tail -20 build.log
+  echo "publish failed" >&2
+  exit 1
+}
 
 cp wwwroot/index.html out/index.html
 cp wwwroot/material.css out/material.css
