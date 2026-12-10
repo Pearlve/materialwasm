@@ -53,4 +53,15 @@ dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build
   exit 1
 }
 
+# Stamp the page with the build time, so the glue and the module are asked for
+# with a new query string and a browser cache cannot serve an old module. The
+# publish copies index.html with PreserveNewest, so the copy in out/ can be
+# older than the source: write the page fresh from the source each time.
+stamp="$(date +%Y%m%d%H%M%S)"
+sed "s/__MATERIAL_BUILD__/$stamp/" index.html > out/index.html
+grep -q "$stamp" out/index.html || {
+  echo "the build stamp is missing from out/index.html" >&2
+  exit 1
+}
+
 ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css
