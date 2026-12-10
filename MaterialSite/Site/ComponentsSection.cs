@@ -234,6 +234,11 @@ internal static class ComponentsSection
             new Button("Open panel", ButtonVariant.Outlined).Root,
             Dom.Paragraph("md-text", "A panel under the button. Escape or a click outside closes it."));
         demo.Add(popover.Root);
+        demo.Add(new Button("Remove the panel", ButtonVariant.Text, () =>
+        {
+            popover.Remove();
+            Ui.Notify("The panel and its trigger left the page.");
+        }).Root);
 
         var toasts = new ToastQueue(2, 3500);
         var count = 0;
@@ -666,6 +671,11 @@ internal static class ComponentsSection
         menu.AddDivider();
         menu.AddItem("Delete", "delete", () => Ui.Notify("Moved to trash."));
         row.Add(menu.Root);
+        row.Add(new Button("Remove the menu", ButtonVariant.Text, () =>
+        {
+            menu.Remove();
+            Ui.Notify("The menu and its trigger left the page.");
+        }).Root);
         demo.Add(row);
 
         // A snackbar made for one message can leave the page again, and so can a

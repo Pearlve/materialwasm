@@ -37,6 +37,18 @@ public sealed class Popover
         Dom.CloseMenu(Panel.Handle);
         return this;
     }
+
+    /// <summary>
+    /// Frees the open and close binding, then takes the popover off the page. The
+    /// anchor holds the trigger, so the trigger goes with it. Handlers on the
+    /// content stay: dispose the content yourself when it has work to undo.
+    /// </summary>
+    public Popover Remove()
+    {
+        _binding.Dispose();
+        Root.Remove();
+        return this;
+    }
 }
 
 /// <summary>

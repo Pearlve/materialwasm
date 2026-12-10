@@ -176,6 +176,7 @@ public sealed class Menu
     public DomNode MenuNode { get; }
 
     private readonly Subscription _subscription;
+    private readonly List<DomNode> _items = new();
 
     public Menu(DomNode trigger)
     {
@@ -199,6 +200,7 @@ public sealed class Menu
             Dom.CloseMenu(MenuNode.Handle);
         });
         MenuNode.Add(item);
+        _items.Add(item);
         return this;
     }
 
@@ -211,6 +213,19 @@ public sealed class Menu
     public Menu Close()
     {
         Dom.CloseMenu(MenuNode.Handle);
+        return this;
+    }
+
+    /// <summary>
+    /// Frees the open and close binding and the handlers of the items, then takes
+    /// the menu off the page. The anchor holds the trigger, so the trigger goes
+    /// with it.
+    /// </summary>
+    public Menu Remove()
+    {
+        _subscription.Dispose();
+        foreach (var item in _items) item.Dispose();
+        Root.Remove();
         return this;
     }
 }

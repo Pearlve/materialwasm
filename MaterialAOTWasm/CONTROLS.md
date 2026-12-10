@@ -1173,7 +1173,9 @@ var more = new Popover(
 page.Add(more.Root);
 ```
 
-Members: `Open()`, `Close()`, `Panel`. A panel 320px wide or more needs its own
+Members: `Open()`, `Close()`, `Remove()`, `Panel`. `Remove` frees the open and
+close binding and takes the popover off the page; the trigger inside the anchor
+goes with it. A panel 320px wide or more needs its own
 content width, because `Panel` has a maximum of 320px.
 
 ### ToastQueue
@@ -1256,7 +1258,9 @@ page.Add(menu.Root);
 ```
 
 Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
-`Close()`, `MenuNode`.
+`Close()`, `Remove()`, `MenuNode`. `Remove` frees the open and close binding and
+the handlers of the items, then takes the menu off the page; the trigger inside
+the anchor goes with it.
 
 ### ContextMenu
 
