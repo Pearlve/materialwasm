@@ -23,5 +23,21 @@
     };
   </script>
   <script src="./MaterialSite.js"></script>
+  <script>
+    // C# registers start from Main. Wait for it, then call into C# like the
+    // NetWasm page calls app.start().
+    (function () {
+      var tries = 0;
+      var timer = setInterval(function () {
+        if (typeof Module.md_start === "function") {
+          clearInterval(timer);
+          Module.md_start();
+        } else if (++tries > 600) {
+          clearInterval(timer);
+          console.error("[page] start was never registered");
+        }
+      }, 10);
+    })();
+  </script>
 </body>
 </html>

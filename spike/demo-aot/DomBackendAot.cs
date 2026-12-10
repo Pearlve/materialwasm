@@ -13,20 +13,32 @@ internal static unsafe class DomBackend
     private const string Library = "__Internal";
     private const int ScratchSize = 64 * 1024;
 
-    // Runs before the first call, so dom.js has the buffer it writes into.
-    private static readonly byte* Scratch = Init();
+    private static readonly byte* Scratch;
 
-    private static byte* Init()
+    // An explicit static constructor, so it runs before the first call. A field
+    // initializer alone is not enough here: nothing reads the field, so the
+    // runtime never ran it and dom.js had no buffer to write into.
+    static DomBackend()
     {
         var scratch = (byte*)NativeMemory.Alloc(ScratchSize);
         DomInit(scratch, ScratchSize);
-        return scratch;
+        Scratch = scratch;
     }
 
     private static int H(object handle) => (int)handle;
 
-    private static string Read(byte* pointer) =>
-        pointer == null ? string.Empty : Marshal.PtrToStringUTF8((IntPtr)pointer) ?? string.Empty;
+    // Reads a UTF-8 string that dom.js wrote into the scratch buffer. It walks
+    // the bytes itself, because Marshal.PtrToStringUTF8 returns nothing here.
+    private static string Read(byte* pointer)
+    {
+        if (pointer == null) return string.Empty;
+        var length = 0;
+        while (pointer[length] != 0) length++;
+        if (length == 0) return string.Empty;
+        var bytes = new byte[length];
+        for (var i = 0; i < length; i++) bytes[i] = pointer[i];
+        return Encoding.UTF8.GetString(bytes);
+    }
 
     private static byte* Utf8(string? value)
     {
@@ -36,6 +48,9 @@ internal static unsafe class DomBackend
         buffer[bytes.Length] = 0;
         return buffer;
     }
+
+    /// <summary>Gives the page a C# function it can call after the module loads.</summary>
+    public static void SetStart(delegate* unmanaged<void> start) => DomSetStart(start);
 
     public static void Log(string text)
     {
@@ -294,6 +309,7 @@ internal static unsafe class DomBackend
 
     [DllImport(Library, EntryPoint = "dom_init")] private static extern void DomInit(byte* scratch, int size);
     [DllImport(Library, EntryPoint = "dom_log")] private static extern void DomLog(byte* text);
+    [DllImport(Library, EntryPoint = "dom_set_start")] private static extern void DomSetStart(delegate* unmanaged<void> start);
     [DllImport(Library, EntryPoint = "dom_create")] private static extern int DomCreate(byte* tag, byte* className);
     [DllImport(Library, EntryPoint = "dom_setText")] private static extern void DomSetText(int element, byte* text);
     [DllImport(Library, EntryPoint = "dom_setHtml")] private static extern void DomSetHtml(int element, byte* html);

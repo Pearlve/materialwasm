@@ -1,15 +1,22 @@
+using System.Runtime.InteropServices;
 using MaterialWasm;
 
 namespace MaterialSite;
 
-public static class App
+public static unsafe class App
 {
     /// <summary>
-    /// The page loads the module, and the runtime calls this. There is no
-    /// exported entry point: in this toolchain an export thunk cannot call a
-    /// [UnmanagedCallersOnly] method, so the demo starts from Main.
+    /// The runtime calls this on load. It hands the page a pointer to
+    /// <see cref="Start"/>, so the page calls C# the same way the NetWasm
+    /// build does: <c>Module.md_start()</c>.
     /// </summary>
     public static void Main()
+    {
+        DomBackend.SetStart(&Start);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void Start()
     {
         MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
         Ui.UseNotifier(new Snackbar("Welcome to MaterialWasm.", "Dismiss"));

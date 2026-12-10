@@ -60,6 +60,13 @@ mergeInto(LibraryManager.library, {
     console.log(UTF8ToString(textPtr));
   },
 
+  // Publishes the C# start function, so the page can call it like an export.
+  dom_set_start: function (start) {
+    Module["md_start"] = function () {
+      wasmTable.get(start)();
+    };
+  },
+
   dom_init__deps: ["$domState", "$domWrite", "$domRipple"],
   dom_init: function (scratch, size) {
     domState.scratch = scratch;

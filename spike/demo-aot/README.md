@@ -52,15 +52,31 @@ same public API, so `Components/`, `Theme/` and `Site/` compile as they are.
 
 ## What does not work
 
-- **No exported entry point.** `[UnmanagedCallersOnly(EntryPoint = "start")]`
-  compiles, but the export thunk calls the method from managed code and the
-  runtime aborts with `Invalid Program: attempted to call a
-  UnmanagedCallersOnly method from managed code`. The demo starts from `Main`
-  instead, which the runtime calls on load. The `ping` export in
-  `spike/wasm-open-aot` still works, so the difference is not yet clear.
 - **No `Console` output.** `Console.WriteLine` writes nothing here. The demo
   logs through `dom_log`, which calls `console.log`.
 - **No async.** Everything runs on one thread, as before.
+- **`Marshal.PtrToStringUTF8` returns nothing.** The back end walks the bytes
+  itself. This is why `Read` in `DomBackendAot.cs` is a loop.
+- **A field initializer may never run.** `dom.js` needs a buffer, so
+  `DomBackend` has an explicit static constructor. With only
+  `static readonly byte* Scratch = Init();` the runtime never ran it, and every
+  string from the page arrived empty.
+
+## How the page calls into C#
+
+`[UnmanagedCallersOnly(EntryPoint = "start")]` does not work: the export thunk
+calls the method from managed code and the runtime aborts with `Invalid Program:
+attempted to call a UnmanagedCallersOnly method from managed code`.
+
+So `Main` hands the page a pointer instead:
+
+1. `Main` calls `DomBackend.SetStart(&Start)`.
+2. `dom.js` sets `Module.md_start` to a wrapper that calls
+   `wasmTable.get(pointer)()`.
+3. `index.html` waits for `Module.md_start` and calls it. It polls, because
+   `Main` runs after `onRuntimeInitialized` here.
+
+The page then calls C# the same way the NetWasm page calls `app.start()`.
 
 ## How to build
 
