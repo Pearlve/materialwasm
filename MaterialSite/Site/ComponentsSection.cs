@@ -629,7 +629,7 @@ internal static class ComponentsSection
         Chip? removable = null;
         removable = new Chip("Removable", icon: "label", removable: true, onRemove: () =>
         {
-            removable?.Root.Remove();
+            removable?.Remove();
             Ui.Notify("Chip removed.");
         });
         chips.Add(removable!);

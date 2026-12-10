@@ -624,7 +624,9 @@ page.Add(new Chip("Design", "palette", false, true, false, on => Aot.Log("design
 page.Add(new Chip("Old tag", null, false, false, true, null, () => Aot.Log("removed")).Root);
 ```
 
-Members: `IsSelected`, `SetSelected(bool)`, `Size`.
+Members: `IsSelected`, `SetSelected(bool)`, `Size`, `Remove()`. `Remove` takes the
+chip off the page and frees the handlers on its own buttons; `TagInput` and a
+multi `Autocomplete` use it to drop a tag.
 
 ### ChipSet
 

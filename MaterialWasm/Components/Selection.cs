@@ -228,6 +228,8 @@ public sealed class Chip
     private bool _selected;
     private readonly bool _filter;
     private readonly Action<bool>? _onToggle;
+    private readonly DomNode _action;
+    private DomNode? _remove;
 
     public DomNode Root { get; }
 
@@ -238,27 +240,39 @@ public sealed class Chip
         _onToggle = onToggle;
 
         Root = Dom.Create("span", "md-chip");
-        var action = Dom.Create("button", "md-chip__action");
-        action.SetAttr("type", "button");
-        if (icon is not null) action.Add(Icons.Create(icon, "md-icon md-chip__icon"));
-        action.Add(Dom.Span("md-chip__label", label));
-        action.Add(Icons.Create("check", "md-icon md-chip__check"));
-        action.On("click", Toggle);
-        Root.Add(action);
+        _action = Dom.Create("button", "md-chip__action");
+        _action.SetAttr("type", "button");
+        if (icon is not null) _action.Add(Icons.Create(icon, "md-icon md-chip__icon"));
+        _action.Add(Dom.Span("md-chip__label", label));
+        _action.Add(Icons.Create("check", "md-icon md-chip__check"));
+        _action.On("click", Toggle);
+        Root.Add(_action);
 
         if (removable)
         {
-            var remove = Dom.Create("button", "md-chip__remove");
-            remove.SetAttr("type", "button").SetAttr("aria-label", "Remove " + label);
-            remove.Add(Icons.Create("close"));
-            remove.On("click", () => onRemove?.Invoke());
-            Root.Add(remove);
+            _remove = Dom.Create("button", "md-chip__remove");
+            _remove.SetAttr("type", "button").SetAttr("aria-label", "Remove " + label);
+            _remove.Add(Icons.Create("close"));
+            _remove.On("click", () => onRemove?.Invoke());
+            Root.Add(_remove);
         }
 
         Apply();
     }
 
     public bool IsSelected => _selected;
+
+    /// <summary>
+    /// Takes the chip off the page and frees the handlers on its own buttons, so
+    /// a list that you add to and clear again keeps nothing.
+    /// </summary>
+    public Chip Remove()
+    {
+        _action.Dispose();
+        _remove?.Dispose();
+        Root.Remove();
+        return this;
+    }
 
     public Chip Size(ControlSize size)
     {

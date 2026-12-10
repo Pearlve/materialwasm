@@ -171,7 +171,7 @@ public sealed class TagInput
     private readonly TextField _field;
     private readonly DomNode _list;
     private readonly List<string> _values = new();
-    private readonly List<DomNode> _nodes = new();
+    private readonly List<Chip> _chips = new();
     private readonly Action<string[]>? _changed;
     private readonly int _max;
 
@@ -212,7 +212,7 @@ public sealed class TagInput
         _values.Add(text);
         var chip = new Chip(text, null, false, false, true, null, () => Remove(text));
         _list.Add(chip.Root);
-        _nodes.Add(chip.Root);
+        _chips.Add(chip);
         _changed?.Invoke(Values);
         return this;
     }
@@ -223,8 +223,8 @@ public sealed class TagInput
         if (index < 0) return this;
 
         _values.RemoveAt(index);
-        _nodes[index].Remove();
-        _nodes.RemoveAt(index);
+        _chips[index].Remove();
+        _chips.RemoveAt(index);
         _changed?.Invoke(Values);
         return this;
     }

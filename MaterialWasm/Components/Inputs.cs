@@ -237,7 +237,7 @@ public sealed class Autocomplete
     private readonly List<DomNode> _labels = new();
     private readonly List<string> _itemValues = new();
     private readonly List<string> _picked = new();
-    private readonly List<DomNode> _chipNodes = new();
+    private readonly List<Chip> _chipList = new();
     private readonly Subscription _outside;
     private readonly Action<string>? _changed;
     private Func<string, string[]>? _search;
@@ -476,7 +476,7 @@ public sealed class Autocomplete
         _picked.Add(value);
         var chip = new Chip(value, null, false, false, true, null, () => RemovePick(value));
         _chips.Add(chip.Root);
-        _chipNodes.Add(chip.Root);
+        _chipList.Add(chip);
 
         _field.SetValue(string.Empty);
         Build(string.Empty);
@@ -489,8 +489,8 @@ public sealed class Autocomplete
         if (index < 0) return;
 
         _picked.RemoveAt(index);
-        _chipNodes[index].Remove();
-        _chipNodes.RemoveAt(index);
+        _chipList[index].Remove();
+        _chipList.RemoveAt(index);
         Build(string.Empty);
         _changed?.Invoke(Value);
         Open(true);
