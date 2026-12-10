@@ -60,6 +60,9 @@ internal static partial class DomBackend
     [JSC.JSImport("remove", Module)]
     private static extern void JS_Remove(JSC.JSObject element);
 
+    [JSC.JSImport("detach", Module)]
+    private static extern void JS_Detach(JSC.JSObject element);
+
     [JSC.JSImport("on", Module)]
     private static extern JSC.JSSubscription JS_On(JSC.JSObject element, string eventName, Action handler);
 
@@ -181,6 +184,8 @@ internal static partial class DomBackend
     public static void Mount(string selector, object element) => JS_Mount(selector, H(element));
 
     public static void Remove(object element) => JS_Remove(H(element));
+
+    public static void Detach(object element) => JS_Detach(H(element));
 
     public static Subscription On(object element, string eventName, Action handler) =>
         Wrap(JS_On(H(element), eventName, handler));

@@ -45,7 +45,10 @@ Three rules apply to every control:
 `RemoveClass`, `ToggleClass`, `Id`, `Style`, `Role`, `Aria`, `On`,
 `OnValue`, `OnChecked`, `OnSubmit`, `OnKey`, `OnEnter`, `Focus`,
 `ScrollIntoView`, `WithTooltip`, `SetDisabled`, `Value`, `Checked`, `Remove`,
-`Dispose`.
+`Detach`, `Dispose`.
+
+`Detach` takes the element off the page and keeps its handlers, for a node that
+goes back on the page. `Remove` is for a node that is done.
 
 `Remove` takes the element off the page and frees the handlers on that node, so
 a control that goes away for good leaves nothing behind. Handlers on child
@@ -1196,8 +1199,8 @@ toasts.Show("Copied.");
 Members: `Show(string)`, `Pending`, `Root`. The queue puts its own container on
 the page body, so you do not add `Root` yourself. A toast that goes away frees
 its two handlers, so a page that shows many toasts does not keep them. A toast goes away when its
-CSS animation ends. With reduced motion the animation is almost instant, so a
-toast is not readable for that user; show the same text in the page then.
+CSS animation ends. The page keeps the toast's own time when the user asks for
+reduced motion, so a toast still stays long enough to read.
 
 ### Confirm
 

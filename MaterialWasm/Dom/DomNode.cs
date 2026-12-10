@@ -106,6 +106,17 @@ public sealed class DomNode : IDisposable
         return this;
     }
 
+    /// <summary>
+    /// Takes the element off the page but keeps its handlers and its handle, for
+    /// a node that goes back on the page later. Use <see cref="Remove"/> for a
+    /// node that is done.
+    /// </summary>
+    public DomNode Detach()
+    {
+        Dom.Detach(Handle);
+        return this;
+    }
+
     public DomNode On(string eventName, Action handler)
     {
         _subscriptions.Add(Dom.OnEvent(Handle, eventName, handler));
@@ -222,6 +233,8 @@ public static class Dom
     internal static void SortTable(object table, int column, bool ascending) => DomBackend.SortTable(table, column, ascending);
 
     internal static void Remove(object element) => DomBackend.Remove(element);
+
+    internal static void Detach(object element) => DomBackend.Detach(element);
 
     internal static Subscription OnEvent(object element, string eventName, Action handler) =>
         DomBackend.On(element, eventName, handler);

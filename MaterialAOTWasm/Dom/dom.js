@@ -106,6 +106,13 @@ mergeInto(LibraryManager.library, {
     var sub = domState.subs[id];
     if (!sub) return;
     sub.element.removeEventListener(sub.name, sub.listener);
+    // A menu or a context menu also listens on the document. Leaving those
+    // listeners behind would keep the removed menu in memory.
+    if (sub.extra) {
+      for (var i = 0; i < sub.extra.length; i++) {
+        sub.extra[i][0].removeEventListener(sub.extra[i][1], sub.extra[i][2]);
+      }
+    }
     domState.subs[id] = null;
   },
 
@@ -218,6 +225,14 @@ mergeInto(LibraryManager.library, {
   dom_remove: function (handle) {
     var element = domGet(handle);
     if (element) element.remove();
+  },
+
+  // Takes the element off the page and keeps its handle, for a node that goes
+  // back on the page later with its handlers intact.
+  dom_detach__deps: ["$domGet"],
+  dom_detach: function (handle) {
+    var element = domGet(handle);
+    if (element && element.parentNode) element.parentNode.removeChild(element);
   },
 
   dom_on__deps: ["$domGet", "$domAddSub"],

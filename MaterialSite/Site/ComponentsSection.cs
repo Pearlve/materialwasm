@@ -240,6 +240,14 @@ internal static class ComponentsSection
             Ui.Notify("The panel and its trigger left the page.");
         }).Root);
 
+        // Detach keeps the handlers, so the panel works again when it goes back.
+        demo.Add(new Button("Detach the panel", ButtonVariant.Text, () => popover.Root.Detach()).Root);
+        demo.Add(new Button("Put the panel back", ButtonVariant.Text, () =>
+        {
+            demo.Add(popover.Root);
+            Ui.Notify("The panel is back with its handlers.");
+        }).Root);
+
         var toasts = new ToastQueue(2, 3500);
         var count = 0;
         demo.Add(new Button("Show toast", ButtonVariant.Filled, () => toasts.Show("Toast " + ++count)).Root);

@@ -64,6 +64,10 @@ export function remove(element) {
   if (element) element.remove();
 }
 
+export function detach(element) {
+  if (element && element.parentNode) element.parentNode.removeChild(element);
+}
+
 export function on(element, eventName, handler) {
   if (!element) return { dispose() {} };
   const listener = () => handler();

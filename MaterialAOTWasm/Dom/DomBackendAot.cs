@@ -207,6 +207,8 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    public static void Detach(object element) => DomDetach(H(element));
+
     public static void Remove(object element)
     {
         var handle = H(element);
@@ -431,6 +433,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_sortTable")] private static extern void DomSortTable(int table, int column, int ascending);
     [DllImport(Library, EntryPoint = "dom_appendToBody")] private static extern void DomAppendToBody(int element);
     [DllImport(Library, EntryPoint = "dom_release")] private static extern void DomRelease(int element);
+    [DllImport(Library, EntryPoint = "dom_detach")] private static extern void DomDetach(int element);
     [DllImport(Library, EntryPoint = "dom_mount")] private static extern void DomMount(byte* selector, int element);
     [DllImport(Library, EntryPoint = "dom_remove")] private static extern void DomRemove(int element);
     [DllImport(Library, EntryPoint = "dom_on")] private static extern int DomOn(int element, byte* eventName, delegate* unmanaged<int, void> callback, int id);

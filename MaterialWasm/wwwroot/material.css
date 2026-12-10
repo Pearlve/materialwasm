@@ -3020,7 +3020,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  /* A toast uses its animation as the time-out, so it keeps its own duration. */
+  *:not(.md-toast), *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
