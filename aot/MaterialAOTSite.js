@@ -3669,8 +3669,10 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
 
   
   function domPut(element) {
+      // The element keeps its own handle, so a release can find its children.
+      element.__mdHandle = domState.elements.length;
       domState.elements.push(element);
-      return domState.elements.length - 1;
+      return element.__mdHandle;
     }
   
   function _dom_create(tagPtr, classPtr) {
@@ -3854,6 +3856,17 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
       var parent = domGet(parentHandle);
       var child = domGet(childHandle);
       if (parent && child) parent.prepend(child);
+    }
+
+  function _dom_release(handle) {
+      var element = domState.elements[handle];
+      if (!element) return;
+      domState.elements[handle] = null;
+      var children = element.getElementsByTagName("*");
+      for (var i = 0; i < children.length; i++) {
+        var h = children[i].__mdHandle;
+        if (h !== undefined) domState.elements[h] = null;
+      }
     }
 
   function _dom_remove(handle) {
@@ -5251,6 +5264,8 @@ var wasmImports = {
   dom_onValue: _dom_onValue,
   /** @export */
   dom_prepend: _dom_prepend,
+  /** @export */
+  dom_release: _dom_release,
   /** @export */
   dom_remove: _dom_remove,
   /** @export */
