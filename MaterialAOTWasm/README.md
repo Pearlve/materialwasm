@@ -2,11 +2,10 @@
 
 **Material Design 3 components in C#, compiled ahead of time to WebAssembly.**
 
-This package holds the same components as
-[MaterialWasm](https://www.nuget.org/packages/MaterialWasm), built for a
-NativeAOT-LLVM app instead of NetWasm. It uses no NetWasm code.
+This package holds the Material Design 3 components in C#, compiled ahead of
+time to WebAssembly with NativeAOT-LLVM.
 
-**Version:** 0.1.0 · **License:** MIT
+**Version:** 0.1.1 · **License:** MIT
 
 ## What is inside
 
@@ -59,7 +58,7 @@ The project file then needs only this:
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.1.0" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.1.1" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
   </ItemGroup>
@@ -150,7 +149,6 @@ passed through `Aot.SetStart` does work.
 - Strings from the page arrive through a 64 KB buffer that grows to 4 MB. A
   longer string is cut and marked.
 
-## License and NetWasm
+## License
 
-This package is MIT. It uses no NetWasm code: it compiles with
-NativeAOT-LLVM, the open .NET ahead-of-time compiler.
+This package is MIT.

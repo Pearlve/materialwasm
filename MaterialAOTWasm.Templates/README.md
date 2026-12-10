@@ -3,7 +3,7 @@
 `dotnet new mataot` makes a Material 3 page in C# that publishes to
 WebAssembly. The page uses the
 [MaterialAOTWasm](https://www.nuget.org/packages/MaterialAOTWasm) package, so it
-compiles with NativeAOT-LLVM and uses no NetWasm code.
+compiles with NativeAOT-LLVM.
 
 ## Install and make a project
 

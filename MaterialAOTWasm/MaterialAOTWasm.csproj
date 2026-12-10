@@ -9,15 +9,15 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <PackageId>MaterialAOTWasm</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM. It uses no NetWasm code.</Description>
+    <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
-    <PackageTags>material;material-design;material3;webassembly;wasm;aot;nativeaot;ilcompiler;ui;components;css</PackageTags>
+    <RepositoryType>git</RepositoryType>wasm;aot;nativeaot;ilcompiler;ui;components;css</Pac
+    <PackageTags>material;material-design;material3;webassembly;kageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>First public build of the ahead-of-time package. The same components as MaterialWasm, with the NativeAOT-LLVM back end, dom.js and the stylesheet inside.</PackageReleaseNotes>
     <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
@@ -27,10 +27,13 @@
     <!-- The ahead-of-time back end and the JavaScript library it calls. -->
     <Compile Include="Aot\**\*.cs" />
     <Compile Include="Dom\**\*.cs" />
-    <!-- The components, the theme and the shared DOM layer: the same files as
-         the NetWasm package, minus its back end. -->
-    <Compile Include="..\MaterialWasm\**\*.cs"
-             Exclude="..\MaterialWasm\bin\**;..\MaterialWasm\obj\**;..\MaterialWasm\Dom\DomNetWasm.cs" />
+    <!-- The components, the theme and the shared DOM layer: the same files the
+         other package compiles, minus its back end. -->
+    <Compile Include="..\MaterialWasm\Components\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Reactive\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
+    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
   </ItemGroup>
 
   <ItemGroup>

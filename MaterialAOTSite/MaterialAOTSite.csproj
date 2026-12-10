@@ -22,7 +22,7 @@
     <Compile Include="ConsoleShim.cs" />
     <Compile Include="HttpSample.cs" />
     <Compile Include="Program.cs" />
-    <!-- The same page as the NetWasm build: one source tree, no copy. -->
+    <!-- The page sections: one source tree, no copy. -->
     <Compile Include="..\MaterialSite\Site\**\*.cs" />
   </ItemGroup>
 

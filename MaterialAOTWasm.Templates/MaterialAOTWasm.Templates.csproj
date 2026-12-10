@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <PackageType>Template</PackageType>
     <PackageId>MaterialAOTWasm.Templates</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>Pearlve</Authors>
     <Description>Project template for a MaterialAOTWasm app: dotnet new mataot creates a project that publishes to WebAssembly.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

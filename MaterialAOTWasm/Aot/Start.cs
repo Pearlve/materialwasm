@@ -10,8 +10,7 @@ public static unsafe class Aot
 {
     /// <summary>
     /// Gives the page a C# method it calls when the module loads. The page
-    /// reads it from <c>Module.onMaterialStart</c>, the same way the NetWasm
-    /// build starts.
+    /// reads it from <c>Module.onMaterialStart</c>, once.
     /// </summary>
     public static void SetStart(delegate* unmanaged<void> start) => DomBackend.SetStart(start);
 

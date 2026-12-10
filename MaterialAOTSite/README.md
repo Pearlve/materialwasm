@@ -1,9 +1,9 @@
 # The site, compiled ahead of time
 
-This project builds the same page as `MaterialSite`, with NativeAOT-LLVM
-instead of NetWasm. It uses the **MaterialAOTWasm** package, which compiles the
-same `MaterialWasm/` sources. The page code in `../MaterialSite/Site` is the
-same file set. So the two builds cannot drift.
+This project builds the same page as `MaterialSite`, with NativeAOT-LLVM. It
+uses the **MaterialAOTWasm** package, which compiles the same `MaterialWasm/`
+sources. The page code in `../MaterialSite/Site` is the same file set. So the two
+builds cannot drift.
 
 ## Result
 
@@ -21,24 +21,20 @@ same file set. So the two builds cannot drift.
 | CSS | 93,357 raw, 12,599 brotli |
 | Total over the wire | **451,567 brotli** in 3 files |
 
-The NetWasm build of the same page is 560,680 brotli. This copy is 19% smaller.
+## How the package and the page share one tree
 
-## How the two builds share one tree
-
-The DOM layer is split in two:
+The DOM layer has two parts:
 
 - `MaterialWasm/Dom/DomNode.cs` holds the shared API: `DomNode`, `Subscription`
   and the `Dom` helpers. It has no interop. An element is an `object`.
-- `MaterialWasm/Dom/DomNetWasm.cs` is the NetWasm back end: `JSImport` calls
-  with `JSObject` handles.
 - `MaterialAOTWasm/Dom/DomBackendAot.cs` is the ahead-of-time back end:
   `DllImport` calls with `int` handles.
 
-The `MaterialAOTWasm` package project compiles `MaterialWasm/**/*.cs` and leaves
-out `DomNetWasm.cs`. This project references that project and compiles
-`../MaterialSite/Site/**/*.cs`. It owns three files: `Program.cs`, the entry
-point, `ConsoleShim.cs`, and `HttpSample.cs`, the sample HTTP card. The NetWasm
-page exports `start`; this build starts from `Main`.
+The `MaterialAOTWasm` package project compiles the components, the theme, the
+reactive helpers and `DomNode.cs` from `MaterialWasm/`. This project references
+that project and compiles `../MaterialSite/Site/**/*.cs`. It owns three files:
+`Program.cs`, the entry point, `ConsoleShim.cs`, and `HttpSample.cs`, the sample
+HTTP card. This build starts from `Main`.
 
 A package reference cannot carry `buildTransitive` files, so this project
 imports `MaterialAOTWasm.props` and `MaterialAOTWasm.targets` itself and points
@@ -153,5 +149,5 @@ Without those values, `emcc` stops with `LLVM_ROOT is set to empty value`.
 - `serve.py`: a static server that sends `application/wasm`.
 - `index.html`: the page shell.
 - `nuget.config`: adds the feed that holds the NativeAOT-LLVM release candidate.
-- `../MaterialSite/Site`: the same page sections as the NetWasm build.
+- `../MaterialSite/Site`: the page sections this site compiles.
 - `../MaterialAOTWasm`: the package project.
