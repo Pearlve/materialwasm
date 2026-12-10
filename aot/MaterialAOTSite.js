@@ -3682,6 +3682,11 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
       return domPut(element);
     }
 
+  function _dom_detach(handle) {
+      var element = domGet(handle);
+      if (element && element.parentNode) element.parentNode.removeChild(element);
+    }
+
   
   var domState = {
   elements:[null],
@@ -3786,6 +3791,13 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
       var sub = domState.subs[id];
       if (!sub) return;
       sub.element.removeEventListener(sub.name, sub.listener);
+      // A menu or a context menu also listens on the document. Leaving those
+      // listeners behind would keep the removed menu in memory.
+      if (sub.extra) {
+        for (var i = 0; i < sub.extra.length; i++) {
+          sub.extra[i][0].removeEventListener(sub.extra[i][1], sub.extra[i][2]);
+        }
+      }
       domState.subs[id] = null;
     }
 
@@ -5228,6 +5240,8 @@ var wasmImports = {
   dom_copyText: _dom_copyText,
   /** @export */
   dom_create: _dom_create,
+  /** @export */
+  dom_detach: _dom_detach,
   /** @export */
   dom_fileNames: _dom_fileNames,
   /** @export */
