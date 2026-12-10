@@ -613,6 +613,75 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-weight: 700;
 }
 
+/* The star control, for a label you make yourself. */
+.md-required {
+  display: inline;
+  color: var(--md-error);
+  font-weight: 700;
+  cursor: help;
+}
+
+.md-required--off { display: none; }
+
+.md-required__star { margin-left: 0.25em; }
+
+.md-required__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A label with the star, for a control that makes no label of its own. */
+.md-required-label {
+  display: inline-flex;
+  align-items: baseline;
+  margin: 0 0 6px;
+  color: var(--md-on-surface);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.md-field-group { display: grid; gap: 8px; }
+
+/* Error messages from the error provider: an icon and a line per control. */
+.md-errors {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-errors__item { display: none; align-items: flex-start; gap: 6px; }
+
+.md-errors__item--on { display: flex; }
+
+.md-errors__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--md-error);
+  color: var(--md-on-error);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.md-errors__text {
+  color: var(--md-error);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
 .md-check--error { flex-wrap: wrap; }
 .md-check--error .md-check__box { border-color: var(--md-error); }
 .md-check--error .md-check__label { color: var(--md-error); }

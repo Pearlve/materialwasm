@@ -3564,7 +3564,7 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
       domState.subs.push({ element: element, name: eventName, listener: listener });
       return domState.subs.length - 1;
     }
-  function _dom_bindDialogBackdrop(handle) {
+  function _dom_bindDialogBackdrop(handle, callback, id) {
       var dialog = domGet(handle);
       if (!dialog) return 0;
       var onBackdrop = function (event) {
@@ -3575,7 +3575,9 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
           event.clientX <= box.right &&
           event.clientY >= box.top &&
           event.clientY <= box.bottom;
-        if (!inside) dialog.close();
+        if (inside) return;
+        dialog.close();
+        if (callback) wasmTable.get(callback)(id);
       };
       return domAddSub(dialog, "click", onBackdrop);
     }

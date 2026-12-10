@@ -79,7 +79,8 @@
       "module": "material.dom",
       "name": "bindDialogBackdrop",
       "parameters": [
-        "object"
+        "object",
+        "callback"
       ],
       "result": "subscription",
       "call": "status",
@@ -809,7 +810,7 @@
       "module": "material.dom",
       "importName": "on",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.06000266.2",
+      "exportName": "netwasm.callback.06000278.2",
       "parameters": [],
       "result": "void"
     },
@@ -817,7 +818,7 @@
       "module": "material.dom",
       "importName": "onValue",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.06000267.2",
+      "exportName": "netwasm.callback.06000279.2",
       "parameters": [
         "string"
       ],
@@ -827,7 +828,7 @@
       "module": "material.dom",
       "importName": "onChecked",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.06000268.2",
+      "exportName": "netwasm.callback.0600027a.2",
       "parameters": [
         "bool"
       ],
@@ -837,7 +838,7 @@
       "module": "material.dom",
       "importName": "onEnter",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.06000269.1",
+      "exportName": "netwasm.callback.0600027b.1",
       "parameters": [],
       "result": "void"
     },
@@ -845,7 +846,7 @@
       "module": "material.dom",
       "importName": "onSubmit",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.0600026a.1",
+      "exportName": "netwasm.callback.0600027c.1",
       "parameters": [],
       "result": "void"
     },
@@ -853,10 +854,18 @@
       "module": "material.dom",
       "importName": "onKey",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.0600026b.1",
+      "exportName": "netwasm.callback.0600027d.1",
       "parameters": [
         "string"
       ],
+      "result": "void"
+    },
+    {
+      "module": "material.dom",
+      "importName": "bindDialogBackdrop",
+      "parameterIndex": 1,
+      "exportName": "netwasm.callback.06000289.1",
+      "parameters": [],
       "result": "void"
     }
   ],
