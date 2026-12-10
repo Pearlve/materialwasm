@@ -1093,6 +1093,14 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   white-space: nowrap;
 }
 .md-table td { padding: 13px 16px; border-top: 1px solid var(--md-outline-variant); vertical-align: middle; }
+
+/* Banded rows. A grid keeps its spare rows out of the count with the hidden
+   attribute, so the stripes stay right after a filter or a page change. */
+.md-table tbody tr:nth-child(even of :not([hidden])) {
+  background: color-mix(in srgb, var(--md-on-surface) 3%, transparent);
+}
+
+/* Hover and selection come after the band, so they win on the same row. */
 .md-table tbody tr:hover { background: color-mix(in srgb, var(--md-primary) 4%, transparent); }
 .md-table__sort {
   display: inline-flex;
