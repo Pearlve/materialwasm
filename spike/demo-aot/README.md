@@ -70,13 +70,16 @@ attempted to call a UnmanagedCallersOnly method from managed code`.
 
 So `Main` hands the page a pointer instead:
 
-1. `Main` calls `DomBackend.SetStart(&Start)`.
-2. `dom.js` sets `Module.md_start` to a wrapper that calls
-   `wasmTable.get(pointer)()`.
-3. `index.html` waits for `Module.md_start` and calls it. It polls, because
-   `Main` runs after `onRuntimeInitialized` here.
+1. The page sets `Module.onMaterialStart` before the glue loads.
+2. `Main` calls `DomBackend.SetStart(&Start)`.
+3. `dom.js` publishes `Module.md_start` and calls `Module.onMaterialStart`
+   with it, once.
+4. The page's handler runs `Start`.
 
-The page then calls C# the same way the NetWasm page calls `app.start()`.
+There is no timer and no polling: the page runs start when C# hands it over.
+`Main` runs after `onRuntimeInitialized` here, so a handler in
+`onRuntimeInitialized` would be too early. If the page forgets
+`onMaterialStart`, `dom.js` writes an error to the console.
 
 ## How to build
 

@@ -60,11 +60,16 @@ mergeInto(LibraryManager.library, {
     console.log(UTF8ToString(textPtr));
   },
 
-  // Publishes the C# start function, so the page can call it like an export.
+  // Hands the C# start function to the page. The page sets Module.onMaterialStart,
+  // so it runs the moment C# registers it. No timer, no polling.
   dom_set_start: function (start) {
-    Module["md_start"] = function () {
-      wasmTable.get(start)();
-    };
+    var call = wasmTable.get(start);
+    Module["md_start"] = call;
+    if (typeof Module["onMaterialStart"] === "function") {
+      Module["onMaterialStart"](call);
+    } else {
+      console.error("[dom] the page did not set Module.onMaterialStart");
+    }
   },
 
   dom_init__deps: ["$domState", "$domWrite", "$domRipple"],
