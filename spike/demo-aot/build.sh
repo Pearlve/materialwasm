@@ -45,7 +45,9 @@ export EM_CACHE="${EM_CACHE:-$cache_tools}"
 rm -rf obj bin
 
 echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (from $sdk_pack)"
-dotnet publish -c Release -o out > build.log 2>&1 || {
+# The ILCompiler targets look for EMSDK or EmscriptenSdkToolsPath. Point them at
+# the pack we found, so the build also works on a machine without emsdk.
+dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
   tail -20 build.log
   echo "publish failed" >&2
   exit 1
