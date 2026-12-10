@@ -269,6 +269,8 @@ public static class Dom
 
     internal static Subscription BindOutside(object panel, object except) => DomBackend.BindOutside(panel, except);
 
+    internal static Subscription BindDialogBackdrop(object dialog) => DomBackend.BindDialogBackdrop(dialog);
+
     /// <summary>Creates an element with an optional class and text.</summary>
     public static DomNode Create(string tag, string className = "", string? text = null)
     {

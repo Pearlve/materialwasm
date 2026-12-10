@@ -192,6 +192,28 @@ export function setDialog(dialog, open) {
   }
 }
 
+// Closes a modal dialog when the pointer lands on the backdrop behind it.
+// A click inside the dialog box keeps it open.
+export function bindDialogBackdrop(dialog) {
+  if (!dialog) return { dispose() {} };
+  const onBackdrop = (event) => {
+    if (!dialog.open || event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    const inside =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
+    if (!inside) dialog.close();
+  };
+  dialog.addEventListener("click", onBackdrop);
+  return {
+    dispose() {
+      dialog.removeEventListener("click", onBackdrop);
+    },
+  };
+}
+
 export function showSnackbar(element, milliseconds) {
   if (!element) return;
   element.classList.add("md-snackbar--open");

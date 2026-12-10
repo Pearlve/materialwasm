@@ -13,6 +13,7 @@ public static unsafe class App
     public static void Main()
     {
         DomBackend.SetStart(&Start);
+        Console.WriteLine("[demo] Main ran. The page starts through Module.onMaterialStart.");
     }
 
     [UnmanagedCallersOnly]

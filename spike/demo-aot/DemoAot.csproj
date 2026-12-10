@@ -23,6 +23,7 @@
   <ItemGroup>
     <Compile Include="..\..\MaterialWasm\**\*.cs"
              Exclude="..\..\MaterialWasm\bin\**;..\..\MaterialWasm\obj\**;..\..\MaterialWasm\Dom\DomNetWasm.cs" />
+    <Compile Include="ConsoleShim.cs" />
     <Compile Include="DomBackendAot.cs" />
     <Compile Include="HttpSample.cs" />
     <Compile Include="Program.cs" />
