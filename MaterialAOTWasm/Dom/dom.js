@@ -367,7 +367,7 @@ mergeInto(LibraryManager.library, {
   // Closes a modal dialog when the pointer lands on the backdrop behind it.
   // A click inside the dialog box keeps it open.
   dom_bindDialogBackdrop__deps: ["$domGet", "$domAddSub"],
-  dom_bindDialogBackdrop: function (handle) {
+  dom_bindDialogBackdrop: function (handle, callback, id) {
     var dialog = domGet(handle);
     if (!dialog) return 0;
     var onBackdrop = function (event) {
@@ -378,7 +378,9 @@ mergeInto(LibraryManager.library, {
         event.clientX <= box.right &&
         event.clientY >= box.top &&
         event.clientY <= box.bottom;
-      if (!inside) dialog.close();
+      if (inside) return;
+      dialog.close();
+      if (callback) wasmTable.get(callback)(id);
     };
     return domAddSub(dialog, "click", onBackdrop);
   },

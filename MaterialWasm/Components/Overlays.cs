@@ -88,20 +88,24 @@ public sealed class ToastQueue
         toast.Add(Dom.Span("md-toast__text", text));
 
         var close = new IconButton("close", "Dismiss");
-        close.Root.On("click", () => Dismiss(toast));
+        close.Root.On("click", () => Dismiss(toast, close.Root));
         toast.Add(close.Root);
 
         // The end of the animation is the time-out. A click and the animation
         // can both arrive, so the class marks a toast that is already gone.
-        toast.On("animationend", () => Dismiss(toast));
+        toast.On("animationend", () => Dismiss(toast, close.Root));
         _root.Add(toast);
     }
 
-    private void Dismiss(DomNode toast)
+    private void Dismiss(DomNode toast, DomNode close)
     {
         if (toast.HasClass("md-toast--gone")) return;
         toast.Class("md-toast--gone");
 
+        // Free the two handlers before the node leaves, so a page that shows
+        // many toasts does not keep a handler for each of them.
+        toast.Dispose();
+        close.Dispose();
         toast.Remove();
         if (_showing > 0) _showing--;
         if (_pending.Count == 0) return;
@@ -222,6 +226,10 @@ public static class Confirm
             Dom.Paragraph("md-text", message),
             new DialogAction(noLabel),
             new DialogAction(yesLabel, onYes, true));
+
+        // The dialog takes itself off the page on any close, so a page that asks
+        // again and again keeps one dialog at most.
+        dialog.OnClose(() => dialog.Remove());
 
         dialog.Open();
         return dialog;

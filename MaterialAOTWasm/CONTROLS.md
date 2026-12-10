@@ -474,6 +474,63 @@ Members: `Required(TextField | TextArea | SelectField | Checkbox, string?)`,
 `Email(TextField, string?)`, `Check(TextField | TextArea, Func<string, string?>)`,
 `Validate()`, `Clear()`.
 
+### RequiredMark
+
+The star that marks a label as required, with the word for screen readers.
+The fields above add it for you. Use it on a label you make yourself.
+
+```csharp
+public RequiredMark(bool required = true)
+```
+
+```csharp
+var label = Dom.Span("md-required-label", "Delivery address");
+label.Add(new RequiredMark().Root);
+page.Add(label);
+```
+
+Members: `Show(bool)`, `Root`.
+
+### RequiredLabel
+
+A label with the required star, for a control that makes no label of its own,
+such as a segmented control or a group of chips.
+
+```csharp
+public RequiredLabel(string text, bool required = true)
+```
+
+```csharp
+page.Add(new RequiredLabel("Team size").Root);
+page.Add(new Segmented(new[] { "1-5", "6-20" }, 0).Root);
+```
+
+Members: `Show(bool)`, `Mark`, `Root`.
+
+### ErrorProvider
+
+One error message per control that you name, with an icon. Use it for the
+controls that keep no error text of their own, like a tag input or a group;
+`ValidationProvider` covers the fields it knows.
+
+```csharp
+public ErrorProvider()
+```
+
+```csharp
+var errors = new ErrorProvider();
+page.Add(tags.Root);
+page.Add(errors.Root);
+errors.SetError(tags.Root, tags.Values.Length == 0 ? "Add one tag." : null);
+```
+
+Members: `SetError(DomNode, string?)`, `Message(DomNode)`, `Clear()`,
+`HasErrors`, `Root`. `SetError` marks the control with `aria-invalid` and
+`aria-describedby`, and a null message clears both. Add `Root` just after the
+control: it holds one line per message and a line that is cleared takes no
+space. It does not keep its own list of rules, so call `SetError` when the
+value changes.
+
 ## Selection
 
 ### Checkbox
@@ -1046,11 +1103,14 @@ var dialog = new Dialog("Delete item?",
                         Dom.Paragraph("md-text", "This cannot be undone."),
                         new DialogAction("Cancel", () => Aot.Log("cancel")),
                         new DialogAction("Delete", () => Aot.Log("delete"), true));
-page.Add(dialog.Root);
 page.Add(new Button("Delete", ButtonVariant.Filled, dialog.Open).Root);
 ```
 
-Members: `Open()`, `Close()`, `Body`.
+Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Body`. A dialog
+puts itself on the page body when you make it, so do not add `Root` yourself.
+`OnClose` runs for any close. `Remove` closes the dialog, takes it off the page
+and frees its handlers and the handlers of its buttons; call it when the dialog
+is done, or use `Confirm.Ask`, which does this for you.
 
 ### Snackbar
 
@@ -1122,7 +1182,8 @@ toasts.Show("Copied.");
 ```
 
 Members: `Show(string)`, `Pending`, `Root`. The queue puts its own container on
-the page body, so you do not add `Root` yourself. A toast goes away when its
+the page body, so you do not add `Root` yourself. A toast that goes away frees
+its two handlers, so a page that shows many toasts does not keep them. A toast goes away when its
 CSS animation ends. With reduced motion the animation is almost instant, so a
 toast is not readable for that user; show the same text in the page then.
 
@@ -1142,7 +1203,9 @@ page.Add(button.Root);
 ```
 
 The call opens the dialog and returns it. The yes action runs, then the dialog
-closes.
+closes. Whatever closes it (a button, Escape or the backdrop), the dialog takes
+itself off the page and frees its handlers, so asking again and again leaves no
+nodes behind. Make a `Dialog` yourself when it must stay on the page.
 
 ### CommandPalette
 
@@ -1161,8 +1224,9 @@ var palette = new CommandPalette()
 page.Add(new Button("Commands", ButtonVariant.Outlined, () => palette.Open()).Root);
 ```
 
-Members: `Add(label, icon, run)`, `Open()`, `Close()`, `Root`. The palette adds
-itself to the page body. Enter runs the first command that matches, a click runs
+Members: `Add(label, icon, run)`, `Open()`, `Close()`, `Root`. The palette makes
+one dialog when you make it and uses that dialog for each open, so opening it
+many times adds nothing. The palette adds itself to the page body. Enter runs the first command that matches, a click runs
 its own command, and Escape closes the dialog.
 
 ### Menu

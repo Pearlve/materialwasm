@@ -3,6 +3,155 @@ using System.Collections.Generic;
 
 namespace MaterialWasm;
 
+/// <summary>The star that marks a label as required, with a word for screen readers.</summary>
+public sealed class RequiredMark
+{
+    public DomNode Root { get; }
+
+    public RequiredMark(bool required = true)
+    {
+        Root = Dom.Span("md-required");
+        Root.Add(Dom.Create("span", "md-required__star", "*"));
+        Root.Add(Dom.Create("span", "md-required__text", " required"));
+        Show(required);
+    }
+
+    /// <summary>Shows or hides the star, for a form whose rules change at run time.</summary>
+    public RequiredMark Show(bool required)
+    {
+        Root.ToggleClass("md-required--off", !required);
+        return this;
+    }
+}
+
+/// <summary>
+/// A label with the required star, for a control that makes no label of its own,
+/// such as a segmented control or a group of chips.
+/// </summary>
+public sealed class RequiredLabel
+{
+    public DomNode Root { get; }
+
+    public RequiredMark Mark { get; }
+
+    public RequiredLabel(string text, bool required = true)
+    {
+        Root = Dom.Span("md-required-label", text);
+        Mark = new RequiredMark(required);
+        Root.Add(Mark.Root);
+    }
+
+    public RequiredLabel Show(bool required)
+    {
+        Mark.Show(required);
+        return this;
+    }
+}
+
+/// <summary>
+/// One error message per control that you name, with an icon. Use it for the
+/// controls that keep no error text of their own: <see cref="ValidationProvider"/>
+/// covers the fields it knows.
+/// </summary>
+public sealed class ErrorProvider
+{
+    private static int _next;
+
+    private readonly string _prefix = "md-error-" + Numbers.Digits(++_next);
+    private readonly List<Entry> _entries = new();
+
+    public DomNode Root { get; }
+
+    public ErrorProvider()
+    {
+        Root = Dom.Create("ul", "md-errors");
+        Root.Role("status").Aria("live", "polite");
+    }
+
+    /// <summary>True while at least one message is shown.</summary>
+    public bool HasErrors
+    {
+        get
+        {
+            foreach (var entry in _entries)
+            {
+                if (entry.Message is not null) return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>Shows a message for one control. A null or empty message clears it.</summary>
+    public ErrorProvider SetError(DomNode control, string? message)
+    {
+        var text = string.IsNullOrWhiteSpace(message) ? null : message;
+        var entry = Find(control);
+
+        if (entry is null)
+        {
+            if (text is null) return this;
+
+            var id = _prefix + "-" + Numbers.Digits(_entries.Count + 1);
+            var item = Dom.Create("li", "md-errors__item");
+            item.Id(id);
+            item.Add(Dom.Span("md-errors__icon", "!"));
+
+            var line = Dom.Span("md-errors__text");
+            item.Add(line);
+            Root.Add(item);
+
+            entry = new Entry { Control = control, Item = item, Text = line, Id = id };
+            _entries.Add(entry);
+        }
+
+        entry.Message = text;
+        entry.Text.SetText(text ?? string.Empty);
+        entry.Item.ToggleClass("md-errors__item--on", text is not null);
+
+        control.Aria("invalid", text is null ? "false" : "true");
+        if (text is null) control.RemoveAttr("aria-describedby");
+        else control.Aria("describedby", entry.Id);
+
+        return this;
+    }
+
+    /// <summary>The message for one control, or null when it shows none.</summary>
+    public string? Message(DomNode control) => Find(control)?.Message;
+
+    /// <summary>Removes every message.</summary>
+    public ErrorProvider Clear()
+    {
+        foreach (var entry in _entries)
+        {
+            if (entry.Message is null) continue;
+            SetError(entry.Control, null);
+        }
+        return this;
+    }
+
+    private Entry? Find(DomNode control)
+    {
+        foreach (var entry in _entries)
+        {
+            if (ReferenceEquals(entry.Control, control)) return entry;
+        }
+        return null;
+    }
+
+    private sealed class Entry
+    {
+        public DomNode Control { get; init; } = null!;
+
+        public DomNode Item { get; init; } = null!;
+
+        public DomNode Text { get; init; } = null!;
+
+        public string Id { get; init; } = string.Empty;
+
+        public string? Message { get; set; }
+    }
+}
+
 /// <summary>
 /// Holds one rule per field and shows the error text on that field. Call
 /// <see cref="Validate"/> on submit. Each field also clears its own error when

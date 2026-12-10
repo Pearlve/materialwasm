@@ -219,7 +219,7 @@ export function setDialog(dialog, open) {
 
 // Closes a modal dialog when the pointer lands on the backdrop behind it.
 // A click inside the dialog box keeps it open.
-export function bindDialogBackdrop(dialog) {
+export function bindDialogBackdrop(dialog, callback) {
   if (!dialog) return { dispose() {} };
   const onBackdrop = (event) => {
     if (!dialog.open || event.target !== dialog) return;
@@ -229,7 +229,9 @@ export function bindDialogBackdrop(dialog) {
       event.clientX <= box.right &&
       event.clientY >= box.top &&
       event.clientY <= box.bottom;
-    if (!inside) dialog.close();
+    if (inside) return;
+    dialog.close();
+    if (callback) callback();
   };
   dialog.addEventListener("click", onBackdrop);
   return {

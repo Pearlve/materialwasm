@@ -112,7 +112,7 @@ internal static partial class DomBackend
     private static extern void JS_SetDialog(JSC.JSObject dialog, bool open);
 
     [JSC.JSImport("bindDialogBackdrop", Module)]
-    private static extern JSC.JSSubscription JS_BindDialogBackdrop(JSC.JSObject dialog);
+    private static extern JSC.JSSubscription JS_BindDialogBackdrop(JSC.JSObject dialog, Action callback);
 
     [JSC.JSImport("showSnackbar", Module)]
     private static extern void JS_ShowSnackbar(JSC.JSObject element, int milliseconds);
@@ -226,7 +226,11 @@ internal static partial class DomBackend
 
     public static void HideSnackbar(object element) => JS_HideSnackbar(H(element));
 
-    public static Subscription BindDialogBackdrop(object dialog) => Wrap(JS_BindDialogBackdrop(H(dialog)));
+    private static readonly Action NoBackdropClick = static () => { };
+
+    public static Subscription BindDialogBackdrop(object dialog) => Wrap(JS_BindDialogBackdrop(H(dialog), NoBackdropClick));
+
+    public static Subscription BindDialogBackdrop(object dialog, Action onBackdrop) => Wrap(JS_BindDialogBackdrop(H(dialog), onBackdrop));
 
     public static Subscription BindMenu(object trigger, object menu) => Wrap(JS_BindMenu(H(trigger), H(menu)));
 

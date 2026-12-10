@@ -551,13 +551,28 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "rule",
             "Required fields & errors",
-            "Required labels carry a star. The error provider checks every field on submit, marks the field, and clears the message as you type.",
+            "Required labels carry a star. The validation provider checks every field on submit, marks the field, and clears the message as you type. The error provider does the same for a control that keeps no error text of its own.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
         var broken = new TextField("Work email", "email", FieldVariant.Outlined, "We reply within one business day", "mail").Required();
         broken.Error("Enter a valid email address.");
         demo.Add(broken.Root);
+
+        // A control that makes no label and no error text of its own.
+        var skills = new TagInput("Add a skill");
+        var skillErrors = new ErrorProvider();
+        var skillGroup = Dom.Div("md-field-group");
+        skillGroup.Add(new RequiredLabel("Skills").Root);
+        skillGroup.Add(skills.Root);
+        skillGroup.Add(skillErrors.Root);
+        skillGroup.Add(new Button("Check skills", ButtonVariant.Text, () =>
+        {
+            skillErrors.SetError(
+                skills.Root,
+                skills.Values.Length == 0 ? "Add at least one skill." : null);
+        }).Root);
+        demo.Add(skillGroup);
 
         var form = new MaterialForm();
         var name = new TextField("Your name").Required();
