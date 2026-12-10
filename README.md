@@ -43,6 +43,9 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `TimePicker` — clock dial with an hour step, a minute step and an AM/PM
   toggle.
 - `SearchBar` — rounded search field with a clear action and Enter handling.
+- `OtpField` — a row of single-digit boxes for a one-time code. Typing moves
+  to the next box, Backspace steps back, a paste spreads over the boxes, and a
+  full code calls `onComplete`.
 - `FileField` — dashed drop-zone style picker that lists selected file names.
 - `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()`,
   `NoValidate()` and `Reset()`.
@@ -265,6 +268,8 @@ MaterialSite/               Demo website (JsModule page host)
   Program.cs                start/stop exports and page composition
   Site/                     shell, hero, gallery, form, data, theming
   index.html, app.mjs       static page shell
+SctsReg/                    SCTS member portal migrated from Angular
+                            (see SctsReg/README.md)
 global.json                 pins NetWasm.Sdk 0.16.1
 ```
 

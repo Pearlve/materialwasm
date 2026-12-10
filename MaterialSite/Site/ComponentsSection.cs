@@ -165,7 +165,7 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "edit_note",
             "Text fields",
-            "Outlined and filled fields with floating labels, supporting text, selects, search, textarea and file upload.",
+            "Outlined and filled fields with floating labels, supporting text, selects, search, textarea, file upload and a one-time code.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
@@ -180,6 +180,14 @@ internal static class ComponentsSection
         demo.Add(new SearchBar("Search components").Root);
         demo.Add(new TextArea("Message", 3).Root);
         demo.Add(new FileField("Attach a brief", "application/pdf,image/*").Root);
+
+        // Typing, Backspace and a paste all run in C# through the DOM layer.
+        demo.Add(new OtpField(
+            "Verification code",
+            6,
+            null,
+            code => Ui.Notify("Code " + code + " entered."),
+            "Six digits from the authenticator app. Paste works too.").Root);
 
         return card.Root;
     }

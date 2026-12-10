@@ -579,6 +579,210 @@ public sealed class FileField
     }
 }
 
+/// <summary>A row of single-digit boxes that collects a one-time code.</summary>
+public sealed class OtpField
+{
+    private readonly DomNode[] _cells;
+    private readonly string _hint;
+    private DomNode? _support;
+    private readonly Action<string>? _changed;
+    private readonly Action<string>? _complete;
+    private readonly int _length;
+
+    public DomNode Root { get; }
+
+    public OtpField(
+        string label = "Verification code",
+        int length = 6,
+        Action<string>? onChange = null,
+        Action<string>? onComplete = null,
+        string? supporting = null)
+    {
+        _length = length < 2 ? 2 : length;
+        _changed = onChange;
+        _complete = onComplete;
+
+        Root = Dom.Div("md-otp");
+        Root.Role("group").Aria("label", label);
+        Root.Add(Dom.Span("md-otp__label", label));
+
+        var boxes = Dom.Div("md-otp__boxes");
+        _cells = new DomNode[_length];
+        for (var i = 0; i < _length; i++)
+        {
+            // An even count gets a short dash in the middle, like a printed code.
+            if (i == _length / 2 && _length % 2 == 0) boxes.Add(Dom.Span("md-otp__gap", "–"));
+
+            var index = i;
+            var cell = Dom.Create("input", "md-otp__cell");
+            cell.SetAttr("type", "text")
+                .SetAttr("inputmode", "numeric")
+                .SetAttr("autocomplete", i == 0 ? "one-time-code" : "off");
+            cell.Aria("label", label + " digit " + (i + 1));
+            cell.OnValue("input", value => Type(index, value));
+            cell.OnKey(key => Press(index, key));
+            _cells[i] = cell;
+            boxes.Add(cell);
+        }
+
+        Root.Add(boxes);
+
+        _hint = supporting ?? string.Empty;
+        if (_hint.Length > 0)
+        {
+            _support = Dom.Span("md-otp__support", _hint);
+            Root.Add(_support);
+        }
+    }
+
+    /// <summary>The code as typed, so far. Gaps stay empty.</summary>
+    public string Value
+    {
+        get
+        {
+            var text = string.Empty;
+            foreach (var cell in _cells) text += cell.Value;
+            return text;
+        }
+        set => Fill(value);
+    }
+
+    public bool IsComplete => Value.Length == _length;
+
+    public OtpField Name(string name)
+    {
+        for (var i = 0; i < _cells.Length; i++) _cells[i].SetAttr("name", name + "-" + (i + 1));
+        return this;
+    }
+
+    /// <summary>Shows a message on the support line. Null puts the hint back.</summary>
+    public OtpField Error(string? message)
+    {
+        Root.ToggleClass("md-otp--error", message is not null);
+
+        if (message is null)
+        {
+            // Go back to the hint. Drop the line if the field never had one.
+            if (_support is null) return this;
+            if (_hint.Length == 0)
+            {
+                _support.Remove();
+                _support = null;
+                return this;
+            }
+
+            _support.SetText(_hint);
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-otp__support");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
+    }
+
+    public OtpField Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    public OtpField Focus()
+    {
+        _cells[0].Focus();
+        return this;
+    }
+
+    public OtpField Clear()
+    {
+        Fill(string.Empty);
+        _cells[0].Focus();
+        return this;
+    }
+
+    private void Type(int index, string value)
+    {
+        var digits = OnlyDigits(value);
+        if (digits.Length == 0)
+        {
+            SetCell(index, null);
+            Changed();
+            return;
+        }
+
+        // A paste lands in one box, so the extra digits spread to the right.
+        for (var i = 0; i < digits.Length && index + i < _length; i++)
+        {
+            SetCell(index + i, digits[i]);
+        }
+
+        var next = index + digits.Length;
+        _cells[next < _length ? next : _length - 1].Focus();
+        Changed();
+    }
+
+    private void Press(int index, string key)
+    {
+        switch (key)
+        {
+            case "Backspace":
+                // A filled box clears itself; an empty one steps back.
+                if (_cells[index].Value.Length > 0 || index == 0) return;
+                SetCell(index - 1, null);
+                _cells[index - 1].Focus();
+                Changed();
+                break;
+            case "ArrowLeft":
+                if (index > 0) _cells[index - 1].Focus();
+                break;
+            case "ArrowRight":
+                if (index < _length - 1) _cells[index + 1].Focus();
+                break;
+        }
+    }
+
+    private void Fill(string value)
+    {
+        var digits = OnlyDigits(value);
+        for (var i = 0; i < _length; i++)
+        {
+            SetCell(i, i < digits.Length ? digits[i] : null);
+        }
+
+        var next = digits.Length < _length ? digits.Length : _length - 1;
+        _cells[next].Focus();
+        Changed();
+    }
+
+    private void SetCell(int index, char? digit)
+    {
+        var filled = digit.HasValue;
+        _cells[index].Value = filled ? digit!.Value.ToString() : string.Empty;
+        _cells[index].ToggleClass("md-otp__cell--filled", filled);
+    }
+
+    private void Changed()
+    {
+        var code = Value;
+        _changed?.Invoke(code);
+        if (code.Length == _length) _complete?.Invoke(code);
+    }
+
+    private static string OnlyDigits(string text)
+    {
+        var digits = string.Empty;
+        foreach (var character in text)
+        {
+            if (character >= '0' && character <= '9') digits += character;
+        }
+        return digits;
+    }
+}
+
 /// <summary>A form whose submit is routed to C# instead of navigating.</summary>
 public sealed class MaterialForm
 {
