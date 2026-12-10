@@ -1,6 +1,6 @@
 const startup = Object.freeze({
-  buildFingerprint: "f7a7b98cbe0ea3550be378f455a65eec72c70a5a36aa9243acda138a6a9884de",
-  manifestSha256: "304fef387428a7d13e9d52cfca962f77356d6b7c20f10d7d83f5d78a2fbe4984",
+  buildFingerprint: "59b0a54c8e874ae6de9187f9c416a82482f5eec8aee47251f12b3f5ed7aa8e99",
+  manifestSha256: "df92141d4a1492e93cd2092ada524f5244b0ec267e6a642e237abc0b330a23ab",
 });
 const exports = Object.freeze(["start","stop"]);
 const page = import("./netwasm.page.mjs");
