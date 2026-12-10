@@ -119,6 +119,7 @@ public sealed class Dialog
 public sealed class Snackbar
 {
     private readonly DomNode _message;
+    private DomNode? _action;
 
     public DomNode Root { get; }
 
@@ -131,14 +132,14 @@ public sealed class Snackbar
 
         if (actionLabel is not null)
         {
-            var action = Dom.Create("button", "md-snackbar__action", actionLabel);
-            action.SetAttr("type", "button");
-            action.On("click", () =>
+            _action = Dom.Create("button", "md-snackbar__action", actionLabel);
+            _action.SetAttr("type", "button");
+            _action.On("click", () =>
             {
                 onAction?.Invoke();
                 Hide();
             });
-            Root.Add(action);
+            Root.Add(_action);
         }
 
         Dom.AppendToBody(Root);
@@ -153,6 +154,18 @@ public sealed class Snackbar
     public void Show(int milliseconds = 4200) => Dom.ShowSnackbar(Root.Handle, milliseconds);
 
     public void Hide() => Dom.HideSnackbar(Root.Handle);
+
+    /// <summary>
+    /// Hides the snackbar, takes it off the page and frees its handlers. A page
+    /// that makes a snackbar for each message calls this instead of reusing one.
+    /// </summary>
+    public Snackbar Remove()
+    {
+        Hide();
+        _action?.Dispose();
+        Root.Remove();
+        return this;
+    }
 }
 
 /// <summary>A menu that opens beside its trigger and closes on outside clicks.</summary>
@@ -206,6 +219,7 @@ public sealed class Menu
 public sealed class ContextMenu
 {
     private readonly Subscription _subscription;
+    private readonly List<DomNode> _items = new();
 
     public DomNode Root { get; }
 
@@ -229,6 +243,7 @@ public sealed class ContextMenu
             Dom.CloseMenu(Root.Handle);
         });
         Root.Add(item);
+        _items.Add(item);
         return this;
     }
 
@@ -241,6 +256,18 @@ public sealed class ContextMenu
     public ContextMenu Close()
     {
         Dom.CloseMenu(Root.Handle);
+        return this;
+    }
+
+    /// <summary>
+    /// Takes the menu off the page and frees the handlers of its items and of the
+    /// right-click binding.
+    /// </summary>
+    public ContextMenu Remove()
+    {
+        _subscription.Dispose();
+        foreach (var item in _items) item.Dispose();
+        Root.Remove();
         return this;
     }
 }

@@ -178,6 +178,16 @@ public sealed class NavigationDrawer
         Root.Aria("hidden", "true");
     }
 
+    /// <summary>
+    /// Takes the mobile scrim off the page and frees its click handler, for a page
+    /// that builds the drawer again.
+    /// </summary>
+    public NavigationDrawer RemoveScrim()
+    {
+        _scrim.Remove();
+        return this;
+    }
+
     public void Toggle()
     {
         if (_open) Close();

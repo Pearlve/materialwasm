@@ -17,8 +17,10 @@ mergeInto(LibraryManager.library, {
   },
 
   $domPut: function (element) {
+    // The element keeps its own handle, so a release can find its children.
+    element.__mdHandle = domState.elements.length;
     domState.elements.push(element);
-    return domState.elements.length - 1;
+    return element.__mdHandle;
   },
 
   // Copies a JS string into the buffer C# gave us and returns its address.
@@ -105,6 +107,21 @@ mergeInto(LibraryManager.library, {
     if (!sub) return;
     sub.element.removeEventListener(sub.name, sub.listener);
     domState.subs[id] = null;
+  },
+
+  // Lets go of the handles of one element and every element under it, so a
+  // subtree that leaves the page can be collected. C# never uses a released
+  // handle again.
+  dom_release__deps: ["$domState"],
+  dom_release: function (handle) {
+    var element = domState.elements[handle];
+    if (!element) return;
+    domState.elements[handle] = null;
+    var children = element.getElementsByTagName("*");
+    for (var i = 0; i < children.length; i++) {
+      var h = children[i].__mdHandle;
+      if (h !== undefined) domState.elements[h] = null;
+    }
   },
 
   dom_create__deps: ["$domGet", "$domPut"],

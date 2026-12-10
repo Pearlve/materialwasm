@@ -1135,7 +1135,9 @@ snack.Show();          // default 4,200 ms
 snack.SetMessage("Item deleted.").Show(6000);
 ```
 
-Members: `Show(int milliseconds = 4200)`, `Hide()`, `SetMessage(string)`.
+Members: `Show(int milliseconds = 4200)`, `Hide()`, `SetMessage(string)`,
+`Remove()`. The snackbar adds itself to the page body when you make it.
+`Remove` hides it, takes it off the page and frees its handler.
 
 ### Tooltip
 
@@ -1272,7 +1274,8 @@ page.Add(target).Add(context.Root);
 ```
 
 Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
-`Close()`.
+`Close()`, `Remove()`. The menu adds itself to the page body when you make it.
+`Remove` takes it off the page and frees the handlers of its items.
 
 ### LinearProgress
 
@@ -1650,7 +1653,9 @@ page.Add(drawer.Root);
 
 Members: `AddSection(string)`, `AddItem(string icon, string label, string targetId, bool active)`,
 `AddExternalItem(string icon, string label, string href)`, `Open()`, `Close()`,
-`Toggle()`, `Header`, `Items`, `Footer`.
+`Toggle()`, `RemoveScrim()`, `Header`, `Items`, `Footer`. The drawer puts a mobile
+scrim on the page body. `RemoveScrim` takes it off and frees its handler, for a
+page that builds the drawer again.
 
 ### Section
 

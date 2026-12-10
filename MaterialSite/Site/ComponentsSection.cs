@@ -668,6 +668,20 @@ internal static class ComponentsSection
         row.Add(menu.Root);
         demo.Add(row);
 
+        // A snackbar made for one message can leave the page again, and so can a
+        // drawer scrim.
+        var temp = new Snackbar("This snackbar comes off the page.", "Remove", null);
+        var cleanup = Dom.Div("md-row");
+        cleanup.Add(new Button("Show a snackbar", ButtonVariant.Outlined, () => temp.Show(60000)).Root);
+        cleanup.Add(new Button("Remove the snackbar", ButtonVariant.Text, () => temp.Remove()).Root);
+        cleanup.Add(new Button("Drop a drawer scrim", ButtonVariant.Text, () =>
+        {
+            var drawer = new NavigationDrawer();
+            drawer.RemoveScrim();
+            Ui.Notify("A drawer scrim was made and removed.");
+        }).Root);
+        demo.Add(cleanup);
+
         var progressCard = Dom.Div("md-mini-card");
         var progressHead = Dom.Div("md-mini-card__head");
         progressHead.Add(Dom.Span("md-mini-card__title", "Upload progress"));
@@ -999,6 +1013,14 @@ internal static class ComponentsSection
         context.AddDivider();
         context.AddItem("Delete", "delete", () => Ui.Notify("Deleted."));
         demo.Add(area);
+
+        var ctxRow = Dom.Div("md-row");
+        ctxRow.Add(new Button("Remove the context menu", ButtonVariant.Text, () =>
+        {
+            context.Remove();
+            Ui.Notify("The context menu left the page.");
+        }).Root);
+        demo.Add(ctxRow);
 
         return card.Root;
     }

@@ -207,7 +207,15 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
-    public static void Remove(object element) => DomRemove(H(element));
+    public static void Remove(object element)
+    {
+        var handle = H(element);
+        DomRemove(handle);
+
+        // The page keeps a slot for every element it makes. Give the slots of
+        // this subtree back, so a removed node does not stay in memory.
+        DomRelease(handle);
+    }
 
     public static Subscription On(object element, string eventName, Action handler)
     {
@@ -422,6 +430,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_prepend")] private static extern void DomPrepend(int parent, int child);
     [DllImport(Library, EntryPoint = "dom_sortTable")] private static extern void DomSortTable(int table, int column, int ascending);
     [DllImport(Library, EntryPoint = "dom_appendToBody")] private static extern void DomAppendToBody(int element);
+    [DllImport(Library, EntryPoint = "dom_release")] private static extern void DomRelease(int element);
     [DllImport(Library, EntryPoint = "dom_mount")] private static extern void DomMount(byte* selector, int element);
     [DllImport(Library, EntryPoint = "dom_remove")] private static extern void DomRemove(int element);
     [DllImport(Library, EntryPoint = "dom_on")] private static extern int DomOn(int element, byte* eventName, delegate* unmanaged<int, void> callback, int id);
