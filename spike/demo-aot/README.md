@@ -9,14 +9,18 @@ site code and one small back end. So the two builds cannot drift.
 | Check | Result |
 | --- | --- |
 | Build | Works. The publish ends with the known `WasmAssembliesToBundle` error, but writes all files. |
-| Page | Renders. 2,025 elements under `#app`. |
+| Page | Renders. 2,035 elements under `#app`. |
 | Events | Work. The theme button switches to dark and back. A text field fires its value handler. |
-| wasm | 1,721,418 raw, **394,806 brotli** |
-| JS glue | 196,443 raw, 40,770 brotli |
+| HTTP | Works, and does not block: `HTTP 200 · 1025 bytes` arrives after the click returns. |
+| Long input | Works: a 200,000 byte value grows the buffer to 256 KB and arrives whole. |
+| Console | Works: `Console.WriteLine` reaches the browser console. |
+| Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
+| wasm | 1,727,984 raw, **396,190 brotli** |
+| JS glue | 197,676 raw, 41,040 brotli |
 | CSS | 91,692 raw, 12,439 brotli |
-| Total over the wire | **448,015 brotli** in 3 files |
+| Total over the wire | **449,669 brotli** in 3 files |
 
-The NetWasm build of the same page is 560,680 brotli. This copy is 21% smaller.
+The NetWasm build of the same page is 560,680 brotli. This copy is 20% smaller.
 
 ## How the two builds share one tree
 
@@ -31,8 +35,9 @@ The DOM layer is split in two:
 
 Both back ends implement the same static class, `DomBackend`. The AOT project
 compiles `../../MaterialWasm/**/*.cs` and `../../MaterialSite/Site/**/*.cs`,
-and leaves out `DomNetWasm.cs`. The only file it owns is `Program.cs`, because
-the NetWasm page exports `start` and this one starts from `Main`.
+and leaves out `DomNetWasm.cs`. The files it owns are small: `Program.cs`, the
+entry point, `ConsoleShim.cs`, and `HttpSample.cs`, the sample HTTP card. The
+NetWasm page exports `start`; this build starts from `Main`.
 
 The NetWasm back end calls JavaScript through `JSImport` and passes `JSObject`
 handles. NativeAOT-LLVM has no such bridge, so its back end works like this:
@@ -57,26 +62,54 @@ The page has a card, "Live HTTP call". The button runs C#, which fetches
 result:
 
 ```
-HTTP 200 · 1023 bytes · MaterialWasm — Material Design 3 components for NetWasm
+HTTP 200 · 1025 bytes · MaterialWasm — Material Design 3 components for NetWasm
 ```
 
 How it works:
 
-1. `fetchlib.js` adds one C function, `net_fetch`, that does a synchronous GET
-   and copies the body into a buffer that C# owns.
-2. `HttpSample.cs` calls it with `[DllImport("__internal")]` and reads the
-   status and the bytes.
-3. The card shows the status, the size and the page title. The snackbar shows
-   the status and the size.
+1. `fetchlib.js` adds one C function, `net_fetch`, that starts a GET with the
+   browser `fetch` API. It returns at once, so the page keeps working: the card
+   says "Waiting for the answer…" and the button is disabled.
+2. When the answer arrives, `fetchlib.js` copies the body into a buffer that C#
+   owns and calls the C# callback with the id, the status, the size and a flag
+   that says if the body was cut.
+3. `HttpSample.cs` finds the card by the id, frees the buffer and shows the
+   status, the size and the page title. The snackbar shows the status and the
+   size.
 
-This is the same recipe as `spike/wasm-open-aot`. The call goes through the
-browser, so the server must allow CORS. GitHub Pages does.
+So C# starts a request across a turn of the event loop. Nothing blocks, and
+there is no timer. The call goes through the browser, so the server must allow
+CORS. GitHub Pages does.
+
+## Strings that come back from the page
+
+`dom.js` copies each string from the page into one buffer that C# owns. It
+starts at 64 KB.
+
+- When a string does not fit, `dom.js` copies the part that fits and records how
+  many bytes the whole string needs. `dom_needed` returns that number.
+- `DomBackend` then gives `dom.js` a bigger buffer, up to 4 MB, and reads the
+  value again. A long value is never lost.
+- A string above 4 MB keeps the first 4 MB and ends with ` …[cut short]`. The
+  page console also gets a warning line.
+
+So a value that does not fit is not cut without a word.
+
+## Console output
+
+`System.Console` writes nothing in this runtime. `ConsoleShim.cs` defines
+`MaterialSite.Console`, which sends each line to the browser console through
+`dom_log`. A type in the enclosing namespace wins over a type that a using
+directive imports, so the demo files write `Console.WriteLine` and reach the
+shim. `Program.Main` prints one line to show that it ran. The shared library
+stays in `MaterialWasm` and logs with `DomBackend.Log`.
+
+`Console.Error` sends a line through `dom_error`, which calls `console.error`.
 
 ## What does not work
 
-- **No `Console` output.** `Console.WriteLine` writes nothing here. The demo
-  logs through `dom_log`, which calls `console.log`.
-- **No async.** Everything runs on one thread, as before.
+- **No threads.** Everything runs on one thread, as before. A callback runs on
+  the event loop, when the page is free.
 - **`Marshal.PtrToStringUTF8` returns nothing.** The back end walks the bytes
   itself. This is why `Read` in `DomBackendAot.cs` is a loop.
 - **A field initializer may never run.** `dom.js` needs a buffer, so
@@ -105,7 +138,17 @@ There is no timer and no polling: the page runs start when C# hands it over.
 
 ## How to build
 
-Set the emscripten variables (Git Bash):
+One command, from Git Bash, sets the emscripten variables and publishes:
+
+```bash
+bash spike/demo-aot/build.sh
+```
+
+The script also copies `index.html` and `material.css` into `out/` and prints the
+file sizes. It clears `obj/` first, because the linker skips the JavaScript glue
+when only a `.js` file changed. Then run `python spike/demo-aot/serve.py`.
+
+To do it by hand, set the emscripten variables (Git Bash):
 
 ```bash
 export DOTNET_EMSCRIPTEN_LLVM_ROOT="C:\Program Files\dotnet\packs\Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.win-x64\10.0.16\tools\bin"
@@ -125,15 +168,18 @@ python serve.py        # http://127.0.0.1:8123
 
 ## Files
 
-- `DomBackendAot.cs`: the handle-based DOM back end and the P/Invoke
-  declarations.
+- `DomBackendAot.cs`: the handle-based DOM back end, the string buffer and the
+  P/Invoke declarations.
 - `dom.js`: the JavaScript library. It holds the element table, the listener
   table and the string buffer.
-- `Program.cs`: the demo page, built from `Main`.
+- `fetchlib.js`: the `fetch` call and the callback for its answer.
+- `ConsoleShim.cs`: `Console`, which writes to the browser console.
+- `HttpSample.cs`: the HTTP card.
+- `Program.cs`: `Main`, which builds the page.
 - `../../MaterialSite/Site`: the same page sections as the NetWasm build.
 - `../../MaterialWasm`: the same component library and theme as the NetWasm
   build.
-- `Program.cs`: `Main`, which builds the page.
 - `DemoAot.csproj`: `net10.0`, `browser-wasm`, `PublishTrimmed`,
   `InvariantGlobalization`, `DirectPInvoke` and `LinkerArg`.
+- `build.sh`: the publish, with the emscripten variables.
 - `serve.py`: a static server that sends `application/wasm`.

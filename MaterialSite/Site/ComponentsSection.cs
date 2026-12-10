@@ -340,7 +340,14 @@ internal static class ComponentsSection
         chips.Add(new Chip("Design", icon: "palette", selected: true, filter: true, onToggle: on => Ui.Notify("Design " + (on ? "selected." : "cleared."))));
         chips.Add(new Chip("Forms", icon: "edit_note", filter: true, onToggle: on => Ui.Notify("Forms " + (on ? "selected." : "cleared."))));
         chips.Add(new Chip("Data", icon: "table_chart", filter: true, onToggle: on => Ui.Notify("Data " + (on ? "selected." : "cleared."))));
-        chips.Add(new Chip("Removable", icon: "label", removable: true, onRemove: () => Ui.Notify("Chip removed.")));
+        // The chip needs its own handle to leave the page, so it is built first.
+        Chip? removable = null;
+        removable = new Chip("Removable", icon: "label", removable: true, onRemove: () =>
+        {
+            removable?.Root.Remove();
+            Ui.Notify("Chip removed.");
+        });
+        chips.Add(removable!);
         demo.Add(chips.Root);
 
         demo.Add(new Segmented(new[] { "Day", "Week", "Month" }, 1, index => Ui.Notify("View: " + new[] { "Day", "Week", "Month" }[index] + ".")).Root);

@@ -11,18 +11,27 @@ namespace MaterialWasm;
 internal static unsafe class DomBackend
 {
     private const string Library = "__Internal";
-    private const int ScratchSize = 64 * 1024;
 
-    private static readonly byte* Scratch;
+    // The buffer that a string from the page lands in. It starts small and grows
+    // when a value does not fit, so a long input is not cut without a word.
+    private const int InitialScratchSize = 64 * 1024;
+    private const int MaxScratchSize = 4 * 1024 * 1024;
+    private const string CutShort = " …[cut short]";
+
+    private static byte* _scratch;
+    private static int _scratchSize;
+
+    // The size of the last string that was cut, so one value warns only once.
+    private static int _cutSize;
 
     // An explicit static constructor, so it runs before the first call. A field
     // initializer alone is not enough here: nothing reads the field, so the
     // runtime never ran it and dom.js had no buffer to write into.
     static DomBackend()
     {
-        var scratch = (byte*)NativeMemory.Alloc(ScratchSize);
-        DomInit(scratch, ScratchSize);
-        Scratch = scratch;
+        _scratchSize = InitialScratchSize;
+        _scratch = (byte*)NativeMemory.AllocZeroed((nuint)_scratchSize);
+        DomInit(_scratch, _scratchSize);
     }
 
     private static int H(object handle) => (int)handle;
@@ -38,6 +47,49 @@ internal static unsafe class DomBackend
         var bytes = new byte[length];
         for (var i = 0; i < length; i++) bytes[i] = pointer[i];
         return Encoding.UTF8.GetString(bytes);
+    }
+
+    // Gives dom.js a bigger buffer. It copies nothing, so the caller reads the
+    // value again after this.
+    private static void Grow(int needed)
+    {
+        var before = _scratchSize;
+        var size = before;
+        while (size < needed && size < MaxScratchSize) size *= 2;
+        if (size > MaxScratchSize) size = MaxScratchSize;
+        if (size == before) return;
+
+        var buffer = (byte*)NativeMemory.AllocZeroed((nuint)size);
+        DomInit(buffer, size);
+        NativeMemory.Free(_scratch);
+        _scratch = buffer;
+        _scratchSize = size;
+
+        Log($"[dom] The string buffer grew from {before} to {size} bytes: a string from the page needed {needed}.");
+    }
+
+    // Returns the text, and grows the buffer once when the page said the text did
+    // not fit. A value above the limit keeps as much as fits and says so.
+    private static string Resolve(string text, int needed, Func<string> again)
+    {
+        if (needed <= 0) return text;
+
+        if (needed <= MaxScratchSize)
+        {
+            Grow(needed);
+            return again();
+        }
+
+        // Fill the buffer to the limit, then warn once for this value, not once
+        // for each read of it.
+        Grow(MaxScratchSize);
+        if (_cutSize != needed)
+        {
+            _cutSize = needed;
+            Log($"[dom] A string from the page needs {needed} bytes, more than the {MaxScratchSize} byte limit. It is cut short.");
+        }
+
+        return again() + CutShort;
     }
 
     private static byte* Utf8(string? value)
@@ -56,6 +108,13 @@ internal static unsafe class DomBackend
     {
         var a = Utf8(text);
         try { DomLog(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
+    public static void Error(string text)
+    {
+        var a = Utf8(text);
+        try { DomError(a); }
         finally { NativeMemory.Free(a); }
     }
 
@@ -207,7 +266,11 @@ internal static unsafe class DomBackend
         return new Subscription(() => DomOff(listener));
     }
 
-    public static string GetValue(object element) => Read(DomGetValue(H(element)));
+    public static string GetValue(object element)
+    {
+        var handle = H(element);
+        return Resolve(Read(DomGetValue(handle)), DomNeeded(), () => Read(DomGetValue(handle)));
+    }
 
     public static void SetValue(object element, string value)
     {
@@ -267,14 +330,24 @@ internal static unsafe class DomBackend
         return new Subscription(() => DomOff(listener));
     }
 
+    public static Subscription BindDialogBackdrop(object dialog)
+    {
+        var listener = DomBindDialogBackdrop(H(dialog));
+        return new Subscription(() => DomOff(listener));
+    }
+
     public static Subscription BindOutside(object panel, object except)
     {
         var listener = DomBindOutside(H(panel), H(except));
         return new Subscription(() => DomOff(listener));
     }
 
-    public static string[] FileNames(object input) =>
-        Read(DomFileNames(H(input))).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    public static string[] FileNames(object input)
+    {
+        var handle = H(input);
+        var text = Resolve(Read(DomFileNames(handle)), DomNeeded(), () => Read(DomFileNames(handle)));
+        return text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
 
     public static bool Validate(object form) => DomValidate(H(form)) != 0;
 
@@ -309,6 +382,8 @@ internal static unsafe class DomBackend
 
     [DllImport(Library, EntryPoint = "dom_init")] private static extern void DomInit(byte* scratch, int size);
     [DllImport(Library, EntryPoint = "dom_log")] private static extern void DomLog(byte* text);
+    [DllImport(Library, EntryPoint = "dom_error")] private static extern void DomError(byte* text);
+    [DllImport(Library, EntryPoint = "dom_needed")] private static extern int DomNeeded();
     [DllImport(Library, EntryPoint = "dom_set_start")] private static extern void DomSetStart(delegate* unmanaged<void> start);
     [DllImport(Library, EntryPoint = "dom_create")] private static extern int DomCreate(byte* tag, byte* className);
     [DllImport(Library, EntryPoint = "dom_setText")] private static extern void DomSetText(int element, byte* text);
@@ -349,6 +424,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_closeMenu")] private static extern void DomCloseMenu(int menu);
     [DllImport(Library, EntryPoint = "dom_bindContextMenu")] private static extern int DomBindContextMenu(int target, int menu);
     [DllImport(Library, EntryPoint = "dom_bindOutside")] private static extern int DomBindOutside(int panel, int except);
+    [DllImport(Library, EntryPoint = "dom_bindDialogBackdrop")] private static extern int DomBindDialogBackdrop(int dialog);
     [DllImport(Library, EntryPoint = "dom_fileNames")] private static extern byte* DomFileNames(int input);
     [DllImport(Library, EntryPoint = "dom_validate")] private static extern int DomValidate(int form);
     [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);

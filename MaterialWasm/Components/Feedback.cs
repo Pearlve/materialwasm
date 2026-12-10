@@ -27,6 +27,8 @@ public sealed class Dialog
 
     public DomNode Body { get; }
 
+    private readonly Subscription _backdrop;
+
     public Dialog(string title, DomNode content, params DialogAction[] actions)
     {
         Root = Dom.Create("dialog", "md-dialog");
@@ -58,6 +60,7 @@ public sealed class Dialog
         }
 
         Dom.AppendToBody(Root);
+        _backdrop = Dom.BindDialogBackdrop(Root.Handle);
     }
 
     public void Open() => Dom.SetDialog(Root.Handle, true);
@@ -443,6 +446,8 @@ public sealed class BottomSheet
 
     public DomNode Body { get; }
 
+    private readonly Subscription _backdrop;
+
     public BottomSheet(string title, DomNode content, params DialogAction[] actions)
     {
         Root = Dom.Create("dialog", "md-sheet");
@@ -476,6 +481,7 @@ public sealed class BottomSheet
         }
 
         Dom.AppendToBody(Root);
+        _backdrop = Dom.BindDialogBackdrop(Root.Handle);
     }
 
     public void Open() => Dom.SetDialog(Root.Handle, true);
@@ -495,6 +501,8 @@ public sealed class SideSheet
     public DomNode Root { get; }
 
     public DomNode Body { get; }
+
+    private readonly Subscription _backdrop;
 
     public SideSheet(string title, DomNode content, params DialogAction[] actions)
     {
@@ -528,6 +536,7 @@ public sealed class SideSheet
         }
 
         Dom.AppendToBody(Root);
+        _backdrop = Dom.BindDialogBackdrop(Root.Handle);
     }
 
     public SideSheet Side(SheetSide side)

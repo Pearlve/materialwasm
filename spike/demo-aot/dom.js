@@ -7,6 +7,9 @@ mergeInto(LibraryManager.library, {
     subs: [null],
     scratch: 0,
     size: 0,
+    // The bytes the last string needed, when it did not fit. C# reads it with
+    // dom_needed, grows the buffer and asks again.
+    needed: 0,
   },
 
   $domGet: function (handle) {
@@ -19,12 +22,19 @@ mergeInto(LibraryManager.library, {
   },
 
   // Copies a JS string into the buffer C# gave us and returns its address.
+  // When the text does not fit, it copies the part that does fit, records how
+  // many bytes the whole text needs in domState.needed, and C# gives us a
+  // bigger buffer and reads again. A string never shrinks without a word.
+  $domWrite__deps: ["$domState"],
   $domWrite: function (text) {
+    domState.needed = 0;
     if (!domState.scratch) return 0;
     var value = text == null ? "" : String(text);
     var length = lengthBytesUTF8(value);
-    if (length >= domState.size) length = domState.size - 1;
-    stringToUTF8(value, domState.scratch, length + 1);
+    var room = domState.size - 1;
+    if (length > room) domState.needed = length + 1;
+    var fit = length < room ? length : room;
+    stringToUTF8(value, domState.scratch, fit + 1);
     return domState.scratch;
   },
 
@@ -58,6 +68,16 @@ mergeInto(LibraryManager.library, {
 
   dom_log: function (textPtr) {
     console.log(UTF8ToString(textPtr));
+  },
+
+  dom_error: function (textPtr) {
+    console.error(UTF8ToString(textPtr));
+  },
+
+  // The size the last string needed, or 0 when it fit.
+  dom_needed__deps: ["$domState"],
+  dom_needed: function () {
+    return domState.needed;
   },
 
   // Hands the C# start function to the page. The page sets Module.onMaterialStart,
@@ -317,6 +337,25 @@ mergeInto(LibraryManager.library, {
     } else if (dialog.open) {
       dialog.close();
     }
+  },
+
+  // Closes a modal dialog when the pointer lands on the backdrop behind it.
+  // A click inside the dialog box keeps it open.
+  dom_bindDialogBackdrop__deps: ["$domGet", "$domAddSub"],
+  dom_bindDialogBackdrop: function (handle) {
+    var dialog = domGet(handle);
+    if (!dialog) return 0;
+    var onBackdrop = function (event) {
+      if (!dialog.open || event.target !== dialog) return;
+      var box = dialog.getBoundingClientRect();
+      var inside =
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom;
+      if (!inside) dialog.close();
+    };
+    return domAddSub(dialog, "click", onBackdrop);
   },
 
   dom_showSnackbar__deps: ["$domGet"],
