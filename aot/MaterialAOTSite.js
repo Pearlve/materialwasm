@@ -3641,6 +3641,30 @@ var UTF8Decoder = globalThis.TextDecoder && new TextDecoder();
       if (menu) menu.classList.remove("md-menu--open");
     }
 
+  function _dom_copyText(textPtr) {
+      var text = UTF8ToString(textPtr);
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "true");
+      area.style.position = "fixed";
+      area.style.top = "-1000px";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (error) {
+        ok = false;
+      }
+      area.remove();
+      if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+      }
+      // 1 means the copy happened now. 0 means the caller cannot know yet.
+      return ok ? 1 : 0;
+    }
+
   
   function domPut(element) {
       domState.elements.push(element);
@@ -5185,6 +5209,8 @@ var wasmImports = {
   dom_bindOutside: _dom_bindOutside,
   /** @export */
   dom_closeMenu: _dom_closeMenu,
+  /** @export */
+  dom_copyText: _dom_copyText,
   /** @export */
   dom_create: _dom_create,
   /** @export */

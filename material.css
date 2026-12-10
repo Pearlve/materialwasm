@@ -1757,6 +1757,94 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .md-row--between { justify-content: space-between; }
 .md-stack { display: flex; flex-direction: column; gap: 12px; }
+.md-stack--row { flex-direction: row; align-items: center; }
+.md-stack--wrap { flex-wrap: wrap; }
+.md-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Layout primitives. Grid and Columns read their count from a custom
+   property, so a control can change it without a new class. */
+.md-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--md-grid-columns, 12), minmax(0, 1fr));
+  gap: 16px;
+}
+.md-grid__item { min-width: 0; grid-column: span var(--md-span, 12); }
+.md-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--md-columns, 2), minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .md-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .md-grid__item { grid-column: span 6; }
+  .md-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .md-grid { grid-template-columns: minmax(0, 1fr); }
+  .md-grid__item { grid-column: span 1; }
+}
+
+/* Breakpoint helpers. The widths match the Breakpoint enum: 600, 905, 1240. */
+.md-show--above-small,
+.md-show--above-medium,
+.md-show--above-large { display: none; }
+
+@media (min-width: 600px) {
+  .md-show--above-small { display: block; }
+  .md-show--below-small,
+  .md-hide--above-small { display: none; }
+}
+
+@media (min-width: 905px) {
+  .md-show--above-medium { display: block; }
+  .md-show--below-medium,
+  .md-hide--above-medium { display: none; }
+}
+
+@media (min-width: 1240px) {
+  .md-show--above-large { display: block; }
+  .md-show--below-large,
+  .md-hide--above-large { display: none; }
+}
+
+@media (max-width: 599.98px) {
+  .md-hide--below-small { display: none; }
+}
+
+@media (max-width: 904.98px) {
+  .md-hide--below-medium { display: none; }
+}
+
+@media (max-width: 1239.98px) {
+  .md-hide--below-large { display: none; }
+}
+
+/* App shell: a top bar, an optional rail, and the main area. */
+.md-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100vh;
+}
+.md-shell__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+}
+.md-shell__main { min-width: 0; padding: 24px; }
+.md-shell--flush .md-shell__main { padding: 0; }
+
+@media (max-width: 1080px) {
+  .md-shell__body { grid-template-columns: minmax(0, 1fr); }
+  .md-shell__body .md-shell__rail { display: none; }
+}
+
+/* A shell inside a specimen has a fixed height, not the page height. */
+.md-shell.md-shell--demo { min-height: 0; height: 340px; }
+.md-shell--demo { overflow: hidden; }
+.md-shell--demo .md-shell__main { overflow: auto; }
 .md-grow { flex: 1; }
 .md-text-sm { font-size: 0.82rem; }
 .md-text-xs { font-size: 0.72rem; }
@@ -2524,6 +2612,342 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   .md-hero__stats { gap: 14px 24px; }
   .md-theme-row { align-items: flex-start; }
   .md-side-sheet { width: min(340px, 92vw); }
+}
+
+/* Tree: nested rows. A caret turns when a branch is open. */
+.md-tree,
+.md-tree__group { list-style: none; margin: 0; padding: 0; }
+.md-tree__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.md-tree__row:hover { background: var(--md-surface-container-high); }
+.md-tree__caret {
+  display: inline-flex;
+  width: 18px;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+.md-tree__item--open > .md-tree__row .md-tree__caret { transform: rotate(90deg); }
+.md-tree__group { display: none; padding-inline-start: 20px; }
+.md-tree__item--open > .md-tree__group { display: block; }
+
+/* Stat: a label, a big number and a trend. */
+.md-stat { display: flex; flex-direction: column; gap: 2px; }
+.md-stat__label { color: var(--md-on-surface-variant); font-size: 13px; }
+.md-stat__value { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.md-stat__trend { color: var(--md-on-surface-variant); font-size: 13px; }
+.md-stat__trend--up { color: #1b7f3b; }
+.md-stat__trend--down { color: var(--md-error); }
+
+/* Description list: term and value in two columns. */
+.md-desc {
+  display: grid;
+  grid-template-columns: minmax(110px, 32%) minmax(0, 1fr);
+  gap: 10px 16px;
+  margin: 0;
+}
+.md-desc__term { color: var(--md-on-surface-variant); }
+.md-desc__value { margin: 0; }
+
+@media (max-width: 600px) {
+  .md-desc { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+  .md-desc__value { margin-bottom: 10px; }
+}
+
+/* Calendar: a month grid with a button for each day. */
+.md-calendar {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 360px);
+  padding: 12px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container);
+}
+.md-calendar__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.md-calendar__title { font-weight: 600; }
+.md-calendar__nav--previous .md-icon { transform: rotate(180deg); }
+.md-calendar__week,
+.md-calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.md-calendar__weekday { color: var(--md-on-surface-variant); font-size: 12px; padding: 4px 0; text-align: center; }
+.md-calendar__day,
+.md-calendar__blank { aspect-ratio: 1; }
+.md-calendar__day.md-calendar__blank { visibility: hidden; }
+.md-calendar__day {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.md-calendar__day:hover { background: var(--md-surface-container-high); }
+.md-calendar__day--selected,
+.md-calendar__day--selected:hover { background: var(--md-primary); color: var(--md-on-primary); }
+
+/* Split pane: two panes with a divider. Under 900px they stack. */
+.md-split-pane {
+  display: grid;
+  grid-template-columns: minmax(0, var(--md-split-start, 50%)) minmax(0, 1fr);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  overflow: hidden;
+}
+.md-split-pane__start { padding: 12px; border-inline-end: 1px solid var(--md-outline-variant); }
+.md-split-pane__end { padding: 12px; }
+
+@media (max-width: 900px) {
+  .md-split-pane { grid-template-columns: minmax(0, 1fr); }
+  .md-split-pane__start { border-inline-end: 0; border-bottom: 1px solid var(--md-outline-variant); }
+}
+
+/* Colour field: round colour buttons with a ring on the chosen one. */
+.md-color-field { display: flex; flex-direction: column; gap: 8px; }
+.md-color-field__label { color: var(--md-on-surface-variant); font-size: 13px; }
+.md-colors { display: flex; flex-wrap: wrap; gap: 10px; }
+.md-color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.md-color--active { box-shadow: 0 0 0 2px var(--md-surface), 0 0 0 4px var(--md-primary); }
+
+/* Progress button: a label, a spinner when busy, and no second click. */
+.md-progress-button { position: relative; }
+.md-progress-button__spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: md-spin 0.8s linear infinite;
+}
+.md-progress-button--busy { opacity: 0.7; }
+.md-progress-button--busy .md-progress-button__spinner { display: inline-block; }
+@keyframes md-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Command palette: a dialog with a search field and a list of commands. */
+.md-palette {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+  box-shadow: var(--md-shadow-3);
+}
+.md-palette::backdrop { background: rgba(0, 0, 0, 0.45); }
+.md-palette__box { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.md-palette__list { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow: auto; }
+.md-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.md-palette__item:hover { background: var(--md-surface-container-highest); }
+.md-palette__item--hidden { display: none; }
+
+/* Responsive navigation: a rail on a wide page, a bar on a narrow one. */
+.md-responsive-nav { display: block; }
+
+/* Table of contents. */
+.md-toc { display: flex; flex-direction: column; gap: 8px; }
+.md-toc__title {
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.md-toc__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.md-toc__link {
+  display: block;
+  padding: 6px 10px;
+  border-inline-start: 2px solid var(--md-outline-variant);
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+.md-toc__link:hover { color: var(--md-primary); border-color: var(--md-primary); }
+.md-toc__link--active { color: var(--md-primary); border-color: var(--md-primary); font-weight: 600; }
+
+/* Anchor bar: a sticky row of links that scrolls sideways when it is full. */
+.md-anchorbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 6px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container);
+}
+.md-anchorbar__link {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--md-on-surface-variant);
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.md-anchorbar__link:hover { background: var(--md-surface-container-high); color: var(--md-on-surface); }
+
+/* Wizard: steps, one page, and two buttons. */
+.md-wizard { display: flex; flex-direction: column; gap: 16px; }
+.md-wizard__page { display: none; }
+.md-wizard__page--active { display: block; }
+.md-wizard__footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Data grid: a table with a count and two page buttons. */
+.md-datagrid__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+}
+.md-datagrid__count { margin-inline-end: auto; color: var(--md-on-surface-variant); font-size: 13px; }
+
+/* Virtual list: a scroll box that the browser can lay out in part. */
+.md-vlist {
+  overflow: auto;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface);
+}
+.md-vlist__items { display: flex; flex-direction: column; }
+.md-vlist__row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 44px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+.md-vlist__row:last-child { border-bottom: 0; }
+
+/* Popover: a panel under the node it belongs to. The menu binding opens it. */
+.md-popover-anchor { position: relative; display: inline-flex; }
+.md-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 75;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 16px;
+  border-radius: var(--md-shape-sm);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  box-shadow: var(--md-shadow-2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+}
+.md-popover.md-menu--open { opacity: 1; visibility: visible; transform: none; }
+
+/* Toasts. The animation is the time-out: its end removes the toast. */
+.md-toasts {
+  position: fixed;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.md-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 260px;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 8px 8px 8px 18px;
+  border-radius: var(--md-shape-sm);
+  background: var(--md-inverse-surface);
+  color: var(--md-inverse-on-surface);
+  box-shadow: var(--md-shadow-2);
+  animation-name: md-toast-life;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.md-toast__text { flex: 1; }
+.md-toast .md-icon-button { color: inherit; }
+
+@keyframes md-toast-life {
+  0% { opacity: 0; transform: translateY(8px); }
+  8% { opacity: 1; transform: none; }
+  88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Number field: a minus button, the field, a plus button. */
+.md-number { display: flex; align-items: center; gap: 8px; }
+.md-number > .md-field { flex: 1; }
+.md-number input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.md-number input[type="number"]::-webkit-outer-spin-button,
+.md-number input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Tag input and the chips of a multi-select autocomplete. */
+.md-tags__list:empty,
+.md-combo__chips:empty { display: none; }
+.md-combo__chips { margin-top: 8px; }
+
+/* Copy button: a check mark flashes over the icon. The two classes alternate,
+   so the animation starts again on each copy without a timer. */
+.md-copy { position: relative; }
+.md-copy__check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--md-primary);
+}
+.md-copy__check--a,
+.md-copy__check--b { animation: md-copy-flash 1.4s ease-out forwards; }
+
+@keyframes md-copy-flash {
+  0% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "target": "wasm32",
-  "applicationStaticDataEnd": 156740,
+  "applicationStaticDataEnd": 168436,
   "managedExecutableEntryPoint": null,
   "runtimeFeatures": [
     "finalization",
