@@ -11,10 +11,10 @@ site code and one small back end. So the two builds cannot drift.
 | Build | Works. The publish ends with the known `WasmAssembliesToBundle` error, but writes all files. |
 | Page | Renders. 2,025 elements under `#app`. |
 | Events | Work. The theme button switches to dark and back. A text field fires its value handler. |
-| wasm | 1,706,744 raw, **389,686 brotli** |
-| JS glue | 195,579 raw, 40,592 brotli |
+| wasm | 1,721,418 raw, **394,806 brotli** |
+| JS glue | 196,443 raw, 40,770 brotli |
 | CSS | 91,692 raw, 12,439 brotli |
-| Total over the wire | **442,717 brotli** in 3 files |
+| Total over the wire | **448,015 brotli** in 3 files |
 
 The NetWasm build of the same page is 560,680 brotli. This copy is 21% smaller.
 
@@ -49,6 +49,28 @@ handles. NativeAOT-LLVM has no such bridge, so its back end works like this:
 
 The components, the theme and the site code are unchanged. `DomNode` keeps the
 same public API, so `Components/`, `Theme/` and `Site/` compile as they are.
+
+## Sample HTTP call
+
+The page has a card, "Live HTTP call". The button runs C#, which fetches
+`https://pearlve.github.io/materialwasm/` through the browser and shows the
+result:
+
+```
+HTTP 200 · 1023 bytes · MaterialWasm — Material Design 3 components for NetWasm
+```
+
+How it works:
+
+1. `fetchlib.js` adds one C function, `net_fetch`, that does a synchronous GET
+   and copies the body into a buffer that C# owns.
+2. `HttpSample.cs` calls it with `[DllImport("__internal")]` and reads the
+   status and the bytes.
+3. The card shows the status, the size and the page title. The snackbar shows
+   the status and the size.
+
+This is the same recipe as `spike/wasm-open-aot`. The call goes through the
+browser, so the server must allow CORS. GitHub Pages does.
 
 ## What does not work
 

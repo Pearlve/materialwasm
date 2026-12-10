@@ -33,6 +33,7 @@ public static unsafe class App
         main.Add(ComponentsSection.Create());
         main.Add(FormsSection.Create());
         main.Add(DataSection.Create());
+        main.Add(HttpSample.Create());
         main.Add(ThemingSection.Create());
         site.Add(main);
         site.Add(Chrome.Footer());
