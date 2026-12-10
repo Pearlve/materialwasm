@@ -16,7 +16,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.1.0  
+**Version:** 0.1.1  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -102,8 +102,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 dotnet add package MaterialWasm
 ```
 
-0.1.0 is a stable release, so no `--prerelease` flag is needed. To pin the
-version, run `dotnet add package MaterialWasm --version 0.1.0`.
+0.1.1 is a stable release, so no `--prerelease` flag is needed. To pin the
+version, run `dotnet add package MaterialWasm --version 0.1.1`.
 
 The package carries three things:
 

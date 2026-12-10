@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <RootNamespace>MaterialWasm</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <PackageId>MaterialWasm</PackageId>
     <Authors>Pearlve</Authors>
     <Description>Material Design 3 components in C# for NetWasm.</Description>
@@ -16,7 +16,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>material;material-design;material3;webassembly;wasm;netwasm;ui;components;css</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>0.1.0: first public build of the component library. Material 3 components in C#, small/normal/large sizes on every control, light/dark themes with five accents, and a demo site at https://pearlve.github.io/materialwasm/.</PackageReleaseNotes>
+    <PackageReleaseNotes>First public build of the component library. Material 3 components in C#, small/normal/large sizes on every control, light/dark themes with five accents, and a demo site at https://pearlve.github.io/materialwasm/.</PackageReleaseNotes>
     <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
   </PropertyGroup>
   <ItemGroup>
