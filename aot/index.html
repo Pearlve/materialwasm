@@ -13,7 +13,19 @@
   <div id="app"></div>
   <noscript>This page is rendered by a WebAssembly module compiled from C#. Enable JavaScript to view it.</noscript>
   <script>
+    // The build stamps this value, and the page asks for the module and the
+    // glue with it. A new build therefore fetches new files, and a browser
+    // cache cannot show an old module.
+    var MATERIAL_BUILD = "20261210190128";
+
     var Module = {
+      // The glue asks this for every file it loads.
+      locateFile: function (path) {
+        if (/^https?:/i.test(path)) {
+          return path;
+        }
+        return "./" + path + "?v=" + MATERIAL_BUILD;
+      },
       // C# calls this from Main, once, when start is ready.
       onMaterialStart: function (start) {
         start();
@@ -25,7 +37,11 @@
         console.error(text);
       }
     };
+
+    // Load the glue with the same stamp. Module is set above, before it runs.
+    var glue = document.createElement("script");
+    glue.src = "./MaterialAOTSite.js?v=" + MATERIAL_BUILD;
+    document.body.appendChild(glue);
   </script>
-  <script src="./MaterialAOTSite.js"></script>
 </body>
 </html>
