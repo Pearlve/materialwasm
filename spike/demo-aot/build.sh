@@ -11,15 +11,17 @@ cd "$(dirname "$0")"
 dotnet_root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
 packs="$dotnet_root/packs"
 
+# A glob that matches nothing makes ls fail, and set -e would stop the script
+# with a bare exit code. Each lookup below ends with "|| true" for that reason.
 tools_of() {  # $1 = pack folder; prints the newest <version>/tools inside it
   local versions
-  versions="$(ls "$1" 2>/dev/null)" || return 1
-  echo "$1/$(echo "$versions" | sort -V | tail -1)/tools"
+  versions="$(ls "$1" 2>/dev/null | sort -V | tail -1 || true)"
+  echo "$1/$versions/tools"
 }
 
-sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.* 2>/dev/null | head -1)"
+sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.* 2>/dev/null | head -1 || true)"
 if [ -z "$sdk_pack" ]; then
-  sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.*.Sdk.* 2>/dev/null | sort -V | tail -1)"
+  sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.*.Sdk.* 2>/dev/null | sort -V | tail -1 || true)"
 fi
 if [ -z "$sdk_pack" ]; then
   echo "Emscripten not found in $packs." >&2
@@ -42,7 +44,7 @@ export EM_CACHE="${EM_CACHE:-$cache_tools}"
 # obj holds the link inputs. Without this the JS glue is not relinked.
 rm -rf obj bin
 
-echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT"
+echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (from $sdk_pack)"
 dotnet publish -c Release -o out > build.log 2>&1 || {
   tail -20 build.log
   echo "publish failed" >&2
