@@ -161,7 +161,7 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "article",
             "Data grid and long list",
-            "A table with a filter and pages, and a list of 300 rows in a fixed height box. Both are C# only and keep the nodes they make.",
+            "A table with a filter, pages and a detail row under each row, and a list of 300 rows in a fixed height box. Both are C# only and keep the nodes they make.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
@@ -170,10 +170,28 @@ internal static class ComponentsSection
         var states = new[] { "Live", "Draft", "Review" };
         for (var i = 0; i < 12; i++) grid.AddRow("Package " + (i + 1), owners[i % 4], states[i % 3]);
 
+        grid.Details(values => new DescriptionList()
+            .Add("Package", values[0])
+            .Add("Owner", values[1])
+            .Add("State", values[2])
+            .Root);
+
         demo.Add(new TextField("Filter the grid", leadingIcon: "search")
             .OnInput(text => grid.Search(text))
             .Root);
         demo.Add(grid.Root);
+
+        var table = new Table("Feature", "Type", "Default").Sortable();
+        var first = table.AddRow("Row details", "bool", "false");
+        table.RowDetails(first, new DescriptionList()
+            .Add("Opens", "A detail row under the row")
+            .Add("Toggle", "The chevron in the first column")
+            .Root);
+        table.AddRow("Sortable", "bool", "false");
+        table.AddRow("Selectable", "bool", "false");
+        demo.Add(table.Root);
+
+        demo.Add(new Button("Remove the first row", ButtonVariant.Text, () => table.RemoveRow(first)).Root);
 
         demo.Add(new VirtualList(300, "260px",
             index => new ListItem("Row " + (index + 1), "Item " + (index + 1) + " of 300", "description").Root).Root);

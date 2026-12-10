@@ -1004,8 +1004,28 @@ page.Add(table.Root);
 ```
 
 Members: `Sortable()`, `Selectable(Action<int>?)`, `AddRow(params string[])`,
-`AddRow(params DomNode[])`, `RemoveRow(DomNode)`, `Id(string)`, `Body`.
+`AddRow(params DomNode[])`, `RemoveRow(DomNode)`, `Id(string)`, `Body`,
+`RowDetails(DomNode, DomNode, bool)`, `DetailOf(DomNode)`, `HasRowDetails`,
+`ColumnCount`.
 `RemoveRow` takes the row off the table and frees the handler of its checkbox.
+
+A row can open a detail row under itself:
+
+```csharp
+var table = new Table("Name", "Owner", "State");
+var row = table.AddRow("Site", "Pearlve", "Live");
+table.RowDetails(row, new DescriptionList()
+    .Add("Built", "Today")
+    .Add("Size", "1.8 MB")
+    .Root);
+```
+
+The first call adds a chevron column and an empty cell to every row that has no
+details, so the columns stay lined up. The chevron opens and closes the detail
+row, and the detail row spans every column. `RowDetails` returns a handle with
+`Expand()`, `Collapse()`, `Toggle()`, `IsExpanded`, `Root` (the `tr`), `Row`,
+`Content` (the `td`) and `Remove()`. `Remove()` frees the chevron handler before
+the row leaves. A sort puts each detail row back under its own row.
 
 ### DataGrid
 
@@ -1027,13 +1047,30 @@ page.Add(grid.Root);
 ```
 
 Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
-`PageSize(int)`, `Search(string)`, `Next()`, `Previous()`, `RowCount`, `Count`,
-`Page`, `PageCount`, `Element` (the `table`), `Root`. A page size of 0 shows
-every row. Search resets to page 1. The footer shows the count and two buttons,
-and a button is disabled at the first or last page. Row nodes are made once and
-used again for the next page or filter, so a fast search adds no node. Table rows
-carry banded colours; a grid hides its spare rows with the `hidden` attribute, so
-the bands skip them and stay right after a filter or a page change.
+`PageSize(int)`, `Search(string)`, `Details(Func<string[], DomNode>)`, `Next()`,
+`Previous()`, `RowCount`, `Count`, `Page`, `PageCount`, `HasRowDetails`,
+`Element` (the `table`), `Root`. A page size of 0 shows every row. Search resets
+to page 1. The footer shows the count and two buttons, and a button is disabled
+at the first or last page. Row nodes are made once and used again for the next
+page or filter, so a fast search adds no node. Table rows carry banded colours;
+a grid hides its spare rows with the `hidden` attribute, so the bands skip them
+and stay right after a filter or a page change.
+
+`Details` gives every row a chevron that opens a detail row under it:
+
+```csharp
+var grid = new DataGrid(5, "Package", "Owner", "State")
+    .AddRow("Site", "Pearlve", "Live")
+    .Details(values => new DescriptionList()
+        .Add("Package", values[0])
+        .Add("Owner", values[1])
+        .Root);
+```
+
+The build function runs each time a row opens, so the detail always matches the
+values on screen. A new page or filter closes the open detail, and the content is
+built again on the next open. The detail row spans every column and the chevron
+turns to point down while it is open.
 
 ### VirtualList
 

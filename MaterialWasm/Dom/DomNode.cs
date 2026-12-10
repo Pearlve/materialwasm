@@ -230,6 +230,10 @@ public static class Dom
 
     internal static void Prepend(object parent, object child) => DomBackend.Prepend(parent, child);
 
+    /// <summary>Puts a child straight after a reference child, inside the parent.</summary>
+    internal static void InsertAfter(object parent, object child, object reference) =>
+        DomBackend.InsertAfter(parent, child, reference);
+
     internal static void SortTable(object table, int column, bool ascending) => DomBackend.SortTable(table, column, ascending);
 
     internal static void Remove(object element) => DomBackend.Remove(element);

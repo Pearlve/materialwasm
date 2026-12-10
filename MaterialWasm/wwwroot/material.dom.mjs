@@ -395,11 +395,18 @@ export function prepend(parent, child) {
   if (parent && child) parent.prepend(child);
 }
 
+// Puts a child straight after a reference child, inside the parent.
+export function insertAfter(parent, child, reference) {
+  if (parent && child) parent.insertBefore(child, reference ? reference.nextSibling : null);
+}
+
 // Reorders the body rows of a table by the text of one column.
 export function sortTable(table, column, ascending) {
   const body = table?.tBodies?.[0];
   if (!body) return;
-  const rows = Array.from(body.rows);
+  // A row-details row belongs to the row above it, so the sort leaves it out
+  // and the caller puts it back.
+  const rows = Array.from(body.rows).filter((row) => !row.classList.contains("md-table__details"));
   const text = (row) => (row.cells[column]?.textContent ?? "").trim();
   const numeric = (value) => /^-?[\d.,\s]+$/.test(value);
   rows.sort((a, b) => {

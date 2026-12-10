@@ -10,10 +10,18 @@ public sealed class DataGrid
     private readonly List<string[]> _shown = new();
     private readonly List<DomNode> _rowNodes = new();
     private readonly List<List<DomNode>> _rowCells = new();
+    private readonly List<DomNode> _detailRows = new();
+    private readonly List<DomNode> _detailCells = new();
+    private readonly List<DomNode?> _detailBodies = new();
+    private readonly List<DomNode> _expandButtons = new();
+    private readonly List<bool> _detailOpen = new();
     private readonly DomNode _body;
+    private readonly DomNode _headRow;
     private readonly DomNode _count;
     private readonly DomNode _previous;
     private readonly DomNode _next;
+    private readonly int _columns;
+    private Func<string[], DomNode>? _details;
     private string _query = string.Empty;
     private int _pageSize;
     private int _page = 1;
@@ -32,6 +40,9 @@ public sealed class DataGrid
 
     public int PageCount => _pageCount;
 
+    /// <summary>True when every row can open a detail row.</summary>
+    public bool HasRowDetails => _details is not null;
+
     public DataGrid(params string[] headers) : this(0, headers)
     {
     }
@@ -39,19 +50,20 @@ public sealed class DataGrid
     public DataGrid(int pageSize, params string[] headers)
     {
         _pageSize = pageSize < 0 ? 0 : pageSize;
+        _columns = headers.Length;
 
         Root = Dom.Div("md-table-wrap");
         Element = Dom.Create("table", "md-table");
 
         var head = Dom.Create("thead");
-        var headRow = Dom.Create("tr");
+        _headRow = Dom.Create("tr");
         foreach (var header in headers)
         {
             var cell = Dom.Create("th", string.Empty, header);
             cell.SetAttr("scope", "col");
-            headRow.Add(cell);
+            _headRow.Add(cell);
         }
-        head.Add(headRow);
+        head.Add(_headRow);
 
         _body = Dom.Create("tbody");
         Element.Add(head, _body);
@@ -99,6 +111,26 @@ public sealed class DataGrid
         return this;
     }
 
+    /// <summary>
+    /// Gives every row a chevron that opens a detail row under it. The build
+    /// function runs each time a row opens, so the detail always matches the
+    /// values on screen. A new page or filter closes the open detail.
+    /// </summary>
+    public DataGrid Details(Func<string[], DomNode> build)
+    {
+        if (_details is not null || build is null) return this;
+        _details = build;
+
+        var head = Dom.Create("th", "md-table__expand-cell");
+        head.SetAttr("scope", "col").Aria("label", "Row details");
+        _headRow.Prepend(head);
+        Element.Class("md-datagrid--details");
+
+        ClearRows();
+        Render();
+        return this;
+    }
+
     public DataGrid Next() => Step(1);
 
     public DataGrid Previous() => Step(-1);
@@ -142,6 +174,10 @@ public sealed class DataGrid
         var start = Paging.Start(_page, _pageSize);
         var end = Paging.End(start, _pageSize, _shown.Count);
 
+        // With details on, the first cell of a row is the chevron, so every
+        // value moves one place right.
+        var offset = _details is null ? 0 : 1;
+
         // Row nodes are made once and used again for the next page or filter, so
         // a fast search adds no node.
         var used = 0;
@@ -163,32 +199,143 @@ public sealed class DataGrid
                 _rowNodes.Add(row);
                 _rowCells.Add(cells);
                 _body.Add(row);
+
+                if (_details is not null)
+                {
+                    var expander = AddExpander(row);
+                    row.Add(expander);
+                    cells.Add(expander);
+                    AddDetailRow(row);
+                }
             }
 
-            while (cells.Count < values.Length)
+            while (cells.Count < values.Length + offset)
             {
                 var cell = Dom.Create("td");
                 row.Add(cell);
                 cells.Add(cell);
             }
 
-            for (var c = 0; c < cells.Count; c++)
+            for (var c = offset; c < cells.Count; c++)
             {
-                var on = c < values.Length;
-                cells[c].SetText(on ? values[c] : string.Empty);
+                var value = c - offset;
+                var on = value < values.Length;
+                cells[c].SetText(on ? values[value] : string.Empty);
                 cells[c].Style("display", on ? string.Empty : "none");
             }
+
+            // The row under an open detail changes with the page or filter, so
+            // the detail closes.
+            if (_details is not null) SetDetail(used, false);
 
             // The hidden attribute keeps the spare rows out of the banded count.
             row.RemoveAttr("hidden");
             used++;
         }
 
-        for (var i = used; i < _rowNodes.Count; i++) _rowNodes[i].SetAttr("hidden", string.Empty);
+        for (var i = used; i < _rowNodes.Count; i++)
+        {
+            _rowNodes[i].SetAttr("hidden", string.Empty);
+            if (_details is not null) SetDetail(i, false);
+        }
 
         _count.SetText(Numbers.Digits(end) + " of " + Numbers.Digits(_shown.Count) + " rows");
         _previous.SetDisabled(_page <= 1);
         _next.SetDisabled(_page >= _pageCount);
+    }
+
+    /// <summary>Makes the chevron cell of a row and its click handler.</summary>
+    private DomNode AddExpander(DomNode row)
+    {
+        var cell = Dom.Create("td", "md-table__expand-cell");
+        var button = Dom.Create("button", "md-table__expand");
+        button.SetAttr("type", "button").Aria("label", "Show row details").Aria("expanded", "false");
+        button.Add(Icons.Create("chevron_right", "md-icon md-table__expand-icon"));
+        button.On("click", () => ToggleDetail(row));
+        cell.Add(button);
+        _expandButtons.Add(button);
+        return cell;
+    }
+
+    /// <summary>Puts the closed detail row right under its row.</summary>
+    private void AddDetailRow(DomNode row)
+    {
+        var details = Dom.Create("tr", "md-table__details");
+        var cell = Dom.Create("td", "md-table__details-cell");
+        cell.SetAttr("colspan", Numbers.Digits(_columns + 1));
+        details.Add(cell);
+        details.SetAttr("hidden", string.Empty);
+        Dom.InsertAfter(_body.Handle, details.Handle, row.Handle);
+
+        _detailRows.Add(details);
+        _detailCells.Add(cell);
+        _detailBodies.Add(null);
+        _detailOpen.Add(false);
+    }
+
+    private void ToggleDetail(DomNode row)
+    {
+        var slot = _rowNodes.IndexOf(row);
+        if (slot < 0 || _details is null) return;
+
+        var start = Paging.Start(_page, _pageSize);
+        var end = Paging.End(start, _pageSize, _shown.Count);
+        var index = start + slot;
+        if (index >= end) return;
+
+        SetDetail(slot, !_detailOpen[slot], _shown[index]);
+    }
+
+    private void SetDetail(int slot, bool open, string[]? values = null)
+    {
+        var details = _detailRows[slot];
+        _detailOpen[slot] = open;
+
+        if (open && _detailBodies[slot] is null && values is not null && _details is not null)
+        {
+            var body = _details(values);
+            _detailCells[slot].Add(body);
+            _detailBodies[slot] = body;
+        }
+
+        if (open)
+        {
+            details.RemoveAttr("hidden");
+        }
+        else
+        {
+            details.SetAttr("hidden", string.Empty);
+
+            // The content is built again on the next open, with the values of
+            // that page.
+            var body = _detailBodies[slot];
+            if (body is not null)
+            {
+                body.Dispose();
+                body.Remove();
+                _detailBodies[slot] = null;
+            }
+        }
+
+        _expandButtons[slot]
+            .ToggleClass("md-table__expand--open", open)
+            .Aria("expanded", open ? "true" : "false")
+            .Aria("label", open ? "Hide row details" : "Show row details");
+    }
+
+    /// <summary>Frees the pooled rows, so a new column can start from scratch.</summary>
+    private void ClearRows()
+    {
+        foreach (var row in _rowNodes) row.Remove();
+        foreach (var details in _detailRows) details.Remove();
+
+        _rowNodes.Clear();
+        _rowCells.Clear();
+        _detailRows.Clear();
+        _detailCells.Clear();
+        _detailBodies.Clear();
+        _detailOpen.Clear();
+        _expandButtons.Clear();
     }
 }
 

@@ -207,6 +207,15 @@ mergeInto(LibraryManager.library, {
     if (parent && child) parent.prepend(child);
   },
 
+  dom_insertAfter__deps: ["$domGet"],
+  dom_insertAfter: function (parentHandle, childHandle, refHandle) {
+    var parent = domGet(parentHandle);
+    var child = domGet(childHandle);
+    if (!parent || !child) return;
+    var reference = domGet(refHandle);
+    parent.insertBefore(child, reference ? reference.nextSibling : null);
+  },
+
   dom_appendToBody__deps: ["$domGet"],
   dom_appendToBody: function (handle) {
     var element = domGet(handle);
@@ -545,7 +554,11 @@ mergeInto(LibraryManager.library, {
     var table = domGet(handle);
     var body = table && table.tBodies ? table.tBodies[0] : null;
     if (!body) return;
-    var rows = Array.from(body.rows);
+    // A row-details row belongs to the row above it, so the sort leaves it out
+    // and the caller puts it back.
+    var rows = Array.from(body.rows).filter(function (row) {
+      return !row.classList.contains("md-table__details");
+    });
     var text = function (row) {
       var cell = row.cells[column];
       return (cell ? cell.textContent : "").trim();

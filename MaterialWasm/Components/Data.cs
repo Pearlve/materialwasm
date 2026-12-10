@@ -153,9 +153,13 @@ public sealed class Table
     private readonly List<DomNode> _sortButtons = new();
     private readonly List<DomNode> _rows = new();
     private readonly List<(DomNode Row, DomNode Check)> _rowChecks = new();
+    private readonly List<RowDetails> _detailList = new();
+    private readonly Dictionary<DomNode, DomNode> _expandCells = new();
     private readonly DomNode _headRow;
     private DomNode? _selectAll;
     private bool _selectable;
+    private bool _details;
+    private int _detailId;
     private int _sortColumn = -1;
     private bool _sortAscending = true;
     private Action<int>? _onSelection;
@@ -242,6 +246,7 @@ public sealed class Table
     public DomNode AddRow(params string[] cells)
     {
         var row = Dom.Create("tr");
+        if (_details) AddExpandCell(row);
         if (_selectable) AddCheckCell(row);
         foreach (var value in cells)
         {
@@ -257,6 +262,7 @@ public sealed class Table
     public DomNode AddRow(params DomNode[] cells)
     {
         var row = Dom.Create("tr");
+        if (_details) AddExpandCell(row);
         if (_selectable) AddCheckCell(row);
         foreach (var value in cells)
         {
@@ -284,10 +290,75 @@ public sealed class Table
             _rowChecks.RemoveAt(i);
         }
 
+        for (var i = _detailList.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_detailList[i].Row, row)) continue;
+            _detailList[i].Remove();
+            _detailList.RemoveAt(i);
+        }
+
+        _expandCells.Remove(row);
         row.Remove();
         NotifySelection();
         return this;
     }
+
+    /// <summary>
+    /// Opens a detail row under one row. The first call adds the expander column,
+    /// and every row that has no details gets an empty cell in that column, so
+    /// the columns stay lined up.
+    /// </summary>
+    public RowDetails RowDetails(DomNode row, DomNode content, bool expanded = false)
+    {
+        EnableDetails();
+        var details = new RowDetails(this, row, content, expanded);
+        _detailList.Add(details);
+        return details;
+    }
+
+    /// <summary>The details of a row, or null when the row has none.</summary>
+    public RowDetails? DetailOf(DomNode row)
+    {
+        foreach (var details in _detailList)
+        {
+            if (ReferenceEquals(details.Row, row)) return details;
+        }
+        return null;
+    }
+
+    /// <summary>The number of columns, with the select and expander cells.</summary>
+    public int ColumnCount => _headCells.Count + (_selectable ? 1 : 0) + (_details ? 1 : 0);
+
+    /// <summary>True after the first <see cref="RowDetails"/> call.</summary>
+    public bool HasRowDetails => _details;
+
+    private void EnableDetails()
+    {
+        if (_details) return;
+        _details = true;
+        Element.Class("md-table--details");
+
+        var head = Dom.Create("th", "md-table__expand-cell");
+        head.SetAttr("scope", "col").Aria("label", "Row details");
+        _headRow.Prepend(head);
+
+        foreach (var row in _rows) AddExpandCell(row);
+    }
+
+    /// <summary>Gives a row its expander cell, or returns the one it has.</summary>
+    private DomNode AddExpandCell(DomNode row)
+    {
+        if (_expandCells.TryGetValue(row, out var cell)) return cell;
+
+        cell = Dom.Create("td", "md-table__expand-cell");
+        row.Prepend(cell);
+        _expandCells.Add(row, cell);
+        return cell;
+    }
+
+    internal DomNode ExpandCell(DomNode row) => AddExpandCell(row);
+
+    internal string NextDetailId() => "md-row-details-" + Numbers.Digits(++_detailId);
 
     public Table Id(string id)
     {
@@ -299,7 +370,13 @@ public sealed class Table
     {
         _sortAscending = _sortColumn == column ? !_sortAscending : true;
         _sortColumn = column;
-        Dom.SortTable(Element.Handle, column + (_selectable ? 1 : 0), _sortAscending);
+        Dom.SortTable(Element.Handle, column + (_selectable ? 1 : 0) + (_details ? 1 : 0), _sortAscending);
+
+        // The sort leaves detail rows alone, so each one goes back under its row.
+        foreach (var details in _detailList)
+        {
+            Dom.InsertAfter(Body.Handle, details.Root.Handle, details.Row.Handle);
+        }
 
         for (var i = 0; i < _sortButtons.Count; i++)
         {
@@ -335,6 +412,86 @@ public sealed class Table
 
         if (_selectAll is not null) _selectAll.Checked = count > 0 && count == _rowChecks.Count;
         _onSelection?.Invoke(count);
+    }
+}
+
+/// <summary>
+/// A detail row that opens under a table row. The chevron in that row opens it,
+/// and the detail row spans every column.
+/// </summary>
+public sealed class RowDetails
+{
+    private readonly DomNode _toggle;
+    private bool _open;
+
+    /// <summary>The <c>tr</c> that holds the details.</summary>
+    public DomNode Root { get; }
+
+    /// <summary>The row that the details belong to.</summary>
+    public DomNode Row { get; }
+
+    /// <summary>The cell inside the detail row, for more content.</summary>
+    public DomNode Content { get; }
+
+    public bool IsExpanded => _open;
+
+    internal RowDetails(Table table, DomNode row, DomNode content, bool expanded)
+    {
+        Row = row;
+
+        var id = table.NextDetailId();
+        Root = Dom.Create("tr", "md-table__details");
+        Root.Id(id);
+
+        Content = Dom.Create("td", "md-table__details-cell");
+        Content.SetAttr("colspan", Numbers.Digits(table.ColumnCount));
+        Content.Add(content);
+        Root.Add(Content);
+
+        Dom.InsertAfter(table.Body.Handle, Root.Handle, row.Handle);
+
+        _toggle = Dom.Create("button", "md-table__expand");
+        _toggle.SetAttr("type", "button").SetAttr("aria-controls", id);
+        _toggle.Add(Icons.Create("chevron_right", "md-icon md-table__expand-icon"));
+        _toggle.On("click", () => Toggle());
+        table.ExpandCell(row).Add(_toggle);
+
+        if (expanded) Expand();
+        else Collapse();
+    }
+
+    public RowDetails Toggle()
+    {
+        return _open ? Collapse() : Expand();
+    }
+
+    public RowDetails Expand()
+    {
+        _open = true;
+        Root.RemoveAttr("hidden");
+        _toggle.Class("md-table__expand--open")
+            .Aria("expanded", "true")
+            .Aria("label", "Hide row details");
+        return this;
+    }
+
+    public RowDetails Collapse()
+    {
+        _open = false;
+        Root.SetAttr("hidden", string.Empty);
+        _toggle.RemoveClass("md-table__expand--open")
+            .Aria("expanded", "false")
+            .Aria("label", "Show row details");
+        return this;
+    }
+
+    /// <summary>Frees the chevron handler and takes the detail row off the table.</summary>
+    public RowDetails Remove()
+    {
+        _toggle.Dispose();
+        _toggle.Remove();
+        Root.Remove();
+        return this;
     }
 }
 
