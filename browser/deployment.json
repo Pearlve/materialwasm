@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "semanticBuildId": "63ab4556f459c7e9819891bf985d630171a23ea48912d4b485c41ab572f12062",
+  "semanticBuildId": "08ccca2d901af29cc38401874e0fd3536785ae6eddea7fee7c428bbb69af63ba",
   "deploymentKind": "raw",
   "profile": "netwasm0.1",
   "target": "wasm32",
@@ -14,7 +14,7 @@
     "hosting": "0.16.1",
     "toolchain": "0.16.1"
   },
-  "buildFingerprint": "1c90c4694202281193fe68c455f4a69d62d0df8e2f4a1b9ccbf13471c1e1d5c0",
+  "buildFingerprint": "6e4abf54e0dc3abeb5981434862ba257dc0a21534865939ff0725799ecad6cc5",
   "runtimeFeatures": [
     "local-time"
   ],
