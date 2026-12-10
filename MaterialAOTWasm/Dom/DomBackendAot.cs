@@ -430,6 +430,13 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);
     [DllImport(Library, EntryPoint = "dom_scrollTop")] private static extern void DomScrollTop();
     [DllImport(Library, EntryPoint = "dom_setTitle")] private static extern void DomSetTitle(byte* title);
+    [DllImport(Library, EntryPoint = "dom_copyText")] private static extern int DomCopyText(byte* text);
+
+    internal static bool CopyText(string text)
+    {
+        var a = Utf8(text);
+        return DomCopyText(a) != 0;
+    }
     [DllImport(Library, EntryPoint = "dom_off")] private static extern void DomOff(int id);
 }
 

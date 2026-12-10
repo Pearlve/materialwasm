@@ -232,12 +232,20 @@ public sealed class Autocomplete
     private readonly TextField _field;
     private readonly DomNode _panel;
     private readonly DomNode _empty;
-    private readonly DomNode[] _items;
-    private readonly string[] _options;
-    private readonly List<int> _visible = new();
+    private readonly DomNode _chips;
+    private readonly List<DomNode> _items = new();
+    private readonly List<DomNode> _labels = new();
+    private readonly List<string> _itemValues = new();
+    private readonly List<string> _picked = new();
+    private readonly List<DomNode> _chipNodes = new();
     private readonly Subscription _outside;
     private readonly Action<string>? _changed;
+    private Func<string, string[]>? _search;
+    private string[] _options;
+    private bool _multi;
+    private int _max;
     private int _active = -1;
+    private int _shown;
 
     public DomNode Root { get; }
 
@@ -250,41 +258,36 @@ public sealed class Autocomplete
         _field = new TextField(label, leadingIcon: leadingIcon).Autocomplete("off");
         Root.Add(_field.Root);
 
+        _chips = Dom.Div("md-combo__chips");
+        Root.Add(_chips);
+
         _panel = Dom.Div("md-combo__panel");
         _panel.SetAttr("role", "listbox");
         Root.Add(_panel);
-
-        _items = new DomNode[options.Length];
-        for (var i = 0; i < options.Length; i++)
-        {
-            var index = i;
-            var item = Dom.Create("button", "md-combo__item");
-            item.SetAttr("type", "button").SetAttr("role", "option");
-            item.Add(Icons.Create("search", "md-icon md-combo__item-icon"));
-            item.Add(Dom.Span("md-combo__item-label", options[i]));
-            item.On("click", () => Choose(index));
-            _items[i] = item;
-            _panel.Add(item);
-        }
 
         _empty = Dom.Span("md-combo__empty", "No matches");
         _panel.Add(_empty);
 
         _field.OnInput(text =>
         {
-            Filter(text);
-            Open(true);
+            Build(text);
+            Root.Class("md-combo--open");
         });
         _field.Input.On("focus", () => Open(true));
         _field.Input.OnKey(HandleKey);
         _outside = Dom.BindOutside(Root.Handle, _field.Root.Handle);
+
+        Build(string.Empty);
     }
 
+    /// <summary>The picked values. With <see cref="Multi"/> on, the value is a comma list.</summary>
     public string Value
     {
-        get => _field.Value;
+        get => _multi ? string.Join(", ", _picked) : _field.Value;
         set => _field.SetValue(value);
     }
+
+    public string[] Values => _picked.ToArray();
 
     public Autocomplete Name(string name)
     {
@@ -316,10 +319,31 @@ public sealed class Autocomplete
         return this;
     }
 
+    /// <summary>Supplies the options for each query, instead of a fixed array.</summary>
+    public Autocomplete Source(Func<string, string[]> search)
+    {
+        _search = search;
+        return this;
+    }
+
+    /// <summary>Turns a pick into a chip and keeps the list open. A maximum of 0 means no limit.</summary>
+    public Autocomplete Multi(int max = 0)
+    {
+        _multi = true;
+        _max = max;
+        return this;
+    }
+
     private void HandleKey(string key)
     {
         switch (key)
         {
+            case "Backspace":
+                if (_multi && _field.Value.Length == 0 && _picked.Count > 0)
+                {
+                    RemovePick(_picked[_picked.Count - 1]);
+                }
+                break;
             case "ArrowDown":
                 Move(1);
                 break;
@@ -327,9 +351,9 @@ public sealed class Autocomplete
                 Move(-1);
                 break;
             case "Enter":
-                if (_active >= 0 && _active < _visible.Count)
+                if (_active >= 0 && _active < _shown)
                 {
-                    Choose(_visible[_active]);
+                    Choose(_active);
                 }
                 break;
             case "Escape":
@@ -341,50 +365,142 @@ public sealed class Autocomplete
     private void Move(int step)
     {
         if (!Root.HasClass("md-combo--open")) Open(true);
-        if (_visible.Count == 0) return;
+
+        var count = _shown;
+        if (count == 0) return;
 
         _active = _active < 0
-            ? (step > 0 ? 0 : _visible.Count - 1)
-            : (_active + step + _visible.Count) % _visible.Count;
+            ? (step > 0 ? 0 : count - 1)
+            : (_active + step + count) % count;
 
-        for (var i = 0; i < _visible.Count; i++)
+        for (var i = 0; i < count; i++)
         {
-            _items[_visible[i]].ToggleClass("md-combo__item--active", i == _active);
+            _items[i].ToggleClass("md-combo__item--active", i == _active);
         }
     }
 
-    private void Filter(string text)
+    /// <summary>Builds the list for one query. The query part of each match is bold.</summary>
+    private void Build(string query)
     {
-        _visible.Clear();
+        _itemValues.Clear();
         _active = -1;
 
-        for (var i = 0; i < _options.Length; i++)
+        var all = _search is null ? _options : _search(query);
+        if (_search is not null) _options = all;
+
+        var shown = 0;
+        for (var i = 0; i < all.Length; i++)
         {
-            var match = text.Length == 0 || _options[i].Contains(text, StringComparison.OrdinalIgnoreCase);
-            _items[i].ToggleClass("md-combo__item--hidden", !match);
-            _items[i].ToggleClass("md-combo__item--active", false);
-            if (match) _visible.Add(i);
+            var option = all[i];
+            if (_search is null && query.Length > 0 &&
+                !option.Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
+            if (_multi && _picked.Contains(option)) continue;
+
+            DomNode item;
+            DomNode label;
+
+            if (shown < _items.Count)
+            {
+                item = _items[shown];
+                label = _labels[shown];
+            }
+            else
+            {
+                // A button keeps its handler and is used again for the next
+                // query, so a keystroke adds no handler and no node.
+                var position = _items.Count;
+                item = Dom.Create("button", "md-combo__item");
+                item.SetAttr("type", "button").Role("option");
+                item.Add(Icons.Create("search", "md-icon md-combo__item-icon"));
+                label = Dom.Span("md-combo__item-label");
+                item.Add(label);
+                item.On("click", () => Choose(position));
+                _panel.Add(item);
+                _items.Add(item);
+                _labels.Add(label);
+            }
+
+            item.RemoveClass("md-combo__item--hidden");
+            item.ToggleClass("md-combo__item--active", false);
+            FillLabel(label, option, query);
+            _itemValues.Add(option);
+            shown++;
         }
 
-        _empty.ToggleClass("md-combo__empty--hidden", _visible.Count > 0);
+        for (var i = shown; i < _items.Count; i++) _items[i].Class("md-combo__item--hidden");
+
+        _shown = shown;
+        _panel.Add(_empty);
+        _empty.ToggleClass("md-combo__empty--hidden", shown > 0);
     }
 
-    private void Choose(int index)
+    /// <summary>Writes the option into a label, with the query part in bold.</summary>
+    private static void FillLabel(DomNode span, string option, string query)
     {
-        _field.SetValue(_options[index]);
+        span.SetHtml(string.Empty);
+
+        var at = query.Length == 0 ? -1 : option.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+        if (at < 0)
+        {
+            span.SetText(option);
+            return;
+        }
+
+        if (at > 0) span.Add(Dom.Span(string.Empty, option[..at]));
+        span.Add(Dom.Create("strong", string.Empty, option.Substring(at, query.Length)));
+        if (at + query.Length < option.Length)
+        {
+            span.Add(Dom.Span(string.Empty, option[(at + query.Length)..]));
+        }
+    }
+
+    private void Choose(int position)
+    {
+        var value = _itemValues[position];
+        if (_multi)
+        {
+            AddPick(value);
+            return;
+        }
+
+        _field.SetValue(value);
         Open(false);
-        _changed?.Invoke(_options[index]);
+        _changed?.Invoke(value);
+    }
+
+    private void AddPick(string value)
+    {
+        if (_picked.Contains(value)) return;
+        if (_max > 0 && _picked.Count >= _max) return;
+
+        _picked.Add(value);
+        var chip = new Chip(value, null, false, false, true, null, () => RemovePick(value));
+        _chips.Add(chip.Root);
+        _chipNodes.Add(chip.Root);
+
+        _field.SetValue(string.Empty);
+        Build(string.Empty);
+        _changed?.Invoke(Value);
+    }
+
+    private void RemovePick(string value)
+    {
+        var index = _picked.IndexOf(value);
+        if (index < 0) return;
+
+        _picked.RemoveAt(index);
+        _chipNodes[index].Remove();
+        _chipNodes.RemoveAt(index);
+        Build(string.Empty);
+        _changed?.Invoke(Value);
+        Open(true);
     }
 
     private void Open(bool open)
     {
         Root.ToggleClass("md-combo--open", open);
-        if (open) Filter(_field.Value);
-        else
-        {
-            _active = -1;
-            for (var i = 0; i < _items.Length; i++) _items[i].ToggleClass("md-combo__item--active", false);
-        }
+        if (open) Build(_multi ? string.Empty : _field.Value);
+        else _active = -1;
     }
 }
 

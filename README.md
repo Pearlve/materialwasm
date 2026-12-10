@@ -142,6 +142,9 @@ build settings this app type needs. A targets file in the package links
 `dom.js` into the module and lets a P/Invoke to `__Internal` resolve inside
 it.
 
+Every control, with the call that makes it and an example, is in
+[MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md).
+
 To make a new app with every file it needs, use the template:
 
 ```bash

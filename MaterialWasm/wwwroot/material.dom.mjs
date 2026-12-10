@@ -168,6 +168,31 @@ export function setTitle(title) {
   document.title = title ?? document.title;
 }
 
+// Copies text. A hidden textarea works without a secure context, so it is tried
+// first; the async clipboard API is the fallback.
+export function copyText(text) {
+  const area = document.createElement("textarea");
+  area.value = text ?? "";
+  area.setAttribute("readonly", "true");
+  area.style.position = "fixed";
+  area.style.top = "-1000px";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  area.remove();
+  if (!ok && navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text ?? "").catch(() => {});
+  }
+  // true means the copy happened now. false means the caller cannot know yet.
+  return ok;
+}
+
 export function setTheme(theme) {
   root.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');

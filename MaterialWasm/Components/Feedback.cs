@@ -366,8 +366,16 @@ public sealed class Avatar
     }
 }
 
-public static class Tooltip
+/// <summary>A tip on hover and on focus. Attach stays for code that used it.</summary>
+public sealed class Tooltip
 {
+    public DomNode Root { get; }
+
+    public Tooltip(DomNode node, string text)
+    {
+        Root = node.WithTooltip(text);
+    }
+
     public static DomNode Attach(DomNode node, string text) => node.WithTooltip(text);
 }
 

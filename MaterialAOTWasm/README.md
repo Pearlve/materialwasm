@@ -20,6 +20,9 @@ time to WebAssembly with NativeAOT-LLVM.
 - The build settings this app type needs: `browser-wasm`, trimmed, no
   globalization, one exported function. Each value keeps a value the app sets.
 
+Every control is written up in **[CONTROLS.md](CONTROLS.md)**: the call that
+makes it, its members and a short example.
+
 ## Start a new app
 
 The template makes a complete project:
@@ -92,6 +95,16 @@ dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$tools/"
 The template project has `publish.sh`, which finds the newest pack for you.
 `EMSDK` also works: a full emscripten install carries its own paths, and the
 compiler reads it before the packs.
+
+## Controls
+
+[CONTROLS.md](CONTROLS.md) has a section for each control: the constructor,
+the members it adds, and a code example you can paste into `Start`. It starts
+with the shape of a page, so you can read it top to bottom.
+
+```csharp
+page.Add(new Card(CardVariant.Outlined).Title("Release").Body("One module.").Root);
+```
 
 ## Run and debug
 

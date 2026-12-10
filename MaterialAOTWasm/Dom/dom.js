@@ -312,6 +312,31 @@ mergeInto(LibraryManager.library, {
     window.scrollTo({ top: 0, behavior: "smooth" });
   },
 
+  // Copies text to the clipboard. A hidden textarea works without a secure
+  // context, so it is tried first; the async API is the fallback.
+  dom_copyText: function (textPtr) {
+    var text = UTF8ToString(textPtr);
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "true");
+    area.style.position = "fixed";
+    area.style.top = "-1000px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (error) {
+      ok = false;
+    }
+    area.remove();
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(function () {});
+    }
+    // 1 means the copy happened now. 0 means the caller cannot know yet.
+    return ok ? 1 : 0;
+  },
   dom_setTitle: function (titlePtr) {
     var title = UTF8ToString(titlePtr);
     if (title) document.title = title;

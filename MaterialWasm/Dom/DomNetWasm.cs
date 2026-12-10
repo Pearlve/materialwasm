@@ -147,6 +147,9 @@ internal static partial class DomBackend
     [JSC.JSImport("setTitle", Module)]
     private static extern void JS_SetTitle(string title);
 
+    [JSC.JSImport("copyText", Module)]
+    private static extern bool JS_CopyText(string text);
+
     public static object Create(string tag, string className) => CreateElement(tag, className);
 
     public static void SetText(object element, string text) => JS_SetText(H(element), text);
@@ -242,4 +245,6 @@ internal static partial class DomBackend
     public static void ScrollTop() => JS_ScrollTop();
 
     public static void SetTitle(string title) => JS_SetTitle(title);
+
+    public static bool CopyText(string text) => JS_CopyText(text);
 }

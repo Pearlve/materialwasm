@@ -307,4 +307,7 @@ public static class Dom
     public static void SetAccent(string accent) => DomBackend.SetAccent(accent);
 
     public static void SetTitle(string title) => DomBackend.SetTitle(title);
+
+    /// <summary>Copies text to the clipboard. False means the copy did not happen now.</summary>
+    public static bool CopyText(string text) => DomBackend.CopyText(text);
 }

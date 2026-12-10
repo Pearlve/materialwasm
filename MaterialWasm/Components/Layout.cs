@@ -219,3 +219,278 @@ public static class Container
 {
     public static DomNode Create(string className = "") => Dom.Div(("md-container " + className).Trim());
 }
+
+public enum StackDirection
+{
+    Vertical,
+    Horizontal,
+}
+
+/// <summary>A group with one gap between its children.</summary>
+public sealed class Stack
+{
+    public DomNode Root { get; }
+
+    public Stack(StackDirection direction = StackDirection.Vertical, string gap = "12px")
+    {
+        Root = Dom.Div(direction == StackDirection.Horizontal ? "md-stack md-stack--row" : "md-stack");
+        Root.Style("gap", gap);
+    }
+
+    public Stack Add(DomNode node)
+    {
+        Root.Add(node);
+        return this;
+    }
+
+    public Stack Add(params DomNode[] nodes)
+    {
+        Root.Add(nodes);
+        return this;
+    }
+
+    /// <summary>Lets a horizontal stack move onto a second line.</summary>
+    public Stack Wrap()
+    {
+        Root.Class("md-stack--wrap");
+        return this;
+    }
+}
+
+/// <summary>A row that wraps: chips, pills and small buttons.</summary>
+public sealed class Cluster
+{
+    public DomNode Root { get; }
+
+    public Cluster(string gap = "8px")
+    {
+        Root = Dom.Div("md-cluster");
+        Root.Style("gap", gap);
+    }
+
+    public Cluster Add(DomNode node)
+    {
+        Root.Add(node);
+        return this;
+    }
+
+    public Cluster Add(params DomNode[] nodes)
+    {
+        Root.Add(nodes);
+        return this;
+    }
+}
+
+/// <summary>Two or more equal columns that fold to one on a narrow page.</summary>
+public sealed class Columns
+{
+    public DomNode Root { get; }
+
+    public Columns(int count = 2, string gap = "16px")
+    {
+        Root = Dom.Div("md-columns");
+        Root.Style("--md-columns", (count < 1 ? 1 : count).ToString());
+        Root.Style("gap", gap);
+    }
+
+    public Columns Add(DomNode node)
+    {
+        Root.Add(node);
+        return this;
+    }
+
+    public Columns Add(params DomNode[] nodes)
+    {
+        Root.Add(nodes);
+        return this;
+    }
+}
+
+/// <summary>One cell of a <see cref="Grid"/>, for content that arrives later.</summary>
+public sealed class GridItem
+{
+    public DomNode Root { get; }
+
+    public GridItem(DomNode content, int span = 12)
+    {
+        Root = Dom.Div("md-grid__item");
+        Root.Style("--md-span", (span < 1 ? 1 : span).ToString());
+        Root.Add(content);
+    }
+
+    public GridItem Add(DomNode node)
+    {
+        Root.Add(node);
+        return this;
+    }
+}
+
+public enum Breakpoint
+{
+    Small = 600,
+    Medium = 905,
+    Large = 1240,
+}
+
+internal static class BreakpointCss
+{
+    public static string Name(Breakpoint breakpoint) => breakpoint switch
+    {
+        Breakpoint.Small => "small",
+        Breakpoint.Medium => "medium",
+        _ => "large",
+    };
+}
+
+/// <summary>Shows a node only on one side of a breakpoint. No JavaScript.</summary>
+public static class Show
+{
+    /// <summary>Shows the node at the breakpoint and above.</summary>
+    public static DomNode Above(Breakpoint breakpoint, DomNode node) =>
+        Visibility.Wrap("md-show--above-", breakpoint, node);
+
+    /// <summary>Shows the node below the breakpoint.</summary>
+    public static DomNode Below(Breakpoint breakpoint, DomNode node) =>
+        Visibility.Wrap("md-show--below-", breakpoint, node);
+}
+
+/// <summary>Hides a node on one side of a breakpoint. No JavaScript.</summary>
+public static class Hide
+{
+    /// <summary>Hides the node at the breakpoint and above.</summary>
+    public static DomNode Above(Breakpoint breakpoint, DomNode node) =>
+        Visibility.Wrap("md-hide--above-", breakpoint, node);
+
+    /// <summary>Hides the node below the breakpoint.</summary>
+    public static DomNode Below(Breakpoint breakpoint, DomNode node) =>
+        Visibility.Wrap("md-hide--below-", breakpoint, node);
+}
+
+internal static class Visibility
+{
+    public static DomNode Wrap(string prefix, Breakpoint breakpoint, DomNode node)
+    {
+        var wrap = Dom.Div(prefix + BreakpointCss.Name(breakpoint));
+        wrap.Add(node);
+        return wrap;
+    }
+}
+
+/// <summary>
+/// Two panes side by side with a divider. Under 900px the panes stack. The
+/// divider is fixed: C# has no pointer position, so it cannot be dragged.
+/// </summary>
+public sealed class SplitPane
+{
+    public DomNode Root { get; }
+
+    public DomNode Start { get; }
+
+    public DomNode End { get; }
+
+    /// <param name="ratio">The share of the width that the first pane takes, from 0 to 1.</param>
+    public SplitPane(DomNode start, DomNode end, double ratio = 0.5)
+    {
+        var share = ratio < 0.1 ? 10 : (ratio > 0.9 ? 90 : (long)(ratio * 100));
+
+        Root = Dom.Div("md-split-pane");
+        Root.Style("--md-split-start", Numbers.Digits(share) + "%");
+
+        Start = Dom.Div("md-split-pane__start");
+        Start.Add(start);
+
+        End = Dom.Div("md-split-pane__end");
+        End.Add(end);
+
+        Root.Add(Start, End);
+    }
+}
+
+/// <summary>A top bar, an optional rail, and the main area.</summary>
+public sealed class AppShell
+{
+    private readonly DomNode _railSlot;
+
+    public DomNode Root { get; }
+
+    public DomNode Body { get; }
+
+    /// <summary>The main area. Add page content here.</summary>
+    public DomNode Content { get; }
+
+    public AppShell(DomNode topBar, DomNode? content = null)
+    {
+        Root = Dom.Div("md-shell");
+        Body = Dom.Div("md-shell__body");
+        _railSlot = Dom.Div("md-shell__rail-slot");
+        Content = Dom.Create("main", "md-shell__main");
+
+        Root.Add(topBar, Body);
+        Body.Add(_railSlot, Content);
+        if (content is not null) Content.Add(content);
+    }
+
+    /// <summary>Puts a navigation rail on the left. The rail hides on a narrow page.</summary>
+    public AppShell Rail(NavigationRail rail)
+    {
+        rail.Root.Class("md-shell__rail");
+        _railSlot.Add(rail.Root);
+        return this;
+    }
+
+    public AppShell Add(DomNode node)
+    {
+        Content.Add(node);
+        return this;
+    }
+
+    /// <summary>Removes the padding of the main area.</summary>
+    public AppShell Flush()
+    {
+        Root.Class("md-shell--flush");
+        return this;
+    }
+
+    /// <summary>Fixes the height, for a shell that sits inside a card.</summary>
+    public AppShell Demo()
+    {
+        Root.Class("md-shell--demo");
+        return this;
+    }
+}
+
+/// <summary>
+/// A twelve-column grid. An item takes a span of 1 to 12 columns, and the page
+/// folds it to six columns under 900px and to one under 600px.
+/// </summary>
+public sealed class Grid
+{
+    private readonly int _columns;
+
+    public DomNode Root { get; }
+
+    public Grid(int columns = 12, string gap = "16px")
+    {
+        _columns = columns < 1 ? 1 : columns;
+        Root = Dom.Div("md-grid");
+        Root.Style("--md-grid-columns", _columns.ToString());
+        Root.Style("gap", gap);
+    }
+
+    public Grid Add(DomNode node, int span = 12) => Add(new GridItem(node, span));
+
+    public Grid Add(GridItem item)
+    {
+        Root.Add(item.Root);
+        return this;
+    }
+
+    /// <summary>Adds cells side by side, each with the same span.</summary>
+    public Grid Add(DomNode[] cells)
+    {
+        if (cells.Length == 0) return this;
+        var span = _columns / cells.Length;
+        foreach (var cell in cells) Add(new GridItem(cell, span < 1 ? 1 : span));
+        return this;
+    }
+}

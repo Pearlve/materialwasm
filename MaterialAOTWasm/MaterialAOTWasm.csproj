@@ -38,6 +38,7 @@
 
   <ItemGroup>
     <None Update="README.md" Pack="true" PackagePath="\" />
+    <None Update="CONTROLS.md" Pack="true" PackagePath="\" />
     <None Update="Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
     <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="contentFiles\any\any\" />
     <None Include="buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\" />
