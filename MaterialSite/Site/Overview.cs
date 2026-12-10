@@ -33,7 +33,11 @@ internal static class Overview
 
         copy.Add(Dom.Paragraph(
             "md-hero__lead",
+#if MATERIAL_AOT
+            "A complete Material 3 component library for C#, compiled ahead of time: buttons, fields, navigation, dialogs, data tables and theming. Compose it in C#, and ship a single wasm module."));
+#else
             "A complete Material 3 component library for NetWasm: buttons, fields, navigation, dialogs, data tables and theming. Compose it in C#, render to the DOM, and ship a single wasm module."));
+#endif
 
         var actions = Dom.Div("md-hero__actions");
         actions.Add(new Button("Explore components", ButtonVariant.Filled, () => Dom.ScrollTo("components"), "widgets").Large().Root);
@@ -43,7 +47,12 @@ internal static class Overview
             .SetAttr("target", "_blank")
             .SetAttr("rel", "noreferrer");
         docs.Add(Icons.Create("open_in_new", "md-icon md-button__icon"));
-        docs.Add(Dom.Span("md-button__label", "NetWasm docs"));
+        docs.Add(Dom.Span("md-button__label",
+#if MATERIAL_AOT
+            "NuGet package"));
+#else
+            "NetWasm docs"));
+#endif
         actions.Add(docs);
         copy.Add(actions);
 
