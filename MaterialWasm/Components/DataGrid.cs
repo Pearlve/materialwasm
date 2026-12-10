@@ -180,11 +180,12 @@ public sealed class DataGrid
                 cells[c].Style("display", on ? string.Empty : "none");
             }
 
-            row.Style("display", string.Empty);
+            // The hidden attribute keeps the spare rows out of the banded count.
+            row.RemoveAttr("hidden");
             used++;
         }
 
-        for (var i = used; i < _rowNodes.Count; i++) _rowNodes[i].Style("display", "none");
+        for (var i = used; i < _rowNodes.Count; i++) _rowNodes[i].SetAttr("hidden", string.Empty);
 
         _count.SetText(Numbers.Digits(end) + " of " + Numbers.Digits(_shown.Count) + " rows");
         _previous.SetDisabled(_page <= 1);

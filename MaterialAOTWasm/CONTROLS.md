@@ -1031,7 +1031,9 @@ Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
 `Page`, `PageCount`, `Element` (the `table`), `Root`. A page size of 0 shows
 every row. Search resets to page 1. The footer shows the count and two buttons,
 and a button is disabled at the first or last page. Row nodes are made once and
-used again for the next page or filter, so a fast search adds no node.
+used again for the next page or filter, so a fast search adds no node. Table rows
+carry banded colours; a grid hides its spare rows with the `hidden` attribute, so
+the bands skip them and stay right after a filter or a page change.
 
 ### VirtualList
 
