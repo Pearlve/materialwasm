@@ -36,6 +36,9 @@ jobs:
             dotnet workload install wasm-tools
           fi
 
+      - name: Test the pure logic
+        run: dotnet test MaterialTests -c Release
+
       - name: Build the NetWasm page
         run: |
           dotnet publish MaterialSite -c Release -o stage
