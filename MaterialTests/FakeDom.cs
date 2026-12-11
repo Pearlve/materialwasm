@@ -30,8 +30,13 @@ internal sealed class FakeElement
 
     public bool Removed { get; set; }
 
+    public FakeElement? Parent { get; set; }
+
     /// <summary>How many writes the element received, so a test can prove one did not happen.</summary>
     public int Writes { get; set; }
+
+    /// <summary>How many times the element moved to a new place, so a test can count moves.</summary>
+    public int Moves { get; set; }
 
     public List<Action> Clicks { get; } = new();
 
@@ -121,15 +126,66 @@ internal static class DomBackend
     internal static void SetStyle(object element, string property, string value) =>
         Write(element).Styles[property] = value;
 
-    internal static void Append(object parent, object child) => Live(parent).Children.Add(Live(child));
+    internal static void Append(object parent, object child) => Attach(parent, child, -1);
 
-    internal static void Prepend(object parent, object child) => Append(parent, child);
+    internal static void Prepend(object parent, object child) => Attach(parent, child, 0);
 
-    internal static void InsertAfter(object parent, object child, object reference) => Append(parent, child);
+    internal static void InsertAfter(object parent, object child, object reference)
+    {
+        var live = Live(parent);
+        var node = Live(child);
+        var moved = ReferenceEquals(node.Parent, live);
+
+        // Take the row out first: the row may sit before the one it follows.
+        node.Parent?.Children.Remove(node);
+        var at = live.Children.IndexOf(Live(reference));
+        live.Children.Insert(at < 0 ? live.Children.Count : at + 1, node);
+        node.Parent = live;
+
+        if (moved) node.Moves++;
+    }
+
+    internal static void InsertBefore(object parent, object child, object reference)
+    {
+        var live = Live(parent);
+        var node = Live(child);
+        var moved = ReferenceEquals(node.Parent, live);
+
+        node.Parent?.Children.Remove(node);
+        var at = live.Children.IndexOf(Live(reference));
+        live.Children.Insert(at < 0 ? 0 : at, node);
+        node.Parent = live;
+
+        if (moved) node.Moves++;
+    }
+
+    /// <summary>
+    /// Puts a node in a parent, and counts a move only when the node was already
+    /// there, so a new row does not look like a moved one.
+    /// </summary>
+    private static void Attach(object parent, object child, int index)
+    {
+        var live = Live(parent);
+        var node = Live(child);
+        var moved = ReferenceEquals(node.Parent, live);
+
+        node.Parent?.Children.Remove(node);
+        if (index < 0) live.Children.Add(node);
+        else live.Children.Insert(index, node);
+        node.Parent = live;
+
+        if (moved) node.Moves++;
+    }
 
     internal static void SortTable(object table, int column, bool ascending) => Write(table);
 
-    internal static void Remove(object element) => Live(element).Removed = true;
+    internal static void Remove(object element)
+    {
+        var live = Live(element);
+        live.Parent?.Children.Remove(live);
+        live.Parent = null;
+        live.Removed = true;
+    }
 
     internal static void Detach(object element) { }
 

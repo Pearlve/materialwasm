@@ -228,6 +228,14 @@ mergeInto(LibraryManager.library, {
     parent.insertBefore(child, reference ? reference.nextSibling : null);
   },
 
+  dom_insertBefore__deps: ["$domGet"],
+  dom_insertBefore: function (parentHandle, childHandle, refHandle) {
+    var parent = domGet(parentHandle);
+    var child = domGet(childHandle);
+    var reference = domGet(refHandle);
+    if (parent && child && reference) parent.insertBefore(child, reference);
+  },
+
   dom_appendToBody__deps: ["$domGet"],
   dom_appendToBody: function (handle) {
     var element = domGet(handle);

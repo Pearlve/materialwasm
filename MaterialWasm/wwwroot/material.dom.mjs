@@ -432,6 +432,11 @@ export function insertAfter(parent, child, reference) {
   if (parent && child) parent.insertBefore(child, reference ? reference.nextSibling : null);
 }
 
+// Puts a child straight before a reference child, inside the parent.
+export function insertBefore(parent, child, reference) {
+  if (parent && child && reference) parent.insertBefore(child, reference);
+}
+
 // Reorders the body rows of a table by the text of one column.
 export function sortTable(table, column, ascending) {
   const body = table?.tBodies?.[0];

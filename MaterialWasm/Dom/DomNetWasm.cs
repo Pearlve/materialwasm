@@ -57,6 +57,9 @@ internal static partial class DomBackend
     [JSC.JSImport("insertAfter", Module)]
     private static extern void JS_InsertAfter(JSC.JSObject parent, JSC.JSObject child, JSC.JSObject reference);
 
+    [JSC.JSImport("insertBefore", Module)]
+    private static extern void JS_InsertBefore(JSC.JSObject parent, JSC.JSObject child, JSC.JSObject reference);
+
     [JSC.JSImport("sortTable", Module)]
     private static extern void JS_SortTable(JSC.JSObject table, int column, bool ascending);
 
@@ -191,6 +194,9 @@ internal static partial class DomBackend
 
     public static void InsertAfter(object parent, object child, object reference) =>
         JS_InsertAfter(H(parent), H(child), H(reference));
+
+    public static void InsertBefore(object parent, object child, object reference) =>
+        JS_InsertBefore(H(parent), H(child), H(reference));
 
     public static void SortTable(object table, int column, bool ascending) => JS_SortTable(H(table), column, ascending);
 

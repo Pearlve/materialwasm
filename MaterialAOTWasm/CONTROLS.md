@@ -1950,6 +1950,38 @@ page share is a signal, not a computed.
 A value you make on its own with `new Computed<T>(...)` has `Dispose` for the
 same job. A disposed value cannot be read again.
 
+## Lists
+
+`ForEach<T>` keeps one row per item, matched by a key. When the items change it
+keeps the rows that stay, moves only the rows that are out of order, and builds
+a row only for a key it has not seen. A filter or a sort then costs a few DOM
+calls, not a rebuild.
+
+```csharp
+public ForEach(DomNode parent, IReadSignal<T[]> items, Func<T, string> key,
+               Func<T, DomNode> create, Action<DomNode, T>? update = null)
+```
+
+```csharp
+var items = new Signal<Item[]>(all);
+var list = new ForEach<Item>(page, items,
+    item => item.Id,
+    item => Dom.Div("md-row"),
+    (row, item) => row.SetText(item.Name));
+
+items.Set(Filtered());      // only the rows that changed move
+```
+
+The key must stay the same for one item. Two items with the same key get two
+rows. `update` runs for every row, new or kept, so a row can show new data
+without a rebuild.
+
+The rows belong to the parent, so removing the parent removes them. `Dispose`
+on the list does the same while the parent stays on the page.
+
+The rows come after the children the parent already has, so a heading or a note
+at the top of the parent keeps its place.
+
 ## Motion
 
 One call on a node, after it is in the page.

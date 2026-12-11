@@ -198,6 +198,9 @@ internal static unsafe class DomBackend
     public static void InsertAfter(object parent, object child, object reference) =>
         DomInsertAfter(H(parent), H(child), H(reference));
 
+    public static void InsertBefore(object parent, object child, object reference) =>
+        DomInsertBefore(H(parent), H(child), H(reference));
+
     public static void SortTable(object table, int column, bool ascending) =>
         DomSortTable(H(table), column, ascending ? 1 : 0);
 
@@ -469,6 +472,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_append")] private static extern void DomAppend(int parent, int child);
     [DllImport(Library, EntryPoint = "dom_prepend")] private static extern void DomPrepend(int parent, int child);
     [DllImport(Library, EntryPoint = "dom_insertAfter")] private static extern void DomInsertAfter(int parent, int child, int reference);
+    [DllImport(Library, EntryPoint = "dom_insertBefore")] private static extern void DomInsertBefore(int parent, int child, int reference);
     [DllImport(Library, EntryPoint = "dom_sortTable")] private static extern void DomSortTable(int table, int column, int ascending);
     [DllImport(Library, EntryPoint = "dom_appendToBody")] private static extern void DomAppendToBody(int element);
     [DllImport(Library, EntryPoint = "dom_release")] private static extern void DomRelease(int element);
