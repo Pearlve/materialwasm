@@ -1,0 +1,21 @@
+@* A circular initials or icon avatar, as markup you own. *@
+<span class="md-avatar" @attributes="Attributes">
+    @if (Icon is not null)
+    {
+        @Icon
+    }
+    else
+    {
+        @Initials
+    }
+</span>
+
+@code {
+    [Parameter] public string Initials { get; set; } = string.Empty;
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("person"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

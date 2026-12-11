@@ -1,0 +1,19 @@
+@* A Material 3 row of table details, as markup you own. The behavior stays in the package. *@
+<tr class="md-table__details" id="@Id" hidden="@(Expanded ? (string?)null : "hidden")">
+    <td class="md-table__details-cell" colspan="@Columns">@ChildContent</td>
+</tr>
+
+@code {
+    /// <summary>The id the chevron points at with <c>aria-controls</c>.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>The number of columns the detail row spans.</summary>
+    [Parameter] public int Columns { get; set; } = 1;
+
+    [Parameter] public bool Expanded { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

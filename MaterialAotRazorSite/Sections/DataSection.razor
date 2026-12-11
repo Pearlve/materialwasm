@@ -1,0 +1,158 @@
+@* The data family: cards, lists, tables and the views that hold them. *@
+<section class="site-section">
+    <h2>Data</h2>
+    <p>Cards, lists, tables and the views that hold them.</p>
+
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+        <Card Title="Ship faster" Subtitle="Material 3" Body="The markup is yours, the behavior is in the package.">
+            <p class="md-text">A card holds any content you put inside it.</p>
+        </Card>
+
+        <Card Variant="outlined" Title="Outlined card" Body="A quieter edge for a second level of content." />
+
+        <Card Variant="filled" Title="Filled card" Body="A tinted surface for a callout." />
+    </div>
+
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:24px">
+        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="positive" />
+        <Stat Label="Errors" Value="14" Trend="-2%" Tone="negative" />
+        <Stat Label="Latency" Value="82 ms" Trend="steady" Tone="neutral" />
+    </div>
+
+    <h3>List</h3>
+    <MaterialList>
+        <ListItem Headline="Deploy the site" Supporting="Two minutes" LeadingIcon="Icons.Play" OnClick="RowPicked">
+            <Trailing>
+                <span class="md-chip md-chip--selected">Ready</span>
+            </Trailing>
+        </ListItem>
+        <ListItem Headline="Check the logs" Supporting="No errors" LeadingIcon="Icons.List" />
+        <ListItem Headline="Open the folder" Supporting="Build output" LeadingIcon="Icons.Folder" />
+    </MaterialList>
+
+    <h3>Table</h3>
+    <Table Headers="Headers" Rows="Rows" />
+
+    <h3>Table with selection</h3>
+    <Table Headers="Headers" Rows="Rows" Selectable="true" SelectedRows="Selected" OnSelectionChanged="SelectionChanged" />
+
+    <h3>Row details</h3>
+    <div class="md-table-wrap">
+        <table class="md-table">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Region</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="md-table__row">
+                    <td>api-1</td>
+                    <td>eu-west-1</td>
+                    <td>Healthy</td>
+                </tr>
+                <RowDetails Columns="3" Expanded="true">
+                    <p class="md-text">Started at 09:12, two deploys today, no restarts.</p>
+                </RowDetails>
+                <tr class="md-table__row">
+                    <td>api-2</td>
+                    <td>us-east-1</td>
+                    <td>Healthy</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Data grid</h3>
+    <DataGrid Headers="Headers" Rows="Rows" PageSize="3" PageSizes="PageSizes" SelectedRow="Picked" OnSelect="GridRowPicked" OnPage="PageChanged" />
+
+    <h3>Virtual list</h3>
+    <VirtualList Count="200" Height="240px" RowHeight="44">
+        <ItemTemplate Context="index">
+            <span class="md-vlist__text">@("Row " + (index + 1).ToString() + " of 200")</span>
+        </ItemTemplate>
+    </VirtualList>
+
+    <h3>Tree</h3>
+    <TreeView>
+        <TreeItem Label="src" Icon="Icons.Folder" Open="true">
+            <TreeItem Label="Program.cs" Icon="Icons.List" />
+            <TreeItem Label="Site.razor" Icon="Icons.List" />
+        </TreeItem>
+        <TreeItem Label="wwwroot" Icon="Icons.Folder">
+            <TreeItem Label="material.css" Icon="Icons.List" />
+        </TreeItem>
+    </TreeView>
+
+    <h3>Description list</h3>
+    <DescriptionList Items="Details" />
+
+    <h3>Calendar</h3>
+    <Calendar Month="Month" Selected="PickedDay" OnPick="DayPicked" />
+
+    <h3>Timeline</h3>
+    <Timeline Items="Events" />
+
+    <h3>Expansion card</h3>
+    <ExpansionCard Title="What is inside" Icon="Icons.ExpandMore" Expanded="true">
+        <p class="md-text">Any markup you put here shows when the card opens.</p>
+    </ExpansionCard>
+
+    <h3>Carousel</h3>
+    <Carousel Slides="Slides" ActiveIndex="0" />
+</section>
+
+@code {
+    private IReadOnlyList<string> Headers { get; } = new[] { "Name", "Region", "Status" };
+
+    private string[][] Rows { get; } = new[]
+    {
+        new[] { "api-1", "eu-west-1", "Healthy" },
+        new[] { "api-2", "us-east-1", "Healthy" },
+        new[] { "worker-1", "eu-west-1", "Restarting" },
+        new[] { "worker-2", "us-east-1", "Healthy" },
+        new[] { "db-1", "eu-west-1", "Healthy" },
+    };
+
+    private IReadOnlyList<int> PageSizes { get; } = new[] { 3, 5, 0 };
+
+    private IReadOnlyList<int> Selected { get; set; } = Array.Empty<int>();
+
+    private int Picked { get; set; } = -1;
+
+    private DateTime Month { get; } = new DateTime(2026, 12, 1);
+
+    private DateTime PickedDay { get; } = new DateTime(2026, 12, 11);
+
+    private IReadOnlyList<DescriptionList.DescriptionItem> Details { get; } = new[]
+    {
+        new DescriptionList.DescriptionItem("Region", "eu-west-1"),
+        new DescriptionList.DescriptionItem("Runtime", "IL compiler, one module"),
+        new DescriptionList.DescriptionItem("Size", "1.5 MB"),
+    };
+
+    private IReadOnlyList<Timeline.TimelineItem> Events { get; } = new[]
+    {
+        new Timeline.TimelineItem("Build", "09:12", "The Razor pass wrote the C#.", Icons.Check, true),
+        new Timeline.TimelineItem("Publish", "09:14", "One module, no _framework folder.", Icons.Download, true),
+        new Timeline.TimelineItem("Deploy", "09:20", "The site is live."),
+    };
+
+    private IReadOnlyList<RenderFragment> Slides => new RenderFragment[]
+    {
+        b => b.AddContent(0, "Slide one: the overview."),
+        b => b.AddContent(0, "Slide two: the details."),
+        b => b.AddContent(0, "Slide three: the end."),
+    };
+
+    private void RowPicked(MouseEventArgs args) => Console.WriteLine("[data] picked a list row");
+
+    private void SelectionChanged(IReadOnlyList<int> rows) => Selected = rows;
+
+    private void GridRowPicked(int row) => Picked = row;
+
+    private void PageChanged(int page) => Console.WriteLine("[data] page " + page.ToString());
+
+    private void DayPicked(DateTime day) => Console.WriteLine("[data] picked " + day.ToString("d MMMM yyyy"));
+}

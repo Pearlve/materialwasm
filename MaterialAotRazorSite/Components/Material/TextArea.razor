@@ -1,0 +1,68 @@
+@* A Material 3 multiline field, as markup you own. The behavior stays in the package. *@
+<label class="@Css">
+    <div class="md-field__body">
+        <textarea class="md-field__input" rows="@Rows" placeholder=" " disabled="@Disabled" @bind="Text" @attributes="Attributes"></textarea>
+        <span class="md-field__label">@Label</span>
+    </div>
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (Error is not null)
+    {
+        <span class="md-field__support md-field__support--error">@Error</span>
+    }
+</label>
+
+@code {
+    private string _value = string.Empty;
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public int Rows { get; set; } = 4;
+
+    /// <summary>"outlined" or "filled".</summary>
+    [Parameter] public string Variant { get; set; } = "outlined";
+
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public bool Required { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Value is not null && Value != _value) _value = Value;
+    }
+
+    private string Text
+    {
+        get => _value;
+        set
+        {
+            if (_value == value) return;
+            _value = value;
+            _ = ValueChanged.InvokeAsync(value);
+        }
+    }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-field md-field--textarea " + (Variant == "filled" ? "md-field--filled" : "md-field--outlined");
+            if (Required) css += " md-field--required";
+            if (Error is not null) css += " md-field--error";
+            return css;
+        }
+    }
+}

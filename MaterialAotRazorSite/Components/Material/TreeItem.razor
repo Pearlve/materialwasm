@@ -1,0 +1,52 @@
+@* A Material 3 tree row, as markup you own. The behavior stays in the package. *@
+<li class="@Css">
+    <button type="button" class="md-tree__row" aria-expanded="@(IsOpen ? "true" : "false")" @attributes="Attributes" @onclick="(e) => RowClicked()">
+        @if (ChildContent is not null)
+        {
+            <span class="md-tree__caret">@CaretIcon</span>
+        }
+        @if (Icon is not null)
+        {
+            <span class="md-icon">@Icon</span>
+        }
+        <span class="md-tree__label">@Label</span>
+    </button>
+    <ul class="md-tree__group" role="group">@ChildContent</ul>
+</li>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("folder"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>An icon you pass in for the caret. The C# control uses a chevron.</summary>
+    [Parameter] public MarkupString? CaretIcon { get; set; }
+
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Runs when the row opens or closes, with the new state.</summary>
+    [Parameter] public EventCallback<bool> OnToggle { get; set; }
+
+    /// <summary>Runs on every click of this row.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnSelect { get; set; }
+
+    /// <summary>Rows of your own, for children, and other content below the row.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool _open;
+
+    private bool IsOpen => _open || Open;
+
+    private string Css => "md-tree__item" + (IsOpen ? " md-tree__item--open" : string.Empty);
+
+    private void RowClicked()
+    {
+        _open = !IsOpen;
+        OnToggle.InvokeAsync(_open);
+        OnSelect.InvokeAsync(default!);
+    }
+}

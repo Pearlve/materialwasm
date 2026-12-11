@@ -1,0 +1,33 @@
+@* A Material 3 stepper, as markup you own. The behavior stays in the package. *@
+<ol class="md-stepper" @attributes="Attributes">
+    @for (var i = 0; i < Steps.Count; i++)
+    {
+        var index = i;
+        <li class="@CssFor(index)">
+            <span class="md-stepper__marker">@MarkerFor(index)</span>
+            <span class="md-stepper__label">@Steps[index]</span>
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter] public IReadOnlyList<string> Steps { get; set; } = new List<string>();
+
+    /// <summary>The step shown now, counted from 0.</summary>
+    [Parameter] public int Active { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool IsDone(int index) => index < Active;
+
+    private string CssFor(int index)
+    {
+        var css = "md-stepper__item";
+        if (IsDone(index)) css += " md-stepper__item--done";
+        if (index == Active) css += " md-stepper__item--active";
+        return css;
+    }
+
+    private string MarkerFor(int index) => IsDone(index) ? "✓" : (index + 1).ToString();
+}

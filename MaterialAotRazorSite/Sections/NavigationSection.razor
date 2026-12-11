@@ -1,0 +1,164 @@
+@* Navigation: tabs, a trail, pages, a rail, a bar, steps and a wizard. *@
+<section class="site-section">
+    <h2>Navigation</h2>
+    <p>Ways to move around a page. Each one keeps its own state and reports a change.</p>
+
+    <Stack Gap="24px">
+        <div>
+            <h3>Tabs</h3>
+            <Tabs Labels="@TabLabels" Panels="@TabPanels" SelectedIndex="@_tab" SelectedIndexChanged="TabChosen" />
+            <p class="site-note">Tab @(_tab + 1) is shown.</p>
+        </div>
+
+        <div>
+            <h3>Breadcrumbs</h3>
+            <Breadcrumbs Labels="@TrailLabels" Targets="@TrailTargets" Separator="Icons.ArrowForward" />
+        </div>
+
+        <div>
+            <h3>Pagination</h3>
+            <Pagination Pages="5" Current="@_page" CurrentChanged="PageChosen"
+                        PreviousIcon="Icons.ArrowForward" NextIcon="Icons.ArrowForward" />
+            <p class="site-note">Page @_page of 5.</p>
+        </div>
+
+        <div>
+            <h3>Accordion</h3>
+            <Accordion Title="What is in the package?" Open="true" Icon="Icons.ExpandMore">
+                <p>The behavior. The markup is this razor file.</p>
+            </Accordion>
+        </div>
+
+        <div>
+            <h3>Navigation rail</h3>
+            <div style="height: 340px; display: flex;">
+                <NavigationRail Items="@RailItems" OnSelect="RailChosen" />
+            </div>
+            <p class="site-note">Chosen: @_rail</p>
+        </div>
+
+        <div>
+            <h3>Navigation bar</h3>
+            <NavigationBar Items="@BarItems" OnSelect="BarChosen" />
+            <p class="site-note">Chosen: @_bar</p>
+        </div>
+
+        <div>
+            <h3>Responsive navigation</h3>
+            <p class="site-note">A rail on a wide page, a bottom bar on a narrow one. The switch is CSS.</p>
+            <ResponsiveNav Items="@ResponsiveItems" OnSelect="ResponsiveChosen" />
+            <p class="site-note">Chosen: @_responsive</p>
+        </div>
+
+        <div>
+            <h3>Stepper</h3>
+            <Stepper Steps="@StepLabels" Active="1" />
+        </div>
+
+        <div>
+            <h3>Table of contents</h3>
+            <TableOfContents Items="@TocItems" OnSelect="TocChosen" />
+            <p class="site-note">Chosen: @_toc</p>
+        </div>
+
+        <div>
+            <h3>Anchor bar</h3>
+            <AnchorBar Items="@AnchorItems" />
+        </div>
+
+        <div>
+            <h3>Wizard</h3>
+            <Wizard Titles="@WizardTitles" Pages="@WizardPages" Step="@_wizardStep"
+                    StepChanged="WizardMoved" Finished="WizardFinished" />
+            <p class="site-note">Step @(_wizardStep + 1) of @WizardTitles.Count. @(_wizardDone ? "Finished." : "")</p>
+        </div>
+    </Stack>
+</section>
+
+@code {
+    private static readonly IReadOnlyList<string> TabLabels = new List<string> { "Overview", "Details", "History" };
+
+    private static readonly IReadOnlyList<RenderFragment> TabPanels = new List<RenderFragment>
+    {
+        b => b.AddMarkupContent(0, "<p>The overview panel.</p>"),
+        b => b.AddMarkupContent(0, "<p>The details panel.</p>"),
+        b => b.AddMarkupContent(0, "<p>The history panel.</p>")
+    };
+
+    private static readonly IReadOnlyList<string> TrailLabels = new List<string> { "Home", "Controls", "Navigation" };
+
+    private static readonly IReadOnlyList<string> TrailTargets = new List<string> { "home", "controls", "navigation" };
+
+    private static readonly IReadOnlyList<NavigationRail.NavigationRailItem> RailItems = new List<NavigationRail.NavigationRailItem>
+    {
+        new("Home", "home", Icons.Home, true),
+        new("Search", "search", Icons.Search),
+        new("Mail", "mail", Icons.Mail),
+        new("Settings", "settings", Icons.Settings)
+    };
+
+    private static readonly IReadOnlyList<NavigationBar.NavigationBarItem> BarItems = new List<NavigationBar.NavigationBarItem>
+    {
+        new("Home", "home", Icons.Home, true),
+        new("Search", "search", Icons.Search),
+        new("Mail", "mail", Icons.Mail),
+        new("You", "you", Icons.Person)
+    };
+
+    private static readonly IReadOnlyList<ResponsiveNav.ResponsiveNavItem> ResponsiveItems = new List<ResponsiveNav.ResponsiveNavItem>
+    {
+        new("Home", "home", Icons.Home, true),
+        new("Search", "search", Icons.Search),
+        new("Mail", "mail", Icons.Mail)
+    };
+
+    private static readonly IReadOnlyList<string> StepLabels = new List<string> { "Account", "Address", "Pay" };
+
+    private static readonly IReadOnlyList<TableOfContents.TableOfContentsItem> TocItems = new List<TableOfContents.TableOfContentsItem>
+    {
+        new("Layout", "layout", true),
+        new("Inputs", "inputs"),
+        new("Navigation", "navigation")
+    };
+
+    private static readonly IReadOnlyList<AnchorBar.AnchorBarItem> AnchorItems = new List<AnchorBar.AnchorBarItem>
+    {
+        new("Layout", "layout"),
+        new("Inputs", "inputs"),
+        new("Navigation", "navigation")
+    };
+
+    private static readonly IReadOnlyList<string> WizardTitles = new List<string> { "Account", "Address", "Pay" };
+
+    private static readonly IReadOnlyList<RenderFragment> WizardPages = new List<RenderFragment>
+    {
+        b => b.AddMarkupContent(0, "<p>Who are you?</p>"),
+        b => b.AddMarkupContent(0, "<p>Where do we send it?</p>"),
+        b => b.AddMarkupContent(0, "<p>How do you pay?</p>")
+    };
+
+    private int _tab;
+    private int _page = 1;
+    private string _rail = "home";
+    private string _bar = "home";
+    private string _responsive = "home";
+    private string _toc = "layout";
+    private int _wizardStep;
+    private bool _wizardDone;
+
+    private void TabChosen(int index) => _tab = index;
+
+    private void PageChosen(int page) => _page = page;
+
+    private void RailChosen(string target) => _rail = target;
+
+    private void BarChosen(string target) => _bar = target;
+
+    private void ResponsiveChosen(string target) => _responsive = target;
+
+    private void TocChosen(string target) => _toc = target;
+
+    private void WizardMoved(int step) => _wizardStep = step;
+
+    private void WizardFinished() => _wizardDone = true;
+}

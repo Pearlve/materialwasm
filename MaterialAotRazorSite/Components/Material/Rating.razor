@@ -1,0 +1,40 @@
+@* A row of stars that records a score, as markup you own. *@
+<div class="md-rating" role="radiogroup" aria-label="@Label" @attributes="Attributes">
+    @for (var score = Max; score >= 1; score--)
+    {
+        var current = score;
+        <button class="@StarCss(current)" type="button" role="radio" aria-checked="@Aria(current)"
+                aria-label="@(current == 1 ? "1 star" : current + " stars")" @onclick="@((MouseEventArgs e) => ChooseAsync(current))">
+            @if (StarIcon is not null)
+            {
+                <span class="md-icon">@StarIcon</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Rating";
+
+    [Parameter] public int Value { get; set; }
+
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    [Parameter] public int Max { get; set; } = 5;
+
+    /// <summary>An icon you pass in: <c>StarIcon="@((MarkupString)Icons.Svg("star"))"</c>.</summary>
+    [Parameter] public MarkupString? StarIcon { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string StarCss(int score) => score <= Value ? "md-rating__star md-rating__star--on" : "md-rating__star";
+
+    private string Aria(int score) => score <= Value ? "true" : "false";
+
+    private async Task ChooseAsync(int score)
+    {
+        Value = score < 0 ? 0 : (score > Max ? Max : score);
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

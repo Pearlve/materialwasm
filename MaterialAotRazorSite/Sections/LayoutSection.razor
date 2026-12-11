@@ -1,0 +1,187 @@
+@* The layout family: the boxes that hold other controls. *@
+<section class="site-section">
+    <h2>Layout</h2>
+    <p>Boxes that hold other controls: a stack, a cluster, columns, a grid, a shell and its bars.</p>
+
+    <Stack Gap="28px">
+        <div>
+            <h3>Stack</h3>
+            <Stack Direction="horizontal" Gap="8px">
+                <span class="md-pill">One</span>
+                <span class="md-pill">Two</span>
+                <span class="md-pill">Three</span>
+            </Stack>
+        </div>
+
+        <div>
+            <h3>Cluster</h3>
+            <Cluster Gap="6px">
+                <span class="md-pill">Design</span>
+                <span class="md-pill">Code</span>
+                <span class="md-pill">Ship</span>
+                <span class="md-pill">Review</span>
+                <span class="md-pill">Archive</span>
+            </Cluster>
+        </div>
+
+        <div>
+            <h3>Columns</h3>
+            <Columns Count="3" Gap="12px">
+                <div class="md-card md-card--outlined">
+                    <div class="md-card__content"><p class="md-card__body">First column</p></div>
+                </div>
+                <div class="md-card md-card--outlined">
+                    <div class="md-card__content"><p class="md-card__body">Second column</p></div>
+                </div>
+                <div class="md-card md-card--outlined">
+                    <div class="md-card__content"><p class="md-card__body">Third column</p></div>
+                </div>
+            </Columns>
+        </div>
+
+        <div>
+            <h3>Grid and GridItem</h3>
+            <Grid Columns="12" Gap="12px">
+                <GridItem Span="8">
+                    <div class="md-card md-card--filled">
+                        <div class="md-card__content"><p class="md-card__body">Eight columns</p></div>
+                    </div>
+                </GridItem>
+                <GridItem Span="4">
+                    <div class="md-card md-card--filled">
+                        <div class="md-card__content"><p class="md-card__body">Four</p></div>
+                    </div>
+                </GridItem>
+                <GridItem Span="12" From="medium" FromSpan="6">
+                    <div class="md-card md-card--outlined">
+                        <div class="md-card__content"><p class="md-card__body">Six from medium width</p></div>
+                    </div>
+                </GridItem>
+                <GridItem Span="12" From="medium" FromSpan="6">
+                    <div class="md-card md-card--outlined">
+                        <div class="md-card__content"><p class="md-card__body">Six from medium width</p></div>
+                    </div>
+                </GridItem>
+            </Grid>
+        </div>
+
+        <div>
+            <h3>Section and Divider</h3>
+            <Section Id="layout-section">
+                <p class="md-text">A section gives its content padding and an id that a link can reach.</p>
+            </Section>
+            <Divider />
+        </div>
+
+        <div>
+            <h3>Show and Hide</h3>
+            <Show Mode="above" Breakpoint="medium">
+                <p class="md-text">This line shows at medium width and wider.</p>
+            </Show>
+            <Hide Mode="above" Breakpoint="medium">
+                <p class="md-text">This line hides at medium width and wider.</p>
+            </Hide>
+        </div>
+
+        <div>
+            <h3>SplitPane</h3>
+            <SplitPane Ratio="0.4">
+                <Start>
+                    <div style="padding: 16px" class="md-text">Start pane</div>
+                </Start>
+                <End>
+                    <div style="padding: 16px" class="md-text">End pane</div>
+                </End>
+            </SplitPane>
+        </div>
+
+        <div>
+            <h3>TopAppBar</h3>
+            <TopAppBar Title="Dashboard" MenuIcon="Icons.Menu" OnMenu="MenuPressed">
+                <Nav>
+                    <a class="md-app-bar__link" href="#layout-section">Overview</a>
+                    <a class="md-app-bar__link" href="#layout-section">Reports</a>
+                </Nav>
+                <Actions>
+                    <button class="md-icon-button" type="button" aria-label="Search">
+                        <span class="md-icon">@Icons.Search</span>
+                    </button>
+                    <button class="md-icon-button" type="button" aria-label="Notifications">
+                        <span class="md-icon">@Icons.Notifications</span>
+                    </button>
+                </Actions>
+            </TopAppBar>
+        </div>
+
+        <div>
+            <h3>BottomAppBar</h3>
+            <BottomAppBar>
+                <Actions>
+                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Home">
+                        <span class="md-icon">@Icons.Home</span>
+                    </button>
+                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Mail">
+                        <span class="md-icon">@Icons.Mail</span>
+                    </button>
+                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Settings">
+                        <span class="md-icon">@Icons.Settings</span>
+                    </button>
+                </Actions>
+            </BottomAppBar>
+        </div>
+
+        <div>
+            <h3>AppShell</h3>
+            @* The shell fills the height it is given, so the demo gives it one. *@
+            <div style="height: 260px">
+                <AppShell Demo="true">
+                    <TopBar>
+                        <TopAppBar Title="Shell" MenuIcon="Icons.Menu" OnMenu="MenuPressed" />
+                    </TopBar>
+                    <Rail>
+                        <div style="padding: 12px" class="md-text-sm">Rail</div>
+                    </Rail>
+                    <ChildContent>
+                        <div style="padding: 16px" class="md-text">The main area of the shell.</div>
+                    </ChildContent>
+                </AppShell>
+            </div>
+        </div>
+
+        <div>
+            <h3>NavigationDrawer</h3>
+            @* The drawer is fixed to the page, so the demo puts it in a box of its
+               own and pins it there with an inline position. *@
+            <div style="position: relative; height: 300px; overflow: hidden; border: 1px solid var(--md-outline-variant); border-radius: 12px">
+                <NavigationDrawer Open="false" style="position: absolute; top: 0; height: 100%">
+                    <Header>
+                        <span class="md-text-sm">Material</span>
+                    </Header>
+                    <Items>
+                        <a class="md-nav-item md-nav-item--active" href="#layout-section">
+                            <span class="md-icon md-nav-item__icon">@Icons.Home</span>
+                            <span class="md-nav-item__label">Home</span>
+                        </a>
+                        <a class="md-nav-item" href="#layout-section">
+                            <span class="md-icon md-nav-item__icon">@Icons.Search</span>
+                            <span class="md-nav-item__label">Search</span>
+                        </a>
+                        <a class="md-nav-item" href="#layout-section">
+                            <span class="md-icon md-nav-item__icon">@Icons.Settings</span>
+                            <span class="md-nav-item__label">Settings</span>
+                        </a>
+                    </Items>
+                    <Footer>
+                        <span class="md-text-xs">v0.2.2</span>
+                    </Footer>
+                </NavigationDrawer>
+            </div>
+        </div>
+    </Stack>
+</section>
+
+@code {
+    private bool _menuPressed;
+
+    private void MenuPressed(MouseEventArgs args) => _menuPressed = true;
+}

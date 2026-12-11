@@ -1,0 +1,18 @@
+@* A Material 3 bottom app bar, as markup you own. The behavior stays in the package. *@
+<nav class="md-bottom-app-bar" aria-label="Bottom actions" @attributes="Attributes">
+    <div class="md-bottom-app-bar__actions">@Actions</div>
+    @if (Fab is not null)
+    {
+        <div class="md-bottom-app-bar__fab">@Fab</div>
+    }
+</nav>
+
+@code {
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>A floating action button for the bar.</summary>
+    [Parameter] public RenderFragment? Fab { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

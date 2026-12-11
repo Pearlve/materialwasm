@@ -1,0 +1,255 @@
+@* A Material 3 data grid, as markup you own. The behavior stays in the package. *@
+@* The rows, the filter and the page are values you pass in; the grid reports what the user asks for. *@
+@{
+    ShownRows();
+}
+<div class="md-table-wrap" @attributes="Attributes">
+    <table class="@ElementCss" style="@RowStyle">
+        <thead>
+            <tr>
+                @if (Details is not null)
+                {
+                    <th class="md-table__expand-cell" scope="col" aria-label="Row details"></th>
+                }
+                @foreach (var header in Headers)
+                {
+                    <th scope="col">@header</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < _shown.Count; i++)
+            {
+                var slot = i;
+                var values = _shown[slot];
+                <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" @onclick="(e) => RowClicked(slot)">
+                    @if (Details is not null)
+                    {
+                        <td class="md-table__expand-cell">
+                            <button type="button" class="@ExpandCss(slot)" aria-expanded="@(OpenRow == Start + slot ? "true" : "false")" aria-label="@(OpenRow == Start + slot ? "Hide row details" : "Show row details")" @onclick="(e) => ToggleDetails(slot)">@(ChevronIcon ?? new MarkupString("›"))</button>
+                        </td>
+                    }
+                    @foreach (var value in values)
+                    {
+                        <td>@value</td>
+                    }
+                </tr>
+                @if (Details is not null && OpenRow == Start + slot)
+                {
+                    <tr class="md-table__details">
+                        <td class="md-table__details-cell" colspan="@(Headers.Count + 1)">@Details(values)</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    <div class="md-datagrid__footer">
+        <span class="md-datagrid__count">@CountText</span>
+        <div class="md-datagrid__size">
+            <span class="md-datagrid__size-label">Rows</span>
+            <select class="md-datagrid__size-select" aria-label="Rows per page" @bind="_sizeText">
+                @foreach (var size in SizeChoices)
+                {
+                    <option value="@size.ToString()">@(size == 0 ? "All" : size.ToString())</option>
+                }
+            </select>
+        </div>
+        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage <= 1)" @onclick="(e) => PreviousPage()">Previous</button>
+        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage >= PageCount)" @onclick="(e) => NextPage()">Next</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<string> Headers { get; set; } = Array.Empty<string>();
+
+    [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
+
+    /// <summary>0 shows every row on one page.</summary>
+    [Parameter] public int PageSize { get; set; } = 10;
+
+    /// <summary>The numbers of rows per page the select offers. 0 is "All".</summary>
+    [Parameter] public IReadOnlyList<int>? PageSizes { get; set; }
+
+    /// <summary>The page to show first. It counts from 1.</summary>
+    [Parameter] public int Page { get; set; } = 1;
+
+    /// <summary>The text that keeps a row. Empty shows every row.</summary>
+    [Parameter] public string? Query { get; set; }
+
+    /// <summary>Row heights in pixels. 0 or less keeps the default.</summary>
+    [Parameter] public int RowHeight { get; set; }
+
+    /// <summary>The row that a click selected, or -1.</summary>
+    [Parameter] public int SelectedRow { get; set; } = -1;
+
+    /// <summary>The row whose details are open, as a row number of the whole grid.</summary>
+    [Parameter] public int OpenRow { get; set; } = -1;
+
+    /// <summary>A detail row under a row, with the values of that row.</summary>
+    [Parameter] public RenderFragment<IReadOnlyList<string>>? Details { get; set; }
+
+    [Parameter] public EventCallback<int> OnPage { get; set; }
+
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+
+    [Parameter] public EventCallback<int> OnRowClick { get; set; }
+
+    [Parameter] public EventCallback<int> OnSelect { get; set; }
+
+    [Parameter] public EventCallback<int> OnDetailsToggle { get; set; }
+
+    /// <summary>An icon you pass in for a closed detail row: <c>ChevronIcon="@((MarkupString)Icons.Svg("chevron_right"))"</c>.</summary>
+    [Parameter] public MarkupString? ChevronIcon { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private readonly List<IReadOnlyList<string>> _shown = new();
+    private int _page;
+    private string _query = string.Empty;
+    private string _sizeText = string.Empty;
+
+    private int PageCount
+    {
+        get
+        {
+            var size = Size;
+            if (_shown.Count == 0) return 1;
+            return (_shown.Count + size - 1) / size;
+        }
+    }
+
+    private int CurrentPage
+    {
+        get
+        {
+            var page = _page > 0 ? _page : Page;
+            if (page < 1) return 1;
+            return page > PageCount ? PageCount : page;
+        }
+    }
+
+    /// <summary>The rows per page: the number the user picked, or the value the page passed.</summary>
+    private int Size
+    {
+        get
+        {
+            if (int.TryParse(_sizeText, out var picked) && picked != PageSize) return picked <= 0 ? Math.Max(_shown.Count, 1) : picked;
+            return PageSize <= 0 ? Math.Max(_shown.Count, 1) : PageSize;
+        }
+    }
+
+    private int Start => (CurrentPage - 1) * Size;
+
+    private IReadOnlyList<int> SizeChoices
+    {
+        get
+        {
+            var sizes = new List<int>();
+            if (PageSizes is not null)
+            {
+                foreach (var size in PageSizes)
+                {
+                    if (size < 0 || sizes.Contains(size)) continue;
+                    sizes.Add(size);
+                }
+            }
+
+            if (sizes.Count == 0)
+            {
+                sizes.Add(10);
+                sizes.Add(25);
+                sizes.Add(50);
+                sizes.Add(0);
+            }
+
+            if (!sizes.Contains(PageSize)) sizes.Add(PageSize);
+            sizes.Sort();
+            return sizes;
+        }
+    }
+
+    private string ElementCss => Details is null ? "md-table" : "md-table md-datagrid--details";
+
+    private string RowStyle => RowHeight > 0 ? "--md-row-height: " + RowHeight.ToString() + "px" : string.Empty;
+
+    private string CountText
+    {
+        get
+        {
+            if (_shown.Count == 0) return "No rows";
+
+            var end = Start + Size;
+            if (end > _shown.Count) end = _shown.Count;
+            return (Start + 1).ToString() + "–" + end.ToString() + " of " + _shown.Count.ToString() + " rows";
+        }
+    }
+
+    /// <summary>Fills the shown rows from the rows and the filter.</summary>
+    private void ShownRows()
+    {
+        _shown.Clear();
+        var query = (Query ?? string.Empty).Trim();
+
+        foreach (var row in Rows)
+        {
+            if (query.Length == 0 || Matches(row, query)) _shown.Add(row);
+        }
+    }
+
+    private static bool Matches(IReadOnlyList<string> row, string query)
+    {
+        foreach (var cell in row)
+        {
+            if (cell is not null && cell.Contains(query, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    private bool IsSelected(int slot) => Start + slot == SelectedRow;
+
+    private string RowCss(int slot)
+    {
+        var css = "md-table__row";
+        if (IsSelected(slot)) css += " md-table__row--selected";
+        return css;
+    }
+
+    private string ExpandCss(int slot) =>
+        OpenRow == Start + slot ? "md-table__expand md-table__expand--open" : "md-table__expand";
+
+    public void NextPage()
+    {
+        if (CurrentPage >= PageCount) return;
+        _page = CurrentPage + 1;
+        OnPage.InvokeAsync(_page);
+    }
+
+    public void PreviousPage()
+    {
+        if (CurrentPage <= 1) return;
+        _page = CurrentPage - 1;
+        OnPage.InvokeAsync(_page);
+    }
+
+    /// <summary>Shows only the rows that hold the text in one cell.</summary>
+    public void Search(string text)
+    {
+        _query = (text ?? string.Empty).Trim();
+        _page = 1;
+        OnSearch.InvokeAsync(_query);
+    }
+
+    private void RowClicked(int slot)
+    {
+        OnSelect.InvokeAsync(Start + slot);
+        OnRowClick.InvokeAsync(Start + slot);
+    }
+
+    private void ToggleDetails(int slot)
+    {
+        OnDetailsToggle.InvokeAsync(OpenRow == Start + slot ? -1 : Start + slot);
+    }
+}

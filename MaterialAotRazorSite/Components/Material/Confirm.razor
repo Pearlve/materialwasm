@@ -1,0 +1,50 @@
+@* A yes-or-no dialog, as markup you own. The behavior stays in the package. *@
+<dialog class="md-dialog" open="@Open" aria-label="@Title" @onkeydown="KeyDown" @attributes="Attributes">
+    <div class="md-dialog__content">
+        <h2 class="md-dialog__title">@Title</h2>
+        <div class="md-dialog__body">
+            <p class="md-text">@Message</p>
+        </div>
+    </div>
+    <div class="md-dialog__actions">
+        <button type="button" class="md-button md-button--text" @onclick="e => Answer(false)">@NoLabel</button>
+        <button type="button" class="md-button md-button--filled" @onclick="e => Answer(true)">@YesLabel</button>
+    </div>
+</dialog>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public string Message { get; set; } = string.Empty;
+
+    [Parameter] public string YesLabel { get; set; } = "Confirm";
+
+    [Parameter] public string NoLabel { get; set; } = "Cancel";
+
+    /// <summary>True while the dialog shows. The flag opens the native dialog element.</summary>
+    [Parameter] public bool Open { get; set; } = true;
+
+    /// <summary>Reports the new state after an answer, so the page can hide the dialog.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private async Task Answer(bool yes)
+    {
+        if (yes) await OnConfirm.InvokeAsync();
+        else await OnCancel.InvokeAsync();
+
+        await OpenChanged.InvokeAsync(false);
+    }
+
+    /// <summary>Escape answers no, as a dialog does.</summary>
+    private async Task KeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") await Answer(false);
+    }
+}

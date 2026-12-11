@@ -1,0 +1,144 @@
+@* A text field that suggests options, as markup you own. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">
+    <label class="md-field md-field--leading md-field--outlined">
+        <div class="md-field__body">
+            @if (LeadingIcon is not null)
+            {
+                <span class="md-icon md-field__leading">@LeadingIcon</span>
+            }
+            <input class="md-field__input" placeholder=" " autocomplete="off" disabled="@Disabled" @bind="Query" @onclick="e => Open()" />
+            <span class="md-field__label">@Label</span>
+        </div>
+        @if (Error is not null)
+        {
+            <span class="md-field__support md-field__support--error">@Error</span>
+        }
+    </label>
+
+    @if (Multi && _picked.Count > 0)
+    {
+        <div class="md-combo__chips">
+            @foreach (var pick in _picked)
+            {
+                <span class="md-chip md-chip--selected">
+                    <span class="md-chip__label">@pick</span>
+                    <button class="md-chip__remove" type="button" aria-label="@("Remove " + pick)" @onclick="e => RemovePick(pick)"></button>
+                </span>
+            }
+        </div>
+    }
+
+    <div class="md-combo__panel" role="listbox">
+        @if (_shown.Count == 0)
+        {
+            <span class="md-combo__empty">No matches</span>
+        }
+        @foreach (var option in _shown)
+        {
+            <button class="md-combo__item" type="button" role="option" @onclick="e => Choose(option)">
+                <span class="md-combo__item-label">@option</span>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<string> _matched = new();
+    private readonly List<string> _picked = new();
+    private string _query = string.Empty;
+    private bool _open;
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string[] Options { get; set; } = Array.Empty<string>();
+
+    /// <summary>Turns a pick into a chip and keeps the list open.</summary>
+    [Parameter] public bool Multi { get; set; }
+
+    /// <summary>A maximum of 0 means no limit.</summary>
+    [Parameter] public int Max { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>An icon you pass in: <c>LeadingIcon="@((MarkupString)Icons.Svg("search"))"</c>.</summary>
+    [Parameter] public MarkupString? LeadingIcon { get; set; }
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private IReadOnlyList<string> _shown => _open ? _matched : Array.Empty<string>();
+
+    protected override void OnParametersSet() => Rebuild();
+
+    private string Css => "md-combo" + (_open ? " md-combo--open" : string.Empty);
+
+    private string Query
+    {
+        get => _query;
+        set
+        {
+            if (_query == value) return;
+            _query = value ?? string.Empty;
+            _open = true;
+            Rebuild();
+        }
+    }
+
+    /// <summary>Keeps the options that hold the query, and drops the picks already made.</summary>
+    private void Rebuild()
+    {
+        _matched.Clear();
+
+        for (var i = 0; i < Options.Length; i++)
+        {
+            var option = Options[i];
+            if (_query.Length > 0 && option.IndexOf(_query, StringComparison.OrdinalIgnoreCase) < 0) continue;
+            if (Multi && _picked.Contains(option)) continue;
+            _matched.Add(option);
+        }
+    }
+
+    private void Open() => _open = true;
+
+    private void Choose(string option)
+    {
+        if (Multi)
+        {
+            if (_picked.Contains(option)) return;
+            if (Max > 0 && _picked.Count >= Max) return;
+
+            _picked.Add(option);
+            _query = string.Empty;
+            _ = ValueChanged.InvokeAsync(Joined());
+            Rebuild();
+            return;
+        }
+
+        _query = option;
+        _open = false;
+        _ = ValueChanged.InvokeAsync(option);
+    }
+
+    private void RemovePick(string pick)
+    {
+        if (!_picked.Remove(pick)) return;
+        _ = ValueChanged.InvokeAsync(Joined());
+        Rebuild();
+    }
+
+    private string Joined()
+    {
+        var text = string.Empty;
+        for (var i = 0; i < _picked.Count; i++)
+        {
+            if (i > 0) text += ", ";
+            text += _picked[i];
+        }
+
+        return text;
+    }
+}

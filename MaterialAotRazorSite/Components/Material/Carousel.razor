@@ -1,0 +1,81 @@
+@* A Material 3 carousel, as markup you own. The behavior stays in the package. *@
+<div class="md-carousel" @attributes="Attributes">
+    <div class="md-carousel__viewport">
+        @for (var i = 0; i < Slides.Count; i++)
+        {
+            var index = i;
+            <div class="@SlideCss(index)" aria-hidden="@(index == Index ? "false" : "true")">@Slides[index]</div>
+        }
+    </div>
+    @if (ShowControls && Slides.Count > 0)
+    {
+        <div class="md-carousel__controls">
+            <button type="button" class="md-button md-button--text md-size--small" aria-label="Previous slide" @onclick="e => Previous()">@(PreviousIcon ?? new MarkupString("‹"))</button>
+            <div class="md-carousel__dots">
+                @for (var i = 0; i < Slides.Count; i++)
+                {
+                    var index = i;
+                    <button type="button" class="@DotCss(index)" aria-label="@("Go to slide " + (index + 1).ToString())" @onclick="e => Select(index)"></button>
+                }
+            </div>
+            <button type="button" class="md-button md-button--text md-size--small" aria-label="Next slide" @onclick="e => Next()">@(NextIcon ?? new MarkupString("›"))</button>
+            <span class="md-carousel__count">@((Index + 1).ToString() + " / " + Slides.Count.ToString())</span>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>One slide of your own markup per item.</summary>
+    [Parameter] public IReadOnlyList<RenderFragment> Slides { get; set; } = Array.Empty<RenderFragment>();
+
+    /// <summary>The slide that shows first. It counts from 0.</summary>
+    [Parameter] public int ActiveIndex { get; set; }
+
+    [Parameter] public bool ShowControls { get; set; } = true;
+
+    /// <summary>Runs when another slide shows, with its number.</summary>
+    [Parameter] public EventCallback<int> OnChange { get; set; }
+
+    /// <summary>An icon you pass in for the two arrows. The C# control uses arrow icons.</summary>
+    [Parameter] public MarkupString? PreviousIcon { get; set; }
+
+    [Parameter] public MarkupString? NextIcon { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private int _index = -1;
+
+    private int Index
+    {
+        get
+        {
+            var index = _index >= 0 ? _index : ActiveIndex;
+            if (Slides.Count == 0) return 0;
+            if (index < 0) return 0;
+            return index >= Slides.Count ? Slides.Count - 1 : index;
+        }
+    }
+
+    private string SlideCss(int index) =>
+        index == Index ? "md-carousel__slide md-carousel__slide--active" : "md-carousel__slide";
+
+    private string DotCss(int index) =>
+        index == Index ? "md-carousel__dot md-carousel__dot--active" : "md-carousel__dot";
+
+    /// <summary>Shows another slide. The number wraps around.</summary>
+    public void Select(int index)
+    {
+        if (Slides.Count == 0) return;
+
+        var next = ((index % Slides.Count) + Slides.Count) % Slides.Count;
+        if (next == Index) return;
+
+        _index = next;
+        OnChange.InvokeAsync(_index);
+    }
+
+    public void Next() => Select(Index + 1);
+
+    public void Previous() => Select(Index - 1);
+}

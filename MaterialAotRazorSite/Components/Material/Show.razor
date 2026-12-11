@@ -1,0 +1,21 @@
+@* A node that shows only on one side of a breakpoint, as markup you own. No JavaScript. *@
+<div class="@Css" @attributes="Attributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>"above" shows the content at the breakpoint and wider; "below" shows it under the breakpoint.</summary>
+    [Parameter] public string Mode { get; set; } = "above";
+
+    /// <summary>"small", "medium" or "large".</summary>
+    [Parameter] public string Breakpoint { get; set; } = "medium";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css =>
+        "md-show--" + (Mode == "below" ? "below-" : "above-") +
+        (Breakpoint is "small" or "large" ? Breakpoint : "medium");
+}

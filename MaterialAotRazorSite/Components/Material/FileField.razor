@@ -1,0 +1,36 @@
+@* A dashed file picker, as markup you own. The behavior stays in the package. *@
+<label class="md-upload" @attributes="Attributes">
+    @if (Icon is not null)
+    {
+        <span class="md-icon md-upload__icon">@Icon</span>
+    }
+    <div class="md-upload__text">
+        <span class="md-upload__label">@Label</span>
+        <span class="md-upload__name">@(string.IsNullOrEmpty(Names) ? "No file selected" : Names)</span>
+    </div>
+    <input class="md-upload__input" type="file" accept="@Accept" multiple="@Multiple" required="@Required" @onchange="Changed" />
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string Accept { get; set; } = "*/*";
+
+    [Parameter] public bool Multiple { get; set; }
+
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>The names to show, as "a.png, b.png". The app passes the names it read.</summary>
+    [Parameter] public string? Names { get; set; }
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("cloud_upload"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>Runs when the user chooses files. The page reads the files from the input.</summary>
+    [Parameter] public EventCallback<ChangeEventArgs> OnChange { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private Task Changed(ChangeEventArgs args) => OnChange.InvokeAsync(args);
+}

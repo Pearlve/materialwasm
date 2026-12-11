@@ -1,0 +1,25 @@
+@* A placeholder shown while content loads, as markup you own. *@
+<span class="@Css" aria-hidden="true" style="@Style" @attributes="Attributes"></span>
+
+@code {
+    /// <summary>"text", "circle" or "rect".</summary>
+    [Parameter] public string Shape { get; set; } = "text";
+
+    [Parameter] public string? Width { get; set; }
+
+    [Parameter] public string? Height { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => "md-skeleton md-skeleton--" + (Shape is "circle" or "rect" ? Shape : "text");
+
+    private string? Style
+    {
+        get
+        {
+            if (Width is null) return Height is null ? null : "height: " + Height;
+            return Height is null ? "width: " + Width : "width: " + Width + "; height: " + Height;
+        }
+    }
+}

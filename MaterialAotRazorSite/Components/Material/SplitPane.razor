@@ -1,0 +1,28 @@
+@* Two panes side by side with a divider, as markup you own. The behavior stays in the package. Under 900px the panes stack, and the divider is fixed. *@
+<div class="md-split-pane" style="--md-split-start:@Share%" @attributes="Attributes">
+    <div class="md-split-pane__start">@Start</div>
+    <div class="md-split-pane__end">@End</div>
+</div>
+
+@code {
+    /// <summary>The share of the width that the first pane takes, from 0 to 1.</summary>
+    [Parameter] public double Ratio { get; set; } = 0.5;
+
+    [Parameter] public RenderFragment? Start { get; set; }
+
+    [Parameter] public RenderFragment? End { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    /// <summary>The percentage of the first pane, kept between 10 and 90.</summary>
+    private long Share
+    {
+        get
+        {
+            if (Ratio < 0.1) return 10;
+            if (Ratio > 0.9) return 90;
+            return (long)(Ratio * 100);
+        }
+    }
+}

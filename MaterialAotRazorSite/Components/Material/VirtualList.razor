@@ -1,0 +1,38 @@
+@* A Material 3 virtual list, as markup you own. The behavior stays in the package. *@
+<div class="md-vlist" style="@Style" role="list" @attributes="Attributes">
+    <div class="md-vlist__items">
+        @for (var i = 0; i < Count; i++)
+        {
+            var index = i;
+            <div class="md-vlist__row" role="listitem" style="@RowStyle">
+                @if (ItemTemplate is not null)
+                {
+                    @ItemTemplate(index)
+                }
+                else
+                {
+                    <span class="md-vlist__text">@("Row " + (index + 1).ToString())</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Count { get; set; }
+
+    [Parameter] public string Height { get; set; } = "360px";
+
+    /// <summary>How tall one row is, in pixels.</summary>
+    [Parameter] public double RowHeight { get; set; } = 44;
+
+    /// <summary>One row of your own markup per item, with the row number.</summary>
+    [Parameter] public RenderFragment<int>? ItemTemplate { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Style => "height: " + Height;
+
+    private string RowStyle => "contain-intrinsic-size: auto " + ((long)RowHeight).ToString() + "px";
+}
