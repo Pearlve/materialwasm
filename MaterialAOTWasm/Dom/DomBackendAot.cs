@@ -401,6 +401,13 @@ internal static unsafe class DomBackend
         return text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 
+    public static string[] FileInfo(object input)
+    {
+        var handle = H(input);
+        var text = Resolve(Read(DomFileInfo(handle)), DomNeeded(), () => Read(DomFileInfo(handle)));
+        return text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
+
     public static bool Validate(object form) => DomValidate(H(form)) != 0;
 
     public static void Reset(object form) => DomReset(H(form));
@@ -505,6 +512,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_bindOutside")] private static extern int DomBindOutside(int panel, int except);
     [DllImport(Library, EntryPoint = "dom_bindDialogBackdrop")] private static extern int DomBindDialogBackdrop(int dialog, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_fileNames")] private static extern byte* DomFileNames(int input);
+    [DllImport(Library, EntryPoint = "dom_fileInfo")] private static extern byte* DomFileInfo(int input);
     [DllImport(Library, EntryPoint = "dom_validate")] private static extern int DomValidate(int form);
     [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);
     [DllImport(Library, EntryPoint = "dom_scrollTop")] private static extern void DomScrollTop();

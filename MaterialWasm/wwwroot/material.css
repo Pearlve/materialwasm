@@ -2994,6 +2994,18 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   padding-top: 12px;
 }
 .md-datagrid__count { margin-inline-end: auto; color: var(--md-on-surface-variant); font-size: 13px; }
+.md-datagrid__size { display: inline-flex; align-items: center; gap: 6px; }
+.md-datagrid__size-label { color: var(--md-on-surface-variant); font-size: 13px; }
+.md-datagrid__size-select {
+  font: inherit;
+  font-size: 13px;
+  color: var(--md-on-surface);
+  background: transparent;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 8px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
 
 /* Virtual list: a scroll box that the browser can lay out in part. */
 .md-vlist {

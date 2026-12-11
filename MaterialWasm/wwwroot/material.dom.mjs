@@ -284,6 +284,7 @@ export function showSnackbar(element, milliseconds) {
   if (milliseconds > 0) {
     element.__mdTimer = setTimeout(() => {
       element.classList.remove("md-snackbar--open");
+      element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
     }, milliseconds);
   }
 }
@@ -291,7 +292,11 @@ export function showSnackbar(element, milliseconds) {
 export function hideSnackbar(element) {
   if (!element) return;
   clearTimeout(element.__mdTimer);
+  // A snackbar that is already closed reports nothing, so a page that hides it
+  // twice hears one dismiss.
+  if (!element.classList.contains("md-snackbar--open")) return;
   element.classList.remove("md-snackbar--open");
+  element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
 }
 
 export function bindMenu(trigger, menu) {
@@ -307,17 +312,27 @@ export function bindMenu(trigger, menu) {
     if (rect.left + shift < pad) shift = pad - rect.left;
     if (shift !== 0) menu.style.right = `${-shift}px`;
   };
-  const onTrigger = (event) => {
-    event.stopPropagation();
-    if (menu.classList.toggle("md-menu--open")) place();
-  };
-  const onDocument = (event) => {
-    if (!menu.contains(event.target) && !trigger.contains(event.target)) {
+  // The open and the close are reported as events on the menu, so C# hears the
+  // click outside and the Escape, which it cannot see on its own.
+  const setOpen = (open) => {
+    if (open) {
+      menu.classList.add("md-menu--open");
+      menu.dispatchEvent(new CustomEvent("md-menu-open"));
+      place();
+    } else if (menu.classList.contains("md-menu--open")) {
       menu.classList.remove("md-menu--open");
+      menu.dispatchEvent(new CustomEvent("md-menu-close"));
     }
   };
+  const onTrigger = (event) => {
+    event.stopPropagation();
+    setOpen(!menu.classList.contains("md-menu--open"));
+  };
+  const onDocument = (event) => {
+    if (!menu.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
+  };
   const onKey = (event) => {
-    if (event.key === "Escape") menu.classList.remove("md-menu--open");
+    if (event.key === "Escape") setOpen(false);
   };
   trigger.addEventListener("click", onTrigger);
   document.addEventListener("click", onDocument);
@@ -332,15 +347,22 @@ export function bindMenu(trigger, menu) {
 }
 
 export function closeMenu(menu) {
-  if (menu) menu.classList.remove("md-menu--open");
+  if (!menu || !menu.classList.contains("md-menu--open")) return;
+  menu.classList.remove("md-menu--open");
+  menu.dispatchEvent(new CustomEvent("md-menu-close"));
 }
 
 export function bindContextMenu(target, menu) {
   if (!target || !menu) return { dispose() {} };
-  const close = () => menu.classList.remove("md-menu--open");
+  const close = () => {
+    if (!menu.classList.contains("md-menu--open")) return;
+    menu.classList.remove("md-menu--open");
+    menu.dispatchEvent(new CustomEvent("md-menu-close"));
+  };
   const onOpen = (event) => {
     event.preventDefault();
     menu.classList.add("md-menu--open");
+    menu.dispatchEvent(new CustomEvent("md-menu-open"));
     const pad = 8;
     const left = Math.min(event.clientX, window.innerWidth - menu.offsetWidth - pad);
     const top = Math.min(event.clientY, window.innerHeight - menu.offsetHeight - pad);
@@ -395,6 +417,12 @@ export function bindOutside(panel, except) {
 export function fileNames(input) {
   if (!input || !input.files) return [];
   return Array.from(input.files).map((file) => file.name);
+}
+
+// One line for each file: name, size in bytes and type, told apart by a tab.
+export function fileInfo(input) {
+  if (!input || !input.files) return [];
+  return Array.from(input.files).map((file) => `${file.name}\t${file.size}\t${file.type}`);
 }
 
 export function validate(form) {

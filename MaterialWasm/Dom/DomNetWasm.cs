@@ -153,6 +153,9 @@ internal static partial class DomBackend
     [JSC.JSImport("fileNames", Module)]
     private static extern string[] JS_FileNames(JSC.JSObject input);
 
+    [JSC.JSImport("fileInfo", Module)]
+    private static extern string[] JS_FileInfo(JSC.JSObject input);
+
     [JSC.JSImport("validate", Module)]
     private static extern bool JS_Validate(JSC.JSObject form);
 
@@ -269,6 +272,8 @@ internal static partial class DomBackend
     public static Subscription BindOutside(object panel, object except) => Wrap(JS_BindOutside(H(panel), H(except)));
 
     public static string[] FileNames(object input) => JS_FileNames(H(input));
+
+    public static string[] FileInfo(object input) => JS_FileInfo(H(input));
 
     public static bool Validate(object form) => JS_Validate(H(form));
 

@@ -481,6 +481,7 @@ mergeInto(LibraryManager.library, {
     if (milliseconds > 0) {
       element.__mdTimer = setTimeout(function () {
         element.classList.remove("md-snackbar--open");
+        element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
       }, milliseconds);
     }
   },
@@ -490,7 +491,11 @@ mergeInto(LibraryManager.library, {
     var element = domGet(handle);
     if (!element) return;
     clearTimeout(element.__mdTimer);
+    // A snackbar that is already closed reports nothing, so a page that hides
+    // it twice hears one dismiss.
+    if (!element.classList.contains("md-snackbar--open")) return;
     element.classList.remove("md-snackbar--open");
+    element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
   },
 
   dom_bindMenu__deps: ["$domGet"],
@@ -509,17 +514,27 @@ mergeInto(LibraryManager.library, {
       if (rect.left + shift < pad) shift = pad - rect.left;
       if (shift !== 0) menu.style.right = -shift + "px";
     };
-    var onTrigger = function (event) {
-      event.stopPropagation();
-      if (menu.classList.toggle("md-menu--open")) place();
-    };
-    var onDocument = function (event) {
-      if (!menu.contains(event.target) && !trigger.contains(event.target)) {
+    // The open and the close are reported as events on the menu, so C# hears
+    // the click outside and the Escape, which it cannot see on its own.
+    var setOpen = function (open) {
+      if (open) {
+        menu.classList.add("md-menu--open");
+        menu.dispatchEvent(new CustomEvent("md-menu-open"));
+        place();
+      } else if (menu.classList.contains("md-menu--open")) {
         menu.classList.remove("md-menu--open");
+        menu.dispatchEvent(new CustomEvent("md-menu-close"));
       }
     };
+    var onTrigger = function (event) {
+      event.stopPropagation();
+      setOpen(!menu.classList.contains("md-menu--open"));
+    };
+    var onDocument = function (event) {
+      if (!menu.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
+    };
     var onKey = function (event) {
-      if (event.key === "Escape") menu.classList.remove("md-menu--open");
+      if (event.key === "Escape") setOpen(false);
     };
     trigger.addEventListener("click", onTrigger);
     document.addEventListener("click", onDocument);
@@ -539,7 +554,9 @@ mergeInto(LibraryManager.library, {
   dom_closeMenu__deps: ["$domGet"],
   dom_closeMenu: function (handle) {
     var menu = domGet(handle);
-    if (menu) menu.classList.remove("md-menu--open");
+    if (!menu || !menu.classList.contains("md-menu--open")) return;
+    menu.classList.remove("md-menu--open");
+    menu.dispatchEvent(new CustomEvent("md-menu-close"));
   },
 
   dom_bindContextMenu__deps: ["$domGet"],
@@ -548,11 +565,14 @@ mergeInto(LibraryManager.library, {
     var menu = domGet(menuHandle);
     if (!target || !menu) return 0;
     var close = function () {
+      if (!menu.classList.contains("md-menu--open")) return;
       menu.classList.remove("md-menu--open");
+      menu.dispatchEvent(new CustomEvent("md-menu-close"));
     };
     var onOpen = function (event) {
       event.preventDefault();
       menu.classList.add("md-menu--open");
+      menu.dispatchEvent(new CustomEvent("md-menu-open"));
       var pad = 8;
       var left = Math.min(event.clientX, window.innerWidth - menu.offsetWidth - pad);
       var top = Math.min(event.clientY, window.innerHeight - menu.offsetHeight - pad);
@@ -633,6 +653,18 @@ mergeInto(LibraryManager.library, {
     var names = [];
     for (var i = 0; i < input.files.length; i++) names.push(input.files[i].name);
     return domWrite(names.join("\n"));
+  },
+
+  dom_fileInfo__deps: ["$domGet", "$domWrite"],
+  dom_fileInfo: function (handle) {
+    var input = domGet(handle);
+    if (!input || !input.files) return domWrite("");
+    var lines = [];
+    for (var i = 0; i < input.files.length; i++) {
+      var file = input.files[i];
+      lines.push(file.name + "\t" + file.size + "\t" + file.type);
+    }
+    return domWrite(lines.join("\n"));
   },
 
   dom_validate__deps: ["$domGet"],

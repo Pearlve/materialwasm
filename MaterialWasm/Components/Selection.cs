@@ -150,6 +150,8 @@ public sealed class Slider
     private readonly int _min;
     private readonly int _max;
     private readonly string _suffix;
+    private Action<int>? _changed;
+    private bool _commitBound;
 
     public DomNode Root { get; }
 
@@ -191,6 +193,22 @@ public sealed class Slider
     {
         get => int.TryParse(Input.Value, out var value) ? value : 0;
         set => SetValue(value);
+    }
+
+    /// <summary>
+    /// Runs once when the user lets go of the handle, with the value. The input
+    /// handler runs on every move, so use this one to save or to ask the server.
+    /// </summary>
+    public Slider OnChange(Action<int> handler)
+    {
+        _changed = handler;
+        if (_commitBound) return this;
+        _commitBound = true;
+        Input.OnValue("change", text =>
+        {
+            if (int.TryParse(text, out var parsed)) _changed?.Invoke(parsed);
+        });
+        return this;
     }
 
     /// <summary>Sets the value and updates the readout and the filled track.</summary>

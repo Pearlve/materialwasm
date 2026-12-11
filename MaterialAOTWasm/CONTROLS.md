@@ -41,9 +41,19 @@ Three rules apply to every control:
   `Create`, `Mount`, `AppendToBody`, `ScrollTo`, `SetTheme`, `SetAccent`,
   `SetTitle`.
 
+A control reports what the user did through chainable `On*` methods. Each one
+returns the control, so the calls sit with the settings, and the handler gets
+the value it needs rather than the DOM event:
+
+```csharp
+var email = new TextField("Email")
+    .OnInput(value => Aot.Log("typed: " + value))
+    .OnBlur(value => Aot.Log("left with: " + value));
+```
+
 `DomNode` has the DOM calls: `Add`, `SetText`, `SetHtml`, `SetAttr`, `Class`,
 `RemoveClass`, `ToggleClass`, `Id`, `Style`, `Role`, `Aria`, `On`,
-`OnValue`, `OnChecked`, `OnSubmit`, `OnKey`, `OnEnter`, `Focus`,
+`OnValue`, `OnChecked`, `OnSubmit`, `OnKey`, `OnKeyDown`, `OnEnter`, `Focus`,
 `ScrollIntoView`, `WithTooltip`, `SetDisabled`, `Value`, `Checked`, `Remove`,
 `Detach`, `Dispose`.
 
@@ -240,7 +250,8 @@ var email = new TextField("Email", "email", FieldVariant.Outlined, "Work address
 page.Add(email.Root);
 ```
 
-Members: `SetValue(string)`, `OnInput(Action<string>)`, `Name(string)`,
+Members: `SetValue(string)`, `OnInput(Action<string>)`, `OnFocus(Action)`,
+`OnBlur(Action<string>)`, `OnEnter(Action)`, `Name(string)`,
 `Id(string)`, `Required()`, `MaxLength(int)`, `Error(string?)`,
 `TrailingIcon(string, Action?)`, `Autocomplete(string)`, `Focus()`,
 `Attribute(string, string)`, `Size(ControlSize)`, `Value`, `Input`.
@@ -257,8 +268,8 @@ public TextArea(string label, int rows = 4, FieldVariant variant = FieldVariant.
 page.Add(new TextArea("Notes", 6).OnInput(text => Aot.Log(text)).Root);
 ```
 
-Members: `Name`, `Required`, `MaxLength`, `Error`, `OnInput`, `Focus`,
-`Size`.
+Members: `Name`, `Required`, `MaxLength`, `Error`, `OnInput`, `OnFocus`,
+`OnBlur`, `OnEnter`, `Focus`, `Size`.
 
 ### Autocomplete
 
@@ -440,7 +451,8 @@ page.Add(new FileField("Images", "image/*", true,
                        names => Aot.Log(names.Length + " files")).Root);
 ```
 
-Members: `Required`, `Name`, `Size`.
+Members: `Files`, which gives the name, the `Size` in bytes and the `Type` of
+each file, `OnFiles(Action<PickedFile[]>)`, `Required`, `Name`, `Size`.
 
 ### OtpField
 
@@ -677,7 +689,8 @@ var volume = new Slider("Volume", 0, 100, 40, v => Aot.Log("volume: " + v), "%")
 page.Add(volume.Root);
 ```
 
-Members: `Value`, `SetValue(int)`, `Name`, `Size`.
+Members: `Value`, `SetValue(int)`, `OnChange(Action<int>)` for the value the
+user let go of, `Name`, `Size`.
 
 ### RangeSlider
 
@@ -695,7 +708,8 @@ var price = new RangeSlider("Price", 0, 1000, 200, 800,
 page.Add(price.Root);
 ```
 
-Members: `Low`, `High`, `Root`.
+Members: `Low`, `High`, `OnChange(Action<int, int>)` for the two values the user
+let go of, `Root`.
 
 ### Chip
 
@@ -811,7 +825,7 @@ public Accordion(string title, DomNode content, bool open = false)
 page.Add(new Accordion("Shipping", Dom.Paragraph("md-text", "Ships in 2 days.")).Root);
 ```
 
-Members: `Root`.
+Members: `OnToggle(Action<bool>)`, `Root`.
 
 ### NavigationRail
 
@@ -829,7 +843,7 @@ page.Add(rail.Root);
 ```
 
 Members: `AddItem(string icon, string label, string targetId, bool active)`,
-`Header`, `Items`, `Footer`.
+`OnSelect(Action<string>)`, `Header`, `Items`, `Footer`.
 
 ### NavigationBar
 
@@ -846,7 +860,8 @@ bar.AddItem("settings", "Settings", "settings");
 page.Add(bar.Root);
 ```
 
-Members: `AddItem(string icon, string label, string targetId, bool active)`.
+Members: `AddItem(string icon, string label, string targetId, bool active)`,
+`OnSelect(Action<string>)`.
 
 ### ResponsiveNav
 
@@ -864,7 +879,8 @@ var nav = new ResponsiveNav()
 page.Add(nav.Root);
 ```
 
-Members: `AddItem(icon, label, targetId, active)`, `Bar`, `Rail`, `Root`.
+Members: `AddItem(icon, label, targetId, active)`, `OnSelect(Action<string>)`,
+`Bar`, `Rail`, `Root`.
 
 ### TableOfContents
 
@@ -919,8 +935,9 @@ var wizard = new Wizard(new[] { "Name", "Details", "Finish" }, () => Aot.Log("do
 page.Add(wizard.Root);
 ```
 
-Members: `Add(DomNode page)`, `Next()`, `Back()`, `GoTo(int)`, `Step`, `Count`,
-`Body`, `Root`. Add one page for each title. On the last page Next calls the
+Members: `Add(DomNode page)`, `Next()`, `Back()`, `GoTo(int)`, `Cancel()`,
+`OnStep(Action<int>)`, `OnBack(Action)`, `OnCancel(Action)`, `Step`, `Count`,
+`Body`, `Root`. `Cancel()` tells the page that the user left the wizard. Add one page for each title. On the last page Next calls the
 finish action instead of moving on.
 
 ### Stepper
@@ -956,7 +973,8 @@ page.Add(tree.Root);
 ```
 
 Members: `Add(TreeItem)`, and `Add(string label, string? icon = null, bool open = false)`,
-which returns the new row so children can go straight onto it.
+which returns the new row so children can go straight onto it. `OnToggle(Action<TreeItem, bool>)`,
+`OnSelect(Action<TreeItem>)` and `OnActivate(Action<TreeItem>)` hear every row.
 
 ### TreeItem
 
@@ -973,7 +991,9 @@ page.Add(item.Root);
 ```
 
 Members: `Add(TreeItem)`, `Add(string label, string? icon = null, bool open = false)`,
-`Children` for other content, `Root`. The first child puts a caret on the row.
+`Children` for other content, `OnToggle(Action<bool>)`, `OnSelect(Action)`,
+`OnActivate(Action)`, `Root`. The first child puts a caret on the row. A double
+click of the row is the activate call, and Enter opens it.
 
 ### Stat
 
@@ -1021,8 +1041,8 @@ var calendar = new Calendar(DateTime.Today, day => Aot.Log("picked " + day.Day))
 page.Add(calendar.Root);
 ```
 
-Members: `Month`, `Selected`, `SetMonth(DateTime)`. The arrow buttons move one
-month back or forward. The week starts on Monday.
+Members: `Month`, `Selected`, `SetMonth(DateTime)`, `OnMonthChange(Action<DateTime>)`.
+The arrow buttons move one month back or forward. The week starts on Monday.
 
 ### Card
 
@@ -1091,8 +1111,9 @@ Members: `Sortable()`, `Selectable(Action<int>?)`, `AddRow(params string[])`,
 `AddRow(params DomNode[])`, `RemoveRow(DomNode)`, `Id(string)`, `Body`,
 `RowDetails(DomNode, DomNode, bool)`, `DetailOf(DomNode)`, `HasRowDetails`,
 `ColumnCount`, `Size(ControlSize)`, `Small()`, `Large()`, `RowHeight(int)`,
-`OnRowClick(Action<DomNode>)`, `OnRowDoubleClick(Action<DomNode>)`,
-`SelectableRows(Action<DomNode?>?)`, `ClearSelection()`, `SelectedRow`.
+`OnSort(Action<int, bool>)`, `OnRowClick(Action<DomNode>)`,
+`OnRowDoubleClick(Action<DomNode>)`, `SelectableRows(Action<DomNode?>?)`,
+`ClearSelection()`, `SelectedRow`.
 `RemoveRow` takes the row off the table and frees the handler of its checkbox.
 
 `Size` gives the table the same small, normal and large scale as the buttons,
@@ -1153,11 +1174,14 @@ page.Add(grid.Root);
 ```
 
 Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
-`PageSize(int)`, `Search(string)`, `Details(Func<string[], DomNode>)`, `Next()`,
-`Previous()`, `RowCount`, `Count`, `Page`, `PageCount`, `HasRowDetails`,
+`PageSize(int)`, `PageSizes(params int[])`, `OnPageSize(Action<int>)`,
+`Search(string)`, `Details(Func<string[], DomNode>)`, `Next()`,
+`Previous()`, `RowCount`, `Total`, `RowsPerPage`, `Count`, `Page`, `PageCount`,
+`HasRowDetails`,
 `Size(ControlSize)`, `Small()`, `Large()`, `RowHeight(int)`,
 `OnRowClick(Action<string[]>)`, `OnRowDoubleClick(Action<string[]>)`,
-`SelectableRows(Action<string[]?>?)`, `ClearSelection()`, `SelectedRow`,
+`SelectableRows(Action<string[]?>?)`, `OnPage(Action<int>)`,
+`OnSearch(Action<string>)`, `ClearSelection()`, `SelectedRow`,
 `Element` (the `table`), `Root`.
 When a row is clicked, the handler receives the values of that row, so it needs
 no index into the page. A new page or filter keeps the selection, and `SetRows`
@@ -1167,6 +1191,18 @@ at the first or last page. Row nodes are made once and used again for the next
 page or filter, so a fast search adds no node. Table rows carry banded colours;
 a grid hides its spare rows with the `hidden` attribute, so the bands skip them
 and stay right after a filter or a page change.
+
+The footer names the rows on screen and the total, as in `1–10 of 137 rows`, and
+it holds a select for the number of rows per page. `PageSizes` sets the choices,
+and 0 means all rows:
+
+```csharp
+var grid = new DataGrid(10, "Package", "Owner")
+    .PageSizes(10, 25, 50, 0)
+    .OnPageSize(size => Ui.Notify("Showing " + size + " rows."));
+```
+
+`Total` is every row, before the filter; `Count` is the rows that pass it.
 
 `Details` gives every row a chevron that opens a detail row under it:
 
@@ -1223,7 +1259,8 @@ page.Add(carousel.Root);
 carousel.Next();
 ```
 
-Members: `Index`, `Select(int)`, `Next()`, `Previous()`.
+Members: `Index`, `Select(int)`, `Next()`, `Previous()`, `OnChange(Action<int>)`
+for a new slide.
 
 ### Timeline
 
@@ -1250,6 +1287,8 @@ public ExpansionCard(string title, DomNode content, bool open = false)
 page.Add(new ExpansionCard("Details",
                            Dom.Paragraph("md-text", "Built with NativeAOT-LLVM.")).Root);
 ```
+
+Members: `OnToggle(Action<bool>)`, `Root`.
 
 ## Feedback
 
@@ -1292,7 +1331,7 @@ snack.SetMessage("Item deleted.").Show(6000);
 ```
 
 Members: `Show(int milliseconds = 4200)`, `Hide()`, `SetMessage(string)`,
-`Remove()`. The snackbar adds itself to the page body when you make it.
+`OnDismiss(Action)`, `Remove()`. The snackbar adds itself to the page body when you make it.
 `Remove` hides it, takes it off the page and frees its handler.
 
 ### Tooltip
@@ -1329,7 +1368,8 @@ var more = new Popover(
 page.Add(more.Root);
 ```
 
-Members: `Open()`, `Close()`, `Remove()`, `Panel`. `Remove` frees the open and
+Members: `Open()`, `Close()`, `OnOpen(Action)`, `OnClose(Action)`, `Remove()`,
+`Panel`. The close handler hears the Escape key and the click outside. `Remove` frees the open and
 close binding and takes the popover off the page; the trigger inside the anchor
 goes with it. A panel 320px wide or more needs its own
 content width, because `Panel` has a maximum of 320px.
@@ -1349,7 +1389,7 @@ toasts.Show("Saved.");
 toasts.Show("Copied.");
 ```
 
-Members: `Show(string)`, `Pending`, `Root`. The queue puts its own container on
+Members: `Show(string)`, `OnDismiss(Action)`, `Pending`, `Root`. The queue puts its own container on
 the page body, so you do not add `Root` yourself. A toast that goes away frees
 its two handlers, so a page that shows many toasts does not keep them. A toast goes away when its
 CSS animation ends. The page keeps the toast's own time when the user asks for
@@ -1392,7 +1432,8 @@ var palette = new CommandPalette()
 page.Add(new Button("Commands", ButtonVariant.Outlined, () => palette.Open()).Root);
 ```
 
-Members: `Add(label, icon, run)`, `Open()`, `Close()`, `Remove()`, `Root`. The
+Members: `Add(label, icon, run)`, `Open()`, `Close()`, `OnOpen(Action)`,
+`OnClose(Action)`, `Remove()`, `Root`. The
 palette makes one dialog when you make it and uses that dialog for each open, so
 opening it many times adds nothing. The palette adds itself to the page body, so
 call `Remove()` when the page is done with it. Enter runs the first command that
@@ -1415,7 +1456,7 @@ page.Add(menu.Root);
 ```
 
 Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
-`Close()`, `Remove()`, `MenuNode`. `Remove` frees the open and close binding and
+`Close()`, `OnOpen(Action)`, `OnClose(Action)`, `Remove()`, `MenuNode`. `Remove` frees the open and close binding and
 the handlers of the items, then takes the menu off the page; the trigger inside
 the anchor goes with it.
 
@@ -1435,7 +1476,8 @@ page.Add(target).Add(context.Root);
 ```
 
 Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
-`Close()`, `Remove()`. The menu adds itself to the page body when you make it.
+`Close()`, `OnOpen(Action)`, `OnClose(Action)`, `Remove()`. The menu adds itself
+to the page body when you make it.
 `Remove` takes it off the page and frees the handlers of its items.
 
 ### LinearProgress

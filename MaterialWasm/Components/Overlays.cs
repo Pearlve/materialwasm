@@ -7,6 +7,9 @@ namespace MaterialWasm;
 public sealed class Popover
 {
     private readonly Subscription _binding;
+    private Action? _opened;
+    private Action? _closed;
+    private bool _bound;
 
     public DomNode Root { get; }
 
@@ -26,9 +29,29 @@ public sealed class Popover
         _binding = Dom.BindMenu(anchor.Handle, Panel.Handle);
     }
 
+    /// <summary>Runs when the panel opens, by a click on the anchor or <see cref="Open"/>.</summary>
+    public Popover OnOpen(Action handler)
+    {
+        _opened = handler;
+        BindOpenState();
+        return this;
+    }
+
+    /// <summary>Runs when the panel closes, by Escape, a click outside or <see cref="Close"/>.</summary>
+    public Popover OnClose(Action handler)
+    {
+        _closed = handler;
+        BindOpenState();
+        return this;
+    }
+
     public Popover Open()
     {
         Panel.Class("md-menu--open");
+
+        // A click on the anchor is reported by the binding, and a call from the
+        // page is reported here, so the handler runs for both.
+        _opened?.Invoke();
         return this;
     }
 
@@ -49,6 +72,18 @@ public sealed class Popover
         Root.Remove();
         return this;
     }
+
+    /// <summary>
+    /// The binding reports the open and the close on the panel, because the
+    /// Escape key and the click outside never reach C#.
+    /// </summary>
+    private void BindOpenState()
+    {
+        if (_bound) return;
+        _bound = true;
+        Panel.On("md-menu-open", () => _opened?.Invoke());
+        Panel.On("md-menu-close", () => _closed?.Invoke());
+    }
 }
 
 /// <summary>
@@ -61,6 +96,7 @@ public sealed class ToastQueue
     private readonly List<string> _pending = new();
     private readonly int _max;
     private readonly int _milliseconds;
+    private Action? _dismissed;
     private int _showing;
 
     public DomNode Root => _root;
@@ -77,6 +113,13 @@ public sealed class ToastQueue
         _root.Role("status");
         _root.Aria("live", "polite");
         Dom.AppendToBody(_root);
+    }
+
+    /// <summary>Runs when a toast leaves the screen, by its time or its close button.</summary>
+    public ToastQueue OnDismiss(Action handler)
+    {
+        _dismissed = handler;
+        return this;
     }
 
     public ToastQueue Show(string text)
@@ -120,6 +163,7 @@ public sealed class ToastQueue
         close.Dispose();
         toast.Remove();
         if (_showing > 0) _showing--;
+        _dismissed?.Invoke();
         if (_pending.Count == 0) return;
 
         var next = _pending[0];
@@ -138,6 +182,8 @@ public sealed class CommandPalette
     private readonly DomNode _list;
     private readonly List<(string Label, Action Run)> _actions = new();
     private readonly List<DomNode> _items = new();
+    private Action? _opened;
+    private Action? _closed;
 
     public DomNode Root { get; }
 
@@ -162,6 +208,23 @@ public sealed class CommandPalette
 
         Root.Add(box);
         Dom.AppendToBody(Root);
+
+        // The dialog reports its own close, so Escape reaches the page too.
+        Root.On("close", () => _closed?.Invoke());
+    }
+
+    /// <summary>Runs on every <see cref="Open"/>.</summary>
+    public CommandPalette OnOpen(Action handler)
+    {
+        _opened = handler;
+        return this;
+    }
+
+    /// <summary>Runs when the palette closes, by Escape, a command or <see cref="Close"/>.</summary>
+    public CommandPalette OnClose(Action handler)
+    {
+        _closed = handler;
+        return this;
     }
 
     public CommandPalette Add(string label, string? icon, Action run)
@@ -188,6 +251,7 @@ public sealed class CommandPalette
         Dom.SetDialog(Root.Handle, true);
         Filter(string.Empty);
         _input.Focus();
+        _opened?.Invoke();
         return this;
     }
 

@@ -164,6 +164,16 @@ public sealed class DomNode : IDisposable
         return this;
     }
 
+    /// <summary>Runs a handler when the key with this name is pressed.</summary>
+    public DomNode OnKeyDown(string key, Action handler)
+    {
+        _subscriptions.Add(Dom.OnKey(Handle, pressed =>
+        {
+            if (pressed == key) handler();
+        }));
+        return this;
+    }
+
     public bool HasClass(string name) => Dom.HasClass(Handle, name);
 
     public string Value
@@ -304,6 +314,8 @@ public static class Dom
     internal static void CloseMenu(object menu) => DomBackend.CloseMenu(menu);
 
     internal static string[] FileNames(object input) => DomBackend.FileNames(input);
+
+    internal static string[] FileInfo(object input) => DomBackend.FileInfo(input);
 
     internal static bool Validate(object form) => DomBackend.Validate(form);
 
