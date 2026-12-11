@@ -2952,6 +2952,26 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-palette__item:hover { background: var(--md-surface-container-highest); }
 .md-palette__item--hidden { display: none; }
 
+/* A palette the page opens with the open attribute sits above the page, centred,
+   with a dim background, the way the dialog does. */
+.md-palette[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  z-index: 200;
+}
+
+.md-palette[open]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.md-palette:not([open]) { display: none; }
+
 /* Responsive navigation: a rail on a wide page, a bar on a narrow one. */
 .md-responsive-nav { display: block; }
 

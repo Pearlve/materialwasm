@@ -82,6 +82,44 @@
             }, 100);
         }
 
+        // ?tabsopen puts the keyboard on the first tab of the Tabs card and says
+        // "ready", so a real keyboard driver can press the arrow keys.
+        if (location.search.indexOf("tabsopen") >= 0) {
+            var tabtries = 0;
+            var tabtimer = setInterval(function () {
+                var tab = document.querySelector("#control-tabs .md-tabs__bar [role='tab']");
+                if (!tab) {
+                    if (++tabtries > 150) clearInterval(tabtimer);
+                    return;
+                }
+                clearInterval(tabtimer);
+                tab.focus();
+                setTimeout(function () { document.title = "ready"; }, 300);
+            }, 100);
+        }
+
+        // ?paletteopen opens the command palette of its card and says "ready", so
+        // a real keyboard driver can press the arrow keys.
+        if (location.search.indexOf("paletteopen") >= 0) {
+            var paltries = 0;
+            var paltimer = setInterval(function () {
+                var card = document.querySelector("#control-command-palette");
+                var buttons = card ? card.querySelectorAll("button") : [];
+                var opener = null;
+                for (var i = 0; i < buttons.length; i++) {
+                    if ((buttons[i].textContent || "").trim() === "Open the palette") opener = buttons[i];
+                }
+                if (!opener) {
+                    if (++paltries > 150) clearInterval(paltimer);
+                    return;
+                }
+                clearInterval(paltimer);
+                opener.focus();
+                opener.click();
+                setTimeout(function () { document.title = "ready"; }, 500);
+            }, 100);
+        }
+
         // ?trapopen only opens the dialog and says "ready", so a real keyboard
         // driver can press Tab and Escape through the browser input pipeline.
         if (location.search.indexOf("trapopen") >= 0) {
