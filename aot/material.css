@@ -564,6 +564,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transform: translateY(-50%);
   color: var(--md-on-surface-variant);
 }
+.md-field--trailing .md-field__input { padding-right: 48px; }
 .md-field__support { padding: 0 16px; color: var(--md-on-surface-variant); font-size: 0.75rem; line-height: 1.4; }
 
 .md-field--filled .md-field__input {
@@ -3127,4 +3128,53 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* A theme provider scopes the tokens to its own part of the page. */
+.md-theme {
+  color: var(--md-on-surface);
+  background: var(--md-surface);
+  padding: 24px;
+  border-radius: 16px;
+}
+
+/* A form stacks its fields, and a form grid puts two of them side by side. */
+.md-form { display: flex; flex-direction: column; gap: 18px; }
+.md-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+@media (max-width: 720px) {
+  .md-form-grid { grid-template-columns: 1fr; }
+}
+
+/* A data grid sorts by a heading, and the heading shows the order. */
+.md-table__head--sortable { cursor: pointer; user-select: none; }
+.md-table__head--sorted { color: var(--md-primary); }
+.md-table__arrow { font-size: 0.8rem; }
+
+/* A dialog the page opens with the open attribute sits above the page, centred,
+   with a dim background. showModal is not used, so the page keeps its scroll. */
+.md-dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  z-index: 200;
+}
+
+.md-dialog[open]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.md-dialog:not([open]) { display: none; }
+
+/* A panel the page placed sits over the content, at the spot the script chose. */
+.md-popover[data-placement],
+.md-menu[data-placement] {
+  position: fixed;
+  margin: 0;
+  z-index: 140;
 }

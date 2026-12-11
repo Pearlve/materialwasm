@@ -7,10 +7,10 @@
   "targets": {
     ".NETCoreApp,Version=v10.0": {},
     ".NETCoreApp,Version=v10.0/browser-wasm": {
-      "materialaotrazorsite/0.2.2": {
+      "materialaotrazorsite/0.3.0": {
         "dependencies": {
-          "MaterialAOTWasm.Base": "0.2.2",
-          "MaterialAOTWasm.Web": "0.2.2",
+          "MaterialAOTWasm.Base": "0.3.0",
+          "MaterialAOTWasm.Web": "0.3.0",
           "runtimepack.Microsoft.NETCore.App.Runtime.Mono.browser-wasm": "10.0.15"
         },
         "runtime": {
@@ -885,18 +885,18 @@
           }
         }
       },
-      "MaterialAOTWasm.Base/0.2.2": {
+      "MaterialAOTWasm.Base/0.3.0": {
         "dependencies": {
-          "MaterialAOTWasm.Web": "0.2.2"
+          "MaterialAOTWasm.Web": "0.3.0"
         },
         "runtime": {
           "MaterialAOTWasm.Base.dll": {
-            "assemblyVersion": "0.2.2.0",
-            "fileVersion": "0.2.2.0"
+            "assemblyVersion": "0.3.0.0",
+            "fileVersion": "0.3.0.0"
           }
         }
       },
-      "MaterialAOTWasm.Web/0.2.2": {
+      "MaterialAOTWasm.Web/0.3.0": {
         "runtime": {
           "Microsoft.AspNetCore.Components.Web.dll": {
             "fileVersion": "0.0.0.0"
@@ -906,7 +906,7 @@
     }
   },
   "libraries": {
-    "materialaotrazorsite/0.2.2": {
+    "materialaotrazorsite/0.3.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
@@ -916,12 +916,12 @@
       "serviceable": false,
       "sha512": ""
     },
-    "MaterialAOTWasm.Base/0.2.2": {
+    "MaterialAOTWasm.Base/0.3.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
     },
-    "MaterialAOTWasm.Web/0.2.2": {
+    "MaterialAOTWasm.Web/0.3.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

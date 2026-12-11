@@ -4004,7 +4004,16 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   
   function _dom_setAttr(handle, namePtr, valuePtr) {
       var element = domGet(handle);
-      if (element) element.setAttribute(UTF8ToString(namePtr), UTF8ToString(valuePtr));
+      if (!element) return;
+      var name = UTF8ToString(namePtr);
+      var value = UTF8ToString(valuePtr);
+      // A field keeps its value as a property. The attribute alone does not pick an
+      // option or move the cursor, so a value goes to the property.
+      if (name === "value" && "value" in element) {
+        element.value = value;
+        return;
+      }
+      element.setAttribute(name, value);
     }
 
   function _dom_setChecked(handle, value) {
@@ -4052,9 +4061,170 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element) element.value = UTF8ToString(valuePtr);
     }
 
+  function placePanel(panel, anchor) {
+      var gap = 8;
+      var margin = 12;
+      var a = anchor.getBoundingClientRect();
+      var p = panel.getBoundingClientRect();
+      var roomBelow = window.innerHeight - a.bottom - gap - margin;
+      var roomAbove = a.top - gap - margin;
+      var below = roomBelow >= p.height || roomAbove < p.height;
+      var top = below ? a.bottom + gap : a.top - p.height - gap;
+      top = Math.max(margin, Math.min(top, window.innerHeight - p.height - margin));
+      var left = Math.max(margin, Math.min(a.left, window.innerWidth - p.width - margin));
+      panel.style.position = "fixed";
+      panel.style.top = top + "px";
+      panel.style.left = left + "px";
+      // The controls set right: 0 in CSS, which would stretch a fixed panel.
+      panel.style.right = "auto";
+      panel.style.margin = "0";
+      panel.setAttribute("data-placement", below ? "bottom" : "top");
+    }
+  
+  function panelVisible(panel) {
+      if (panel.classList && panel.classList.contains("md-menu--open")) return true;
+      var box = panel.getBoundingClientRect();
+      if (box.height === 0 || box.width === 0) return false;
+      var style = window.getComputedStyle(panel);
+      return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+    }
+  function watchPanels() {
+      function placeNow(panel) {
+        var anchor = panel.parentElement;
+        if (anchor && anchor.getBoundingClientRect) placePanel(panel, anchor);
+      }
+  
+      // A panel that just opened is asked again for a few frames, because the
+      // browser gives it its size and its visibility after the class lands.
+      function attempt(panel, tries) {
+        if (panelVisible(panel)) {
+          placeNow(panel);
+          return;
+        }
+        if (tries <= 0) return;
+        setTimeout(function () { attempt(panel, tries - 1); }, 60);
+      }
+  
+      function placeOne(panel) {
+        if (!panel.parentElement) return;
+        attempt(panel, 8);
+      }
+  
+      function placeAll(node) {
+        if (node.nodeType !== 1) return;
+        if (node.matches && node.matches("[data-place]")) placeOne(node);
+        if (node.querySelectorAll) {
+          Array.prototype.forEach.call(node.querySelectorAll("[data-place]"), placeOne);
+        }
+      }
+  
+      // The click that opens a panel places it, so a menu needs no other hook.
+      document.addEventListener("click", function (event) {
+        var node = event.target;
+        while (node && node !== document.body) {
+          if (node.matches && (node.matches(".md-menu-anchor") || node.matches(".md-popover-anchor"))) {
+            var panel = node.querySelector("[data-place]");
+            if (panel) attempt(panel, 8);
+            return;
+          }
+          node = node.parentElement;
+        }
+      }, true);
+  
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(function (records) {
+          records.forEach(function (record) {
+            if (record.type === "attributes") {
+              placeAll(record.target);
+              return;
+            }
+            Array.prototype.forEach.call(record.addedNodes, placeAll);
+          });
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      }
+  
+      Array.prototype.forEach.call(document.querySelectorAll("[data-place]"), placeOne);
+    }
+  
+  function focusTrap() {
+      function openDialog() {
+        var list = document.querySelectorAll("dialog[open], [role=\"dialog\"]");
+        for (var i = list.length - 1; i >= 0; i--) {
+          if (list[i].tagName === "DIALOG" ? list[i].open : list[i].offsetParent !== null) return list[i];
+        }
+        return null;
+      }
+  
+      function items(box) {
+        return box.querySelectorAll(
+          "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+        );
+      }
+  
+      var holder = null;
+      var before = null;
+  
+      function enter(box) {
+        if (box === holder) return;
+        if (!holder) before = document.activeElement;
+        holder = box;
+        var first = items(box)[0];
+        if (first) first.focus();
+      }
+  
+      function leave() {
+        if (!holder) return;
+        holder = null;
+        if (before && before.focus && document.body.contains(before)) before.focus();
+        before = null;
+      }
+  
+      document.addEventListener("keydown", function (event) {
+        var box = openDialog();
+        if (!box) { leave(); return; }
+        if (box !== holder) enter(box);
+        if (event.key === "Escape") {
+          // The dialog is open, not modal, so the browser ignores Escape. Its own
+          // first action button closes it, and the close gives focus back.
+          var closer = box.querySelector(".md-dialog__actions button") || box.querySelector("button");
+          if (closer) {
+            event.preventDefault();
+            closer.click();
+          }
+          return;
+        }
+        if (event.key !== "Tab") return;
+        var list = items(box);
+        if (list.length === 0) return;
+        var first = list[0];
+        var last = list[list.length - 1];
+        if (!box.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }, true);
+  
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(function () {
+          var box = openDialog();
+          if (box) enter(box);
+          else leave();
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
+      }
+    }
   function _dom_set_start(start) {
       var call = wasmTable.get(start);
       Module["md_start"] = call;
+      watchPanels();
+      focusTrap();
       if (typeof Module["onMaterialStart"] === "function") {
         Module["onMaterialStart"](call);
       } else {
