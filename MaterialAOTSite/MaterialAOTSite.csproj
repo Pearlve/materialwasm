@@ -9,9 +9,6 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <!-- The page sources are shared with the NetWasm build, which names NetWasm.
-         This build says the ahead-of-time wording instead. -->
-    <DefineConstants>$(DefineConstants);MATERIAL_AOT</DefineConstants>
   </PropertyGroup>
 
   <!-- The components and the ahead-of-time back end come from the package
@@ -26,7 +23,7 @@
     <Compile Include="HttpSample.cs" />
     <Compile Include="Program.cs" />
     <!-- The page sections: one source tree, no copy. -->
-    <Compile Include="..\MaterialSite\Site\**\*.cs" />
+    <Compile Include="Site\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -278,7 +278,8 @@ Blaizio user does not recognize it.
 - The user owns the copied source, and a hash in the manifest tells their edit
   from a new upstream file.
 - Behavior in `MaterialAOTWasm.Base`, markup in the file the user owns.
-- Every DOM call exists twice (NetWasm and AOT), as the repository rules say.
+- Every DOM call exists once, in `dom.js`, and the C# side calls it through
+  `DllImport`.
 
 ## 7. Facts to check before step 3
 

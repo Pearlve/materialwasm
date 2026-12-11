@@ -223,8 +223,7 @@ public sealed class DomNode : IDisposable
 
 /// <summary>
 /// The DOM operations every component uses. This file holds no interop. The
-/// build supplies it: <c>DomNetWasm.cs</c> for NetWasm, <c>DomBackendAot.cs</c>
-/// for the ahead-of-time copy.
+/// build supplies it: <c>DomBackendAot.cs</c> calls <c>dom.js</c>.
 /// </summary>
 public static class Dom
 {

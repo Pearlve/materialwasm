@@ -1324,11 +1324,7 @@ internal static class ComponentsSection
             () => Ui.Notify("Theme settings opened.")));
         list.Add(new ListItem(
             "Documentation",
-#if MATERIAL_AOT
             "Ahead-of-time guide and API reference",
-#else
-            "NetWasm guide and API reference",
-#endif
             "description",
             Icons.Create("open_in_new"),
             () => Ui.Notify("Documentation opened.")));

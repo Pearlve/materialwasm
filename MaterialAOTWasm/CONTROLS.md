@@ -59,7 +59,7 @@ var email = new TextField("Email")
 
 `Dom.After(handler)` runs a handler once, after the current work, so the page
 paints first. `Dom.After(ms, handler)` waits a delay in milliseconds. Both back
-ends have the call: NetWasm uses `setTimeout`, and this build reaches the same
+ends have the call: the page uses `setTimeout`, and this build reaches the same
 timer through `dom.js`. A long page builds its parts in small batches with it:
 
 ```csharp

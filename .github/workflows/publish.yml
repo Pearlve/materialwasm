@@ -38,7 +38,7 @@ jobs:
 
       - name: Pack
         run: |
-          dotnet pack MaterialWasm -c Release -o nupkg
+          dotnet pack MaterialAOTWasm.Base -c Release -o nupkg
           dotnet pack MaterialAOTWasm -c Release -o nupkg
           dotnet pack MaterialAOTWasm.Templates -c Release -o nupkg
           ls nupkg
