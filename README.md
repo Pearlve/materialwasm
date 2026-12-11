@@ -240,6 +240,30 @@ git tag v0.2.2 && git push origin v0.2.2   # a tag runs the copy on that commit
 A tag works without the file on the default branch. The workflow stops at once
 when the secret is missing, so a click cannot publish by accident.
 
+## The components as source (in progress)
+
+`material` copies a control's C# file into your project, records it in
+`material.json`, and leaves it there to read and change. The behavior stays in
+the package. This follows the model of [Blaizio](https://blaiz.io/), and the
+plan and the open steps are in [DESIGN.md](DESIGN.md).
+
+```bash
+dotnet run --project MaterialAOTWasm.Cli -- list
+dotnet run --project MaterialAOTWasm.Cli -- add button data-grid
+dotnet run --project MaterialAOTWasm.Cli -- update
+```
+
+A project that copies the controls references `MaterialAOTWasm.Base`, which holds
+the DOM layer, the theme, the icons, the sizes and the signals, with no control.
+Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries
+included, and do not reference it next to `Base`.
+
+The package also carries what a `.razor` control needs: the Razor pass, the
+`MaterialAOTWasm.Razor.targets` file that runs it, `dom.js`, `material.css`, and
+the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
+plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
+no build step in the project file.
+
 ## Using the library
 
 Reference the project (or pack it as a NuGet package) and compose components:
