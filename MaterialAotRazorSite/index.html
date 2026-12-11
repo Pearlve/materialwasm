@@ -64,28 +64,39 @@
             }, 100);
         }
 
-        // The headless check with ?trap presses Tab six times inside the open dialog
-        // and writes where focus went. Use it with ?service, which opens a dialog.
+        // The headless check with ?trap clicks "Open dialog" in the Feedback section,
+        // presses Tab six times, then Escape, and writes the answers in the title.
         if (location.search.indexOf("trap") >= 0) {
             var traptries = 0;
             var traptimer = setInterval(function () {
-                var dlg = document.querySelector("dialog[open]");
-                if (!dlg) {
+                var buttons = document.querySelectorAll("#app button");
+                var target = null;
+                for (var i = 0; i < buttons.length; i++) {
+                    if ((buttons[i].textContent || "").trim() === "Open dialog") { target = buttons[i]; break; }
+                }
+                if (!target) {
                     if (++traptries > 150) clearInterval(traptimer);
                     return;
                 }
                 clearInterval(traptimer);
+                target.focus();
+                target.click();
                 setTimeout(function () {
                     var steps = [];
                     for (var i = 0; i < 6; i++) {
                         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
                         var a = document.activeElement;
-                        steps.push(a ? (a.textContent || a.tagName).trim().slice(0, 14) : "none");
+                        steps.push(a ? (a.textContent || a.tagName).trim().slice(0, 12) : "none");
                     }
                     var box = document.querySelector("dialog[open]");
                     var inside = box && box.contains(document.activeElement) ? "inside" : "outside";
-                    document.title = "trap: " + inside + " " + steps.join("|");
-                }, 600);
+                    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+                    setTimeout(function () {
+                        var closed = document.querySelector("dialog[open]") ? "no" : "yes";
+                        var now = document.activeElement ? (document.activeElement.textContent || "").trim().slice(0, 14) : "-";
+                        document.title = "trap: " + inside + " " + steps.join("|") + " | esc closed: " + closed + ", focus: " + now;
+                    }, 400);
+                }, 700);
             }, 100);
         }
 
