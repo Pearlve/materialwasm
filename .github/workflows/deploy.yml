@@ -36,6 +36,9 @@ jobs:
             dotnet workload install wasm-tools
           fi
 
+      - name: Test the pure logic
+        run: dotnet test MaterialTests -c Release
+
       - name: Build the NetWasm page
         run: |
           dotnet publish MaterialSite -c Release -o stage
@@ -43,6 +46,9 @@ jobs:
           test -f stage/index.html
 
       - name: Build the ahead-of-time page
+        env:
+          # The live page says production, so Env.IsProduction is true there.
+          MATERIAL_ENV: production
         run: |
           bash MaterialAOTSite/build.sh
           test -f MaterialAOTSite/out/MaterialAOTSite.wasm
@@ -51,6 +57,8 @@ jobs:
         run: |
           mkdir -p stage/aot
           cp MaterialAOTSite/out/index.html stage/aot/index.html
+          cp MaterialAOTSite/out/settings.js stage/aot/settings.js
+          cp MaterialAOTSite/out/appsettings*.json stage/aot/
           cp MaterialAOTSite/out/material.css stage/aot/material.css
           cp MaterialAOTSite/out/MaterialAOTSite.js stage/aot/MaterialAOTSite.js
           cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm

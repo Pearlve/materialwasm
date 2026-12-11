@@ -4,6 +4,8 @@
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
+    <!-- A new project is outside this repo, so it sets the version itself. -->
+    <LangVersion>14.0</LangVersion>
     <AssemblyName>MaterialAotApp</AssemblyName>
     <RootNamespace>MaterialAotApp</RootNamespace>
   </PropertyGroup>
@@ -14,16 +16,16 @@
        NativeAOT-LLVM needs two packages of its own: the compiler, and the
        compiler's native tools for the machine that builds. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.1.2" />
-    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
-    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1"
+    <PackageReference Include="MaterialAOTWasm" Version="0.2.2" />
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
                       Condition="$([MSBuild]::IsOSPlatform('windows'))" />
-    <PackageReference Include="runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1"
+    <PackageReference Include="runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
                       Condition="$([MSBuild]::IsOSPlatform('linux'))" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="index.html;settings.js;appsettings*.json" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />

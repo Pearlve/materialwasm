@@ -195,6 +195,12 @@ internal static unsafe class DomBackend
 
     public static void Prepend(object parent, object child) => DomPrepend(H(parent), H(child));
 
+    public static void InsertAfter(object parent, object child, object reference) =>
+        DomInsertAfter(H(parent), H(child), H(reference));
+
+    public static void InsertBefore(object parent, object child, object reference) =>
+        DomInsertBefore(H(parent), H(child), H(reference));
+
     public static void SortTable(object table, int column, bool ascending) =>
         DomSortTable(H(table), column, ascending ? 1 : 0);
 
@@ -207,7 +213,17 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
-    public static void Remove(object element) => DomRemove(H(element));
+    public static void Detach(object element) => DomDetach(H(element));
+
+    public static void Remove(object element)
+    {
+        var handle = H(element);
+        DomRemove(handle);
+
+        // The page keeps a slot for every element it makes. Give the slots of
+        // this subtree back, so a removed node does not stay in memory.
+        DomRelease(handle);
+    }
 
     public static Subscription On(object element, string eventName, Action handler)
     {
@@ -276,6 +292,19 @@ internal static unsafe class DomBackend
         var id = Callbacks.Add(handler);
         var listener = DomOnKey(H(element), &InvokeValue, id);
         return new Subscription(() => DomOff(listener));
+    }
+
+    public static Subscription After(int ms, Action handler)
+    {
+        // A timer runs once, so the handler leaves the table when it runs.
+        var id = 0;
+        id = Callbacks.Add(() =>
+        {
+            Callbacks.Remove(id);
+            handler();
+        });
+        DomAfter(ms, &InvokeAction, id);
+        return new Subscription(() => Callbacks.Remove(id));
     }
 
     public static string GetValue(object element)
@@ -385,6 +414,26 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    public static string EnvMode()
+    {
+        var text = Read(DomEnvMode());
+        return Resolve(text, DomNeeded(), () => Read(DomEnvMode()));
+    }
+
+    public static string EnvValue(string key)
+    {
+        var a = Utf8(key);
+        try
+        {
+            var text = Read(DomEnvValue(a));
+            return Resolve(text, DomNeeded(), () => Read(DomEnvValue(a)));
+        }
+        finally
+        {
+            NativeMemory.Free(a);
+        }
+    }
+
     [UnmanagedCallersOnly]
     private static void InvokeAction(int id)
     {
@@ -404,6 +453,8 @@ internal static unsafe class DomBackend
     }
 
     [DllImport(Library, EntryPoint = "dom_init")] private static extern void DomInit(byte* scratch, int size);
+    [DllImport(Library, EntryPoint = "dom_envMode")] private static extern byte* DomEnvMode();
+    [DllImport(Library, EntryPoint = "dom_envValue")] private static extern byte* DomEnvValue(byte* key);
     [DllImport(Library, EntryPoint = "dom_log")] private static extern void DomLog(byte* text);
     [DllImport(Library, EntryPoint = "dom_error")] private static extern void DomError(byte* text);
     [DllImport(Library, EntryPoint = "dom_needed")] private static extern int DomNeeded();
@@ -420,8 +471,12 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_style")] private static extern void DomStyle(int element, byte* property, byte* value);
     [DllImport(Library, EntryPoint = "dom_append")] private static extern void DomAppend(int parent, int child);
     [DllImport(Library, EntryPoint = "dom_prepend")] private static extern void DomPrepend(int parent, int child);
+    [DllImport(Library, EntryPoint = "dom_insertAfter")] private static extern void DomInsertAfter(int parent, int child, int reference);
+    [DllImport(Library, EntryPoint = "dom_insertBefore")] private static extern void DomInsertBefore(int parent, int child, int reference);
     [DllImport(Library, EntryPoint = "dom_sortTable")] private static extern void DomSortTable(int table, int column, int ascending);
     [DllImport(Library, EntryPoint = "dom_appendToBody")] private static extern void DomAppendToBody(int element);
+    [DllImport(Library, EntryPoint = "dom_release")] private static extern void DomRelease(int element);
+    [DllImport(Library, EntryPoint = "dom_detach")] private static extern void DomDetach(int element);
     [DllImport(Library, EntryPoint = "dom_mount")] private static extern void DomMount(byte* selector, int element);
     [DllImport(Library, EntryPoint = "dom_remove")] private static extern void DomRemove(int element);
     [DllImport(Library, EntryPoint = "dom_on")] private static extern int DomOn(int element, byte* eventName, delegate* unmanaged<int, void> callback, int id);
@@ -430,6 +485,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_onEnter")] private static extern int DomOnEnter(int element, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_after")] private static extern void DomAfter(int ms, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_getValue")] private static extern byte* DomGetValue(int element);
     [DllImport(Library, EntryPoint = "dom_setValue")] private static extern void DomSetValue(int element, byte* value);
     [DllImport(Library, EntryPoint = "dom_getChecked")] private static extern int DomGetChecked(int element);

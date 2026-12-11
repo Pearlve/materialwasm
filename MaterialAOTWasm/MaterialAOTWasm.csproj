@@ -7,9 +7,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <LangVersion>latest</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Version>0.1.2</Version>
     <PackageId>MaterialAOTWasm</PackageId>
     <Authors>Pearlve</Authors>
     <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM.</Description>
@@ -19,7 +17,6 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>material;material-design;material3;webassembly;wasm;aot;nativeaot;ilcompiler;ui;components;css</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>First public build of the ahead-of-time package. The same components as MaterialWasm, with the NativeAOT-LLVM back end, dom.js and the stylesheet inside.</PackageReleaseNotes>
     <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
   </PropertyGroup>
 
@@ -30,6 +27,8 @@
     <!-- The components, the theme and the shared DOM layer: the same files the
          other package compiles, minus its back end. -->
     <Compile Include="..\MaterialWasm\Components\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Config\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Core\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
     <Compile Include="..\MaterialWasm\Reactive\**\*.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />

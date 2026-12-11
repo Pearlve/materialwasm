@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MaterialWasm;
 
 namespace MaterialSite;
@@ -53,12 +54,15 @@ internal static class DataSection
         card.Subtitle("Click a header to sort · tick rows to select");
 
         var table = new Table("Control", "Layer", "Since");
-        table.AddRow("Button", "Actions", "0.1");
-        table.AddRow("Text field", "Inputs", "0.1");
-        table.AddRow("Dialog", "Overlay", "0.2");
-        table.AddRow("Tabs", "Navigation", "0.3");
-        table.AddRow("Table", "Data", "0.4");
-        table.AddRow("Tooltip", "Overlay", "0.5");
+        var rows = new List<DomNode>
+        {
+            table.AddRow("Button", "Actions", "0.1"),
+            table.AddRow("Text field", "Inputs", "0.1"),
+            table.AddRow("Dialog", "Overlay", "0.2"),
+            table.AddRow("Tabs", "Navigation", "0.3"),
+            table.AddRow("Table", "Data", "0.4"),
+            table.AddRow("Tooltip", "Overlay", "0.5"),
+        };
 
         var status = Dom.Span("md-text-xs md-muted", "No rows selected");
         table.Selectable(count => status.SetText(count switch
@@ -71,6 +75,12 @@ internal static class DataSection
 
         card.Body(table.Root);
         card.Body(status);
+        card.Body(new Button("Remove the last row", ButtonVariant.Text, () =>
+        {
+            if (rows.Count == 0) return;
+            table.RemoveRow(rows[rows.Count - 1]);
+            rows.RemoveAt(rows.Count - 1);
+        }).Root);
         return card.Root;
     }
 
@@ -81,7 +91,7 @@ internal static class DataSection
         card.Title("At a glance");
 
         var metrics = Dom.Div("md-stack");
-        metrics.Add(Metric("26+", "Material controls"));
+        metrics.Add(Metric("83", "Material controls"));
         metrics.Add(Metric("122", "Inline icons"));
         metrics.Add(Metric("5", "Accent palettes"));
         metrics.Add(Metric("3", "Responsive breakpoints"));

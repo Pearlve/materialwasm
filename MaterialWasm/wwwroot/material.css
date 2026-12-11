@@ -1070,6 +1070,10 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-list-item__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .md-list-item__headline { font-size: 0.925rem; font-weight: 600; }
 .md-list-item__support { font-size: 0.8rem; color: var(--md-on-surface-variant); }
+.md-list.md-size--small .md-list-item { min-height: 44px; padding: 6px 12px; }
+.md-list.md-size--large .md-list-item { min-height: 72px; padding: 16px 20px; }
+.md-list.md-size--small .md-list-item__headline { font-size: 0.875rem; }
+.md-list.md-size--large .md-list-item__headline { font-size: 1rem; }
 
 /* ---------- Table ---------- */
 
@@ -1093,7 +1097,55 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   white-space: nowrap;
 }
 .md-table td { padding: 13px 16px; border-top: 1px solid var(--md-outline-variant); vertical-align: middle; }
-.md-table tbody tr:hover { background: color-mix(in srgb, var(--md-primary) 4%, transparent); }
+
+/* The control sets --md-row-height, so one table can be tight and another roomy. */
+.md-table td { height: var(--md-row-height, auto); }
+.md-table.md-size--small th { padding: 8px 12px; }
+.md-table.md-size--small td { padding: 8px 12px; font-size: 0.8125rem; }
+.md-table.md-size--large th { padding: 16px 20px; }
+.md-table.md-size--large td { padding: 16px 20px; font-size: 0.9375rem; }
+
+/* A cell height is a minimum, so the fixed mode also drops the vertical padding
+   to let a small number win. This rule comes after the size rules on purpose. */
+.md-table.md-table--fixed-rows td { padding-top: 0; padding-bottom: 0; }
+
+/* A row that answers a click gets a pointer. */
+.md-table tbody tr.md-table__row--clickable { cursor: pointer; }
+
+/* Banded rows. A grid keeps its spare rows out of the count with the hidden
+   attribute, so the stripes stay right after a filter or a page change.
+   :where() keeps the band weak, so hover and selection win on a striped row. */
+.md-table tbody tr:where(:nth-child(even of :not([hidden]):not(.md-table__details))) {
+  background: color-mix(in srgb, var(--md-on-surface) 3%, transparent);
+}
+
+/* Hover and selection come after the band, so they win on the same row. */
+.md-table tbody tr:not(.md-table__details):hover { background: color-mix(in srgb, var(--md-primary) 4%, transparent); }
+
+/* The chevron column that opens a row detail. */
+.md-table__expand-cell { width: 44px; padding-right: 0; }
+.md-table__expand {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+}
+.md-table__expand:hover { background: color-mix(in srgb, var(--md-on-surface) 8%, transparent); }
+.md-table__expand .md-icon { font-size: 20px; transition: transform 120ms ease; }
+.md-table__expand--open .md-icon { transform: rotate(90deg); }
+
+/* The detail row under an open row. */
+.md-table__details > td {
+  padding: 4px 16px 16px;
+  background: color-mix(in srgb, var(--md-primary) 3%, transparent);
+}
+.md-table__details-cell { color: var(--md-on-surface-variant); font-size: 0.8125rem; line-height: 1.5; }
 .md-table__sort {
   display: inline-flex;
   align-items: center;
@@ -1114,7 +1166,11 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-table__check { width: 18px; height: 18px; margin: 0; accent-color: var(--md-primary); cursor: pointer; }
 .md-table th.md-table__select-cell,
 .md-table td.md-table__select-cell { width: 44px; padding-right: 0; }
-.md-table tbody tr.md-table__row--selected { background: color-mix(in srgb, var(--md-primary) 10%, transparent); }
+/* The banded rule carries three simple selectors, so a selected row needs the
+   same to win on a striped row. */
+.md-table tbody tr.md-table__row--selected:not(.md-table__details) {
+  background: color-mix(in srgb, var(--md-primary) 12%, transparent);
+}
 
 /* ---------- Accordion / expansion ---------- */
 
@@ -1670,6 +1726,13 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 .md-span-2 { grid-column: span 2; }
 .md-showcase .md-specimen { height: 100%; }
+
+/* A card in the control list: an anchor target that clears the app bar, and a
+   code tab that scrolls instead of stretching the page. */
+.md-catalog__card { height: auto; scroll-margin-top: calc(var(--md-header-height) + 16px); }
+.md-catalog__card .md-tabs { margin-top: 4px; }
+.md-catalog__card .md-tabs__panels { padding: 0 4px 4px; }
+.md-catalog__card .md-code { max-height: 360px; }
 .md-specimen__head { padding: 20px 20px 0; }
 .md-specimen__title { display: flex; align-items: center; gap: 9px; font-size: 1rem; font-weight: 650; }
 .md-specimen__title .md-icon { color: var(--md-primary); font-size: 20px; }
@@ -1854,6 +1917,22 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   .md-grid { grid-template-columns: minmax(0, 1fr); }
   .md-grid__item { grid-column: span 1; }
 }
+
+/* A cell can set its own span, and a wider span from one breakpoint up. These
+   rules come last so they win over the clamping above. A grid with such a cell
+   keeps all its columns, because the spans are counted in them. */
+.md-grid:has(.md-grid__item--span) { grid-template-columns: repeat(var(--md-grid-columns, 12), minmax(0, 1fr)); }
+.md-grid__item--span { grid-column: span var(--md-span, 12); }
+@media (min-width: 600px) {
+  .md-grid__item--from-small { grid-column: span var(--md-span-small, 6); }
+}
+@media (min-width: 905px) {
+  .md-grid__item--from-medium { grid-column: span var(--md-span-medium, 6); }
+}
+@media (min-width: 1240px) {
+  .md-grid__item--from-large { grid-column: span var(--md-span-large, 6); }
+}
+.md-grid--rows { grid-template-rows: repeat(var(--md-grid-rows, 1), var(--md-grid-row-height, auto)); }
 
 /* Breakpoint helpers. The widths match the Breakpoint enum: 600, 905, 1240. */
 .md-show--above-small,
@@ -2246,47 +2325,56 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Date picker ---------- */
 
+/* Material 3 docked date picker: a headline with the chosen day, a divider, the
+   month row, single-letter weekdays and 40px day circles. */
 .md-datepicker {
   width: 100%;
   max-width: 340px;
-  padding: 16px;
-  border: 1px solid var(--md-outline-variant);
-  border-radius: var(--md-shape-lg);
+  padding: 16px 16px 12px;
+  border-radius: var(--md-shape-xl);
   background: var(--md-surface-container-low);
+  color: var(--md-on-surface);
 }
-.md-datepicker__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.md-datepicker__title { font-size: 0.95rem; font-weight: 650; }
-.md-datepicker__nav { display: flex; gap: 2px; }
+.md-datepicker__header { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px 12px; }
+.md-datepicker__label { color: var(--md-on-surface-variant); font-size: 0.75rem; font-weight: 500; }
+.md-datepicker__value { font-size: 1.5rem; line-height: 1.25; font-weight: 500; }
+.md-datepicker__divider { height: 1px; margin: 0 0 12px; border: 0; background: var(--md-outline-variant); }
+.md-datepicker__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; padding: 0 4px; }
+.md-datepicker__title { font-size: 0.9375rem; font-weight: 600; }
+.md-datepicker__nav { display: flex; }
+.md-datepicker__nav--previous .md-icon { transform: rotate(180deg); }
 .md-datepicker__week,
-.md-datepicker__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.md-datepicker__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .md-datepicker__weekday {
   display: grid;
   place-items: center;
-  padding: 6px 0;
+  height: 32px;
   color: var(--md-on-surface-variant);
-  font-size: 0.66rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 .md-datepicker__day {
   display: grid;
   place-items: center;
-  height: 38px;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--md-on-surface);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 .md-datepicker__day:hover { background: var(--md-surface-container-high); }
-.md-datepicker__day--empty { pointer-events: none; }
-.md-datepicker__day--today { color: var(--md-primary); font-weight: 650; box-shadow: inset 0 0 0 1px var(--md-primary); }
-.md-datepicker__day--selected { background: var(--md-primary); color: var(--md-on-primary); font-weight: 650; }
-.md-datepicker__foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+.md-datepicker__day:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 1px; }
+.md-datepicker__day--empty { visibility: hidden; pointer-events: none; }
+.md-datepicker__day--today { color: var(--md-primary); font-weight: 600; }
+.md-datepicker__day--selected,
+.md-datepicker__day--selected:hover { background: var(--md-primary); color: var(--md-on-primary); font-weight: 600; }
+.md-datepicker__foot { display: flex; justify-content: flex-end; margin-top: 8px; }
 
 /* ---------- Time picker ---------- */
 
@@ -3020,7 +3108,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  /* A toast uses its animation as the time-out, so it keeps its own duration. */
+  *:not(.md-toast), *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;

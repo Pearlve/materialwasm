@@ -142,6 +142,17 @@ public sealed class MaterialList
         Root.Add(node);
         return this;
     }
+
+    /// <summary>Scales the rows, with small, normal and large.</summary>
+    public MaterialList Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    public MaterialList Small() => Size(ControlSize.Small);
+
+    public MaterialList Large() => Size(ControlSize.Large);
 }
 
 /// <summary>A table with a header row and string or node cells.</summary>
@@ -153,9 +164,19 @@ public sealed class Table
     private readonly List<DomNode> _sortButtons = new();
     private readonly List<DomNode> _rows = new();
     private readonly List<(DomNode Row, DomNode Check)> _rowChecks = new();
+    private readonly List<RowDetails> _detailList = new();
+    private readonly Dictionary<DomNode, DomNode> _expandCells = new();
+    private readonly HashSet<DomNode> _boundRows = new();
     private readonly DomNode _headRow;
     private DomNode? _selectAll;
+    private DomNode? _selectedRow;
+    private Action<DomNode>? _onRowClick;
+    private Action<DomNode>? _onRowDoubleClick;
+    private Action<DomNode?>? _onSelect;
     private bool _selectable;
+    private bool _selectRows;
+    private bool _details;
+    private int _detailId;
     private int _sortColumn = -1;
     private bool _sortAscending = true;
     private Action<int>? _onSelection;
@@ -242,6 +263,7 @@ public sealed class Table
     public DomNode AddRow(params string[] cells)
     {
         var row = Dom.Create("tr");
+        if (_details) AddExpandCell(row);
         if (_selectable) AddCheckCell(row);
         foreach (var value in cells)
         {
@@ -251,12 +273,14 @@ public sealed class Table
         }
         Body.Add(row);
         _rows.Add(row);
+        BindRow(row);
         return row;
     }
 
     public DomNode AddRow(params DomNode[] cells)
     {
         var row = Dom.Create("tr");
+        if (_details) AddExpandCell(row);
         if (_selectable) AddCheckCell(row);
         foreach (var value in cells)
         {
@@ -266,8 +290,201 @@ public sealed class Table
         }
         Body.Add(row);
         _rows.Add(row);
+        BindRow(row);
         return row;
     }
+
+    /// <summary>
+    /// Takes a row off the table and frees the handler of its checkbox, so a
+    /// table that changes its rows does not keep them.
+    /// </summary>
+    public Table RemoveRow(DomNode row)
+    {
+        _rows.Remove(row);
+
+        for (var i = _rowChecks.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_rowChecks[i].Row, row)) continue;
+            _rowChecks[i].Check.Dispose();
+            _rowChecks.RemoveAt(i);
+        }
+
+        for (var i = _detailList.Count - 1; i >= 0; i--)
+        {
+            if (!ReferenceEquals(_detailList[i].Row, row)) continue;
+            _detailList[i].Remove();
+            _detailList.RemoveAt(i);
+        }
+
+        _expandCells.Remove(row);
+        _boundRows.Remove(row);
+
+        if (ReferenceEquals(_selectedRow, row))
+        {
+            _selectedRow = null;
+            _onSelect?.Invoke(null);
+        }
+
+        row.Remove();
+        NotifySelection();
+        return this;
+    }
+
+    /// <summary>Scales the table, with small, normal and large.</summary>
+    public Table Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Element, size);
+        return this;
+    }
+
+    public Table Small() => Size(ControlSize.Small);
+
+    public Table Large() => Size(ControlSize.Large);
+
+    /// <summary>Sets the height of every row, in pixels. 0 or less goes back to the default.</summary>
+    public Table RowHeight(int pixels)
+    {
+        var fixedRows = pixels > 0;
+        Element.ToggleClass("md-table--fixed-rows", fixedRows);
+        Element.Style("--md-row-height", fixedRows ? Numbers.Digits(pixels) + "px" : string.Empty);
+        return this;
+    }
+
+    /// <summary>Runs when a row is clicked or tapped.</summary>
+    public Table OnRowClick(Action<DomNode> handler)
+    {
+        _onRowClick = handler;
+        foreach (var row in _rows) BindRow(row);
+        return this;
+    }
+
+    /// <summary>Runs when a row is double-clicked.</summary>
+    public Table OnRowDoubleClick(Action<DomNode> handler)
+    {
+        _onRowDoubleClick = handler;
+        foreach (var row in _rows) BindRow(row);
+        return this;
+    }
+
+    /// <summary>
+    /// Turns a click into a single-row selection. The handler receives the row
+    /// that is now selected, or null after <see cref="ClearSelection"/>. This is
+    /// separate from the checkboxes of <see cref="Selectable"/>, which many rows
+    /// can hold at once.
+    /// </summary>
+    public Table SelectableRows(Action<DomNode?>? onChanged = null)
+    {
+        _selectRows = true;
+        _onSelect = onChanged;
+        foreach (var row in _rows) BindRow(row);
+        ApplySelection();
+        return this;
+    }
+
+    /// <summary>The row that a click selected, or null when none is selected.</summary>
+    public DomNode? SelectedRow => _selectedRow;
+
+    public Table ClearSelection()
+    {
+        if (_selectedRow is null) return this;
+
+        _selectedRow = null;
+        ApplySelection();
+        _onSelect?.Invoke(null);
+        return this;
+    }
+
+    private void BindRow(DomNode row)
+    {
+        if (_onRowClick is null && _onRowDoubleClick is null && !_selectRows) return;
+        if (!_boundRows.Add(row)) return;
+
+        row.On("click", () => RowClicked(row, false));
+        row.On("dblclick", () => RowClicked(row, true));
+    }
+
+    private void RowClicked(DomNode row, bool twice)
+    {
+        if (_selectRows && !twice && !ReferenceEquals(_selectedRow, row))
+        {
+            _selectedRow = row;
+            ApplySelection();
+            _onSelect?.Invoke(row);
+        }
+
+        if (twice) _onRowDoubleClick?.Invoke(row);
+        else _onRowClick?.Invoke(row);
+    }
+
+    private void ApplySelection()
+    {
+        foreach (var row in _rows)
+        {
+            row.ToggleClass("md-table__row--clickable", _selectRows);
+            if (!_selectRows) continue;
+
+            var on = ReferenceEquals(row, _selectedRow);
+            row.ToggleClass("md-table__row--selected", on);
+            row.Aria("selected", on ? "true" : "false");
+        }
+    }
+
+    /// <summary>
+    /// Opens a detail row under one row. The first call adds the expander column,
+    /// and every row that has no details gets an empty cell in that column, so
+    /// the columns stay lined up.
+    /// </summary>
+    public RowDetails RowDetails(DomNode row, DomNode content, bool expanded = false)
+    {
+        EnableDetails();
+        var details = new RowDetails(this, row, content, expanded);
+        _detailList.Add(details);
+        return details;
+    }
+
+    /// <summary>The details of a row, or null when the row has none.</summary>
+    public RowDetails? DetailOf(DomNode row)
+    {
+        foreach (var details in _detailList)
+        {
+            if (ReferenceEquals(details.Row, row)) return details;
+        }
+        return null;
+    }
+
+    /// <summary>The number of columns, with the select and expander cells.</summary>
+    public int ColumnCount => _headCells.Count + (_selectable ? 1 : 0) + (_details ? 1 : 0);
+
+    /// <summary>True after the first <see cref="RowDetails"/> call.</summary>
+    public bool HasRowDetails => _details;
+
+    private void EnableDetails()
+    {
+        if (_details) return;
+        _details = true;
+        Element.Class("md-table--details");
+
+        var head = Dom.Create("th", "md-table__expand-cell");
+        head.SetAttr("scope", "col").Aria("label", "Row details");
+        _headRow.Prepend(head);
+
+        foreach (var row in _rows) AddExpandCell(row);
+    }
+
+    /// <summary>Gives a row its expander cell, or returns the one it has.</summary>
+    private DomNode AddExpandCell(DomNode row)
+    {
+        if (_expandCells.TryGetValue(row, out var cell)) return cell;
+
+        cell = Dom.Create("td", "md-table__expand-cell");
+        row.Prepend(cell);
+        _expandCells.Add(row, cell);
+        return cell;
+    }
+
+    internal DomNode ExpandCell(DomNode row) => AddExpandCell(row);
+
+    internal string NextDetailId() => "md-row-details-" + Numbers.Digits(++_detailId);
 
     public Table Id(string id)
     {
@@ -279,7 +496,13 @@ public sealed class Table
     {
         _sortAscending = _sortColumn == column ? !_sortAscending : true;
         _sortColumn = column;
-        Dom.SortTable(Element.Handle, column + (_selectable ? 1 : 0), _sortAscending);
+        Dom.SortTable(Element.Handle, column + (_selectable ? 1 : 0) + (_details ? 1 : 0), _sortAscending);
+
+        // The sort leaves detail rows alone, so each one goes back under its row.
+        foreach (var details in _detailList)
+        {
+            Dom.InsertAfter(Body.Handle, details.Root.Handle, details.Row.Handle);
+        }
 
         for (var i = 0; i < _sortButtons.Count; i++)
         {
@@ -315,6 +538,86 @@ public sealed class Table
 
         if (_selectAll is not null) _selectAll.Checked = count > 0 && count == _rowChecks.Count;
         _onSelection?.Invoke(count);
+    }
+}
+
+/// <summary>
+/// A detail row that opens under a table row. The chevron in that row opens it,
+/// and the detail row spans every column.
+/// </summary>
+public sealed class RowDetails
+{
+    private readonly DomNode _toggle;
+    private bool _open;
+
+    /// <summary>The <c>tr</c> that holds the details.</summary>
+    public DomNode Root { get; }
+
+    /// <summary>The row that the details belong to.</summary>
+    public DomNode Row { get; }
+
+    /// <summary>The cell inside the detail row, for more content.</summary>
+    public DomNode Content { get; }
+
+    public bool IsExpanded => _open;
+
+    internal RowDetails(Table table, DomNode row, DomNode content, bool expanded)
+    {
+        Row = row;
+
+        var id = table.NextDetailId();
+        Root = Dom.Create("tr", "md-table__details");
+        Root.Id(id);
+
+        Content = Dom.Create("td", "md-table__details-cell");
+        Content.SetAttr("colspan", Numbers.Digits(table.ColumnCount));
+        Content.Add(content);
+        Root.Add(Content);
+
+        Dom.InsertAfter(table.Body.Handle, Root.Handle, row.Handle);
+
+        _toggle = Dom.Create("button", "md-table__expand");
+        _toggle.SetAttr("type", "button").SetAttr("aria-controls", id);
+        _toggle.Add(Icons.Create("chevron_right", "md-icon md-table__expand-icon"));
+        _toggle.On("click", () => Toggle());
+        table.ExpandCell(row).Add(_toggle);
+
+        if (expanded) Expand();
+        else Collapse();
+    }
+
+    public RowDetails Toggle()
+    {
+        return _open ? Collapse() : Expand();
+    }
+
+    public RowDetails Expand()
+    {
+        _open = true;
+        Root.RemoveAttr("hidden");
+        _toggle.Class("md-table__expand--open")
+            .Aria("expanded", "true")
+            .Aria("label", "Hide row details");
+        return this;
+    }
+
+    public RowDetails Collapse()
+    {
+        _open = false;
+        Root.SetAttr("hidden", string.Empty);
+        _toggle.RemoveClass("md-table__expand--open")
+            .Aria("expanded", "false")
+            .Aria("label", "Show row details");
+        return this;
+    }
+
+    /// <summary>Frees the chevron handler and takes the detail row off the table.</summary>
+    public RowDetails Remove()
+    {
+        _toggle.Dispose();
+        _toggle.Remove();
+        Root.Remove();
+        return this;
     }
 }
 

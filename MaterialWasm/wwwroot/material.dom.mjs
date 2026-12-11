@@ -64,6 +64,10 @@ export function remove(element) {
   if (element) element.remove();
 }
 
+export function detach(element) {
+  if (element && element.parentNode) element.parentNode.removeChild(element);
+}
+
 export function on(element, eventName, handler) {
   if (!element) return { dispose() {} };
   const listener = () => handler();
@@ -71,6 +75,16 @@ export function on(element, eventName, handler) {
   return {
     dispose() {
       element.removeEventListener(eventName, listener);
+    },
+  };
+}
+
+// Runs a handler once, after the current work, so the page paints first.
+export function after(ms, handler) {
+  const timer = setTimeout(handler, ms);
+  return {
+    dispose() {
+      clearTimeout(timer);
     },
   };
 }
@@ -170,6 +184,28 @@ export function setTitle(title) {
 
 // Copies text. A hidden textarea works without a secure context, so it is tried
 // first; the async clipboard API is the fallback.
+// Values for one deployment. The page sets window.MaterialEnv before the module
+// starts, and the build stamps window.MaterialMode. A local host counts as
+// development, so a page that sets neither still knows where it runs.
+export function envMode() {
+  const env = globalThis.MaterialEnv || {};
+  const named = env.MODE || env.ENV || globalThis.MaterialMode || globalThis.MATERIAL_ENV;
+  if (named) return String(named).toLowerCase();
+  const host = globalThis.location ? globalThis.location.hostname : "";
+  return host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1"
+    ? "development"
+    : "production";
+}
+
+export function envValue(key) {
+  const env = globalThis.MaterialEnv;
+  if (env && Object.prototype.hasOwnProperty.call(env, key)) {
+    const value = env[key];
+    if (value !== null && value !== undefined) return String(value);
+  }
+  return key === "MODE" || key === "ENV" ? envMode() : "";
+}
+
 export function copyText(text) {
   const area = document.createElement("textarea");
   area.value = text ?? "";
@@ -391,11 +427,23 @@ export function prepend(parent, child) {
   if (parent && child) parent.prepend(child);
 }
 
+// Puts a child straight after a reference child, inside the parent.
+export function insertAfter(parent, child, reference) {
+  if (parent && child) parent.insertBefore(child, reference ? reference.nextSibling : null);
+}
+
+// Puts a child straight before a reference child, inside the parent.
+export function insertBefore(parent, child, reference) {
+  if (parent && child && reference) parent.insertBefore(child, reference);
+}
+
 // Reorders the body rows of a table by the text of one column.
 export function sortTable(table, column, ascending) {
   const body = table?.tBodies?.[0];
   if (!body) return;
-  const rows = Array.from(body.rows);
+  // A row-details row belongs to the row above it, so the sort leaves it out
+  // and the caller puts it back.
+  const rows = Array.from(body.rows).filter((row) => !row.classList.contains("md-table__details"));
   const text = (row) => (row.cells[column]?.textContent ?? "").trim();
   const numeric = (value) => /^-?[\d.,\s]+$/.test(value);
   rows.sort((a, b) => {

@@ -37,6 +37,18 @@ public sealed class Popover
         Dom.CloseMenu(Panel.Handle);
         return this;
     }
+
+    /// <summary>
+    /// Frees the open and close binding, then takes the popover off the page. The
+    /// anchor holds the trigger, so the trigger goes with it. Handlers on the
+    /// content stay: dispose the content yourself when it has work to undo.
+    /// </summary>
+    public Popover Remove()
+    {
+        _binding.Dispose();
+        Root.Remove();
+        return this;
+    }
 }
 
 /// <summary>
@@ -182,6 +194,23 @@ public sealed class CommandPalette
     public CommandPalette Close()
     {
         Dom.SetDialog(Root.Handle, false);
+        return this;
+    }
+
+    /// <summary>
+    /// Takes the palette off the page and frees the handlers of its field, its
+    /// items and the dialog, so a palette made again and again leaves nothing on
+    /// the body. A removed palette cannot be opened again.
+    /// </summary>
+    public CommandPalette Remove()
+    {
+        Dom.SetDialog(Root.Handle, false);
+
+        foreach (var item in _items) item.Dispose();
+        _input.Dispose();
+        _list.Dispose();
+        Root.Dispose();
+        Root.Remove();
         return this;
     }
 

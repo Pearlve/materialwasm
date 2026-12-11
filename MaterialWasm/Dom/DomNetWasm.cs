@@ -12,6 +12,12 @@ internal static partial class DomBackend
 
     private static Subscription Wrap(JSC.JSSubscription subscription) => new(subscription.Dispose);
 
+    [JSC.JSImport("envMode", Module)]
+    private static extern string JS_EnvMode();
+
+    [JSC.JSImport("envValue", Module)]
+    private static extern string JS_EnvValue(string key);
+
     [JSC.JSImport("create", Module)]
     private static extern JSC.JSObject CreateElement(string tag, string className);
 
@@ -48,6 +54,12 @@ internal static partial class DomBackend
     [JSC.JSImport("prepend", Module)]
     private static extern void JS_Prepend(JSC.JSObject parent, JSC.JSObject child);
 
+    [JSC.JSImport("insertAfter", Module)]
+    private static extern void JS_InsertAfter(JSC.JSObject parent, JSC.JSObject child, JSC.JSObject reference);
+
+    [JSC.JSImport("insertBefore", Module)]
+    private static extern void JS_InsertBefore(JSC.JSObject parent, JSC.JSObject child, JSC.JSObject reference);
+
     [JSC.JSImport("sortTable", Module)]
     private static extern void JS_SortTable(JSC.JSObject table, int column, bool ascending);
 
@@ -60,8 +72,14 @@ internal static partial class DomBackend
     [JSC.JSImport("remove", Module)]
     private static extern void JS_Remove(JSC.JSObject element);
 
+    [JSC.JSImport("detach", Module)]
+    private static extern void JS_Detach(JSC.JSObject element);
+
     [JSC.JSImport("on", Module)]
     private static extern JSC.JSSubscription JS_On(JSC.JSObject element, string eventName, Action handler);
+
+    [JSC.JSImport("after", Module)]
+    private static extern JSC.JSSubscription JS_After(int ms, Action handler);
 
     [JSC.JSImport("onValue", Module)]
     private static extern JSC.JSSubscription JS_OnValue(JSC.JSObject element, string eventName, Action<string> handler);
@@ -174,6 +192,12 @@ internal static partial class DomBackend
 
     public static void Prepend(object parent, object child) => JS_Prepend(H(parent), H(child));
 
+    public static void InsertAfter(object parent, object child, object reference) =>
+        JS_InsertAfter(H(parent), H(child), H(reference));
+
+    public static void InsertBefore(object parent, object child, object reference) =>
+        JS_InsertBefore(H(parent), H(child), H(reference));
+
     public static void SortTable(object table, int column, bool ascending) => JS_SortTable(H(table), column, ascending);
 
     public static void AppendToBody(object element) => JS_AppendToBody(H(element));
@@ -182,8 +206,12 @@ internal static partial class DomBackend
 
     public static void Remove(object element) => JS_Remove(H(element));
 
+    public static void Detach(object element) => JS_Detach(H(element));
+
     public static Subscription On(object element, string eventName, Action handler) =>
         Wrap(JS_On(H(element), eventName, handler));
+
+    public static Subscription After(int ms, Action handler) => Wrap(JS_After(ms, handler));
 
     public static Subscription OnValue(object element, string eventName, Action<string> handler) =>
         Wrap(JS_OnValue(H(element), eventName, handler));
@@ -251,4 +279,8 @@ internal static partial class DomBackend
     public static void SetTitle(string title) => JS_SetTitle(title);
 
     public static bool CopyText(string text) => JS_CopyText(text);
+
+    public static string EnvMode() => JS_EnvMode();
+
+    public static string EnvValue(string key) => JS_EnvValue(key);
 }

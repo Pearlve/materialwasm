@@ -5,33 +5,73 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Emscripten ships inside the .NET SDK, in the packs that the wasm-tools
-# workload installs. Find them instead of writing a path that only fits one
-# machine. An exported value always wins.
+# The NativeAOT-LLVM packages are built for Emscripten 3.1.56. A newer
+# Emscripten links glue that reads the module memory before it exists, and the
+# page then stops at start-up with "Cannot read properties of undefined
+# (reading 'buffer')". So the tools are pinned here, and a machine whose SDK
+# ships a newer set gets the pinned ones from NuGet.
+emscripten_major="${MATERIAL_EMSCRIPTEN_MAJOR:-3.1.56}"
+emscripten_version="${MATERIAL_EMSCRIPTEN_VERSION:-10.0.16}"
+
 dotnet_root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
 packs="$dotnet_root/packs"
 
-# A glob that matches nothing makes ls fail, and set -e would stop the script
-# with a bare exit code. Each lookup below ends with "|| true" for that reason.
-tools_of() {  # $1 = pack folder; prints the newest <version>/tools inside it
-  local versions
-  versions="$(ls "$1" 2>/dev/null | sort -V | tail -1 || true)"
-  echo "$1/$versions/tools"
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) rid="win-x64" ;;
+  Darwin) rid="osx-$(uname -m | sed 's/x86_64/x64/')" ;;
+  *) rid="linux-$(uname -m | sed 's/aarch64/arm64/;s/x86_64/x64/')" ;;
+esac
+
+# Prints the newest <version> folder of one Emscripten pack, or nothing.
+pack_root() {  # $1 = Sdk, Node or Cache
+  local base="$packs/Microsoft.NET.Runtime.Emscripten.$emscripten_major.$1.$rid"
+  local newest
+  newest="$(ls "$base" 2>/dev/null | sort -V | tail -1 || true)"
+  if [ -n "$newest" ]; then echo "$base/$newest"; fi
 }
 
-sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.* 2>/dev/null | head -1 || true)"
-if [ -z "$sdk_pack" ]; then
-  sdk_pack="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.*.Sdk.* 2>/dev/null | sort -V | tail -1 || true)"
-fi
-if [ -z "$sdk_pack" ]; then
-  echo "Emscripten not found in $packs." >&2
-  echo "Run: dotnet workload install wasm-tools" >&2
-  exit 1
+sdk_root="$(pack_root Sdk)"
+node_root="$(pack_root Node)"
+cache_root="$(pack_root Cache)"
+
+if [ -z "$sdk_root" ] || [ -z "$node_root" ] || [ -z "$cache_root" ]; then
+  echo "Emscripten $emscripten_major is not in $packs, so it is restored from NuGet."
+  packages_root="$(dotnet nuget locals global-packages --list | sed 's/^[^:]*: //')"
+  packages_root="${packages_root%/}"
+  # Git Bash on Windows prints a Windows path, which bash cannot test as it is.
+  if command -v cygpath > /dev/null; then packages_root="$(cygpath -u "$packages_root")"; fi
+  tmp="$(mktemp -d)"
+  cat > "$tmp/emsdk.csproj" <<EOF
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Runtime.Emscripten.$emscripten_major.Sdk.$rid" Version="$emscripten_version" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.NET.Runtime.Emscripten.$emscripten_major.Node.$rid" Version="$emscripten_version" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.NET.Runtime.Emscripten.$emscripten_major.Cache.$rid" Version="$emscripten_version" ExcludeAssets="all" />
+  </ItemGroup>
+</Project>
+EOF
+  dotnet restore "$tmp/emsdk.csproj" --source https://api.nuget.org/v3/index.json > /dev/null
+  rm -rf "$tmp"
+
+  sdk_root="$packages_root/microsoft.net.runtime.emscripten.$emscripten_major.sdk.$rid/$emscripten_version"
+  node_root="$packages_root/microsoft.net.runtime.emscripten.$emscripten_major.node.$rid/$emscripten_version"
+  cache_root="$packages_root/microsoft.net.runtime.emscripten.$emscripten_major.cache.$rid/$emscripten_version"
 fi
 
-sdk_tools="$(tools_of "$sdk_pack")"
-node_tools="$(tools_of "${sdk_pack/.Sdk./.Node.}")/bin"
-cache_tools="$(tools_of "${sdk_pack/.Sdk./.Cache.}")/emscripten/cache"
+sdk_tools="$sdk_root/tools"
+node_tools="$node_root/tools/bin"
+cache_tools="$cache_root/tools/emscripten/cache"
+
+for dir in "$sdk_tools" "$node_tools" "$cache_tools"; do
+  if [ ! -d "$dir" ]; then
+    echo "Emscripten $emscripten_major is incomplete: $dir is missing." >&2
+    exit 1
+  fi
+done
 
 node_bin="$node_tools/node"
 [ -f "$node_bin" ] || node_bin="$node_tools/node.exe"
@@ -44,9 +84,9 @@ export EM_CACHE="${EM_CACHE:-$cache_tools}"
 # obj holds the link inputs. Without this the JS glue is not relinked.
 rm -rf obj bin
 
-echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (from $sdk_pack)"
+echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (version $emscripten_major from $sdk_root)"
 # The ILCompiler targets look for EMSDK or EmscriptenSdkToolsPath. Point them at
-# the pack we found, so the build also works on a machine without emsdk.
+# the pinned pack, so the build also works on a machine without emsdk.
 dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
   tail -20 build.log
   echo "publish failed" >&2
@@ -57,11 +97,19 @@ dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build
 # with a new query string and a browser cache cannot serve an old module. The
 # publish copies index.html with PreserveNewest, so the copy in out/ can be
 # older than the source: write the page fresh from the source each time.
+# The page also carries the mode. Env.Mode reads it, so a local build says
+# development and a deploy that sets MATERIAL_ENV=production says production.
+environment="${MATERIAL_ENV:-development}"
 stamp="$(date +%Y%m%d%H%M%S)"
-sed "s/__MATERIAL_BUILD__/$stamp/" index.html > out/index.html
+sed -e "s/__MATERIAL_BUILD__/$stamp/" -e "s/__MATERIAL_ENV__/$environment/" index.html > out/index.html
 grep -q "$stamp" out/index.html || {
   echo "the build stamp is missing from out/index.html" >&2
   exit 1
 }
+if grep -q "__MATERIAL_ENV__" out/index.html; then
+  echo "the mode is missing from out/index.html" >&2
+  exit 1
+fi
+echo "mode: $environment"
 
 ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css

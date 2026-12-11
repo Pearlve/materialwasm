@@ -902,12 +902,47 @@ public sealed class OtpField
 /// <summary>A form whose submit is routed to C# instead of navigating.</summary>
 public sealed class MaterialForm
 {
+    private readonly ErrorProvider _errors = new();
+
+    private bool _attached;
+
     public DomNode Root { get; }
 
     public MaterialForm(string? id = null)
     {
         Root = Dom.Create("form", "md-form");
         if (id is not null) Root.Id(id);
+    }
+
+    /// <summary>The list of the custom error messages of this form.</summary>
+    public ErrorProvider Errors => _errors;
+
+    /// <summary>True while the form shows at least one custom error.</summary>
+    public bool HasErrors => _errors.HasErrors;
+
+    /// <summary>
+    /// Shows a message under the control you name, such as an answer from your
+    /// server. A null or empty message clears it. The list of messages sits at
+    /// the end of the form, and takes no space while it is empty.
+    /// </summary>
+    public MaterialForm SetError(DomNode control, string? message)
+    {
+        _errors.SetError(control, message);
+
+        if (!_attached && _errors.HasErrors)
+        {
+            Root.Add(_errors.Root);
+            _attached = true;
+        }
+
+        return this;
+    }
+
+    /// <summary>Removes every custom error from the form.</summary>
+    public MaterialForm ClearErrors()
+    {
+        _errors.Clear();
+        return this;
     }
 
     public MaterialForm Add(DomNode node)

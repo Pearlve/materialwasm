@@ -2,7 +2,7 @@
 
 This spike runs the same three checks as `spike/wasm-open`, but compiles them
 ahead of time with NativeAOT-LLVM (`Microsoft.DotNet.ILCompiler.LLVM`
-`10.0.0-rc.1.26357.1`, target `net10.0`, `browser-wasm`).
+`10.0.0-*`, target `net10.0`, `browser-wasm`).
 
 ## Result in short
 

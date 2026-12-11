@@ -5,7 +5,6 @@
     <TargetFramework>net10.0-netwasm</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <AssemblyName>MaterialSite</AssemblyName>
     <RootNamespace>MaterialSite</RootNamespace>
   </PropertyGroup>
@@ -14,6 +13,11 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="index.html;app.mjs" CopyToPublishDirectory="PreserveNewest" />
+    <!-- One set of settings files for both pages, plus the loader. -->
+    <Content Include="..\MaterialAOTSite\appsettings*.json" Link="%(Filename)%(Extension)"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\MaterialWasm\wwwroot\settings.js" Link="settings.js"
+             CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\MaterialWasm\wwwroot\material.css" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

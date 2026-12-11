@@ -17,8 +17,10 @@ mergeInto(LibraryManager.library, {
   },
 
   $domPut: function (element) {
+    // The element keeps its own handle, so a release can find its children.
+    element.__mdHandle = domState.elements.length;
     domState.elements.push(element);
-    return domState.elements.length - 1;
+    return element.__mdHandle;
   },
 
   // Copies a JS string into the buffer C# gave us and returns its address.
@@ -36,6 +38,18 @@ mergeInto(LibraryManager.library, {
     var fit = length < room ? length : room;
     stringToUTF8(value, domState.scratch, fit + 1);
     return domState.scratch;
+  },
+
+  // The mode of this page. The page sets window.MaterialMode (the build stamps
+  // it) or window.MaterialEnv.MODE. A local host counts as development.
+  $domEnvModeText: function () {
+    var env = globalThis.MaterialEnv || {};
+    var named = env.MODE || env.ENV || globalThis.MaterialMode || globalThis.MATERIAL_ENV;
+    if (named) return String(named).toLowerCase();
+    var host = globalThis.location ? globalThis.location.hostname : "";
+    return host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1"
+      ? "development"
+      : "production";
   },
 
   $domAddSub: function (element, eventName, listener) {
@@ -104,7 +118,29 @@ mergeInto(LibraryManager.library, {
     var sub = domState.subs[id];
     if (!sub) return;
     sub.element.removeEventListener(sub.name, sub.listener);
+    // A menu or a context menu also listens on the document. Leaving those
+    // listeners behind would keep the removed menu in memory.
+    if (sub.extra) {
+      for (var i = 0; i < sub.extra.length; i++) {
+        sub.extra[i][0].removeEventListener(sub.extra[i][1], sub.extra[i][2]);
+      }
+    }
     domState.subs[id] = null;
+  },
+
+  // Lets go of the handles of one element and every element under it, so a
+  // subtree that leaves the page can be collected. C# never uses a released
+  // handle again.
+  dom_release__deps: ["$domState"],
+  dom_release: function (handle) {
+    var element = domState.elements[handle];
+    if (!element) return;
+    domState.elements[handle] = null;
+    var children = element.getElementsByTagName("*");
+    for (var i = 0; i < children.length; i++) {
+      var h = children[i].__mdHandle;
+      if (h !== undefined) domState.elements[h] = null;
+    }
   },
 
   dom_create__deps: ["$domGet", "$domPut"],
@@ -183,6 +219,23 @@ mergeInto(LibraryManager.library, {
     if (parent && child) parent.prepend(child);
   },
 
+  dom_insertAfter__deps: ["$domGet"],
+  dom_insertAfter: function (parentHandle, childHandle, refHandle) {
+    var parent = domGet(parentHandle);
+    var child = domGet(childHandle);
+    if (!parent || !child) return;
+    var reference = domGet(refHandle);
+    parent.insertBefore(child, reference ? reference.nextSibling : null);
+  },
+
+  dom_insertBefore__deps: ["$domGet"],
+  dom_insertBefore: function (parentHandle, childHandle, refHandle) {
+    var parent = domGet(parentHandle);
+    var child = domGet(childHandle);
+    var reference = domGet(refHandle);
+    if (parent && child && reference) parent.insertBefore(child, reference);
+  },
+
   dom_appendToBody__deps: ["$domGet"],
   dom_appendToBody: function (handle) {
     var element = domGet(handle);
@@ -201,6 +254,21 @@ mergeInto(LibraryManager.library, {
   dom_remove: function (handle) {
     var element = domGet(handle);
     if (element) element.remove();
+  },
+
+  // Takes the element off the page and keeps its handle, for a node that goes
+  // back on the page later with its handlers intact.
+  dom_detach__deps: ["$domGet"],
+  dom_detach: function (handle) {
+    var element = domGet(handle);
+    if (element && element.parentNode) element.parentNode.removeChild(element);
+  },
+
+  // Runs a handler once, after the current work, so the page paints first.
+  dom_after: function (ms, callback, id) {
+    setTimeout(function () {
+      wasmTable.get(callback)(id);
+    }, ms);
   },
 
   dom_on__deps: ["$domGet", "$domAddSub"],
@@ -340,6 +408,25 @@ mergeInto(LibraryManager.library, {
   dom_setTitle: function (titlePtr) {
     var title = UTF8ToString(titlePtr);
     if (title) document.title = title;
+  },
+
+  dom_envMode__deps: ["$domWrite", "$domEnvModeText"],
+  dom_envMode: function () {
+    return domWrite(domEnvModeText());
+  },
+
+  // One value from window.MaterialEnv. The mode names fall back to the mode, so
+  // Env.Mode and Env.Get("MODE") always answer.
+  dom_envValue__deps: ["$domWrite", "$domEnvModeText"],
+  dom_envValue: function (keyPtr) {
+    var key = UTF8ToString(keyPtr);
+    var env = globalThis.MaterialEnv;
+    var value;
+    if (env && Object.prototype.hasOwnProperty.call(env, key)) value = env[key];
+    if (value === null || value === undefined) {
+      value = key === "MODE" || key === "ENV" ? domEnvModeText() : "";
+    }
+    return domWrite(String(value));
   },
 
   dom_setTheme: function (themePtr) {
@@ -513,7 +600,11 @@ mergeInto(LibraryManager.library, {
     var table = domGet(handle);
     var body = table && table.tBodies ? table.tBodies[0] : null;
     if (!body) return;
-    var rows = Array.from(body.rows);
+    // A row-details row belongs to the row above it, so the sort leaves it out
+    // and the caller puts it back.
+    var rows = Array.from(body.rows).filter(function (row) {
+      return !row.classList.contains("md-table__details");
+    });
     var text = function (row) {
       var cell = row.cells[column];
       return (cell ? cell.textContent : "").trim();

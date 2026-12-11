@@ -30,7 +30,10 @@ internal static class ComponentsSection
             Fields(),
             Pickers(),
             Signals(),
+            FilteredList(),
+            EnvironmentDemo(),
             Validation(),
+            ModelForm(),
             Selection(),
             NavigationDemo(),
             Feedback(),
@@ -50,6 +53,10 @@ internal static class ComponentsSection
         }
 
         container.Add(grid);
+
+        // One card per control, with a preview tab and a code tab.
+        container.Add(Catalog.Create());
+
         section.Add(container);
         return section.Root;
     }
@@ -161,7 +168,7 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "article",
             "Data grid and long list",
-            "A table with a filter and pages, and a list of 300 rows in a fixed height box. Both are C# only and keep the nodes they make.",
+            "A table with a filter, pages and a detail row under each row, and a list of 300 rows in a fixed height box. Both are C# only and keep the nodes they make.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
@@ -170,10 +177,41 @@ internal static class ComponentsSection
         var states = new[] { "Live", "Draft", "Review" };
         for (var i = 0; i < 12; i++) grid.AddRow("Package " + (i + 1), owners[i % 4], states[i % 3]);
 
+        grid.Details(values => new DescriptionList()
+            .Add("Package", values[0])
+            .Add("Owner", values[1])
+            .Add("State", values[2])
+            .Root);
+
+        grid.SelectableRows(values => Ui.Notify(values is null ? "Selection cleared." : "Selected " + values[0] + "."));
+        grid.OnRowDoubleClick(values => Ui.Notify("Opened " + values[0] + "."));
+
         demo.Add(new TextField("Filter the grid", leadingIcon: "search")
             .OnInput(text => grid.Search(text))
             .Root);
         demo.Add(grid.Root);
+
+        var sizes = new Cluster("8px");
+        sizes.Add(new Button("Small", ButtonVariant.Text, () => grid.Size(ControlSize.Small)).Root);
+        sizes.Add(new Button("Normal", ButtonVariant.Text, () => grid.Size(ControlSize.Normal)).Root);
+        sizes.Add(new Button("Large", ButtonVariant.Text, () => grid.Size(ControlSize.Large)).Root);
+        sizes.Add(new Button("40px rows", ButtonVariant.Text, () => grid.RowHeight(40)).Root);
+        sizes.Add(new Button("Auto rows", ButtonVariant.Text, () => grid.RowHeight(0)).Root);
+        demo.Add(sizes.Root);
+
+        var table = new Table("Feature", "Type", "Default").Sortable();
+        var first = table.AddRow("Row details", "bool", "false");
+        table.RowDetails(first, new DescriptionList()
+            .Add("Opens", "A detail row under the row")
+            .Add("Toggle", "The chevron in the first column")
+            .Root);
+        table.AddRow("Sortable", "bool", "false");
+        table.AddRow("Selectable", "bool", "false");
+        table.OnRowDoubleClick(row => Ui.Notify("Row double-clicked."));
+        table.SelectableRows(row => Ui.Notify(row is null ? "Row cleared." : "Row chosen."));
+        demo.Add(table.Root);
+
+        demo.Add(new Button("Remove the first row", ButtonVariant.Text, () => table.RemoveRow(first)).Root);
 
         demo.Add(new VirtualList(300, "260px",
             index => new ListItem("Row " + (index + 1), "Item " + (index + 1) + " of 300", "description").Root).Root);
@@ -234,6 +272,19 @@ internal static class ComponentsSection
             new Button("Open panel", ButtonVariant.Outlined).Root,
             Dom.Paragraph("md-text", "A panel under the button. Escape or a click outside closes it."));
         demo.Add(popover.Root);
+        demo.Add(new Button("Remove the panel", ButtonVariant.Text, () =>
+        {
+            popover.Remove();
+            Ui.Notify("The panel and its trigger left the page.");
+        }).Root);
+
+        // Detach keeps the handlers, so the panel works again when it goes back.
+        demo.Add(new Button("Detach the panel", ButtonVariant.Text, () => popover.Root.Detach()).Root);
+        demo.Add(new Button("Put the panel back", ButtonVariant.Text, () =>
+        {
+            demo.Add(popover.Root);
+            Ui.Notify("The panel is back with its handlers.");
+        }).Root);
 
         var toasts = new ToastQueue(2, 3500);
         var count = 0;
@@ -327,14 +378,31 @@ internal static class ComponentsSection
         columns.Add(new Card(CardVariant.Outlined).Title("Three").Root);
         demo.Add(columns.Root);
 
-        var stack = new Stack(StackDirection.Horizontal, "10px").Wrap();
+                var stack = new Stack(StackDirection.Horizontal, "10px").Wrap();
         stack.Add(new Button("Save", ButtonVariant.Filled).Root);
         stack.Add(new Button("Cancel", ButtonVariant.Text).Root);
         stack.Add(new Chip("Draft", null, true, true).Root);
         demo.Add(stack.Root);
 
+        // Three cards that sit in one row on a wide page, two on a medium page
+        // and one on a phone. The span belongs to the cell, so no media query
+        // is needed in C#.
+        var responsive = new Grid(12, "12px");
+        responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("One").Root)
+            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+        responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Two").Root)
+            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+        responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Three").Root)
+            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+        demo.Add(responsive.Root);
+
+        var rows = new Grid(12, "12px").Rows(1, "72px");
+        rows.Add(new Card(CardVariant.Filled).Title("Row height 72px").Root, 6);
+        rows.Add(new Card(CardVariant.Filled).Title("Same row").Root, 6);
+        demo.Add(rows.Root);
+
         return card.Root;
-    }
+}
 
     private static DomNode Sizes()
     {
@@ -481,6 +549,59 @@ internal static class ComponentsSection
         return card.Root;
     }
 
+    private static DomNode FilteredList()
+    {
+        var card = Ui.Specimen(
+            "list",
+            "Filtered list",
+            "Type to filter every control name. The list starts empty, so the page stays light, and a row that stays keeps its node.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var all = Catalog.Names;
+        var query = new Signal<string>(string.Empty);
+        var items = new Signal<string[]>(Array.Empty<string>());
+
+        var shown = Dom.Span("md-text-sm md-muted");
+        var summary = shown.Computed(() => string.IsNullOrWhiteSpace(query.Value)
+            ? "Type a name to filter " + all.Length + " controls."
+            : items.Value.Length + " of " + all.Length + " controls");
+        Binding.Text(summary, shown);
+
+        var field = new TextField("Filter", leadingIcon: "search");
+        field.Input.OnValue("input", text =>
+        {
+            query.Set(text);
+            items.Set(Matches(all, text));
+        });
+
+        var list = new MaterialList();
+        _ = new ForEach<string>(list.Root, items, name => name, name => new ListItem(name).Root);
+
+        demo.Add(field.Root);
+        demo.Add(shown);
+        demo.Add(list.Root);
+        return card.Root;
+    }
+
+    /// <summary>The names that hold the text. No text means no rows.</summary>
+    private static string[] Matches(string[] names, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return Array.Empty<string>();
+        query = query.Trim();
+
+        var count = 0;
+        for (var i = 0; i < names.Length; i++)
+            if (names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) count++;
+
+        var found = new string[count];
+        var at = 0;
+        for (var i = 0; i < names.Length; i++)
+            if (names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) found[at++] = names[i];
+
+        return found;
+    }
+
     private static DomNode Signals()
     {
         var card = Ui.Specimen(
@@ -491,11 +612,12 @@ internal static class ComponentsSection
         var demo = Ui.Demo(card, stack: true);
 
         var count = new Signal<int>(2);
-        var doubled = new Computed<int>(() => count.Value * 2);
 
         var counter = Dom.Div("md-signal-row");
         var value = Dom.Span("md-signal-value");
         var doubleText = Dom.Span("md-text-sm md-muted");
+        // The value is made on the node that shows it, so the node owns it.
+        var doubled = doubleText.Computed(() => count.Value * 2);
         Binding.Text(count, value, number => number.ToString());
         Binding.Text(doubled, doubleText, number => "doubled: " + number);
         counter.Add(new IconButton("remove", "Decrease", () => count.Update(number => number - 1)).Root);
@@ -522,7 +644,8 @@ internal static class ComponentsSection
 
         var plan = new Signal<string>("Team");
         var score = new Signal<int>(3);
-        var summary = new Computed<string>(() => "Plan " + plan.Value + " · rated " + score.Value + " of 5");
+        var summaryText = Dom.Span("md-text-sm md-muted");
+        var summary = summaryText.Computed(() => "Plan " + plan.Value + " · rated " + score.Value + " of 5");
         var bound = Dom.Div("md-form__row");
         var select = new SelectField("Plan", new[] { "Starter", "Team", "Enterprise" }, "Team");
         var rating = new Rating(3);
@@ -531,7 +654,6 @@ internal static class ComponentsSection
         bound.Add(select.Root);
         bound.Add(rating.Root);
         demo.Add(bound);
-        var summaryText = Dom.Span("md-text-sm md-muted");
         Binding.Text(summary, summaryText, text => text);
         demo.Add(summaryText);
 
@@ -593,11 +715,151 @@ internal static class ComponentsSection
         var actions = Dom.Div("md-form__actions");
         actions.Add(new Button("Check fields", ButtonVariant.Filled, null, "check").Submit().Root);
         actions.Add(new Button("Clear errors", ButtonVariant.Text, errors.Clear).Root);
+
+        // A message that comes from outside the rules, such as a server answer.
+        actions.Add(new Button("Simulate a server error", ButtonVariant.Text, () =>
+        {
+            form.SetError(email.Input, "This email is already registered.");
+            Ui.Notify("The server sent a custom error.");
+        }).Root);
+
+        // Typing clears the message of the server, like the messages of the rules.
+        email.OnInput(_ => form.SetError(email.Input, null));
+
         form.Add(actions);
 
         form.OnSubmit(() =>
         {
             if (errors.Validate()) Ui.Notify("All fields look good.");
+        });
+
+        demo.Add(form.Root);
+        return card.Root;
+    }
+
+    private static DomNode EnvironmentDemo()
+    {
+        var card = Ui.Specimen(
+            "public",
+            "Environment",
+            "appsettings.json holds the values, appsettings.Development.json or appsettings.Production.json overrides them for one mode, and a value the page sets wins over both. Set window.MaterialEnv before the module starts, or build with MATERIAL_ENV=production.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var lines = new Stack(StackDirection.Vertical, "4px");
+        var mode = Dom.Create("span", "md-text-sm", "");
+        var dev = Dom.Create("span", "md-text-sm", "");
+        var api = Dom.Create("span", "md-text-sm", "");
+        var app = Dom.Create("span", "md-text-sm", "");
+        var experiments = Dom.Create("span", "md-text-sm", "");
+        lines.Add(mode).Add(dev).Add(api).Add(app).Add(experiments);
+
+        void Read()
+        {
+            mode.SetText("Mode: " + Env.Mode);
+            dev.SetText("Is development: " + (Env.IsDevelopment ? "yes" : "no"));
+            api.SetText("API_URL: " + Env.Get("API_URL", "(not set)"));
+            app.SetText("APP_NAME: " + Env.Get("APP_NAME", "(not set)"));
+            experiments.SetText(
+                "SHOW_EXPERIMENTS: " + Env.GetBool("SHOW_EXPERIMENTS") +
+                " \u00b7 timeout " + Env.GetInt("REQUEST_TIMEOUT_SECONDS") + "s");
+        }
+
+        Read();
+        demo.Add(lines.Root);
+        demo.Add(new Button("Read again", ButtonVariant.Text, Read, "refresh").Root);
+
+        return card.Root;
+    }
+
+    /// <summary>One object that four controls read and write.</summary>
+    private sealed class Profile
+    {
+        public string Name = "Ada Lovelace";
+
+        public string Plan = "Team";
+
+        public int Seats = 5;
+
+        public bool News = true;
+    }
+
+    private static string Describe(Profile profile) =>
+        (string.IsNullOrWhiteSpace(profile.Name) ? "(no name)" : profile.Name) +
+        " \u00b7 " + profile.Plan + " \u00b7 " + profile.Seats +
+        (profile.Seats == 1 ? " seat" : " seats") +
+        (profile.News ? " \u00b7 news on" : " \u00b7 news off");
+
+    private static DomNode ModelForm()
+    {
+        var card = Ui.Specimen(
+            "sync_alt",
+            "A form on a model",
+            "One model object behind four controls. Each control reads the model and writes it back as you type. Submit checks the rules and the error provider lists what is wrong.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var name = new TextField("Your name").Required();
+        var plan = new SelectField("Plan", new[] { "Free", "Team", "Company" }).Required();
+        var seats = new Slider("Seats", 1, 20, 5);
+        var news = new Switch("Product news", true);
+
+        var summary = Dom.Div("md-text-sm");
+        var errors = new ErrorProvider();
+
+        // The fields carry the browser's own required flag. Turn that off so the
+        // C# rules report the messages instead of the native bubbles.
+        var form = new MaterialForm().NoValidate();
+
+        var model = new FormModel<Profile>(new Profile())
+            .Errors(errors)
+            .Bind(name, m => m.Name, (m, value) => m.Name = value)
+            .Bind(plan, m => m.Plan, (m, value) => m.Plan = value)
+            .Bind(seats, m => m.Seats, (m, value) => m.Seats = value)
+            .Bind(news, m => m.News, (m, value) => m.News = value)
+            .Rule(
+                m => string.IsNullOrWhiteSpace(m.Name)
+                    ? "Enter your name."
+                    : m.Name.Trim().Length < 2 ? "Use at least two letters." : null,
+                name.Input)
+            .Rule(m => string.IsNullOrWhiteSpace(m.Plan) ? "Choose a plan." : null, plan.Select)
+            .OnChange(m => summary.SetText(Describe(m)));
+
+        summary.SetText(Describe(model.Value));
+
+        var row = Dom.Div("md-form__row");
+        row.Add(name.Root);
+        row.Add(plan.Root);
+        form.Add(row);
+        form.Add(seats.Root);
+        form.Add(news.Root);
+        form.Add(summary);
+        form.Add(errors.Root);
+
+        var actions = Dom.Div("md-form__actions");
+        actions.Add(new Button("Save the model", ButtonVariant.Filled, null, "check").Submit().Root);
+        actions.Add(new Button("Reset", ButtonVariant.Text, () =>
+        {
+            model.SetModel(new Profile());
+            model.ClearErrors();
+            summary.SetText(Describe(model.Value));
+        }).Root);
+
+        // The model can show a message from outside its rules too.
+        actions.Add(new Button("Server error", ButtonVariant.Text, () =>
+            model.SetError(name.Input, "This name is taken.")).Root);
+
+        form.Add(actions);
+
+        form.OnSubmit(() =>
+        {
+            if (model.Validate())
+            {
+                Ui.Notify("Saved " + model.Read().Name + " on the " + model.Value.Plan + " plan.");
+                return;
+            }
+
+            Ui.Notify("Fix the fields in the list, then submit again.");
         });
 
         demo.Add(form.Root);
@@ -666,7 +928,26 @@ internal static class ComponentsSection
         menu.AddDivider();
         menu.AddItem("Delete", "delete", () => Ui.Notify("Moved to trash."));
         row.Add(menu.Root);
+        row.Add(new Button("Remove the menu", ButtonVariant.Text, () =>
+        {
+            menu.Remove();
+            Ui.Notify("The menu and its trigger left the page.");
+        }).Root);
         demo.Add(row);
+
+        // A snackbar made for one message can leave the page again, and so can a
+        // drawer scrim.
+        var temp = new Snackbar("This snackbar comes off the page.", "Remove", null);
+        var cleanup = Dom.Div("md-row");
+        cleanup.Add(new Button("Show a snackbar", ButtonVariant.Outlined, () => temp.Show(60000)).Root);
+        cleanup.Add(new Button("Remove the snackbar", ButtonVariant.Text, () => temp.Remove()).Root);
+        cleanup.Add(new Button("Drop a drawer scrim", ButtonVariant.Text, () =>
+        {
+            var drawer = new NavigationDrawer();
+            drawer.RemoveScrim();
+            Ui.Notify("A drawer scrim was made and removed.");
+        }).Root);
+        demo.Add(cleanup);
 
         var progressCard = Dom.Div("md-mini-card");
         var progressHead = Dom.Div("md-mini-card__head");
@@ -999,6 +1280,14 @@ internal static class ComponentsSection
         context.AddDivider();
         context.AddItem("Delete", "delete", () => Ui.Notify("Deleted."));
         demo.Add(area);
+
+        var ctxRow = Dom.Div("md-row");
+        ctxRow.Add(new Button("Remove the context menu", ButtonVariant.Text, () =>
+        {
+            context.Remove();
+            Ui.Notify("The context menu left the page.");
+        }).Root);
+        demo.Add(ctxRow);
 
         return card.Root;
     }

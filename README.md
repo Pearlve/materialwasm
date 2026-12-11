@@ -16,7 +16,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.1.2  
+**Version:** 0.2.2  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -102,8 +102,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 dotnet add package MaterialWasm
 ```
 
-0.1.2 is a stable release, so no `--prerelease` flag is needed. To pin the
-version, run `dotnet add package MaterialWasm --version 0.1.2`.
+0.2.2 is a stable release, so no `--prerelease` flag is needed. To pin the
+version, run `dotnet add package MaterialWasm --version 0.2.2`.
 
 The package carries three things:
 
@@ -163,6 +163,11 @@ file that the .NET SDK does not set. The package README shows the values.
 Requirements: **.NET SDK 11** (or 10.0.303+), Node.js 24+ (used by the NetWasm
 toolchain).
 
+The code builds with **C# 14** and targets `net10.0`. The version is pinned in
+`Directory.Build.props` at the repository root, so every project uses the same
+one. Do not set `LangVersion` to `latest`: that value follows the installed SDK
+and can put C# 15 on an older runtime, which is unsupported.
+
 ```bash
 dotnet restore
 dotnet run --project MaterialSite
@@ -208,6 +213,32 @@ served at `https://<owner>.github.io/<repo>/`.
 The host must send `Content-Type: application/wasm` for the `.wasm` file; GitHub
 Pages, Netlify, Cloudflare Pages, Vercel and any static server configured with a
 standard MIME table all do this.
+
+### Publishing the packages
+
+The **Publish** workflow packs `MaterialWasm`, `MaterialAOTWasm` and
+`MaterialAOTWasm.Templates` and pushes each one to nuget.org. The key lives in
+a repository secret, so no one needs it in a shell:
+
+To make a release, change `<Version>` in `Directory.Build.props` and add the
+section with that heading in `CHANGELOG.md`. The three packages read the version
+and the notes from those two places, so they cannot disagree.
+
+```bash
+gh secret set NUGET_API_KEY        # paste the key from nuget.org
+```
+
+GitHub reads a `workflow_dispatch` workflow from the default branch, so
+`gh workflow run publish.yml` fails with `404` while `publish.yml` is only on
+another branch. Start the run in one of these ways:
+
+```bash
+gh workflow run publish.yml --ref main     # once the file is on main
+git tag v0.2.2 && git push origin v0.2.2   # a tag runs the copy on that commit
+```
+
+A tag works without the file on the default branch. The workflow stops at once
+when the secret is missing, so a click cannot publish by accident.
 
 ## Using the library
 
@@ -260,8 +291,10 @@ Binding.Show(open, panel);                 // visible while true
 
 `Bind` has overloads for `TextField`, `Switch`, `Checkbox`, `Slider`,
 `SelectField` and `Rating`. The one-way helpers are `Text`, `Show`, `Class`,
-`Attribute` and `Style`. Every helper returns `IDisposable`, so a binding can
-be removed. A computed value runs again only when a signal it read changes.
+`Attribute` and `Style`. Every helper returns `IDisposable`, so a binding can be
+removed. A binding also ties itself to the node it writes to and stops when that
+node is removed, so a removed node is never written to again. A computed value
+runs again only when a signal it read changes.
 
 ### Theming
 
@@ -327,7 +360,9 @@ narrow.
 ## Verification
 
 - `dotnet build` and `dotnet publish -c Release` pass with NetWasm 0.16.1 and
-  the .NET 11.0.101 SDK. The optimized wasm module is about 310 KB.
+  the .NET 11.0.101 SDK. In 0.2.2 the NetWasm page module is 861,935 bytes
+  (about 842 KB), the ahead-of-time module is 2,008,574 bytes (about 1.9 MB),
+  and the stylesheet is 112,868 bytes.
 - A headless Edge smoke test loaded the published site over a static server and
   confirmed that the C# page mounts: all five sections, the app bar, drawer,
   tables, dialogs, fields and gallery are present in the rendered DOM, with no

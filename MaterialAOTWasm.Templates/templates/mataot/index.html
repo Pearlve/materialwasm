@@ -12,10 +12,20 @@
   <div id="app"></div>
   <noscript>This page is rendered by a WebAssembly module compiled from C#. Enable JavaScript to view it.</noscript>
   <script>
+    // The mode of this page: "development" or "production". Env.Mode reads it.
+    // A server can also set values before the module starts:
+    //   window.MaterialEnv = { MODE: "production", API_URL: "https://..." };
+    window.MaterialMode = "development";
+  </script>
+  <!-- appsettings.json, then appsettings.<Mode>.json, then the page values.
+       The result lands in window.MaterialEnv, which Env reads. -->
+  <script src="./settings.js"></script>
+  <script>
     var Module = {
-      // C# calls this from Main, once, when start is ready.
+      // C# calls this from Main, once, when start is ready. The settings load
+      // first, so Env has every value when the first component asks for one.
       onMaterialStart: function (start) {
-        start();
+        window.MaterialSettings.ready.then(start, start);
       },
       print: function (text) {
         console.log("[out] " + text);

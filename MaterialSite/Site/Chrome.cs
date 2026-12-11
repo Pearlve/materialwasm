@@ -55,6 +55,9 @@ internal static class Chrome
         drawer.AddItem("table_chart", "Data display", "data");
         drawer.AddItem("palette", "Theming", "theming");
 
+        // Every control, so one click jumps to its card and its code.
+        Catalog.AddToDrawer(drawer);
+
         drawer.AddSection("Resources");
         drawer.AddExternalItem("code", "MaterialWasm on GitHub", "https://github.com/Pearlve/materialwasm");
 #if MATERIAL_AOT
