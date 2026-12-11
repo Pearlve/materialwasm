@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 
@@ -36,6 +37,56 @@ public sealed class SiteTests
 
         Assert.True(match.Success, "SiteInfo.cs names the control count.");
         Assert.Equal(count, int.Parse(match.Groups[1].Value));
+    }
+
+    [Fact]
+    public void TheLibraryStopsTheBuildWhenBaseIsMissing()
+    {
+        var root = Root();
+        var folder = Path.Combine(Path.GetTempPath(), "material-library-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            var props = Path.Combine(root, "MaterialAOTWasm.Web", "buildTransitive", "MaterialAOTWasm.Web.props");
+            var project =
+                "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
+                "  <PropertyGroup>\n" +
+                "    <TargetFramework>net10.0</TargetFramework>\n" +
+                "    <MaterialRazorLibrary>true</MaterialRazorLibrary>\n" +
+                "  </PropertyGroup>\n" +
+                "  <Import Project=\"" + props + "\" />\n" +
+                "</Project>\n";
+
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), project);
+
+            var (code, output) = Run("dotnet", "build Demo.csproj -c Release --nologo -v:q", folder);
+
+            Assert.NotEqual(0, code);
+            Assert.Contains("does not reference MaterialAOTWasm.Base", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    /// <summary>Runs a command and gives its exit code and its output.</summary>
+    private static (int Code, string Output) Run(string file, string arguments, string folder)
+    {
+        var start = new ProcessStartInfo(file, arguments)
+        {
+            WorkingDirectory = folder,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        process.WaitForExit(180_000);
+
+        return (process.ExitCode, output);
     }
 
     /// <summary>The folder of the repository, found above the test binary.</summary>

@@ -6,7 +6,7 @@
     <title>MaterialWasm .razor site</title>
     <link rel="stylesheet" href="./material.css" />
 </head>
-<body style="margin: 0; background: #f6f2fa;">
+<body style="margin: 0;">
     <div id="app"></div>
     <pre id="log" style="font: 12px monospace; color: #555; padding: 16px;"></pre>
     <script>
@@ -28,6 +28,19 @@
                     clearInterval(typertimer);
                 }
             }, 100);
+        }
+
+        // The headless check clicks the theme switch with ?theme, then reads the
+        // theme the document element carries.
+        if (location.search.indexOf("theme") >= 0) {
+            setTimeout(function () {
+                var button = document.querySelector('#app button[aria-label*="theme"]');
+                if (button) { button.click(); }
+                setTimeout(function () {
+                    document.getElementById("log").textContent +=
+                        "[page] theme now: " + document.documentElement.dataset.theme + "\n";
+                }, 800);
+            }, 4000);
         }
 
         // The headless check reads a lower part of the page with ?offset=<pixels>.

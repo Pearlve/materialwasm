@@ -1,6 +1,7 @@
 @* The site: an app bar, a drawer, a hero, one section for each family of
-   controls, and a footer. Every control on the page is a .razor file that
-   `material add --razor` copied into Components/Material. *@
+   controls, and a footer. The controls come from the MaterialAOTWasm.Web
+   library, and the theme switch calls the same MaterialTheme the C# page uses.
+   The theme names are written in full: `Icons` here is the page's own. *@
 <div class="md-site">
     <TopAppBar OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
         <Leading>
@@ -25,6 +26,7 @@
                 <span class="md-icon md-button__icon">@Icons.Link</span>
                 <span class="md-button__label">GitHub</span>
             </a>
+            <ThemeToggle Mode="@_mode" Icon="@(_mode == "dark" ? Icons.Sun : Icons.Moon)" OnToggle="ToggleTheme" />
         </Actions>
     </TopAppBar>
 
@@ -106,8 +108,16 @@
 
 @code {
     private bool _drawer;
+    private string _mode = "light";
 
     private void OpenDrawer(MouseEventArgs args) => _drawer = true;
 
     private void CloseDrawer(MouseEventArgs args) => _drawer = false;
+
+    /// <summary>The same call the C# page makes, so both pages switch alike.</summary>
+    private void ToggleTheme(MouseEventArgs args)
+    {
+        MaterialWasm.MaterialTheme.ToggleMode();
+        _mode = MaterialWasm.MaterialTheme.Mode == MaterialWasm.ThemeMode.Dark ? "dark" : "light";
+    }
 }

@@ -17,4 +17,17 @@
     </MaterialRazorFile>
   </ItemGroup>
 
+  <!--
+    The controls need the component model in MaterialAOTWasm.Base. Without it the
+    build fails deep in the generated code, so it stops here with a message that
+    names the fix.
+  -->
+  <Target Name="MaterialRazorLibraryNeedsBase"
+          AfterTargets="ResolveReferences"
+          BeforeTargets="CoreCompile"
+          Condition="'$(MaterialRazorLibrary)' == 'true'">
+    <Error Condition="!@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm.Base'))"
+           Text="MaterialRazorLibrary is true, but this app does not reference MaterialAOTWasm.Base. The .razor controls need the component model in that package. Add a reference to MaterialAOTWasm.Base, or remove the MaterialRazorLibrary property." />
+  </Target>
+
 </Project>
