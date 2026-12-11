@@ -459,6 +459,17 @@ page.Add(create.Root);"),
 files.OnChange(names => Aot.Log(names.Length + "" files""));
 page.Add(files.Root);"),
 
+        new Entry("for-each", "list", "Keyed list",
+            "One row per item. A filter or a sort keeps the rows that stay.",
+            () => KeyedList(),
+            @"var items = new Signal<string[]>(names);
+var rows = Dom.Div(""md-list"");
+var list = new ForEach<string>(rows, items,
+    name => name,
+    name => new ListItem(name).Root);
+items.Set(picked);      // the rows that stay keep their nodes
+page.Add(rows);"),
+
         new Entry("form-model", "sync_alt", "Form model",
             "Two-way binding between one model object and the fields.",
             () => Model(),
@@ -997,6 +1008,31 @@ page.Add(wizard.Root);"),
         set.Add(new Chip("Design", icon: "palette", filter: true));
         set.Add(new Chip("Code", icon: "code", filter: true));
         return set.Root;
+    }
+
+    private static DomNode KeyedList()
+    {
+        var all = new[] { "Kotlin", "Swift", "Rust", "Go" };
+        var items = new Signal<string[]>(all);
+        var box = Dom.Div();
+
+        var list = new MaterialList();
+        box.Add(list.Root);
+        _ = new ForEach<string>(list.Root, items, name => name, name => new ListItem(name).Root);
+
+        var actions = Dom.Div("md-row");
+        actions.Add(new Button("Filter", ButtonVariant.Text, () => items.Set(new[] { "Kotlin", "Rust" })).Root);
+        actions.Add(new Button("Reverse", ButtonVariant.Text, () => items.Set(Reversed(items.Value))).Root);
+        box.Add(actions);
+
+        return box;
+    }
+
+    private static string[] Reversed(string[] items)
+    {
+        var copy = new string[items.Length];
+        for (var i = 0; i < items.Length; i++) copy[i] = items[items.Length - 1 - i];
+        return copy;
     }
 
     private static DomNode TablePreview()
