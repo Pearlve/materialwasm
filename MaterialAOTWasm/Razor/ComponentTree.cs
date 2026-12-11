@@ -19,7 +19,7 @@ public sealed class ComponentTree
 
     // The parameters of each type, found once. The lookup walks the list because
     // an ahead-of-time build has no name index for GetProperty(name).
-    private static readonly Dictionary<Type, Dictionary<string, PropertyInfo>> Writable = new();
+    private static readonly Dictionary<Type, Parameters> Writable = new();
 
     /// <summary>Builds the page and gives back the nodes it renders.</summary>
     public List<RenderNode> Build(ComponentBase root)
@@ -89,15 +89,26 @@ public sealed class ComponentTree
         return builder.Root;
     }
 
-    /// <summary>The writable properties of a component's type, found once.</summary>
-    private static Dictionary<string, PropertyInfo> Properties(ComponentNode node)
+    /// <summary>The parameters of a component's type, found once.</summary>
+    private static Parameters Properties(ComponentNode node)
     {
         if (Writable.TryGetValue(node.Type, out var found)) return found;
 
-        found = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
+        found = new Parameters();
         foreach (var item in node.Properties())
         {
-            if (item.CanWrite) found[item.Name] = item;
+            if (!item.CanWrite) continue;
+
+            // The property that takes every name the control does not know, as
+            // [Parameter(CaptureUnmatchedValues = true)] marks it.
+            var attribute = item.GetCustomAttribute<ParameterAttribute>();
+            if (attribute is not null && attribute.CaptureUnmatchedValues)
+            {
+                found.Capture = item;
+                continue;
+            }
+
+            found.Named[item.Name] = item;
         }
 
         Writable[node.Type] = found;
@@ -106,19 +117,48 @@ public sealed class ComponentTree
 
     /// <summary>
     /// Writes one parameter into the property the control marks for it. A name
-    /// that no property takes is a mistake in the markup, so it stops the build
-    /// instead of leaving the control with a value it never got.
+    /// that no property takes goes to the property that captures the rest, as an
+    /// attribute on the control. A control with no such property stops the build,
+    /// because the value would otherwise vanish.
     /// </summary>
-    private static void Set(ComponentBase instance, Dictionary<string, PropertyInfo> properties, string name, object? value)
+    private static void Set(ComponentBase instance, Parameters parameters, string name, object? value)
     {
-        if (!properties.TryGetValue(name, out var property))
+        if (parameters.Named.TryGetValue(name, out var property))
+        {
+            if (value is null && property.PropertyType.IsValueType) return;
+            property.SetValue(instance, value);
+            return;
+        }
+
+        if (parameters.Capture is null)
         {
             throw new InvalidOperationException(
                 "The component " + instance.GetType().Name + " has no parameter named \"" + name + "\".");
         }
 
-        if (value is null && property.PropertyType.IsValueType) return;
-        property.SetValue(instance, value);
+        Capture(instance, parameters.Capture, name, value);
+    }
+
+    /// <summary>Adds one name to the attributes the control captures, and keeps the rest.</summary>
+    private static void Capture(ComponentBase instance, PropertyInfo property, string name, object? value)
+    {
+        var attributes = new Dictionary<string, object>(StringComparer.Ordinal);
+
+        if (property.GetValue(instance) is IReadOnlyDictionary<string, object> current)
+        {
+            foreach (var pair in current) attributes[pair.Key] = pair.Value;
+        }
+
+        attributes[name] = value!;
+        property.SetValue(instance, attributes);
+    }
+
+    /// <summary>What a component's type takes: the named parameters and the one that captures the rest.</summary>
+    private sealed class Parameters
+    {
+        public Dictionary<string, PropertyInfo> Named { get; } = new(StringComparer.Ordinal);
+
+        public PropertyInfo? Capture { get; set; }
     }
 
     private static bool Blank(string text)

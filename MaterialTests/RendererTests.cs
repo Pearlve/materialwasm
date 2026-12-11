@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MaterialWasm;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -64,7 +65,18 @@ public sealed class RendererTests
     }
 
     [Fact]
-    public void AnUnknownParameterStopsTheBuild()
+    public void AnUnmatchedParameterGoesToTheAttributesProperty()
+    {
+        var nodes = new ComponentTree().Build(new TaggedHost());
+
+        var span = Assert.IsType<ElementNode>(nodes[0]);
+        var attribute = Assert.Single(span.Attributes);
+        Assert.Equal("aria-label", attribute.Name);
+        Assert.Equal("Save", attribute.Value);
+    }
+
+    [Fact]
+    public void AnUnknownParameterStopsTheBuildWhenTheControlTakesNoAttributes()
     {
         var error = Assert.Throws<InvalidOperationException>(() => new ComponentTree().Build(new WrongHost()));
 
@@ -108,6 +120,41 @@ public sealed class RendererTests
         {
             builder.OpenComponent<Label>(0);
             builder.AddComponentParameter(1, "Text", "hello");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A control that takes any other name as an attribute, as the copied ones do.</summary>
+    private sealed class Tagged : ComponentBase
+    {
+        [Parameter]
+        public string Text { get; set; } = string.Empty;
+
+        [Parameter(CaptureUnmatchedValues = true)]
+        public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "span");
+
+            if (Attributes is not null)
+            {
+                foreach (var pair in Attributes) builder.AddAttribute(1, pair.Key, pair.Value);
+            }
+
+            builder.AddContent(2, Text);
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that gives the control a name it does not know.</summary>
+    private sealed class TaggedHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tagged>(0);
+            builder.AddComponentParameter(1, "Text", "Save");
+            builder.AddComponentParameter(2, "aria-label", "Save");
             builder.CloseComponent();
         }
     }
