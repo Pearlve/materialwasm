@@ -265,8 +265,10 @@ Binding.Show(open, panel);                 // visible while true
 
 `Bind` has overloads for `TextField`, `Switch`, `Checkbox`, `Slider`,
 `SelectField` and `Rating`. The one-way helpers are `Text`, `Show`, `Class`,
-`Attribute` and `Style`. Every helper returns `IDisposable`, so a binding can
-be removed. A computed value runs again only when a signal it read changes.
+`Attribute` and `Style`. Every helper returns `IDisposable`, so a binding can be
+removed. A binding also ties itself to the node it writes to and stops when that
+node is removed, so a removed node is never written to again. A computed value
+runs again only when a signal it read changes.
 
 ### Theming
 

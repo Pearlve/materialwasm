@@ -1908,6 +1908,31 @@ page.Add(time.Root);
 
 Members: `Value`.
 
+## Signals
+
+A signal holds one value and tells its subscribers when it changes. A computed
+value derives from signals and runs again only when one of them changes. A
+binding writes a value into a node. Binding adds no DOM call, so both builds
+have it.
+
+```csharp
+var count = new Signal<int>(2);
+var doubled = new Computed<int>(() => count.Value * 2);
+var label = Dom.Span("md-text-sm");
+
+Binding.Text(doubled, label, number => "doubled: " + number);
+count.Update(number => number + 1);         // the label reads doubled: 6
+```
+
+`Bind(signal, control)` writes both ways for `TextField`, `Switch`, `Checkbox`,
+`Slider`, `SelectField` and `Rating`. The one-way calls are `Text`, `Show`,
+`Class`, `Attribute` and `Style`.
+
+Every binding returns `IDisposable` and ties itself to the node it writes to.
+`Remove` or `Dispose` on that node stops the binding, so a removed node is never
+written to again. Dispose the returned value to stop a binding while its node
+stays on the page.
+
 ## Motion
 
 One call on a node, after it is in the page.

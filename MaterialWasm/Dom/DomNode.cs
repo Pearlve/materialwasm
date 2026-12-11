@@ -9,7 +9,7 @@ namespace MaterialWasm;
 /// </summary>
 public sealed class DomNode : IDisposable
 {
-    private readonly List<Subscription> _subscriptions = new();
+    private readonly List<IDisposable> _subscriptions = new();
 
     /// <summary>The element in the page. Its type belongs to the build's back end.</summary>
     internal object Handle { get; }
@@ -115,6 +115,16 @@ public sealed class DomNode : IDisposable
     {
         Dom.Detach(Handle);
         return this;
+    }
+
+    /// <summary>
+    /// Ties a binding to this node, so Remove and Dispose stop it too. Binding
+    /// calls this itself. Returns the binding, for the caller to keep or dispose.
+    /// </summary>
+    internal IDisposable Keep(IDisposable binding)
+    {
+        _subscriptions.Add(binding);
+        return binding;
     }
 
     public DomNode On(string eventName, Action handler)
