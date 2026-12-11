@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "semanticBuildId": "d830c5388bbe79175233a0a1c645cc39d022786a792e3ff4a65a79f8b07246d3",
+  "semanticBuildId": "8cfe7ad163c57d6dc70928306e18e1992efe909d46ecbf8bb164041b314f9608",
   "deploymentKind": "raw",
   "profile": "netwasm0.1",
   "target": "wasm32",
@@ -14,7 +14,7 @@
     "hosting": "0.16.1",
     "toolchain": "0.16.1"
   },
-  "buildFingerprint": "30374e92f3dce4662f211e477b61776329ad3248440f965969a56252e6b7523b",
+  "buildFingerprint": "cbdcdd983cc93d67cbcb5c66ccd925b5b1a98924a988e3e2dbf99c5251ad8772",
   "runtimeFeatures": [
     "local-time"
   ],
@@ -30,14 +30,14 @@
       "relativePath": "MaterialSite.wasm",
       "role": "application",
       "mediaType": "application/wasm",
-      "sha256": "edf345d9958208d749cbe9fd350566039d65260fdbabf33c04de56e27a5abfe3",
+      "sha256": "d5d2daa64e3a1b846a1152e99ac0ccb023795b26cb15b1e4fc71dcb7901fdb91",
       "schemaVersion": null
     },
     {
       "relativePath": "MaterialSite.wasm.type-symbols",
       "role": "type-symbols",
       "mediaType": "application/vnd.netwasm.type-symbols;version=1",
-      "sha256": "db18c1ae533941faff25d1c19b13497264680bb1ed0f5352fedfbf0e4970aa0a",
+      "sha256": "583a225073e353144d153184bf7320a34766ac5adfef7309d0ec2e0c227aef76",
       "schemaVersion": 1
     },
     {
@@ -58,7 +58,7 @@
       "relativePath": "runtime-layout.json",
       "role": "runtime-layout",
       "mediaType": "application/json",
-      "sha256": "ebcdbb3f383047ec293585562b5654fe1419a80d7daa50f6dbbee612963ae4dd",
+      "sha256": "197c5b8f58ffee687c5ab69f9be2a66cb6a51191777054e749f9bfa065e48fd8",
       "schemaVersion": 1
     }
   ],
