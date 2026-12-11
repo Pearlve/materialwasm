@@ -8,7 +8,6 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Version>0.2.2</Version>
     <PackageId>MaterialAOTWasm</PackageId>
     <Authors>Pearlve</Authors>
     <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM.</Description>
@@ -18,7 +17,6 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>material;material-design;material3;webassembly;wasm;aot;nativeaot;ilcompiler;ui;components;css</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>First public build of the ahead-of-time package. The same components as MaterialWasm, with the NativeAOT-LLVM back end, dom.js and the stylesheet inside. 0.2.2 adds the same three things as MaterialWasm: a signal binding stops when its node is removed, a computed value made on a node is disposed with the node, and ForEach keeps a keyed list that moves only the rows that changed.</PackageReleaseNotes>
     <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
   </PropertyGroup>
 

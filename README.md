@@ -220,6 +220,10 @@ The **Publish** workflow packs `MaterialWasm`, `MaterialAOTWasm` and
 `MaterialAOTWasm.Templates` and pushes each one to nuget.org. The key lives in
 a repository secret, so no one needs it in a shell:
 
+To make a release, change `<Version>` in `Directory.Build.props` and add the
+section with that heading in `CHANGELOG.md`. The three packages read the version
+and the notes from those two places, so they cannot disagree.
+
 ```bash
 gh secret set NUGET_API_KEY        # paste the key from nuget.org
 ```

@@ -5,7 +5,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>MaterialWasm</RootNamespace>
-    <Version>0.2.2</Version>
     <PackageId>MaterialWasm</PackageId>
     <Authors>Pearlve</Authors>
     <Description>Material Design 3 components in C# for NetWasm.</Description>
@@ -15,7 +14,6 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>material;material-design;material3;webassembly;wasm;netwasm;ui;components;css</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Material 3 components in C#, small/normal/large sizes on every control, light/dark themes with five accents, and a demo site at https://pearlve.github.io/materialwasm/. 0.2.2 adds three things to the signals: a binding ties itself to the node it writes to and stops when that node is removed; a computed value made on a node is disposed with the node, so the signals drop it; and ForEach keeps a keyed list, so a filter or a sort moves only the rows that changed.</PackageReleaseNotes>
     <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
   </PropertyGroup>
   <ItemGroup>
