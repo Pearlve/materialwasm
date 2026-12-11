@@ -12,6 +12,9 @@
 <body>
   <div id="app"></div>
   <noscript>This page is rendered by a WebAssembly module compiled from C#. Enable JavaScript to view it.</noscript>
+  <!-- appsettings.json, then appsettings.<Mode>.json, then the page values.
+       The result lands in window.MaterialEnv, which Env reads. -->
+  <script src="./settings.js"></script>
   <script type="module" src="./app.mjs"></script>
 </body>
 </html>

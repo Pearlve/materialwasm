@@ -15,6 +15,7 @@ public sealed class DataGrid
     private readonly List<DomNode?> _detailBodies = new();
     private readonly List<DomNode> _expandButtons = new();
     private readonly List<bool> _detailOpen = new();
+    private readonly HashSet<DomNode> _boundRows = new();
     private readonly DomNode _body;
     private readonly DomNode _headRow;
     private readonly DomNode _count;
@@ -22,6 +23,11 @@ public sealed class DataGrid
     private readonly DomNode _next;
     private readonly int _columns;
     private Func<string[], DomNode>? _details;
+    private Action<string[]>? _onRowClick;
+    private Action<string[]>? _onRowDoubleClick;
+    private Action<string[]?>? _onSelect;
+    private string[]? _selected;
+    private bool _selectRows;
     private string _query = string.Empty;
     private int _pageSize;
     private int _page = 1;
@@ -42,6 +48,9 @@ public sealed class DataGrid
 
     /// <summary>True when every row can open a detail row.</summary>
     public bool HasRowDetails => _details is not null;
+
+    /// <summary>The row that a click selected, or null when none is selected.</summary>
+    public string[]? SelectedRow => _selected;
 
     public DataGrid(params string[] headers) : this(0, headers)
     {
@@ -90,8 +99,69 @@ public sealed class DataGrid
     public DataGrid SetRows(IEnumerable<string[]> rows)
     {
         _rows.Clear();
+        _selected = null;
         foreach (var row in rows) _rows.Add(row);
         Filter();
+        return this;
+    }
+
+    /// <summary>Scales the grid, with small, normal and large.</summary>
+    public DataGrid Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Element, size);
+        return this;
+    }
+
+    public DataGrid Small() => Size(ControlSize.Small);
+
+    public DataGrid Large() => Size(ControlSize.Large);
+
+    /// <summary>Sets the height of every row, in pixels. 0 or less goes back to the default.</summary>
+    public DataGrid RowHeight(int pixels)
+    {
+        var fixedRows = pixels > 0;
+        Element.ToggleClass("md-table--fixed-rows", fixedRows);
+        Element.Style("--md-row-height", fixedRows ? Numbers.Digits(pixels) + "px" : string.Empty);
+        return this;
+    }
+
+    /// <summary>Runs when a row is clicked or tapped, with the values of that row.</summary>
+    public DataGrid OnRowClick(Action<string[]> handler)
+    {
+        _onRowClick = handler;
+        foreach (var row in _rowNodes) BindRow(row);
+        return this;
+    }
+
+    /// <summary>Runs when a row is double-clicked, with the values of that row.</summary>
+    public DataGrid OnRowDoubleClick(Action<string[]> handler)
+    {
+        _onRowDoubleClick = handler;
+        foreach (var row in _rowNodes) BindRow(row);
+        return this;
+    }
+
+    /// <summary>
+    /// Turns a click into a single-row selection. The handler receives the values
+    /// of the row that is now selected, or null after <see cref="ClearSelection"/>.
+    /// A new page or filter keeps the selection; <see cref="SetRows"/> clears it.
+    /// </summary>
+    public DataGrid SelectableRows(Action<string[]?>? onChanged = null)
+    {
+        _selectRows = true;
+        _onSelect = onChanged;
+        foreach (var row in _rowNodes) BindRow(row);
+        ApplySelection();
+        return this;
+    }
+
+    public DataGrid ClearSelection()
+    {
+        if (_selected is null) return this;
+
+        _selected = null;
+        ApplySelection();
+        _onSelect?.Invoke(null);
         return this;
     }
 
@@ -207,6 +277,8 @@ public sealed class DataGrid
                     cells.Add(expander);
                     AddDetailRow(row);
                 }
+
+                BindRow(row);
             }
 
             while (cells.Count < values.Length + offset)
@@ -242,6 +314,64 @@ public sealed class DataGrid
         _count.SetText(Numbers.Digits(end) + " of " + Numbers.Digits(_shown.Count) + " rows");
         _previous.SetDisabled(_page <= 1);
         _next.SetDisabled(_page >= _pageCount);
+
+        if (_selectRows) ApplySelection();
+    }
+
+    private void BindRow(DomNode row)
+    {
+        if (_onRowClick is null && _onRowDoubleClick is null && !_selectRows) return;
+        if (!_boundRows.Add(row)) return;
+
+        row.On("click", () => RowClicked(row, false));
+        row.On("dblclick", () => RowClicked(row, true));
+    }
+
+    private void RowClicked(DomNode row, bool twice)
+    {
+        if (!TryRowValues(row, out var values)) return;
+
+        if (_selectRows && !twice && !ReferenceEquals(_selected, values))
+        {
+            _selected = values;
+            ApplySelection();
+            _onSelect?.Invoke(values);
+        }
+
+        if (twice) _onRowDoubleClick?.Invoke(values);
+        else _onRowClick?.Invoke(values);
+    }
+
+    /// <summary>Reads the values that a pooled row shows on this page.</summary>
+    private bool TryRowValues(DomNode row, out string[] values)
+    {
+        values = Array.Empty<string>();
+
+        var slot = _rowNodes.IndexOf(row);
+        if (slot < 0) return false;
+
+        var start = Paging.Start(_page, _pageSize);
+        var end = Paging.End(start, _pageSize, _shown.Count);
+        var index = start + slot;
+        if (index >= end) return false;
+
+        values = _shown[index];
+        return true;
+    }
+
+    private void ApplySelection()
+    {
+        var clickable = _onRowClick is not null || _selectRows;
+        for (var slot = 0; slot < _rowNodes.Count; slot++)
+        {
+            var row = _rowNodes[slot];
+            row.ToggleClass("md-table__row--clickable", clickable);
+            if (!_selectRows) continue;
+
+            var on = TryRowValues(row, out var values) && ReferenceEquals(values, _selected);
+            row.ToggleClass("md-table__row--selected", on);
+            row.Aria("selected", on ? "true" : "false");
+        }
     }
 
     /// <summary>Makes the chevron cell of a row and its click handler.</summary>

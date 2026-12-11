@@ -57,6 +57,16 @@ internal static class Ui
         return Dom.Create("pre", "md-code").SetHtml("<code>" + html + "</code>");
     }
 
+    /// <summary>Plain C# in a code block, with the markup characters escaped.</summary>
+    public static DomNode Snippet(string code)
+    {
+        var text = code
+            .Replace("&", "&amp;")
+            .Replace("<", "&lt;")
+            .Replace(">", "&gt;");
+        return CodeBlock(text);
+    }
+
     public static DomNode Pill(string text, string variant = "")
     {
         return Dom.Span(("md-pill " + variant).Trim(), text);

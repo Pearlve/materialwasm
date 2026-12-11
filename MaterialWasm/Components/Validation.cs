@@ -276,10 +276,21 @@ public sealed class ValidationProvider
         return valid;
     }
 
-    /// <summary>Removes every error message.</summary>
+    /// <summary>Removes every error message, from the rules and from the form.</summary>
     public void Clear()
     {
         foreach (var rule in _rules) rule.Show(null);
+        Form.ClearErrors();
+    }
+
+    /// <summary>
+    /// Shows a message that does not come from a rule, such as an answer from
+    /// your server. A null or empty message clears it.
+    /// </summary>
+    public ValidationProvider SetError(DomNode control, string? message)
+    {
+        Form.SetError(control, message);
+        return this;
     }
 
     private ValidationProvider Add(

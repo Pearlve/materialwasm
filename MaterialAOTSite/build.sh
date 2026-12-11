@@ -97,11 +97,19 @@ dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build
 # with a new query string and a browser cache cannot serve an old module. The
 # publish copies index.html with PreserveNewest, so the copy in out/ can be
 # older than the source: write the page fresh from the source each time.
+# The page also carries the mode. Env.Mode reads it, so a local build says
+# development and a deploy that sets MATERIAL_ENV=production says production.
+environment="${MATERIAL_ENV:-development}"
 stamp="$(date +%Y%m%d%H%M%S)"
-sed "s/__MATERIAL_BUILD__/$stamp/" index.html > out/index.html
+sed -e "s/__MATERIAL_BUILD__/$stamp/" -e "s/__MATERIAL_ENV__/$environment/" index.html > out/index.html
 grep -q "$stamp" out/index.html || {
   echo "the build stamp is missing from out/index.html" >&2
   exit 1
 }
+if grep -q "__MATERIAL_ENV__" out/index.html; then
+  echo "the mode is missing from out/index.html" >&2
+  exit 1
+fi
+echo "mode: $environment"
 
 ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css

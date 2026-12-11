@@ -12,6 +12,12 @@ internal static partial class DomBackend
 
     private static Subscription Wrap(JSC.JSSubscription subscription) => new(subscription.Dispose);
 
+    [JSC.JSImport("envMode", Module)]
+    private static extern string JS_EnvMode();
+
+    [JSC.JSImport("envValue", Module)]
+    private static extern string JS_EnvValue(string key);
+
     [JSC.JSImport("create", Module)]
     private static extern JSC.JSObject CreateElement(string tag, string className);
 
@@ -262,4 +268,8 @@ internal static partial class DomBackend
     public static void SetTitle(string title) => JS_SetTitle(title);
 
     public static bool CopyText(string text) => JS_CopyText(text);
+
+    public static string EnvMode() => JS_EnvMode();
+
+    public static string EnvValue(string key) => JS_EnvValue(key);
 }

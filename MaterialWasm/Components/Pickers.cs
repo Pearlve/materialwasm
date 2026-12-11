@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MaterialWasm;
 
@@ -7,7 +8,7 @@ public sealed class DatePicker
 {
     private const int CellCount = 42;
 
-    private static readonly string[] Weekdays = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
+    private static readonly string[] Weekdays = { "M", "T", "W", "T", "F", "S", "S" };
 
     private static readonly string[] MonthNames =
     {
@@ -16,10 +17,11 @@ public sealed class DatePicker
     };
 
     private readonly DomNode _title;
+    private readonly DomNode _value;
     private readonly DomNode _grid;
     private readonly DomNode[] _cells = new DomNode[CellCount];
     private readonly int[] _cellDay = new int[CellCount];
-    private readonly Action<DateTime>? _changed;
+    private readonly List<Action<DateTime>> _changed = new();
 
     private DateTime _month;
     private DateTime? _selected;
@@ -31,10 +33,20 @@ public sealed class DatePicker
         var start = value ?? DateTime.Today;
         _month = new DateTime(start.Year, start.Month, 1);
         _selected = value?.Date;
-        _changed = onChange;
+        if (onChange is not null) _changed.Add(onChange);
 
         Root = Dom.Div("md-datepicker");
         Root.SetAttr("role", "group").Aria("label", "Date picker");
+
+        // The Material 3 docked picker opens with the day in a headline, so the
+        // chosen date is the first thing the control shows.
+        var header = Dom.Div("md-datepicker__header");
+        header.Add(Dom.Span("md-datepicker__label", "Select date"));
+        _value = Dom.Span("md-datepicker__value");
+        _value.Aria("live", "polite");
+        header.Add(_value);
+        Root.Add(header);
+        Root.Add(Dom.Create("hr", "md-datepicker__divider"));
 
         var head = Dom.Div("md-datepicker__head");
         _title = Dom.Span("md-datepicker__title");
@@ -42,8 +54,10 @@ public sealed class DatePicker
         head.Add(_title);
 
         var nav = Dom.Div("md-datepicker__nav");
-        nav.Add(new IconButton("arrow_back", "Previous month", () => Shift(-1)).Root);
-        nav.Add(new IconButton("arrow_forward", "Next month", () => Shift(1)).Root);
+        var previous = new IconButton("chevron_right", "Previous month", () => Shift(-1)).Small();
+        previous.Root.Class("md-datepicker__nav--previous");
+        nav.Add(previous.Root);
+        nav.Add(new IconButton("chevron_right", "Next month", () => Shift(1)).Small().Root);
         head.Add(nav);
         Root.Add(head);
 
@@ -69,6 +83,13 @@ public sealed class DatePicker
         Root.Add(foot);
 
         Render();
+    }
+
+    /// <summary>Runs when a day is picked, for a binding or a model.</summary>
+    public DatePicker OnChange(Action<DateTime> handler)
+    {
+        _changed.Add(handler);
+        return this;
     }
 
     public DateTime? Value
@@ -99,12 +120,13 @@ public sealed class DatePicker
         _selected = date.Date;
         _month = new DateTime(date.Year, date.Month, 1);
         Render();
-        _changed?.Invoke(date.Date);
+        foreach (var handler in _changed.ToArray()) handler(date.Date);
     }
 
     private void Render()
     {
         _title.SetText(MonthNames[_month.Month - 1] + " " + _month.Year);
+        _value.SetText(_selected is null ? "No date selected" : _selected.Value.ToString("ddd, MMM d"));
 
         var offset = CalendarMath.MondayOffset(_month);
         var days = DateTime.DaysInMonth(_month.Year, _month.Month);

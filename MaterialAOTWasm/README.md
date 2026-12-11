@@ -5,7 +5,7 @@
 This package holds the Material Design 3 components in C#, compiled ahead of
 time to WebAssembly with NativeAOT-LLVM.
 
-**Version:** 0.1.2 · **License:** MIT
+**Version:** 0.2.0 · **License:** MIT
 
 ## What is inside
 
@@ -38,17 +38,54 @@ python serve.py
 That project publishes to WebAssembly with one command. Look at its files to
 see every part.
 
+## Development and production
+
+The page tells the app which mode it runs in, so one build serves both. Three
+files hold the values, and the app reads the base file, then the file of the
+mode, then the values of the page:
+
+```text
+appsettings.json
+appsettings.Development.json
+appsettings.Production.json
+```
+
+```json
+{
+  "MODE": "development",
+  "API_URL": "http://localhost:5000/api"
+}
+```
+
+A server page can override one value without a new build:
+
+```html
+<script>
+  window.MaterialEnv = { MODE: "production", API_URL: "https://api.example.com" };
+</script>
+```
+
+In C#, `Env.Mode`, `Env.IsDevelopment` and `Env.IsProduction` read the mode, and
+`Env.Get("API_URL")` reads a value. A local host counts as development. The
+sample page also takes the mode from the build: run `MATERIAL_ENV=production
+bash build.sh` and the page says production. `CONTROLS.md` has the full list of
+members.
+
 ## Add the package to an app you have
 
 ```bash
 dotnet add package MaterialAOTWasm
-dotnet add package Microsoft.DotNet.ILCompiler.LLVM --version 10.0.0-rc.1.26357.1
+dotnet add package Microsoft.DotNet.ILCompiler.LLVM --version "10.0.0-*"
 ```
+
+`10.0.0-*` asks NuGet for the newest build of the compiler, so the app takes a
+later one as soon as it is published. Write an exact version instead when two
+builds of the same commit must use the same compiler.
 
 NuGet does not let one package add a package reference to an app, so add the
 compiler yourself. It also needs its native tools for the machine that builds:
 `runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM` or
-`runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM`, same version.
+`runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM`, with the same range.
 
 The project file then needs only this:
 
@@ -62,8 +99,8 @@ The project file then needs only this:
 
   <ItemGroup>
     <PackageReference Include="MaterialAOTWasm" Version="0.1.2" />
-    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
-    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
   </ItemGroup>
 
   <ItemGroup>

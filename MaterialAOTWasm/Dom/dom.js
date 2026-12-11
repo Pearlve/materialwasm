@@ -40,6 +40,18 @@ mergeInto(LibraryManager.library, {
     return domState.scratch;
   },
 
+  // The mode of this page. The page sets window.MaterialMode (the build stamps
+  // it) or window.MaterialEnv.MODE. A local host counts as development.
+  $domEnvModeText: function () {
+    var env = globalThis.MaterialEnv || {};
+    var named = env.MODE || env.ENV || globalThis.MaterialMode || globalThis.MATERIAL_ENV;
+    if (named) return String(named).toLowerCase();
+    var host = globalThis.location ? globalThis.location.hostname : "";
+    return host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1"
+      ? "development"
+      : "production";
+  },
+
   $domAddSub: function (element, eventName, listener) {
     element.addEventListener(eventName, listener);
     domState.subs.push({ element: element, name: eventName, listener: listener });
@@ -381,6 +393,25 @@ mergeInto(LibraryManager.library, {
   dom_setTitle: function (titlePtr) {
     var title = UTF8ToString(titlePtr);
     if (title) document.title = title;
+  },
+
+  dom_envMode__deps: ["$domWrite", "$domEnvModeText"],
+  dom_envMode: function () {
+    return domWrite(domEnvModeText());
+  },
+
+  // One value from window.MaterialEnv. The mode names fall back to the mode, so
+  // Env.Mode and Env.Get("MODE") always answer.
+  dom_envValue__deps: ["$domWrite", "$domEnvModeText"],
+  dom_envValue: function (keyPtr) {
+    var key = UTF8ToString(keyPtr);
+    var env = globalThis.MaterialEnv;
+    var value;
+    if (env && Object.prototype.hasOwnProperty.call(env, key)) value = env[key];
+    if (value === null || value === undefined) {
+      value = key === "MODE" || key === "ENV" ? domEnvModeText() : "";
+    }
+    return domWrite(String(value));
   },
 
   dom_setTheme: function (themePtr) {

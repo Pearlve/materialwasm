@@ -174,6 +174,28 @@ export function setTitle(title) {
 
 // Copies text. A hidden textarea works without a secure context, so it is tried
 // first; the async clipboard API is the fallback.
+// Values for one deployment. The page sets window.MaterialEnv before the module
+// starts, and the build stamps window.MaterialMode. A local host counts as
+// development, so a page that sets neither still knows where it runs.
+export function envMode() {
+  const env = globalThis.MaterialEnv || {};
+  const named = env.MODE || env.ENV || globalThis.MaterialMode || globalThis.MATERIAL_ENV;
+  if (named) return String(named).toLowerCase();
+  const host = globalThis.location ? globalThis.location.hostname : "";
+  return host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1"
+    ? "development"
+    : "production";
+}
+
+export function envValue(key) {
+  const env = globalThis.MaterialEnv;
+  if (env && Object.prototype.hasOwnProperty.call(env, key)) {
+    const value = env[key];
+    if (value !== null && value !== undefined) return String(value);
+  }
+  return key === "MODE" || key === "ENV" ? envMode() : "";
+}
+
 export function copyText(text) {
   const area = document.createElement("textarea");
   area.value = text ?? "";

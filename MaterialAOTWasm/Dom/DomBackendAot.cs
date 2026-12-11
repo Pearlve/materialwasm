@@ -398,6 +398,26 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    public static string EnvMode()
+    {
+        var text = Read(DomEnvMode());
+        return Resolve(text, DomNeeded(), () => Read(DomEnvMode()));
+    }
+
+    public static string EnvValue(string key)
+    {
+        var a = Utf8(key);
+        try
+        {
+            var text = Read(DomEnvValue(a));
+            return Resolve(text, DomNeeded(), () => Read(DomEnvValue(a)));
+        }
+        finally
+        {
+            NativeMemory.Free(a);
+        }
+    }
+
     [UnmanagedCallersOnly]
     private static void InvokeAction(int id)
     {
@@ -417,6 +437,8 @@ internal static unsafe class DomBackend
     }
 
     [DllImport(Library, EntryPoint = "dom_init")] private static extern void DomInit(byte* scratch, int size);
+    [DllImport(Library, EntryPoint = "dom_envMode")] private static extern byte* DomEnvMode();
+    [DllImport(Library, EntryPoint = "dom_envValue")] private static extern byte* DomEnvValue(byte* key);
     [DllImport(Library, EntryPoint = "dom_log")] private static extern void DomLog(byte* text);
     [DllImport(Library, EntryPoint = "dom_error")] private static extern void DomError(byte* text);
     [DllImport(Library, EntryPoint = "dom_needed")] private static extern int DomNeeded();

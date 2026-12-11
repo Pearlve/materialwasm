@@ -30,7 +30,9 @@ internal static class ComponentsSection
             Fields(),
             Pickers(),
             Signals(),
+            EnvironmentDemo(),
             Validation(),
+            ModelForm(),
             Selection(),
             NavigationDemo(),
             Feedback(),
@@ -50,6 +52,10 @@ internal static class ComponentsSection
         }
 
         container.Add(grid);
+
+        // One card per control, with a preview tab and a code tab.
+        container.Add(Catalog.Create());
+
         section.Add(container);
         return section.Root;
     }
@@ -176,10 +182,21 @@ internal static class ComponentsSection
             .Add("State", values[2])
             .Root);
 
+        grid.SelectableRows(values => Ui.Notify(values is null ? "Selection cleared." : "Selected " + values[0] + "."));
+        grid.OnRowDoubleClick(values => Ui.Notify("Opened " + values[0] + "."));
+
         demo.Add(new TextField("Filter the grid", leadingIcon: "search")
             .OnInput(text => grid.Search(text))
             .Root);
         demo.Add(grid.Root);
+
+        var sizes = new Cluster("8px");
+        sizes.Add(new Button("Small", ButtonVariant.Text, () => grid.Size(ControlSize.Small)).Root);
+        sizes.Add(new Button("Normal", ButtonVariant.Text, () => grid.Size(ControlSize.Normal)).Root);
+        sizes.Add(new Button("Large", ButtonVariant.Text, () => grid.Size(ControlSize.Large)).Root);
+        sizes.Add(new Button("40px rows", ButtonVariant.Text, () => grid.RowHeight(40)).Root);
+        sizes.Add(new Button("Auto rows", ButtonVariant.Text, () => grid.RowHeight(0)).Root);
+        demo.Add(sizes.Root);
 
         var table = new Table("Feature", "Type", "Default").Sortable();
         var first = table.AddRow("Row details", "bool", "false");
@@ -189,6 +206,8 @@ internal static class ComponentsSection
             .Root);
         table.AddRow("Sortable", "bool", "false");
         table.AddRow("Selectable", "bool", "false");
+        table.OnRowDoubleClick(row => Ui.Notify("Row double-clicked."));
+        table.SelectableRows(row => Ui.Notify(row is null ? "Row cleared." : "Row chosen."));
         demo.Add(table.Root);
 
         demo.Add(new Button("Remove the first row", ButtonVariant.Text, () => table.RemoveRow(first)).Root);
@@ -358,14 +377,31 @@ internal static class ComponentsSection
         columns.Add(new Card(CardVariant.Outlined).Title("Three").Root);
         demo.Add(columns.Root);
 
-        var stack = new Stack(StackDirection.Horizontal, "10px").Wrap();
+                var stack = new Stack(StackDirection.Horizontal, "10px").Wrap();
         stack.Add(new Button("Save", ButtonVariant.Filled).Root);
         stack.Add(new Button("Cancel", ButtonVariant.Text).Root);
         stack.Add(new Chip("Draft", null, true, true).Root);
         demo.Add(stack.Root);
 
+        // Three cards that sit in one row on a wide page, two on a medium page
+        // and one on a phone. The span belongs to the cell, so no media query
+        // is needed in C#.
+        var responsive = new Grid(12, "12px");
+        responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("One").Root)
+            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+        responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Two").Root)
+            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+        responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Three").Root)
+            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+        demo.Add(responsive.Root);
+
+        var rows = new Grid(12, "12px").Rows(1, "72px");
+        rows.Add(new Card(CardVariant.Filled).Title("Row height 72px").Root, 6);
+        rows.Add(new Card(CardVariant.Filled).Title("Same row").Root, 6);
+        demo.Add(rows.Root);
+
         return card.Root;
-    }
+}
 
     private static DomNode Sizes()
     {
@@ -624,11 +660,151 @@ internal static class ComponentsSection
         var actions = Dom.Div("md-form__actions");
         actions.Add(new Button("Check fields", ButtonVariant.Filled, null, "check").Submit().Root);
         actions.Add(new Button("Clear errors", ButtonVariant.Text, errors.Clear).Root);
+
+        // A message that comes from outside the rules, such as a server answer.
+        actions.Add(new Button("Simulate a server error", ButtonVariant.Text, () =>
+        {
+            form.SetError(email.Input, "This email is already registered.");
+            Ui.Notify("The server sent a custom error.");
+        }).Root);
+
+        // Typing clears the message of the server, like the messages of the rules.
+        email.OnInput(_ => form.SetError(email.Input, null));
+
         form.Add(actions);
 
         form.OnSubmit(() =>
         {
             if (errors.Validate()) Ui.Notify("All fields look good.");
+        });
+
+        demo.Add(form.Root);
+        return card.Root;
+    }
+
+    private static DomNode EnvironmentDemo()
+    {
+        var card = Ui.Specimen(
+            "public",
+            "Environment",
+            "appsettings.json holds the values, appsettings.Development.json or appsettings.Production.json overrides them for one mode, and a value the page sets wins over both. Set window.MaterialEnv before the module starts, or build with MATERIAL_ENV=production.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var lines = new Stack(StackDirection.Vertical, "4px");
+        var mode = Dom.Create("span", "md-text-sm", "");
+        var dev = Dom.Create("span", "md-text-sm", "");
+        var api = Dom.Create("span", "md-text-sm", "");
+        var app = Dom.Create("span", "md-text-sm", "");
+        var experiments = Dom.Create("span", "md-text-sm", "");
+        lines.Add(mode).Add(dev).Add(api).Add(app).Add(experiments);
+
+        void Read()
+        {
+            mode.SetText("Mode: " + Env.Mode);
+            dev.SetText("Is development: " + (Env.IsDevelopment ? "yes" : "no"));
+            api.SetText("API_URL: " + Env.Get("API_URL", "(not set)"));
+            app.SetText("APP_NAME: " + Env.Get("APP_NAME", "(not set)"));
+            experiments.SetText(
+                "SHOW_EXPERIMENTS: " + Env.GetBool("SHOW_EXPERIMENTS") +
+                " \u00b7 timeout " + Env.GetInt("REQUEST_TIMEOUT_SECONDS") + "s");
+        }
+
+        Read();
+        demo.Add(lines.Root);
+        demo.Add(new Button("Read again", ButtonVariant.Text, Read, "refresh").Root);
+
+        return card.Root;
+    }
+
+    /// <summary>One object that four controls read and write.</summary>
+    private sealed class Profile
+    {
+        public string Name = "Ada Lovelace";
+
+        public string Plan = "Team";
+
+        public int Seats = 5;
+
+        public bool News = true;
+    }
+
+    private static string Describe(Profile profile) =>
+        (string.IsNullOrWhiteSpace(profile.Name) ? "(no name)" : profile.Name) +
+        " \u00b7 " + profile.Plan + " \u00b7 " + profile.Seats +
+        (profile.Seats == 1 ? " seat" : " seats") +
+        (profile.News ? " \u00b7 news on" : " \u00b7 news off");
+
+    private static DomNode ModelForm()
+    {
+        var card = Ui.Specimen(
+            "sync_alt",
+            "A form on a model",
+            "One model object behind four controls. Each control reads the model and writes it back as you type. Submit checks the rules and the error provider lists what is wrong.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var name = new TextField("Your name").Required();
+        var plan = new SelectField("Plan", new[] { "Free", "Team", "Company" }).Required();
+        var seats = new Slider("Seats", 1, 20, 5);
+        var news = new Switch("Product news", true);
+
+        var summary = Dom.Div("md-text-sm");
+        var errors = new ErrorProvider();
+
+        // The fields carry the browser's own required flag. Turn that off so the
+        // C# rules report the messages instead of the native bubbles.
+        var form = new MaterialForm().NoValidate();
+
+        var model = new FormModel<Profile>(new Profile())
+            .Errors(errors)
+            .Bind(name, m => m.Name, (m, value) => m.Name = value)
+            .Bind(plan, m => m.Plan, (m, value) => m.Plan = value)
+            .Bind(seats, m => m.Seats, (m, value) => m.Seats = value)
+            .Bind(news, m => m.News, (m, value) => m.News = value)
+            .Rule(
+                m => string.IsNullOrWhiteSpace(m.Name)
+                    ? "Enter your name."
+                    : m.Name.Trim().Length < 2 ? "Use at least two letters." : null,
+                name.Input)
+            .Rule(m => string.IsNullOrWhiteSpace(m.Plan) ? "Choose a plan." : null, plan.Select)
+            .OnChange(m => summary.SetText(Describe(m)));
+
+        summary.SetText(Describe(model.Value));
+
+        var row = Dom.Div("md-form__row");
+        row.Add(name.Root);
+        row.Add(plan.Root);
+        form.Add(row);
+        form.Add(seats.Root);
+        form.Add(news.Root);
+        form.Add(summary);
+        form.Add(errors.Root);
+
+        var actions = Dom.Div("md-form__actions");
+        actions.Add(new Button("Save the model", ButtonVariant.Filled, null, "check").Submit().Root);
+        actions.Add(new Button("Reset", ButtonVariant.Text, () =>
+        {
+            model.SetModel(new Profile());
+            model.ClearErrors();
+            summary.SetText(Describe(model.Value));
+        }).Root);
+
+        // The model can show a message from outside its rules too.
+        actions.Add(new Button("Server error", ButtonVariant.Text, () =>
+            model.SetError(name.Input, "This name is taken.")).Root);
+
+        form.Add(actions);
+
+        form.OnSubmit(() =>
+        {
+            if (model.Validate())
+            {
+                Ui.Notify("Saved " + model.Read().Name + " on the " + model.Value.Plan + " plan.");
+                return;
+            }
+
+            Ui.Notify("Fix the fields in the list, then submit again.");
         });
 
         demo.Add(form.Root);

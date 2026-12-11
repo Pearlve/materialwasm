@@ -333,6 +333,32 @@ public sealed class GridItem
         Root.Add(node);
         return this;
     }
+
+    /// <summary>Sets the width of the cell in columns at every width.</summary>
+    public GridItem Span(int span)
+    {
+        Root.Style("--md-span", Columns(span));
+        Root.Class("md-grid__item--span");
+        return this;
+    }
+
+    /// <summary>Sets the span at this breakpoint and wider, such as 6 columns on a large page.</summary>
+    public GridItem Span(Breakpoint from, int span)
+    {
+        var name = BreakpointCss.Name(from);
+        Root.Style("--md-span-" + name, Columns(span));
+        Root.Class("md-grid__item--from-" + name);
+        return this;
+    }
+
+    /// <summary>Makes the cell take more than one row.</summary>
+    public GridItem RowSpan(int rows)
+    {
+        Root.Style("grid-row", "span " + Columns(rows));
+        return this;
+    }
+
+    private static string Columns(int count) => (count < 1 ? 1 : count).ToString();
 }
 
 public enum Breakpoint
@@ -475,7 +501,7 @@ public sealed class AppShell
 /// </summary>
 public sealed class Grid
 {
-    private readonly int _columns;
+    private int _columns;
 
     public DomNode Root { get; }
 
@@ -501,6 +527,34 @@ public sealed class Grid
         if (cells.Length == 0) return this;
         var span = _columns / cells.Length;
         foreach (var cell in cells) Add(new GridItem(cell, span < 1 ? 1 : span));
+        return this;
+    }
+
+    /// <summary>Adds one cell that takes a span from one breakpoint and wider.</summary>
+    public Grid Add(DomNode node, int span, Breakpoint from) =>
+        Add(new GridItem(node).Span(from, span));
+
+    /// <summary>Changes how many columns the grid has. The default is 12.</summary>
+    public Grid Columns(int columns)
+    {
+        _columns = columns < 1 ? 1 : columns;
+        Root.Style("--md-grid-columns", _columns.ToString());
+        return this;
+    }
+
+    /// <summary>Fixes the grid to a number of equal rows, with an optional row height.</summary>
+    public Grid Rows(int count, string? height = null)
+    {
+        Root.Style("--md-grid-rows", (count < 1 ? 1 : count).ToString());
+        if (height is not null) Root.Style("--md-grid-row-height", height);
+        Root.Class("md-grid--rows");
+        return this;
+    }
+
+    /// <summary>Sets the height of every row that the content adds.</summary>
+    public Grid RowHeight(string height)
+    {
+        Root.Style("grid-auto-rows", height);
         return this;
     }
 }

@@ -13,6 +13,16 @@
   <div id="app"></div>
   <noscript>This page is rendered by a WebAssembly module compiled from C#. Enable JavaScript to view it.</noscript>
   <script>
+    // The mode of this page: "development" or "production". The build stamps
+    // it from MATERIAL_ENV. A server can set window.MaterialEnv before the
+    // module starts to change values without a new build:
+    //   window.MaterialEnv = { MODE: "production", API_URL: "https://..." };
+    window.MaterialMode = "__MATERIAL_ENV__";
+  </script>
+  <!-- appsettings.json, then appsettings.<Mode>.json, then the page values.
+       The result lands in window.MaterialEnv, which Env reads. -->
+  <script src="./settings.js"></script>
+  <script>
     // The build stamps this value, and the page asks for the module and the
     // glue with it. A new build therefore fetches new files, and a browser
     // cache cannot show an old module.
@@ -26,9 +36,10 @@
         }
         return "./" + path + "?v=" + MATERIAL_BUILD;
       },
-      // C# calls this from Main, once, when start is ready.
+      // C# calls this from Main, once, when start is ready. The settings load
+      // first, so Env has every value when the first component asks for one.
       onMaterialStart: function (start) {
-        start();
+        window.MaterialSettings.ready.then(start, start);
       },
       print: function (text) {
         console.log("[out] " + text);

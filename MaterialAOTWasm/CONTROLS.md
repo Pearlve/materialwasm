@@ -460,7 +460,26 @@ page.Add(form.Root);
 ```
 
 Members: `Add(DomNode)`, `OnSubmit(Action)`, `NoValidate()`, `Validate()`,
-`Reset()`.
+`Reset()`, `SetError(DomNode, string?)`, `ClearErrors()`, `HasErrors`, `Errors`.
+
+`SetError` shows your own message under the control you name, such as an
+answer from your server. The list of messages sits at the end of the form, and
+it takes no space while it is empty. A null message clears that one message.
+
+```csharp
+form.OnSubmit(async () =>
+{
+    var taken = await Api.EmailTaken(email.Value);
+    if (taken)
+    {
+        form.SetError(email.Input, "This email is already registered.");
+        return;
+    }
+});
+
+// Typing clears the message again.
+name.OnInput(_ => form.SetError(name.Input, null));
+```
 
 ### ValidationProvider
 
@@ -481,7 +500,10 @@ page.Add(new Button("Send", ButtonVariant.Filled, () => rules.Validate()).Root);
 
 Members: `Required(TextField | TextArea | SelectField | Checkbox, string?)`,
 `Email(TextField, string?)`, `Check(TextField | TextArea, Func<string, string?>)`,
-`Validate()`, `Clear()`.
+`Validate()`, `Clear()`, `SetError(DomNode, string?)`.
+
+`SetError` passes a message that comes from outside the rules to the form, and
+`Clear()` removes those messages with the ones of the rules.
 
 ### RequiredMark
 
@@ -539,6 +561,51 @@ Members: `SetError(DomNode, string?)`, `Message(DomNode)`, `Clear()`,
 control: it holds one line per message and a line that is cleared takes no
 space. It does not keep its own list of rules, so call `SetError` when the
 value changes.
+
+### FormModel<T>
+
+Two-way binding between one model object and the controls of a form. A `Bind`
+call reads the model into the control now, and writes the control back into
+the model when the user changes it. `Rule` adds validation and `Validate`
+shows it through an `ErrorProvider`.
+
+```csharp
+public FormModel(T model) where T : class
+```
+
+```csharp
+var errors = new ErrorProvider();
+var model = new FormModel<Profile>(new Profile())
+    .Errors(errors)
+    .Bind(name, m => m.Name, (m, value) => m.Name = value)
+    .Bind(plan, m => m.Plan, (m, value) => m.Plan = value)
+    .Bind(news, m => m.News, (m, value) => m.News = value)
+    .Rule(m => m.Name.Length == 0 ? "Enter your name." : null, name.Root)
+    .OnChange(m => summary.SetText(m.Name));
+
+form.Add(name.Root).Add(plan.Root).Add(news.Root).Add(errors.Root);
+form.OnSubmit(() =>
+{
+    if (model.Validate()) Aot.Log("saved " + model.Read().Name);
+});
+```
+
+Members:
+
+- `Bind(TextField | TextArea | SelectField, Func<T, string> get, Action<T, string> set)`
+- `Bind(Switch | Checkbox, Func<T, bool> get, Action<T, bool> set)`
+- `Bind(Slider, Func<T, int> get, Action<T, int> set)`
+- `Bind(DatePicker, Func<T, DateTime?> get, Action<T, DateTime?> set)`
+- `Rule(Func<T, string?> check, DomNode control)`, `Errors(ErrorProvider)`
+- `Read()`, `Write()`, `SetModel(T)`, `Value`, `OnChange(Action<T>)`
+- `Validate()`, `ClearErrors()`, `HasErrors`, `SetError(DomNode, string?)`
+
+`Read()` copies the controls into the model and returns it. `SetModel` replaces
+the model and writes it into every control. `Validate()` reads the controls,
+runs each rule and puts the messages on the provider; it returns `false` while
+any rule fails. Rules run in the order you add them, and a later rule for the
+same control replaces the earlier message. `DatePicker` reports a pick through
+`OnChange`, so a binding to it needs no DOM event.
 
 ## Selection
 
@@ -988,7 +1055,8 @@ list.Add(new ListItem("Build", "Passed", "check_circle"));
 page.Add(list.Root);
 ```
 
-Members: `Add(ListItem)`, `Add(DomNode)`.
+Members: `Add(ListItem)`, `Add(DomNode)`, `Size(ControlSize)`, `Small()`,
+`Large()`.
 
 ### Table
 
@@ -1006,8 +1074,30 @@ page.Add(table.Root);
 Members: `Sortable()`, `Selectable(Action<int>?)`, `AddRow(params string[])`,
 `AddRow(params DomNode[])`, `RemoveRow(DomNode)`, `Id(string)`, `Body`,
 `RowDetails(DomNode, DomNode, bool)`, `DetailOf(DomNode)`, `HasRowDetails`,
-`ColumnCount`.
+`ColumnCount`, `Size(ControlSize)`, `Small()`, `Large()`, `RowHeight(int)`,
+`OnRowClick(Action<DomNode>)`, `OnRowDoubleClick(Action<DomNode>)`,
+`SelectableRows(Action<DomNode?>?)`, `ClearSelection()`, `SelectedRow`.
 `RemoveRow` takes the row off the table and frees the handler of its checkbox.
+
+`Size` gives the table the same small, normal and large scale as the buttons,
+fields and tabs. `RowHeight` sets the height of a row in pixels; 0 goes back to
+the default, which the content decides.
+
+Rows answer a click, a double click, and a single selection:
+
+```csharp
+var table = new Table("Name", "Owner")
+    .Small()
+    .RowHeight(40)
+    .OnRowClick(row => Ui.Notify("Clicked."))
+    .OnRowDoubleClick(row => Ui.Notify("Opened."))
+    .SelectableRows(row => Ui.Notify(row is null ? "None" : "Chosen."));
+```
+
+`SelectableRows` keeps one row selected and marks it with the same style as a
+checked row. It is separate from `Selectable`, whose checkboxes hold many rows at
+once and report a count. `ClearSelection` drops the selected row and calls the
+handler with null.
 
 A row can open a detail row under itself:
 
@@ -1049,7 +1139,13 @@ page.Add(grid.Root);
 Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
 `PageSize(int)`, `Search(string)`, `Details(Func<string[], DomNode>)`, `Next()`,
 `Previous()`, `RowCount`, `Count`, `Page`, `PageCount`, `HasRowDetails`,
-`Element` (the `table`), `Root`. A page size of 0 shows every row. Search resets
+`Size(ControlSize)`, `Small()`, `Large()`, `RowHeight(int)`,
+`OnRowClick(Action<string[]>)`, `OnRowDoubleClick(Action<string[]>)`,
+`SelectableRows(Action<string[]?>?)`, `ClearSelection()`, `SelectedRow`,
+`Element` (the `table`), `Root`.
+When a row is clicked, the handler receives the values of that row, so it needs
+no index into the page. A new page or filter keeps the selection, and `SetRows`
+clears it. A page size of 0 shows every row. Search resets
 to page 1. The footer shows the count and two buttons, and a button is disabled
 at the first or last page. Row nodes are made once and used again for the next
 page or filter, so a fast search adds no node. Table rows carry banded colours;
@@ -1480,8 +1576,9 @@ Members: `Side(SheetSide)`, `Open()`, `Close()`, `OnClose(Action)`, `Remove()`,
 
 ### Grid
 
-A twelve-column grid. Each child takes a span of 1 to 12 columns. Under
-900px the grid folds to six columns, and under 600px to one.
+A twelve-column grid with rows. Each child takes a span of 1 to 12 columns.
+Under 900px the grid folds to six columns, and under 600px to one, unless a
+cell sets its own span per breakpoint.
 
 ```csharp
 public Grid(int columns = 12, string gap = "16px")
@@ -1494,8 +1591,20 @@ grid.Add(new Card().Title("Eight columns").Root, 8);
 page.Add(grid.Root);
 ```
 
-Members: `Add(DomNode node, int span = 12)`, `Add(GridItem)`, and
-`Add(DomNode[] cells)` for equal cells.
+```csharp
+// One row of 72px, two equal columns.
+var row = new Grid(2, "12px").Rows(1, "72px");
+row.Add(new Card().Title("Left").Root);
+row.Add(new Card().Title("Right").Root);
+```
+
+Members: `Add(DomNode node, int span = 12)`, `Add(GridItem)`,
+`Add(DomNode[] cells)` for equal cells, `Add(DomNode, int span, Breakpoint from)`,
+`Columns(int)`, `Rows(int count, string? height)`, `RowHeight(string)`.
+
+`Columns` changes the column count, and `Rows` fixes the grid to that many
+equal rows with an optional height. `RowHeight` sets the height of the rows
+that the content adds.
 
 ### GridItem
 
@@ -1511,7 +1620,23 @@ cell.Add(new Skeleton(SkeletonShape.Text, "80%").Root);
 page.Add(cell.Root);
 ```
 
-Members: `Add(DomNode)`.
+Members: `Add(DomNode)`, `Span(int)`, `Span(Breakpoint from, int span)`,
+`RowSpan(int)`.
+
+`Span(int)` sets the width at every size. `Span(Breakpoint, int)` sets it from
+that width up, so one cell can take 12 columns on a phone, 6 on a small page
+and 4 on a medium or large page:
+
+```csharp
+var cell = new GridItem(card.Root)
+    .Span(12)
+    .Span(Breakpoint.Small, 6)
+    .Span(Breakpoint.Medium, 4);
+```
+
+The names come from the `Breakpoint` enum: `Small` is 600px, `Medium` is
+905px and `Large` is 1240px. The rules live in the stylesheet, so a resize
+needs no C# code.
 
 ### Stack
 
@@ -1745,7 +1870,14 @@ var date = new DatePicker(DateTime.Today, day => Aot.Log(day.ToString("yyyy-MM-d
 page.Add(date.Root);
 ```
 
-Members: `Value`.
+Members: `Value`, `OnChange(Action<DateTime>)`.
+
+It is the Material 3 docked picker: a small "Select date" label, the chosen day
+as a headline (`Thu, Dec 10`, or `No date selected`), a divider, the month with
+two chevrons, single-letter weekdays from Monday, and 40px day circles. The
+chosen day is filled with the primary colour, today is written in it, and the
+Today button sits at the end. A click reports a `DateTime` to the handler and
+updates the live headline, so a screen reader says the new day.
 
 ### TimePicker
 
@@ -1773,6 +1905,68 @@ public static DomNode FadeIn(DomNode node, int delayMilliseconds = 0)
 var card = new Card().Title("Hello").Root;
 page.Add(Motion.FadeUp(card, 120));
 ```
+
+## Environment
+
+`Env` tells the app where it runs and gives it the values of that page. The
+values come from three files next to `index.html`, and the page can override
+them, so the same build runs in development and in production.
+
+```text
+appsettings.json             the values for every mode
+appsettings.Development.json the values for development
+appsettings.Production.json  the values for production
+```
+
+`settings.js` reads `appsettings.json`, then the file of the mode, then
+`window.MaterialEnv`, and puts the merge in `window.MaterialEnv`. A later file
+wins over an earlier one. The app starts after the files load.
+
+```json
+{
+  "MODE": "development",
+  "APP_NAME": "MaterialWasm",
+  "API_URL": "http://localhost:5000/api",
+  "SHOW_EXPERIMENTS": "true"
+}
+```
+
+```html
+<!-- Optional: a server page can override one value without a new build. -->
+<script>
+  window.MaterialEnv = { MODE: "production", API_URL: "https://api.example.com" };
+</script>
+```
+
+```csharp
+var api = Env.Get("API_URL", "http://localhost:5000");
+if (Env.IsDevelopment) Aot.Log("development build");
+page.Add(new TextField("Endpoint").SetValue(api).Root);
+```
+
+The build also stamps the mode into the page. Run `MATERIAL_ENV=production bash
+build.sh` and `Env.Mode` says `production`. A page that sets no mode counts as
+`development` on `localhost`, `127.0.0.1` and `::1`, and as `production` on any
+other host.
+
+Members: `Mode`, `IsDevelopment`, `IsProduction`, `Is(string mode)`, `Has(key)`,
+`Get(key)`, `Get(key, fallback)`, `GetBool(key, fallback)`, `GetInt(key, fallback)`,
+`Require(key)`, `Choose<T>(development, production)`, and the constants
+`Development` and `Production`.
+
+Keys are plain text, such as `API_URL`, so one key reads the same from a file
+and from the page. A missing file or a broken file is skipped, and the app
+still starts.
+
+`Get` returns null when the page does not set the key, and `Require` throws a
+message that names the key. `Choose` picks one of two values by the mode, such
+as `Env.Choose("http://localhost:5000", "https://api.example.com")`. Values
+arrive as text: `GetBool` reads `true`, `1`, `yes` and `on`, and `GetInt` parses
+the text.
+
+`window.MaterialEnv` is data from the page, so the app cannot hide a secret in
+it. Keep keys out of the page, and call your server when a value must stay
+private.
 
 ## A complete page
 
