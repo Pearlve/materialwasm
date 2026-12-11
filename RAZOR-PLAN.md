@@ -227,7 +227,7 @@ Blaizio user does not recognize it.
    user's edits, for a `.razor` file as for a C# file. A C# file and a `.razor`
    file may carry the same name: without `--razor` the C# file is copied, so
    `material add button` behaves as it did before this step.
-6. **All the controls as `.razor`: done.** `MaterialWasm/Razor/` holds 92 files,
+6. **All the controls as `.razor`: done.** `MaterialWasm/Razor/` holds 93 files,
    one for each control that draws markup, on the same `md-*` classes the
    stylesheet has. The set compiles in one project against `MaterialAOTWasm.Base`,
    and `material add <name> --razor` copies any of them. The field caret is safe:
@@ -260,6 +260,15 @@ Blaizio user does not recognize it.
    `PickedFile`, and the enums. `Confirm` is a control, so it has a
    `Confirm.razor`: a dialog with a title, a message and two answers, and Escape
    answers no.
+
+   `MaterialAotRazorSite/` shows the whole set on one page. The tool copied all
+   93 files into `Components/Material/`, and seven section files use every one of
+   them. It publishes as one module of 2,595,625 bytes with no `_framework`
+   folder, and the page shows each control with its icon. Two faults came out of
+   it. A `MarkupString?` parameter arrived boxed, so `AddContent(int, object?)`
+   escaped it and an icon showed as text. And the DOM layer made an `svg` with
+   `createElement`, which gives an HTML unknown element that draws nothing. Both
+   are fixed, and a renderer test holds the first one.
 7. **A registry.** `material build` writes per-item JSON from the source tree, so
    `material add` can read names and versions from a URL.
 

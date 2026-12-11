@@ -258,7 +258,7 @@ the DOM layer, the theme, the icons, the sizes and the signals, with no control.
 Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries
 included, and do not reference it next to `Base`.
 
-Every control also ships as a `.razor` file you own: `MaterialWasm/Razor/` has 92
+Every control also ships as a `.razor` file you own: `MaterialWasm/Razor/` has 93
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
@@ -270,6 +270,11 @@ The package also carries what a `.razor` control needs: the Razor pass, the
 the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
 plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
 no build step in the project file.
+
+`MaterialAotRazorSite/` is a site built only from those files. The tool copied
+all 93 controls into `Components/Material/`, and seven section files use every
+one of them. `dotnet publish -c Release -o out` makes one module of about 2.6 MB
+with no `_framework` folder, and the page shows each control with its icon.
 
 ## Using the library
 
@@ -366,6 +371,10 @@ MaterialAOTSite/            The same page, built ahead of time
   Program.cs                Main, and the start method the page calls
   build.sh                  finds emscripten, then publish to out/
   index.html                page shell that calls Module.onMaterialStart
+MaterialAotRazorSite/       A site built from the copied .razor controls
+  Components/Material/      the 93 controls `material add --razor` copied
+  Sections/                 seven sections that use every control
+  Site.razor                the page that puts the sections together
 MaterialSite/               Demo website (JsModule page host)
   Program.cs                start/stop exports and page composition
   Site/                     shell, hero, gallery, form, data, theming
