@@ -3,8 +3,17 @@
 
 const root = document.documentElement;
 
+// An icon is an svg element. createElement makes an HTML unknown element,
+// which draws nothing, so the svg tags need the svg namespace.
+const svgTags = new Set([
+  "svg", "path", "g", "circle", "rect", "line", "polyline", "polygon",
+  "ellipse", "defs", "use", "title", "text", "tspan", "clipPath", "mask"
+]);
+
 export function create(tag, className) {
-  const element = document.createElement(tag);
+  const element = svgTags.has(tag)
+    ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+    : document.createElement(tag);
   if (className) element.className = className;
   return element;
 }

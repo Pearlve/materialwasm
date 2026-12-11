@@ -406,7 +406,18 @@ namespace Microsoft.AspNetCore.Components.Rendering
         // Blazor calls the fragment here, so the items it writes land in this tree.
         public void AddContent(int sequence, RenderFragment? fragment) => fragment?.Invoke(this);
 
-        public void AddContent(int sequence, object? value) => AddText(Convert.ToString(value, CultureInfo.InvariantCulture));
+        // A nullable MarkupString arrives here boxed, so the check is needed: an
+        // icon passed as MarkupString? must reach the page as markup, not as text.
+        public void AddContent(int sequence, object? value)
+        {
+            if (value is MarkupString markup)
+            {
+                AddMarkupContent(sequence, markup.Value);
+                return;
+            }
+
+            AddText(Convert.ToString(value, CultureInfo.InvariantCulture));
+        }
 
         public void AddContent(int sequence, string? value) => AddText(value);
 

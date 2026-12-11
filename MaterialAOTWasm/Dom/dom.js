@@ -16,6 +16,8 @@ mergeInto(LibraryManager.library, {
     return domState.elements[handle] || null;
   },
 
+
+
   $domPut: function (element) {
     // The element keeps its own handle, so a release can find its children.
     element.__mdHandle = domState.elements.length;
@@ -145,7 +147,13 @@ mergeInto(LibraryManager.library, {
 
   dom_create__deps: ["$domGet", "$domPut"],
   dom_create: function (tagPtr, classPtr) {
-    var element = document.createElement(UTF8ToString(tagPtr));
+    // An icon is an svg element. createElement makes an HTML unknown element,
+    // which draws nothing, so the svg tags need the svg namespace.
+    var tag = UTF8ToString(tagPtr);
+    var svg = /^(svg|path|g|circle|rect|line|polyline|polygon|ellipse|defs|use|title|text|tspan)$/.test(tag);
+    var element = svg
+      ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+      : document.createElement(tag);
     var className = UTF8ToString(classPtr);
     if (className) element.className = className;
     return domPut(element);
