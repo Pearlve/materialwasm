@@ -34,6 +34,9 @@
         // theme the document element carries.
         if (location.search.indexOf("theme") >= 0) {
             setTimeout(function () {
+                // The body fades its colours, and a headless capture does not
+                // wait for that, so the check turns the fade off first.
+                document.body.style.transition = "none";
                 var button = document.querySelector('#app button[aria-label*="theme"]');
                 if (button) { button.click(); }
                 setTimeout(function () {

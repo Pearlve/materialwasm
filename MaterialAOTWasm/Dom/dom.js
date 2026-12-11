@@ -174,7 +174,16 @@ mergeInto(LibraryManager.library, {
   dom_setAttr__deps: ["$domGet"],
   dom_setAttr: function (handle, namePtr, valuePtr) {
     var element = domGet(handle);
-    if (element) element.setAttribute(UTF8ToString(namePtr), UTF8ToString(valuePtr));
+    if (!element) return;
+    var name = UTF8ToString(namePtr);
+    var value = UTF8ToString(valuePtr);
+    // A field keeps its value as a property. The attribute alone does not pick an
+    // option or move the cursor, so a value goes to the property.
+    if (name === "value" && "value" in element) {
+      element.value = value;
+      return;
+    }
+    element.setAttribute(name, value);
   },
 
   dom_removeAttr__deps: ["$domGet"],

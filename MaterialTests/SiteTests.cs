@@ -32,11 +32,26 @@ public sealed class SiteTests
     {
         var root = Root();
         var count = Directory.GetFiles(Path.Combine(root, "MaterialAOTWasm.Web", "Razor"), "*.razor").Length - 1;
-        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "SiteInfo.cs"));
+        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
         var match = Regex.Match(info, @"ControlCount\s*=\s*(\d+)");
 
-        Assert.True(match.Success, "SiteInfo.cs names the control count.");
+        Assert.True(match.Success, "SiteInfo.razor names the control count.");
         Assert.Equal(count, int.Parse(match.Groups[1].Value));
+    }
+
+    [Fact]
+    public void TheDrawerListsEveryControl()
+    {
+        var root = Root();
+        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
+        var entries = Regex.Matches(info, "\\(\"([A-Za-z]+)\", \"([a-z]+)\"\\),");
+        var anchors = new[] { "actions", "layout", "inputs", "choice", "feedback", "data", "navigation" };
+
+        Assert.Equal(93, entries.Count);
+        foreach (Match entry in entries)
+        {
+            Assert.Contains(entry.Groups[2].Value, anchors);
+        }
     }
 
     [Fact]

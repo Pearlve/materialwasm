@@ -263,6 +263,13 @@ namespace Microsoft.AspNetCore.Components
         protected virtual void OnParametersSet()
         {
         }
+
+        /// <summary>
+        /// Runs the step a control takes after it gets its parameters. The renderer
+        /// calls it before each render, as Blazor does, so a control that copies a
+        /// value into its own state shows that value.
+        /// </summary>
+        internal void NotifyParametersSet() => OnParametersSet();
     }
 }
 

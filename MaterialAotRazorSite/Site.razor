@@ -3,15 +3,9 @@
    library, and the theme switch calls the same MaterialTheme the C# page uses.
    The theme names are written in full: `Icons` here is the page's own. *@
 <div class="md-site">
-    <TopAppBar OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
+    <TopAppBar Title="MaterialWasm" OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
         <Leading>
-            <a class="md-logo" href="#overview">
-                <span class="md-logo__mark">@Icons.Grid</span>
-                <span class="md-logo__text">
-                    <span class="md-logo__name">MaterialWasm</span>
-                    <span class="md-logo__tag">C# UI kit</span>
-                </span>
-            </a>
+            <span class="md-logo__mark">@Icons.Grid</span>
         </Leading>
         <Nav>
             <a class="md-app-bar__link" href="#overview">Overview</a>
@@ -75,6 +69,23 @@
                 <span class="md-icon md-nav-item__icon">@Icons.ArrowForward</span>
                 <span class="md-nav-item__label">Navigation</span>
             </a>
+            <a class="md-nav-item" href="#forms">
+                <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
+                <span class="md-nav-item__label">Forms</span>
+            </a>
+            <a class="md-nav-item" href="#theming">
+                <span class="md-icon md-nav-item__icon">@Icons.Star</span>
+                <span class="md-nav-item__label">Theming</span>
+            </a>
+
+            <span class="md-drawer__section">Controls</span>
+            @foreach (var control in SiteInfo.Controls)
+            {
+                <a class="md-nav-item" href="#@control.Anchor">
+                    <span class="md-icon md-nav-item__icon">@IconFor(control.Name)</span>
+                    <span class="md-nav-item__label">@control.Name</span>
+                </a>
+            }
 
             <span class="md-drawer__section">Resources</span>
             <a class="md-nav-item" href="https://github.com/Pearlve/materialwasm" target="_blank" rel="noreferrer">
@@ -101,6 +112,8 @@
         <FeedbackSection />
         <DataSection />
         <NavigationSection />
+        <FormsSection />
+        <ThemingSection />
     </main>
 
     <SiteFooter />
@@ -113,6 +126,30 @@
     private void OpenDrawer(MouseEventArgs args) => _drawer = true;
 
     private void CloseDrawer(MouseEventArgs args) => _drawer = false;
+
+    /// <summary>The icon a control takes in the drawer, as the C# page gives each one.</summary>
+    private static MarkupString IconFor(string name) => name switch
+    {
+        "Button" or "Fab" or "IconButton" or "ProgressButton" or "SplitButton" or "SpeedDial" => Icons.Play,
+        "TextField" or "TextArea" or "SearchBar" or "NumberField" or "MaskedField" or "OtpField" or "TagInput" => Icons.Edit,
+        "SelectField" or "Autocomplete" => Icons.ExpandMore,
+        "Checkbox" or "Switch" or "RadioGroup" or "Chip" or "ChipSet" or "Segmented" => Icons.Check,
+        "Alert" or "Banner" or "Tooltip" => Icons.Info,
+        "Dialog" or "DialogAction" or "Confirm" or "BottomSheet" or "SideSheet" => Icons.Warning,
+        "Menu" or "ContextMenu" or "Popover" or "CommandPalette" or "TopAppBar" or "BottomAppBar"
+            or "AppShell" or "NavigationDrawer" => Icons.MoreVert,
+        "Avatar" or "Badge" => Icons.Person,
+        "Calendar" or "DatePicker" or "TimePicker" or "Timeline" => Icons.Calendar,
+        "Slider" or "RangeSlider" or "Skeleton" or "LinearProgress" or "CircularProgress" => Icons.Settings,
+        "FileField" or "TreeView" or "TreeItem" => Icons.Folder,
+        "ColorField" or "Rating" or "Stat" => Icons.Star,
+        "Carousel" or "EmptyState" => Icons.Image,
+        "Snackbar" => Icons.Notifications,
+        "CopyButton" => Icons.Link,
+        "ThemeToggle" => Icons.Moon,
+        "Tabs" or "Breadcrumbs" or "Pagination" or "Stepper" or "Wizard" or "ResponsiveNav" => Icons.ArrowForward,
+        _ => Icons.List,
+    };
 
     /// <summary>The same call the C# page makes, so both pages switch alike.</summary>
     private void ToggleTheme(MouseEventArgs args)

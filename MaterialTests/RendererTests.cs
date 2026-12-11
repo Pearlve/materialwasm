@@ -130,6 +130,35 @@ public sealed class RendererTests
     }
 
     [Fact]
+    public void AParametersSetStepRunsBeforeTheRender()
+    {
+        // A control that copies a parameter into its own state, such as a field's
+        // value, reads it in OnParametersSet. The renderer must run that step
+        // first, or the control paints the default it started with.
+        Ordered.Steps.Clear();
+
+        new ComponentTree().Build(new OrderedHost());
+
+        Assert.Equal(new[] { "parameters", "render" }, Ordered.Steps);
+    }
+
+    [Fact]
+    public void ASelectShowsTheOptionThePageChose()
+    {
+        // A browser drops a select's value when the options are not there yet, so
+        // the renderer sets the value again after the options. Without that step
+        // the page shows the first option, not the chosen one.
+        DomBackend.Created.Clear();
+
+        new PageRenderer(new SelectHost()).Mount("#app");
+
+        var select = DomBackend.Created.Find(item => item.Tag == "select");
+        Assert.NotNull(select);
+        Assert.Equal(2, select!.Children.Count);
+        Assert.Equal("Team", select.Value);
+    }
+
+    [Fact]
     public void ABreakKeepsTheTextAfterIt()
     {
         // The Razor compiler writes <br> without a slash, so the parser has to
@@ -142,6 +171,59 @@ public sealed class RendererTests
         Assert.Equal("one", Assert.IsType<TextNode>(p.Children[0]).Text);
         Assert.Equal("br", Assert.IsType<ElementNode>(p.Children[1]).Tag);
         Assert.Equal("two", Assert.IsType<TextNode>(p.Children[2]).Text);
+    }
+
+    /// <summary>A control that notes the order of its two steps.</summary>
+    private sealed class Ordered : ComponentBase
+    {
+        public static readonly List<string> Steps = new();
+
+        [Parameter]
+        public string Text { get; set; } = string.Empty;
+
+        protected override void OnParametersSet() => Steps.Add("parameters");
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            Steps.Add("render");
+
+            builder.OpenElement(0, "span");
+            builder.AddContent(1, Text);
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that uses the ordered control.</summary>
+    private sealed class OrderedHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Ordered>(0);
+            builder.AddComponentParameter(1, "Text", "hello");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a select that has a chosen option.</summary>
+    private sealed class SelectHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "select");
+            builder.AddAttribute(1, "value", "Team");
+
+            builder.OpenElement(2, "option");
+            builder.AddAttribute(3, "value", "Starter");
+            builder.AddContent(4, "Starter");
+            builder.CloseElement();
+
+            builder.OpenElement(5, "option");
+            builder.AddAttribute(6, "value", "Team");
+            builder.AddContent(7, "Team");
+            builder.CloseElement();
+
+            builder.CloseElement();
+        }
     }
 
     /// <summary>A control that takes an icon as markup, as the copied ones do.</summary>

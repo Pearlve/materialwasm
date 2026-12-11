@@ -1,0 +1,64 @@
+@* A whole form: fields, a choice, a switch and one button. The page holds the
+   values, as the C# page does. *@
+<Section Id="forms">
+    <Container>
+        <p class="md-eyebrow">08 · Forms</p>
+        <h2>Forms</h2>
+        <p>A form that puts the fields together. The page holds each value, and the button reads them all.</p>
+
+        <div class="md-form-grid" style="margin-top: 20px">
+            <TextField Label="Full name" LeadingIcon="Icons.Person" Value="@_name" OnInput="NameChanged" />
+            <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email" OnInput="EmailChanged" />
+            <SelectField Label="Plan" Options="Plans" Selected="@_plan" Chevron="Icons.ExpandMore" ValueChanged="PlanChanged" />
+            <NumberField Label="Seats" Min="1" Max="50" Value="@_seats" PlusIcon="Icons.Add" ValueChanged="SeatsChanged" />
+        </div>
+
+        <div class="md-row" style="margin-top: 18px">
+            <Switch Label="Send me the release notes" Value="@_news" ValueChanged="NewsChanged" />
+        </div>
+
+        <div class="md-row" style="margin-top: 18px">
+            <Button Label="Create account" Icon="Icons.Check" OnClick="Submit" />
+            <Button Label="Reset" Variant="outlined" OnClick="Reset" />
+        </div>
+
+        <p class="site-note">@_result</p>
+    </Container>
+</Section>
+
+@code {
+    private static readonly string[] Plans = { "Starter", "Team", "Business" };
+
+    private string _name = string.Empty;
+    private string _email = string.Empty;
+    private string _plan = "Team";
+    private double _seats = 3;
+    private bool _news = true;
+    private string _result = "Nothing sent yet.";
+
+    private void NameChanged(ChangeEventArgs args) => _name = args.Value?.ToString() ?? string.Empty;
+
+    private void EmailChanged(ChangeEventArgs args) => _email = args.Value?.ToString() ?? string.Empty;
+
+    private void PlanChanged(string value) => _plan = value;
+
+    private void SeatsChanged(double value) => _seats = value;
+
+    private void NewsChanged(bool value) => _news = value;
+
+    private void Submit(MouseEventArgs args)
+    {
+        var name = string.IsNullOrWhiteSpace(_name) ? "someone" : _name;
+        _result = "Created " + _plan + " for " + name + " with " + _seats + " seats. Notes: " + (_news ? "on" : "off") + ".";
+    }
+
+    private void Reset(MouseEventArgs args)
+    {
+        _name = string.Empty;
+        _email = string.Empty;
+        _plan = "Team";
+        _seats = 3;
+        _news = true;
+        _result = "Nothing sent yet.";
+    }
+}

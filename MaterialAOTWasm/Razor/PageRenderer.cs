@@ -126,6 +126,13 @@ public sealed class PageRenderer
         }
 
         Sync(slot.Dom, slot.Children, _tree.Flattened(element.Children, path), path);
+
+        // A select takes its value only after its options exist. The value went in
+        // before them, so it goes in again now, or the page shows the first option.
+        if (element.Tag == "select" && slot.Attributes.TryGetValue("value", out var chosen) && chosen is not null)
+        {
+            slot.Dom.SetAttr("value", chosen);
+        }
     }
 
     private static void DropChildren(Slot slot)

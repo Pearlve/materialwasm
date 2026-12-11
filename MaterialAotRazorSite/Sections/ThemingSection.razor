@@ -1,0 +1,59 @@
+@* The theme: the two schemes and the five accents. The page calls the same
+   MaterialTheme the C# page calls. *@
+<Section Id="theming">
+    <Container>
+        <p class="md-eyebrow">09 · Theming</p>
+        <h2>Theming</h2>
+        <p>Two schemes and five accents. A click writes the tokens on the page, and every control follows.</p>
+
+        <div class="md-row" style="margin-top: 20px">
+            <Button Label="Light" Variant="@(_mode == "light" ? "filled" : "outlined")" OnClick="UseLight" />
+            <Button Label="Dark" Variant="@(_mode == "dark" ? "filled" : "outlined")" OnClick="UseDark" />
+        </div>
+
+        <div class="md-row" style="margin-top: 16px">
+            <Button Label="Violet" Variant="@(_accent == "violet" ? "filled" : "outlined")" OnClick="UseViolet" />
+            <Button Label="Blue" Variant="@(_accent == "blue" ? "filled" : "outlined")" OnClick="UseBlue" />
+            <Button Label="Green" Variant="@(_accent == "green" ? "filled" : "outlined")" OnClick="UseGreen" />
+            <Button Label="Orange" Variant="@(_accent == "orange" ? "filled" : "outlined")" OnClick="UseOrange" />
+            <Button Label="Rose" Variant="@(_accent == "rose" ? "filled" : "outlined")" OnClick="UseRose" />
+        </div>
+
+        <div class="md-row" style="margin-top: 18px">
+            <span class="md-pill md-pill--primary">@_mode scheme</span>
+            <span class="md-pill">@_accent accent</span>
+            <span class="md-pill">Material 3 tokens</span>
+        </div>
+    </Container>
+</Section>
+
+@code {
+    private string _mode = "light";
+    private string _accent = "violet";
+
+    private void UseLight(MouseEventArgs args) => SetMode(MaterialWasm.ThemeMode.Light);
+
+    private void UseDark(MouseEventArgs args) => SetMode(MaterialWasm.ThemeMode.Dark);
+
+    private void UseViolet(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Violet);
+
+    private void UseBlue(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Blue);
+
+    private void UseGreen(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Green);
+
+    private void UseOrange(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Orange);
+
+    private void UseRose(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Rose);
+
+    private void SetMode(MaterialWasm.ThemeMode mode)
+    {
+        MaterialWasm.MaterialTheme.SetMode(mode);
+        _mode = mode == MaterialWasm.ThemeMode.Dark ? "dark" : "light";
+    }
+
+    private void SetAccent(MaterialWasm.Accent accent)
+    {
+        MaterialWasm.MaterialTheme.SetAccent(accent);
+        _accent = accent.ToString().ToLowerInvariant();
+    }
+}

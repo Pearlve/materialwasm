@@ -94,10 +94,14 @@ internal static class DomBackend
 
     private static Subscription None() => new(() => { });
 
+    /// <summary>Every element the page made, so a test can look one up by its tag.</summary>
+    internal static readonly List<FakeElement> Created = new();
+
     internal static object Create(string tag, string className)
     {
         var element = new FakeElement(tag);
         if (!string.IsNullOrEmpty(className)) element.Classes.Add(className);
+        Created.Add(element);
         return element;
     }
 
@@ -117,8 +121,20 @@ internal static class DomBackend
 
     internal static void SetHtml(object element, string html) => Write(element).Html = html;
 
-    internal static void SetAttribute(object element, string name, string value) =>
-        Write(element).Attributes[name] = value;
+    internal static void SetAttribute(object element, string name, string value)
+    {
+        var live = Write(element);
+
+        // A browser drops a select's value when the options are not there yet, so
+        // the fake page does the same. A test then proves the renderer sets it again.
+        if (live.Tag == "select" && name == "value")
+        {
+            if (live.Children.Count > 0) live.Value = value;
+            return;
+        }
+
+        live.Attributes[name] = value;
+    }
 
     internal static void RemoveAttribute(object element, string name) =>
         Write(element).Attributes.Remove(name);
