@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <PackageId>MaterialAOTWasm</PackageId>
     <Authors>Pearlve</Authors>
     <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM.</Description>
