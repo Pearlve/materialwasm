@@ -1,0 +1,37 @@
+@* A top bar, an optional rail, and the main area, as markup you own. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">
+    @TopBar
+    <div class="md-shell__body">
+        <div class="md-shell__rail-slot">@Rail</div>
+        <main class="md-shell__main">@ChildContent</main>
+    </div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? TopBar { get; set; }
+
+    /// <summary>A navigation rail for the left side. It hides on a narrow page.</summary>
+    [Parameter] public RenderFragment? Rail { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Removes the padding of the main area.</summary>
+    [Parameter] public bool Flush { get; set; }
+
+    /// <summary>Fixes the height, for a shell that sits inside a card.</summary>
+    [Parameter] public bool Demo { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-shell";
+            if (Flush) css += " md-shell--flush";
+            if (Demo) css += " md-shell--demo";
+            return css;
+        }
+    }
+}

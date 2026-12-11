@@ -1,0 +1,43 @@
+@* A Material 3 timeline, as markup you own. The behavior stays in the package. *@
+<ol class="md-timeline" @attributes="Attributes">
+    @foreach (var item in Items)
+    {
+        <li class="@ItemCss(item)">
+            <span class="md-timeline__marker">
+                @if (item.Icon is not null)
+                {
+                    @item.Icon
+                }
+                else
+                {
+                    @(item.Done ? "✓" : "•")
+                }
+            </span>
+            <div class="md-timeline__content">
+                <div class="md-timeline__head">
+                    <span class="md-timeline__title">@item.Title</span>
+                    @if (item.Time is not null)
+                    {
+                        <span class="md-timeline__time">@item.Time</span>
+                    }
+                </div>
+                @if (item.Body is not null)
+                {
+                    <p class="md-timeline__text">@item.Body</p>
+                }
+            </div>
+        </li>
+    }
+</ol>
+
+@code {
+    /// <summary>One step of the timeline. The C# control takes the same values.</summary>
+    public sealed record TimelineItem(string Title, string? Time = null, string? Body = null, MarkupString? Icon = null, bool Done = false);
+
+    [Parameter] public IReadOnlyList<TimelineItem> Items { get; set; } = Array.Empty<TimelineItem>();
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private static string ItemCss(TimelineItem item) => item.Done ? "md-timeline__item md-timeline__item--done" : "md-timeline__item";
+}

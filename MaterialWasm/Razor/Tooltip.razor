@@ -1,0 +1,11 @@
+@* A tip on hover and on focus, as markup you own. *@
+<span class="md-tooltip" data-tooltip="@Text" @attributes="Attributes">@ChildContent</span>
+
+@code {
+    [Parameter] public string Text { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

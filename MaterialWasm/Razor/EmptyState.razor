@@ -1,0 +1,28 @@
+@* A centered placeholder for a collection with no content, as markup you own. *@
+<div class="md-empty" @attributes="Attributes">
+    @if (Icon is not null)
+    {
+        <div class="md-empty__icon">@Icon</div>
+    }
+    <span class="md-empty__title">@Title</span>
+    <p class="md-empty__body">@Body</p>
+    @if (Action is not null)
+    {
+        <div class="md-empty__action">@Action</div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public string Body { get; set; } = string.Empty;
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("inbox"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>The button that starts the empty collection.</summary>
+    [Parameter] public RenderFragment? Action { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

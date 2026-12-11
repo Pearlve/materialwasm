@@ -1,0 +1,30 @@
+@* A fixed navigation drawer with a mobile scrim, as markup you own. The behavior stays in the package. *@
+<aside class="@Css" aria-label="Site navigation" aria-hidden="@AriaHidden" @attributes="Attributes">
+    <div class="md-drawer__header">@Header</div>
+    <nav class="md-drawer__items">@Items</nav>
+    <div class="md-drawer__footer">@Footer</div>
+</aside>
+@if (Open)
+{
+    <div class="md-scrim md-scrim--open" @onclick="OnClose"></div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Runs when the scrim is pressed.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClose { get; set; }
+
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    [Parameter] public RenderFragment? Items { get; set; }
+
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => Open ? "md-drawer md-drawer--open" : "md-drawer";
+
+    private string AriaHidden => Open ? "false" : "true";
+}

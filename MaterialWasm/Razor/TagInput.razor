@@ -1,0 +1,81 @@
+@* A field that turns what you type into a chip, as markup you own. *@
+<div class="md-tags" @attributes="Attributes">
+    <label class="md-field md-field--outlined">
+        <div class="md-field__body">
+            <input class="md-field__input" placeholder=" " @bind="Draft" />
+            <span class="md-field__label">@Label</span>
+        </div>
+        <span class="md-field__support">Press the add button to add a tag</span>
+    </label>
+
+    <button class="md-icon-button md-tags__add" type="button" aria-label="Add tag" @onclick="e => Add()">
+        @if (AddIcon is not null)
+        {
+            <span class="md-icon">@AddIcon</span>
+        }
+    </button>
+
+    <div class="md-tags__list md-cluster">
+        @foreach (var tag in _values)
+        {
+            <span class="md-chip md-chip--selected">
+                <span class="md-chip__label">@tag</span>
+                <button class="md-chip__remove" type="button" aria-label="@("Remove " + tag)" @onclick="e => Remove(tag)"></button>
+            </span>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly List<string> _values = new();
+    private string _draft = string.Empty;
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>A maximum of 0 means no limit.</summary>
+    [Parameter] public int Max { get; set; } = 8;
+
+    [Parameter] public string[]? Initial { get; set; }
+
+    /// <summary>An icon you pass in: <c>AddIcon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
+    [Parameter] public MarkupString? AddIcon { get; set; }
+
+    [Parameter] public EventCallback<string[]> ValuesChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_values.Count > 0 || Initial is null) return;
+
+        for (var i = 0; i < Initial.Length; i++)
+        {
+            if (Initial[i].Length > 0) _values.Add(Initial[i]);
+        }
+    }
+
+    private string Draft
+    {
+        get => _draft;
+        set => _draft = value ?? string.Empty;
+    }
+
+    private void Add()
+    {
+        var text = _draft.Trim();
+        _draft = string.Empty;
+        if (text.Length == 0) return;
+        if (_values.Contains(text)) return;
+        if (Max > 0 && _values.Count >= Max) return;
+
+        _values.Add(text);
+        _ = ValuesChanged.InvokeAsync(_values.ToArray());
+    }
+
+    private void Remove(string tag)
+    {
+        if (!_values.Remove(tag)) return;
+        _ = ValuesChanged.InvokeAsync(_values.ToArray());
+    }
+}

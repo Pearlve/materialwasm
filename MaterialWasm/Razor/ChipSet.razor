@@ -1,0 +1,9 @@
+@* A wrapping row of chips, as markup you own. *@
+<div class="md-chip-set" @attributes="Attributes">@ChildContent</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

@@ -1,0 +1,38 @@
+@* A Material 3 list row, as markup you own. The behavior stays in the package. *@
+@if (OnClick.HasDelegate)
+{
+    <button type="button" class="md-list-item" @attributes="Attributes" @onclick="OnClick">
+        @Body
+    </button>
+}
+else
+{
+    <div class="md-list-item" @attributes="Attributes">
+        @Body
+    </div>
+}
+
+@code {
+    [Parameter] public string Headline { get; set; } = string.Empty;
+
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>An icon you pass in: <c>LeadingIcon="@((MarkupString)Icons.Svg("inbox"))"</c>.</summary>
+    [Parameter] public MarkupString? LeadingIcon { get; set; }
+
+    /// <summary>Anything that sits at the row's end, as a chip or a switch.</summary>
+    [Parameter] public RenderFragment? Trailing { get; set; }
+
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private RenderFragment Body => @<text>@if (LeadingIcon is not null)
+        {
+            <span class="md-icon md-list-item__leading">@LeadingIcon</span>
+        }<div class="md-list-item__text"><span class="md-list-item__headline">@Headline</span>@if (Supporting is not null)
+            {
+                <span class="md-list-item__support">@Supporting</span>
+            }</div>@Trailing</text>;
+}

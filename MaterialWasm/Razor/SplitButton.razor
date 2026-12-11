@@ -1,0 +1,87 @@
+@* A primary action joined to a menu, as markup you own. The behavior stays in the package. *@
+<div class="md-split @SizeCss" @attributes="Attributes">
+    <button class="md-button md-button--@Variant md-split__main" type="button" @onclick="Clicked">
+        @if (Icon is not null)
+        {
+            <span class="md-icon md-button__icon">@Icon</span>
+        }
+        <span class="md-button__label">@Label</span>
+    </button>
+    <button class="md-button md-button--@Variant md-split__toggle" type="button" aria-label="More actions"
+            title="More actions" aria-expanded="@(IsOpen ? "true" : "false")" @onclick="Toggle">
+        <span class="md-icon md-button__icon">@Chevron</span>
+    </button>
+    <div class="md-split__anchor md-menu @(IsOpen ? "md-menu--open" : string.Empty)">
+        <div class="md-split__menu md-menu__surface">
+            @foreach (var item in Items)
+            {
+                <button class="md-menu__item" type="button" @onclick="e => Pick(item.Label)">
+                    @if (item.Icon is not null)
+                    {
+                        <span class="md-icon">@item.Icon</span>
+                    }
+                    <span>@item.Label</span>
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>A menu item: a label, an optional icon, and a divider line after it.</summary>
+    public sealed record SplitButtonItem(string Label, MarkupString? Icon = null, bool Divider = false);
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>"filled", "tonal", "outlined", "text" or "elevated".</summary>
+    [Parameter] public string Variant { get; set; } = "filled";
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>The arrow icon you pass in.</summary>
+    [Parameter] public MarkupString? Chevron { get; set; }
+
+    /// <summary>Open state, when the page keeps it.</summary>
+    [Parameter] public bool? Open { get; set; }
+
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter] public IReadOnlyList<SplitButtonItem> Items { get; set; } = Array.Empty<SplitButtonItem>();
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    /// <summary>Gives the label of the menu item the user picked.</summary>
+    [Parameter] public EventCallback<string> ItemClicked { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool _open;
+
+    private bool IsOpen => Open ?? _open;
+
+    private string SizeCss => Size switch
+    {
+        "small" => "md-size--small",
+        "large" => "md-size--large",
+        _ => "md-size--normal",
+    };
+
+    private Task Clicked(MouseEventArgs args) => OnClick.InvokeAsync(args);
+
+    private async Task Toggle(MouseEventArgs args)
+    {
+        if (Open is null) _open = !_open;
+        await OpenChanged.InvokeAsync(!IsOpen);
+    }
+
+    private async Task Pick(string label)
+    {
+        if (Open is null) _open = false;
+        await ItemClicked.InvokeAsync(label);
+    }
+}
