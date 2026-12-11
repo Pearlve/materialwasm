@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using MaterialTool;
 
 namespace MaterialTests;
@@ -170,6 +171,96 @@ public sealed class MaterialToolTests
             Assert.Equal(0, Program.Run(new[] { "add", "button" }));
 
             Assert.Equal(mine, File.ReadAllText(actions));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void AddAndUpdateWarnWhenTheRecordIsFromAnotherTool()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            var manifest = Path.Combine(folder, "material.json");
+            var json = File.ReadAllText(manifest);
+
+            // A record from another tool, as a stale binary leaves behind.
+            string RunWithStaleRecord(params string[] args)
+            {
+                var stale = Regex.Replace(json, "\"version\": \"[^\"]*\"", "\"version\": \"0.0.0-stale\"");
+                File.WriteAllText(manifest, stale);
+
+                var error = new StringWriter();
+                var previous = Console.Error;
+                Console.SetError(error);
+                try
+                {
+                    Assert.Equal(0, Program.Run(args));
+                }
+                finally
+                {
+                    Console.SetError(previous);
+                }
+
+                return error.ToString();
+            }
+
+            var fromAdd = RunWithStaleRecord("add", "button");
+            Assert.Contains("warning", fromAdd, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("0.0.0-stale", fromAdd, StringComparison.Ordinal);
+
+            var fromUpdate = RunWithStaleRecord("update");
+            Assert.Contains("warning", fromUpdate, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("0.0.0-stale", fromUpdate, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void NoWarningWhenTheRecordMatchesThisTool()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            // The tool writes the record, so the record names this tool.
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            var error = new StringWriter();
+            var previous = Console.Error;
+            Console.SetError(error);
+            try
+            {
+                Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+                Assert.Equal(0, Program.Run(new[] { "update" }));
+            }
+            finally
+            {
+                Console.SetError(previous);
+            }
+
+            Assert.DoesNotContain("warning", error.ToString(), StringComparison.OrdinalIgnoreCase);
         }
         finally
         {

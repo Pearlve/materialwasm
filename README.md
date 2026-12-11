@@ -229,6 +229,12 @@ dotnet run --project MaterialAOTWasm.Cli -- add button data-grid
 dotnet run --project MaterialAOTWasm.Cli -- update
 ```
 
+`material.json` records the tool version and a hash for each copied file. `add`
+and `update` say `copied`, `replaced`, `unchanged` or `kept` for each file, and a
+copy you changed stays as it is. When the record names another tool version, the
+tool prints a warning: a stale binary carries old sources, so build the tool
+again before you copy.
+
 A project that copies the controls references `MaterialAOTWasm.Base`, which holds
 the DOM layer, the theme, the icons, the sizes and the signals, with no control.
 Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries

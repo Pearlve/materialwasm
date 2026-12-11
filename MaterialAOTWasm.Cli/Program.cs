@@ -115,6 +115,7 @@ public static class Program
 
         var root = ProjectRoot();
         var manifest = Manifest.Load(root);
+        WarnIfStale(manifest);
         manifest.Folder = folder;
 
         var copiedRazor = false;
@@ -172,6 +173,7 @@ public static class Program
     {
         var root = ProjectRoot();
         var manifest = Manifest.Load(root);
+        WarnIfStale(manifest);
         if (manifest.Files.Count == 0)
         {
             Console.Error.WriteLine("material.json lists no files. Add a control first.");
@@ -226,6 +228,19 @@ public static class Program
         manifest.Save(root);
         Console.WriteLine(replaced + " updated, " + kept + " kept, " + unchanged + " unchanged");
         return 0;
+    }
+
+    /// <summary>
+    /// A record from another tool means the sources may be old, for example when
+    /// a stale binary copies them. Say so before the tool writes anything.
+    /// </summary>
+    private static void WarnIfStale(Manifest manifest)
+    {
+        var recorded = manifest.RecordedVersion;
+        if (recorded is null || recorded == Tool.Version) return;
+
+        Console.Error.WriteLine("warning: material.json was written by material " + recorded
+            + ", and this tool is " + Tool.Version + ". The sources it carries may be old.");
     }
 
     private static void Save(string root, string folder, string file, string text)
