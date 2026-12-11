@@ -3,7 +3,9 @@
 // and one event handler. The builder now makes a tree, not a text log.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Microsoft.AspNetCore.Components
@@ -46,7 +48,26 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>True for a binder from @bind: the page hands it the field text.</summary>
         bool IsTextBinder { get; }
 
+        /// <summary>True for a handler of ChangeEventArgs, which wants the field text too.</summary>
+        bool WantsText { get; }
+
         void FireText(string? text);
+    }
+
+    /// <summary>
+    /// HTML a component means as markup, as an icon's SVG. The renderer reads it
+    /// into nodes, so the page holds a real element and not the text of one.
+    /// </summary>
+    public readonly struct MarkupString
+    {
+        public MarkupString(string value)
+        {
+            Value = value;
+        }
+
+        public string Value { get; }
+
+        public override string ToString() => Value ?? string.Empty;
     }
 
     /// <summary>The value a field shows, for @bind.</summary>
@@ -87,6 +108,8 @@ namespace Microsoft.AspNetCore.Components
 
         public bool IsTextBinder => _binder is not null;
 
+        public bool WantsText => false;
+
         public void FireText(string? text) => _binder?.Invoke(text);
 
         public Task InvokeAsync() => _callback is Action action ? Run(action) : Task.CompletedTask;
@@ -104,8 +127,13 @@ namespace Microsoft.AspNetCore.Components
     {
         public bool IsTextBinder => false;
 
+        /// <summary>A change handler reads the field text, as it does in Blazor.</summary>
+        public bool WantsText => typeof(T) == typeof(ChangeEventArgs);
+
         public void FireText(string? text)
         {
+            if (typeof(T) != typeof(ChangeEventArgs)) return;
+            InvokeAsync((T)(object)new ChangeEventArgs { Value = text });
         }
 
         private readonly object? _callback;
@@ -253,6 +281,34 @@ namespace Microsoft.AspNetCore.Components.Rendering
         public string Text { get; }
     }
 
+    /// <summary>A child component the markup names, with the parameters it was given.</summary>
+    public sealed class ComponentNode : RenderNode
+    {
+        public ComponentNode(int sequence, Type type, Func<ComponentBase> create, Func<PropertyInfo[]> properties)
+        {
+            Sequence = sequence;
+            Type = type;
+            Create = create;
+            Properties = properties;
+            Parameters = new List<KeyValuePair<string, object?>>();
+        }
+
+        public int Sequence { get; }
+
+        public Type Type { get; }
+
+        /// <summary>Makes the instance, so the renderer needs no reflection for that.</summary>
+        public Func<ComponentBase> Create { get; }
+
+        /// <summary>
+        /// The properties the control takes parameters in. The type is named where
+        /// the compiler can see it, so an ahead-of-time build keeps its setters.
+        /// </summary>
+        public Func<PropertyInfo[]> Properties { get; }
+
+        public List<KeyValuePair<string, object?>> Parameters { get; }
+    }
+
     /// <summary>Markup the Razor compiler folded into one string, for example a static paragraph.</summary>
     public sealed class MarkupNode : RenderNode
     {
@@ -281,7 +337,9 @@ namespace Microsoft.AspNetCore.Components.Rendering
     public sealed class RenderTreeBuilder
     {
         private readonly List<RenderNode> _root = new();
-        private readonly Stack<ElementNode> _open = new();
+
+        // What is open: an element, or a child component waiting for its parameters.
+        private readonly Stack<object> _open = new();
 
         public IReadOnlyList<RenderNode> Root => _root;
 
@@ -294,9 +352,18 @@ namespace Microsoft.AspNetCore.Components.Rendering
 
         public void CloseElement() => _open.Pop();
 
-        public void OpenComponent<TComponent>(int sequence) => OpenElement(sequence, "component");
+        public void OpenComponent<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TComponent>(int sequence)
+            where TComponent : ComponentBase, new()
+        {
+            var component = new ComponentNode(sequence, typeof(TComponent), () => new TComponent(), PropertiesOf<TComponent>);
+            Add(component);
+            _open.Push(component);
+        }
 
-        public void CloseComponent() => CloseElement();
+        private static PropertyInfo[] PropertiesOf<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TComponent>()
+            where TComponent : ComponentBase => typeof(TComponent).GetProperties();
+
+        public void CloseComponent() => _open.Pop();
 
         public void AddAttribute(int sequence, string name, object? value) => Set(name, value);
 
@@ -323,6 +390,9 @@ namespace Microsoft.AspNetCore.Components.Rendering
 
         public void AddContent(int sequence, string? value) => AddText(value);
 
+        /// <summary>A value a component means as markup, as an icon's SVG.</summary>
+        public void AddContent(int sequence, MarkupString markup) => AddMarkupContent(sequence, markup.Value);
+
         public void AddMarkupContent(int sequence, string? markup)
         {
             if (!string.IsNullOrEmpty(markup)) Add(new MarkupNode(markup));
@@ -337,17 +407,19 @@ namespace Microsoft.AspNetCore.Components.Rendering
 
         public void SetKey(object? value)
         {
-            var element = Current();
-            if (element is not null) element.Key = Convert.ToString(value, CultureInfo.InvariantCulture);
+            if (_open.Count == 0) return;
+            if (_open.Peek() is ElementNode element) element.Key = Convert.ToString(value, CultureInfo.InvariantCulture);
         }
-
-        private ElementNode? Current() => _open.Count == 0 ? null : _open.Peek();
 
         private void Add(RenderNode node)
         {
-            var parent = Current();
-            if (parent is null) _root.Add(node);
-            else parent.Children.Add(node);
+            if (_open.Count == 0)
+            {
+                _root.Add(node);
+                return;
+            }
+
+            if (_open.Peek() is ElementNode element) element.Children.Add(node);
         }
 
         private void AddText(string? text)
@@ -358,9 +430,16 @@ namespace Microsoft.AspNetCore.Components.Rendering
 
         private void Set(string name, object? value)
         {
-            var element = Current();
-            if (element is null) return;
-            element.Attributes.Add(new AttributeEntry(name, value));
+            if (_open.Count == 0) return;
+
+            // An open child component takes a parameter; an open element takes an attribute.
+            if (_open.Peek() is ComponentNode component)
+            {
+                component.Parameters.Add(new KeyValuePair<string, object?>(name, value));
+                return;
+            }
+
+            if (_open.Peek() is ElementNode element) element.Attributes.Add(new AttributeEntry(name, value));
         }
     }
 }

@@ -32,6 +32,27 @@ namespace Microsoft.AspNetCore.Components
     }
 }
 
+namespace Microsoft.AspNetCore.Components
+{
+    // The Razor compiler names these namespaces when it writes a handler call,
+    // and it names each type where ASP.NET Core has it: the change arguments
+    // in Components, the mouse arguments in Components.Web.
+    public class ChangeEventArgs : EventArgs
+    {
+        public object? Value { get; set; }
+    }
+}
+
+namespace Microsoft.AspNetCore.Components.Web
+{
+    public class MouseEventArgs : EventArgs
+    {
+        public long ClientX { get; set; }
+
+        public long ClientY { get; set; }
+    }
+}
+
 namespace Microsoft.AspNetCore.Components.Web
 {
     [EventHandler("onclick", typeof(MouseEventArgs), true, true)]
@@ -39,17 +60,5 @@ namespace Microsoft.AspNetCore.Components.Web
     [EventHandler("onchange", typeof(ChangeEventArgs), true, true)]
     public static class EventHandlers
     {
-    }
-
-    public class MouseEventArgs : EventArgs
-    {
-        public long ClientX { get; set; }
-
-        public long ClientY { get; set; }
-    }
-
-    public class ChangeEventArgs : EventArgs
-    {
-        public object? Value { get; set; }
     }
 }

@@ -19,6 +19,13 @@ public sealed class PageRenderer
     private readonly DomNode _host;
     private readonly List<Slot> _slots = new();
 
+    // A child component keeps its instance between paints, so its own state stays.
+    private readonly Dictionary<string, ComponentBase> _children = new(StringComparer.Ordinal);
+
+    // The parameters of each type, found once. The lookup walks the list because
+    // an ahead-of-time build has no name index for GetProperty(name).
+    private static readonly Dictionary<Type, Dictionary<string, System.Reflection.PropertyInfo>> Writable = new();
+
     public PageRenderer(ComponentBase component)
     {
         _component = component;
@@ -39,23 +46,34 @@ public sealed class PageRenderer
         _component.Render(builder);
 
         var nodes = new List<RenderNode>();
-        Flatten(builder.Root, nodes);
-        Sync(_host, _slots, nodes);
+        Flatten(builder.Root, nodes, string.Empty);
+        Sync(_host, _slots, nodes, string.Empty);
     }
 
-    /// <summary>Static markup becomes real nodes, so it can be compared like any other.</summary>
-    private static void Flatten(IReadOnlyList<RenderNode> nodes, List<RenderNode> into)
+    /// <summary>
+    /// Static markup becomes real nodes, and a child component becomes the nodes
+    /// it renders, so the page holds one tree. The path of a node is its place in
+    /// the tree, which keeps the right instance across paints.
+    /// </summary>
+    private void Flatten(IReadOnlyList<RenderNode> nodes, List<RenderNode> into, string path)
     {
-        foreach (var node in nodes)
+        for (var i = 0; i < nodes.Count; i++)
         {
+            var node = nodes[i];
+            var here = path + "/" + i;
+
             switch (node)
             {
                 case MarkupNode markup:
-                    if (!Blank(markup.Markup)) Flatten(MarkupParser.Parse(markup.Markup), into);
+                    if (!Blank(markup.Markup)) Flatten(MarkupParser.Parse(markup.Markup), into, here);
                     break;
 
                 case TextNode text:
                     if (!Blank(text.Text)) into.Add(text);
+                    break;
+
+                case ComponentNode component:
+                    Flatten(Rendered(component, here), into, here);
                     break;
 
                 default:
@@ -65,7 +83,48 @@ public sealed class PageRenderer
         }
     }
 
-    private void Sync(DomNode parent, List<Slot> old, List<RenderNode> nodes)
+    /// <summary>Gives the component its parameters and asks it to render.</summary>
+    private IReadOnlyList<RenderNode> Rendered(ComponentNode node, string path)
+    {
+        if (!_children.TryGetValue(path, out var instance) || instance.GetType() != node.Type)
+        {
+            instance = node.Create();
+            _children[path] = instance;
+        }
+
+        var properties = Properties(node);
+        foreach (var parameter in node.Parameters) Set(instance, properties, parameter.Key, parameter.Value);
+
+        var builder = new RenderTreeBuilder();
+        instance.Render(builder);
+        return builder.Root;
+    }
+
+    /// <summary>The writable properties of a component's type, found once.</summary>
+    private static Dictionary<string, System.Reflection.PropertyInfo> Properties(ComponentNode node)
+    {
+        if (Writable.TryGetValue(node.Type, out var found)) return found;
+
+        found = new Dictionary<string, System.Reflection.PropertyInfo>(StringComparer.Ordinal);
+        foreach (var item in node.Properties())
+        {
+            if (item.CanWrite) found[item.Name] = item;
+        }
+
+        Writable[node.Type] = found;
+        return found;
+    }
+
+    /// <summary>Writes one parameter into the property the control marks for it.</summary>
+    private static void Set(ComponentBase instance, Dictionary<string, System.Reflection.PropertyInfo> properties, string name, object? value)
+    {
+        if (!properties.TryGetValue(name, out var property)) return;
+
+        if (value is null && property.PropertyType.IsValueType) return;
+        property.SetValue(instance, value);
+    }
+
+    private void Sync(DomNode parent, List<Slot> old, List<RenderNode> nodes, string path)
     {
         for (var i = 0; i < nodes.Count; i++)
         {
@@ -83,7 +142,7 @@ public sealed class PageRenderer
                 else old.Add(slot);
             }
 
-            Fill(slot, node);
+            Fill(slot, node, path + "/" + i);
         }
 
         // The page has more children than the tree: drop the extra ones.
@@ -118,7 +177,7 @@ public sealed class PageRenderer
         return new Slot { Dom = Dom.Span(string.Empty), IsText = true };
     }
 
-    private void Fill(Slot slot, RenderNode node)
+    private void Fill(Slot slot, RenderNode node, string path)
     {
         if (node is TextNode text)
         {
@@ -149,7 +208,7 @@ public sealed class PageRenderer
             Dom.SetText(slot.Dom.Handle, string.Empty);
         }
 
-        Sync(slot.Dom, slot.Children, Flattened(element.Children));
+        Sync(slot.Dom, slot.Children, Flattened(element.Children, path), path);
     }
 
     private static void DropChildren(Slot slot)
@@ -208,10 +267,15 @@ public sealed class PageRenderer
         // Razor names the attribute "onclick"; the page listens to "click".
         var eventName = name.StartsWith("on", StringComparison.Ordinal) ? name.Substring(2) : name;
 
-        // A @bind callback wants the field text; any other wants only the event.
+        // A @bind callback, and a change handler, want the field text; any other
+        // callback wants only the event.
         if (callback.IsTextBinder)
         {
             Dom.OnValue(slot.Dom.Handle, eventName, text => Binder(callback, text));
+        }
+        else if (callback.WantsText)
+        {
+            Dom.OnValue(slot.Dom.Handle, eventName, text => Text(callback, text));
         }
         else
         {
@@ -231,10 +295,18 @@ public sealed class PageRenderer
         Paint();
     }
 
-    private static List<RenderNode> Flattened(List<RenderNode> nodes)
+    private void Text(IEventCallback callback, string text)
+    {
+        callback.FireText(text);
+        Paint();
+    }
+
+    private List<RenderNode> Flattened(List<RenderNode> nodes) => Flattened(nodes, string.Empty);
+
+    private List<RenderNode> Flattened(List<RenderNode> nodes, string path)
     {
         var list = new List<RenderNode>();
-        Flatten(nodes, list);
+        Flatten(nodes, list, path);
         return list;
     }
 
