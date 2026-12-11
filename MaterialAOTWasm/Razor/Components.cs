@@ -51,7 +51,12 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>True for a handler of ChangeEventArgs, which wants the field text too.</summary>
         bool WantsText { get; }
 
+        /// <summary>True for a handler of KeyboardEventArgs, which wants the key.</summary>
+        bool WantsKey { get; }
+
         void FireText(string? text);
+
+        void FireKey(string? key);
     }
 
     /// <summary>
@@ -110,7 +115,13 @@ namespace Microsoft.AspNetCore.Components
 
         public bool WantsText => false;
 
+        public bool WantsKey => false;
+
         public void FireText(string? text) => _binder?.Invoke(text);
+
+        public void FireKey(string? key)
+        {
+        }
 
         public Task InvokeAsync() => _callback is Action action ? Run(action) : Task.CompletedTask;
 
@@ -130,10 +141,19 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>A change handler reads the field text, as it does in Blazor.</summary>
         public bool WantsText => typeof(T) == typeof(ChangeEventArgs);
 
+        /// <summary>A key handler reads the key that was pressed.</summary>
+        public bool WantsKey => typeof(T) == typeof(Web.KeyboardEventArgs);
+
         public void FireText(string? text)
         {
             if (typeof(T) != typeof(ChangeEventArgs)) return;
             InvokeAsync((T)(object)new ChangeEventArgs { Value = text });
+        }
+
+        public void FireKey(string? key)
+        {
+            if (typeof(T) != typeof(Web.KeyboardEventArgs)) return;
+            InvokeAsync((T)(object)new Web.KeyboardEventArgs { Key = key ?? string.Empty });
         }
 
         private readonly object? _callback;

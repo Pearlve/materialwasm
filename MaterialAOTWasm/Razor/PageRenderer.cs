@@ -194,6 +194,10 @@ public sealed class PageRenderer
         {
             Dom.OnValue(slot.Dom.Handle, eventName, text => Text(callback, text));
         }
+        else if (callback.WantsKey)
+        {
+            Dom.OnKey(slot.Dom.Handle, key => Key(callback, key));
+        }
         else
         {
             Dom.OnEvent(slot.Dom.Handle, eventName, () => Click(callback));
@@ -215,6 +219,12 @@ public sealed class PageRenderer
     private void Text(IEventCallback callback, string text)
     {
         callback.FireText(text);
+        Paint();
+    }
+
+    private void Key(IEventCallback callback, string key)
+    {
+        callback.FireKey(key);
         Paint();
     }
 

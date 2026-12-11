@@ -5,7 +5,8 @@
         {
             <span class="md-icon md-field__leading">@LeadingIcon</span>
         }
-        <input class="md-field__input" type="@Type" placeholder=" " value="@Value" required="@Required" disabled="@Disabled" @oninput="OnInput" @attributes="Attributes" />
+        <input class="md-field__input" type="@Type" placeholder=" " value="@Value" required="@Required" disabled="@Disabled"
+               @oninput="OnInput" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @attributes="Attributes" />
         <span class="md-field__label">@Label</span>
     </div>
     @if (Supporting is not null)
@@ -14,7 +15,7 @@
     }
     @if (Error is not null)
     {
-        <span class="md-field__support md-field__support--error">@Error</span>
+        <span class="md-field__support">@Error</span>
     }
 </label>
 
@@ -41,9 +42,27 @@
 
     [Parameter] public EventCallback<ChangeEventArgs> OnInput { get; set; }
 
+    /// <summary>Runs when the field takes the focus.</summary>
+    [Parameter] public EventCallback<FocusEventArgs> OnFocus { get; set; }
+
+    /// <summary>Runs when the field loses the focus.</summary>
+    [Parameter] public EventCallback<FocusEventArgs> OnBlur { get; set; }
+
+    /// <summary>Runs when the user presses Enter in the field.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnEnter { get; set; }
+
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private Task Focus(FocusEventArgs args) => OnFocus.InvokeAsync(args);
+
+    private Task Blur(FocusEventArgs args) => OnBlur.InvokeAsync(args);
+
+    private async Task KeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter") await OnEnter.InvokeAsync(args);
+    }
 
     private string Css
     {

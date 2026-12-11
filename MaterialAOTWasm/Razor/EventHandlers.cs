@@ -36,7 +36,7 @@ namespace Microsoft.AspNetCore.Components
 {
     // The Razor compiler names these namespaces when it writes a handler call,
     // and it names each type where ASP.NET Core has it: the change arguments
-    // in Components, the mouse arguments in Components.Web.
+    // in Components, the rest in Components.Web.
     public class ChangeEventArgs : EventArgs
     {
         public object? Value { get; set; }
@@ -45,20 +45,60 @@ namespace Microsoft.AspNetCore.Components
 
 namespace Microsoft.AspNetCore.Components.Web
 {
+    [EventHandler("onclick", typeof(MouseEventArgs), true, true)]
+    [EventHandler("ondblclick", typeof(MouseEventArgs), true, true)]
+    [EventHandler("oncontextmenu", typeof(MouseEventArgs), true, true)]
+    [EventHandler("onmousemove", typeof(MouseEventArgs), true, true)]
+    [EventHandler("onmouseenter", typeof(MouseEventArgs), true, true)]
+    [EventHandler("onmouseleave", typeof(MouseEventArgs), true, true)]
+    [EventHandler("oninput", typeof(ChangeEventArgs), true, true)]
+    [EventHandler("onchange", typeof(ChangeEventArgs), true, true)]
+    [EventHandler("onkeydown", typeof(KeyboardEventArgs), true, true)]
+    [EventHandler("onkeyup", typeof(KeyboardEventArgs), true, true)]
+    [EventHandler("onkeypress", typeof(KeyboardEventArgs), true, true)]
+    [EventHandler("onfocus", typeof(FocusEventArgs), true, true)]
+    [EventHandler("onblur", typeof(FocusEventArgs), true, true)]
+    [EventHandler("onsubmit", typeof(EventArgs), true, true)]
+    [EventHandler("onclose", typeof(EventArgs), true, true)]
+    [EventHandler("ontoggle", typeof(EventArgs), true, true)]
+    [EventHandler("onscroll", typeof(EventArgs), true, true)]
+    [EventHandler("onwheel", typeof(WheelEventArgs), true, true)]
+    public static class EventHandlers
+    {
+    }
+
     public class MouseEventArgs : EventArgs
     {
         public long ClientX { get; set; }
 
         public long ClientY { get; set; }
     }
-}
 
-namespace Microsoft.AspNetCore.Components.Web
-{
-    [EventHandler("onclick", typeof(MouseEventArgs), true, true)]
-    [EventHandler("oninput", typeof(ChangeEventArgs), true, true)]
-    [EventHandler("onchange", typeof(ChangeEventArgs), true, true)]
-    public static class EventHandlers
+    public class KeyboardEventArgs : EventArgs
     {
+        public string Key { get; set; } = string.Empty;
+
+        public string Code { get; set; } = string.Empty;
+
+        public bool Repeat { get; set; }
+
+        public bool CtrlKey { get; set; }
+
+        public bool ShiftKey { get; set; }
+
+        public bool AltKey { get; set; }
+
+        public bool MetaKey { get; set; }
+    }
+
+    public class FocusEventArgs : EventArgs
+    {
+    }
+
+    public class WheelEventArgs : EventArgs
+    {
+        public double DeltaX { get; set; }
+
+        public double DeltaY { get; set; }
     }
 }

@@ -19,6 +19,21 @@
     </script>
     <script src="./razor-controls.js"></script>
     <script>
+        // The headless check presses Enter in the email field.
+        if (location.search.indexOf("key") >= 0) {
+            var keytries = 0;
+            var keytimer = setInterval(function () {
+                var field = document.querySelector("#app input[type=email]");
+                if (field) {
+                    clearInterval(keytimer);
+                    field.focus();
+                    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+                } else if (++keytries > 100) {
+                    clearInterval(keytimer);
+                }
+            }, 100);
+        }
+
         // The headless check types into the email field and clicks a chip.
         if (location.search.indexOf("type") >= 0) {
             var tries = 0;

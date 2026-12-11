@@ -57,11 +57,27 @@ public sealed class RendererTests
     }
 
     [Fact]
+    public void AKeyHandlerGetsTheKey()
+    {
+        string? seen = null;
+        var callback = EventCallback.Factory.Create<KeyboardEventArgs>(
+            this,
+            (KeyboardEventArgs args) => seen = args.Key);
+
+        Assert.True(callback.WantsKey);
+
+        callback.FireKey("Enter");
+
+        Assert.Equal("Enter", seen);
+    }
+
+    [Fact]
     public void AClickHandlerDoesNotAskForText()
     {
         var callback = EventCallback.Factory.Create(this, () => { });
 
         Assert.False(callback.WantsText);
+        Assert.False(callback.WantsKey);
     }
 
     [Fact]
@@ -73,6 +89,17 @@ public sealed class RendererTests
         var attribute = Assert.Single(span.Attributes);
         Assert.Equal("aria-label", attribute.Name);
         Assert.Equal("Save", attribute.Value);
+    }
+
+    [Fact]
+    public void TwoUnmatchedParametersBothGoToTheAttributesProperty()
+    {
+        var nodes = new ComponentTree().Build(new TwoNamesHost());
+
+        var span = Assert.IsType<ElementNode>(nodes[0]);
+        Assert.Equal(2, span.Attributes.Count);
+        Assert.Contains(span.Attributes, item => item.Name == "aria-label" && Equals(item.Value, "Save"));
+        Assert.Contains(span.Attributes, item => item.Name == "data-kind" && Equals(item.Value, "primary"));
     }
 
     [Fact]
@@ -155,6 +182,19 @@ public sealed class RendererTests
             builder.OpenComponent<Tagged>(0);
             builder.AddComponentParameter(1, "Text", "Save");
             builder.AddComponentParameter(2, "aria-label", "Save");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page that gives the control two names it does not know.</summary>
+    private sealed class TwoNamesHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tagged>(0);
+            builder.AddComponentParameter(1, "Text", "Save");
+            builder.AddComponentParameter(2, "aria-label", "Save");
+            builder.AddComponentParameter(3, "data-kind", "primary");
             builder.CloseComponent();
         }
     }

@@ -2,10 +2,10 @@
 <div class="md-tags" @attributes="Attributes">
     <label class="md-field md-field--outlined">
         <div class="md-field__body">
-            <input class="md-field__input" placeholder=" " @bind="Draft" />
+            <input class="md-field__input" placeholder=" " @bind="Draft" @onkeydown="KeyDown" />
             <span class="md-field__label">@Label</span>
         </div>
-        <span class="md-field__support">Press the add button to add a tag</span>
+        <span class="md-field__support">Press Enter or the add button to add a tag</span>
     </label>
 
     <button class="md-icon-button md-tags__add" type="button" aria-label="Add tag" @onclick="e => Add()">
@@ -59,6 +59,12 @@
     {
         get => _draft;
         set => _draft = value ?? string.Empty;
+    }
+
+    /// <summary>Enter adds the tag, as the C# control does.</summary>
+    private void KeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter") Add();
     }
 
     private void Add()

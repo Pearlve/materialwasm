@@ -26,7 +26,7 @@
 
             <Stack Direction="horizontal" Gap="16px">
                 <TextField Label="Work email" Type="email" Value="@Email" OnInput="EmailChanged"
-                           Supporting="We reply in one day" />
+                           OnEnter="EmailEntered" Supporting="We reply in one day" />
                 <TextField Label="Search" Value="@Search" OnInput="SearchChanged" />
             </Stack>
 
@@ -92,6 +92,8 @@
     }
 
     private void SearchChanged(ChangeEventArgs args) => Search = args.Value?.ToString() ?? string.Empty;
+
+    private void EmailEntered(KeyboardEventArgs args) => Console.WriteLine("[page] Enter in the email field");
 
     private void UpdatesChanged(bool value) => Updates = value;
 
