@@ -1,0 +1,55 @@
+name: Publish
+
+# Packs the three packages and pushes them to nuget.org. The key lives in the
+# repository secret NUGET_API_KEY, so nobody needs it in a shell.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check the secret
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "Add the repository secret NUGET_API_KEY first:"
+            echo "  gh secret set NUGET_API_KEY"
+            exit 1
+          fi
+
+      - name: Test
+        run: dotnet test MaterialTests -c Release
+
+      - name: Pack
+        run: |
+          dotnet pack MaterialWasm -c Release -o nupkg
+          dotnet pack MaterialAOTWasm -c Release -o nupkg
+          dotnet pack MaterialAOTWasm.Templates -c Release -o nupkg
+          ls nupkg
+
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          for package in nupkg/*.nupkg; do
+            dotnet nuget push "$package" \
+              --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          done

@@ -214,6 +214,20 @@ The host must send `Content-Type: application/wasm` for the `.wasm` file; GitHub
 Pages, Netlify, Cloudflare Pages, Vercel and any static server configured with a
 standard MIME table all do this.
 
+### Publishing the packages
+
+The **Publish** workflow packs `MaterialWasm`, `MaterialAOTWasm` and
+`MaterialAOTWasm.Templates` and pushes each one to nuget.org. The key lives in
+a repository secret, so no one needs it in a shell:
+
+```bash
+gh secret set NUGET_API_KEY        # paste the key from nuget.org
+gh workflow run publish.yml
+```
+
+The workflow also runs when you push a `v*` tag. It stops at once when the
+secret is missing, so a click cannot publish by accident.
+
 ## Using the library
 
 Reference the project (or pack it as a NuGet package) and compose components:
