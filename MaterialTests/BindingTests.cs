@@ -1,3 +1,4 @@
+using System;
 using MaterialWasm;
 
 namespace MaterialTests;
@@ -91,6 +92,30 @@ public sealed class BindingTests
         var store = Store(label);
         Assert.False(store.Removed);
         Assert.Equal("Ada", store.Text);
+    }
+
+    [Fact]
+    public void AComputedDropsItsSignalsWhenDisposed()
+    {
+        var count = new Signal<int>(2);
+        var doubled = new Computed<string>(() => "doubled: " + (count.Value * 2));
+        var label = Dom.Span();
+        Binding.Text(doubled, label);
+
+        var store = Store(label);
+        Assert.Equal("doubled: 4", store.Text);
+        Assert.Equal(1, count.ObserverCount);
+
+        // The part of the page goes, then the value it owned goes.
+        label.Remove();
+        doubled.Dispose();
+
+        Assert.Equal(0, count.ObserverCount);
+
+        var writes = store.Writes;
+        count.Set(5);
+        Assert.Equal(writes, store.Writes);
+        Assert.Throws<ObjectDisposedException>(() => { _ = doubled.Value; });
     }
 
     [Fact]

@@ -51,7 +51,7 @@ public sealed class Signal<T> : ReactiveNode, IReadSignal<T>
 }
 
 /// <summary>A value computed from signals. It recomputes when a dependency changes.</summary>
-public sealed class Computed<T> : ReactiveNode, IReadSignal<T>
+public sealed class Computed<T> : ReactiveNode, IReadSignal<T>, IDisposable
 {
     private readonly Func<T> _compute;
     private readonly List<Action<T>> _subscribers = new();
@@ -59,6 +59,7 @@ public sealed class Computed<T> : ReactiveNode, IReadSignal<T>
     private T _cache = default!;
     private bool _dirty = true;
     private bool _running;
+    private bool _disposed;
 
     public Computed(Func<T> compute) => _compute = compute;
 
@@ -66,10 +67,25 @@ public sealed class Computed<T> : ReactiveNode, IReadSignal<T>
     {
         get
         {
+            if (_disposed) throw new ObjectDisposedException(nameof(Computed<T>));
             if (_dirty && !_running) Recompute();
             Dependency.Track(this);
             return _cache;
         }
+    }
+
+    /// <summary>
+    /// Drops the signals this value reads, so they no longer watch it and it no
+    /// longer runs. Use it when the part of the page that owned the value goes.
+    /// A disposed value cannot be read again.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+
+        _disposed = true;
+        ClearDependencies();
+        _subscribers.Clear();
     }
 
     /// <summary>Calls the handler now and after every change. Dispose to stop.</summary>
@@ -82,7 +98,7 @@ public sealed class Computed<T> : ReactiveNode, IReadSignal<T>
 
     internal override void Invalidate()
     {
-        if (_dirty) return;
+        if (_disposed || _dirty) return;
 
         _dirty = true;
         NotifyObservers();
@@ -123,6 +139,9 @@ public abstract class ReactiveNode
     }
 
     internal void Forget(ReactiveNode observer) => _observers.Remove(observer);
+
+    /// <summary>How many other nodes watch this one. A test uses it to see a drop.</summary>
+    internal int ObserverCount => _observers.Count;
 
     internal void Remember(ReactiveNode source)
     {
