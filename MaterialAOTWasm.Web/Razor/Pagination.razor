@@ -1,6 +1,7 @@
 @* A Material 3 pagination bar, as markup you own. The behavior stays in the package. *@
 <nav class="md-pagination" aria-label="Pagination" @attributes="Attributes">
-    <button class="md-icon-button" type="button" aria-label="Previous page" @onclick="e => Previous()">
+    <button class="md-icon-button" type="button" aria-label="Previous page"
+            aria-disabled="@(Current <= 1 ? "true" : "false")" @onclick="e => Previous()">
         @if (PreviousIcon is not null)
         {
             <span class="md-icon">@PreviousIcon</span>
@@ -16,7 +17,8 @@
             <span class="md-pagination__label">@number</span>
         </button>
     }
-    <button class="md-icon-button" type="button" aria-label="Next page" @onclick="e => Next()">
+    <button class="md-icon-button" type="button" aria-label="Next page"
+            aria-disabled="@(Current >= Pages ? "true" : "false")" @onclick="e => Next()">
         @if (NextIcon is not null)
         {
             <span class="md-icon">@NextIcon</span>

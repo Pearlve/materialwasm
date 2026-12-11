@@ -38,8 +38,17 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private bool _open;
+    private bool _started;
 
-    private bool IsOpen => _open || Open;
+    private bool IsOpen => _open;
+
+    /// <summary>The row starts from <c>Open</c> and then keeps its own state.</summary>
+    protected override void OnParametersSet()
+    {
+        if (_started) return;
+        _open = Open;
+        _started = true;
+    }
 
     private string Css => "md-tree__item" + (IsOpen ? " md-tree__item--open" : string.Empty);
 
@@ -48,5 +57,8 @@
         _open = !IsOpen;
         OnToggle.InvokeAsync(_open);
         OnSelect.InvokeAsync(default!);
+
+        // The row keeps its own open state, so it draws again without the page.
+        StateHasChanged();
     }
 }

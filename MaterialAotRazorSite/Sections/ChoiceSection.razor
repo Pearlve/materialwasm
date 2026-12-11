@@ -14,7 +14,8 @@
             <Chip Label="Ship" Filter="true" Selected="@_ship" SelectedChanged="ShipChanged" />
             @if (_beta)
             {
-                <Chip Label="Beta" Removable="true" RemoveIcon="Icons.Close" OnRemove="BetaRemoved" />
+                <Chip Label="Beta" Filter="true" Removable="true" RemoveIcon="Icons.Close" OnRemove="BetaRemoved"
+                      Selected="@_betaOn" SelectedChanged="BetaToggled" />
             }
         </ChipSet>
         <span class="site-value">@FilterText</span>
@@ -52,6 +53,7 @@
     private bool _code;
     private bool _ship = true;
     private bool _beta = true;
+    private bool _betaOn;
     private int _view;
     private int _score = 3;
     private System.DateTime? _date = new System.DateTime(2026, 12, 11);
@@ -91,6 +93,8 @@
     private void ShipChanged(bool value) => _ship = value;
 
     private void BetaRemoved() => _beta = false;
+
+    private void BetaToggled(bool value) => _betaOn = value;
 
     private void ViewChanged(int value) => _view = value;
 

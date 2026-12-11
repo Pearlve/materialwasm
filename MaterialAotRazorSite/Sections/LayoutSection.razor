@@ -105,10 +105,10 @@
                     <a class="md-app-bar__link" href="#layout-section">Reports</a>
                 </Nav>
                 <Actions>
-                    <button class="md-icon-button" type="button" aria-label="Search">
+                    <button class="md-icon-button" type="button" aria-label="Search" @onclick="SearchPressed">
                         <span class="md-icon">@Icons.Search</span>
                     </button>
-                    <button class="md-icon-button" type="button" aria-label="Notifications">
+                    <button class="md-icon-button" type="button" aria-label="Notifications" @onclick="NotificationsPressed">
                         <span class="md-icon">@Icons.Notifications</span>
                     </button>
                 </Actions>
@@ -119,17 +119,18 @@
             <h3>BottomAppBar</h3>
             <BottomAppBar>
                 <Actions>
-                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Home">
+                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Home" @onclick="HomePressed">
                         <span class="md-icon">@Icons.Home</span>
                     </button>
-                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Mail">
+                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Mail" @onclick="MailPressed">
                         <span class="md-icon">@Icons.Mail</span>
                     </button>
-                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Settings">
+                    <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Settings" @onclick="SettingsPressed">
                         <span class="md-icon">@Icons.Settings</span>
                     </button>
                 </Actions>
             </BottomAppBar>
+            <p class="site-note">@_pressed</p>
         </div>
 
         <div>
@@ -186,5 +187,17 @@
 @code {
     private bool _menuPressed;
 
+    private string _pressed = string.Empty;
+
     private void MenuPressed(MouseEventArgs args) => _menuPressed = true;
+
+    private void SearchPressed(MouseEventArgs args) => _pressed = "Search pressed.";
+
+    private void NotificationsPressed(MouseEventArgs args) => _pressed = "Notifications pressed.";
+
+    private void HomePressed(MouseEventArgs args) => _pressed = "Home pressed.";
+
+    private void MailPressed(MouseEventArgs args) => _pressed = "Mail pressed.";
+
+    private void SettingsPressed(MouseEventArgs args) => _pressed = "Settings pressed.";
 }

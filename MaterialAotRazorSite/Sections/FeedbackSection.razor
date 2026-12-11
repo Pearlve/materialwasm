@@ -19,11 +19,12 @@
             <Avatar Initials="AD" />
             <Avatar Icon="Icons.Person" />
             <Badge Text="3">
-                <Button Variant="text">Inbox</Button>
+                <Button Variant="text" OnClick="InboxClicked">Inbox</Button>
             </Badge>
             <Tooltip Text="Delete the draft">
-                <Button Variant="text">Hover me</Button>
+                <Button Variant="text" OnClick="HoverClicked">Hover me</Button>
             </Tooltip>
+            <span class="site-value">@_lastAction</span>
         </Stack>
 
         <Stack Gap="8px">
@@ -38,7 +39,7 @@
 
         <EmptyState Title="No drafts" Body="A draft you start shows here." Icon="Icons.Folder">
             <Action>
-                <Button>New draft</Button>
+                <Button OnClick="DraftClicked">New draft</Button>
             </Action>
         </EmptyState>
 
@@ -152,6 +153,14 @@
     };
 
     private void BannerAction(MouseEventArgs args) => _last = "You picked View.";
+
+    private string _lastAction = string.Empty;
+
+    private void InboxClicked(MouseEventArgs args) => _lastAction = "Inbox opened.";
+
+    private void HoverClicked(MouseEventArgs args) => _lastAction = "Draft deleted.";
+
+    private void DraftClicked(MouseEventArgs args) => _lastAction = "New draft started.";
 
     private void OpenDialog(MouseEventArgs args) => _dialogOpen = true;
 

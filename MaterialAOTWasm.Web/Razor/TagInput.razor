@@ -4,7 +4,8 @@
         <div class="md-field__body">
             <input class="md-field__input" placeholder=" " @bind="Draft" @onkeydown="KeyDown" />
             <span class="md-field__label">@Label</span>
-            <button class="md-icon-button md-field__trailing" type="button" aria-label="Add tag" @onclick="e => Add()">
+            <button class="md-icon-button md-field__trailing" type="button" aria-label="Add tag"
+                    aria-disabled="@(string.IsNullOrEmpty(_draft) ? "true" : "false")" @onclick="e => Add()">
                 <span class="md-icon">@(AddIcon ?? Plus)</span>
             </button>
         </div>

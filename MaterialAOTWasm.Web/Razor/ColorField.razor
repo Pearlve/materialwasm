@@ -5,7 +5,8 @@
         @foreach (var color in Palette)
         {
             <button class="md-color @(color == Value ? "md-color--active" : string.Empty)" type="button"
-                    aria-label="@color" style="@("background:" + color)" @onclick="e => Pick(color)"></button>
+                    aria-label="@color" aria-pressed="@(color == Value ? "true" : "false")"
+                    style="@("background:" + color)" @onclick="e => Pick(color)"></button>
         }
     </div>
 </div>

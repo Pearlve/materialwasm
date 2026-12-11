@@ -92,6 +92,7 @@
 
     <h3>Calendar</h3>
     <Calendar Month="Month" Selected="PickedDay" OnPick="DayPicked" />
+    <p class="site-note">Picked: @PickedDay.ToString("d MMMM yyyy")</p>
 
     <h3>Timeline</h3>
     <Timeline Items="Events" />
@@ -126,7 +127,7 @@
 
     private DateTime Month { get; } = new DateTime(2026, 12, 1);
 
-    private DateTime PickedDay { get; } = new DateTime(2026, 12, 11);
+    private DateTime PickedDay { get; set; } = new DateTime(2026, 12, 11);
 
     private IReadOnlyList<DescriptionList.DescriptionItem> Details { get; } = new[]
     {
@@ -157,5 +158,5 @@
 
     private void PageChanged(int page) => Console.WriteLine("[data] page " + page.ToString());
 
-    private void DayPicked(DateTime day) => Console.WriteLine("[data] picked " + day.ToString("d MMMM yyyy"));
+    private void DayPicked(DateTime day) => PickedDay = day;
 }
