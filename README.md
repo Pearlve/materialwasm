@@ -163,6 +163,11 @@ file that the .NET SDK does not set. The package README shows the values.
 Requirements: **.NET SDK 11** (or 10.0.303+), Node.js 24+ (used by the NetWasm
 toolchain).
 
+The code builds with **C# 14** and targets `net10.0`. The version is pinned in
+`Directory.Build.props` at the repository root, so every project uses the same
+one. Do not set `LangVersion` to `latest`: that value follows the installed SDK
+and can put C# 15 on an older runtime, which is unsupported.
+
 ```bash
 dotnet restore
 dotnet run --project MaterialSite

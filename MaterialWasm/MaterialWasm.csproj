@@ -4,7 +4,6 @@
     <OutputType>Library</OutputType>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>MaterialWasm</RootNamespace>
     <Version>0.2.1</Version>
     <PackageId>MaterialWasm</PackageId>
