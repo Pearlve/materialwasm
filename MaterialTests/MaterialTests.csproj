@@ -11,6 +11,13 @@
   <ItemGroup>
     <!-- The controls use this same file, so the tests cover the real code. -->
     <Compile Include="..\MaterialWasm\Core\Pure.cs" Link="Pure.cs" />
+    <!-- The signals, the node bindings and the node itself. BindingControls.cs
+         stays out: it needs the form controls, which need the whole page. -->
+    <Compile Include="..\MaterialWasm\Reactive\**\*.cs"
+             Exclude="..\MaterialWasm\Reactive\BindingControls.cs"
+             LinkBase="Reactive" />
+    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
+    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
   </ItemGroup>
 
   <ItemGroup>

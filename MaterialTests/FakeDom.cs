@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+
+namespace MaterialWasm;
+
+/// <summary>An element that lives in memory instead of the page.</summary>
+internal sealed class FakeElement
+{
+    public FakeElement(string tag) => Tag = tag;
+
+    public string Tag { get; }
+
+    public List<FakeElement> Children { get; } = new();
+
+    public Dictionary<string, string> Attributes { get; } = new();
+
+    public Dictionary<string, string> Styles { get; } = new();
+
+    public HashSet<string> Classes { get; } = new();
+
+    public string Text { get; set; } = string.Empty;
+
+    public string Html { get; set; } = string.Empty;
+
+    public string Value { get; set; } = string.Empty;
+
+    public bool Checked { get; set; }
+
+    public bool Disabled { get; set; }
+
+    public bool Removed { get; set; }
+
+    /// <summary>How many writes the element received, so a test can prove one did not happen.</summary>
+    public int Writes { get; set; }
+
+    public bool HasClass(string name) => Classes.Contains(name);
+}
+
+/// <summary>
+/// The back end that a build normally supplies. The test project compiles this
+/// file in place of the NetWasm and ahead-of-time back ends, so the node and the
+/// bindings run with no page.
+///
+/// A removed element still accepts writes here. The page drops them, and that
+/// would hide a binding that never stopped, so the test must see the write.
+/// </summary>
+internal static class DomBackend
+{
+    private static FakeElement Live(object? handle) => (FakeElement)handle!;
+
+    /// <summary>Counts a write and returns the element it went to.</summary>
+    private static FakeElement Write(object? handle)
+    {
+        var element = Live(handle);
+        element.Writes++;
+        return element;
+    }
+
+    private static Subscription None() => new(() => { });
+
+    internal static object Create(string tag, string className)
+    {
+        var element = new FakeElement(tag);
+        if (!string.IsNullOrEmpty(className)) element.Classes.Add(className);
+        return element;
+    }
+
+    internal static void AddClass(object element, string name) => Write(element).Classes.Add(name);
+
+    internal static void RemoveClass(object element, string name) => Write(element).Classes.Remove(name);
+
+    internal static void ToggleClass(object element, string name, bool on)
+    {
+        if (on) AddClass(element, name);
+        else RemoveClass(element, name);
+    }
+
+    internal static bool HasClass(object element, string name) => Live(element).Classes.Contains(name);
+
+    internal static void SetText(object element, string text) => Write(element).Text = text;
+
+    internal static void SetHtml(object element, string html) => Write(element).Html = html;
+
+    internal static void SetAttribute(object element, string name, string value) =>
+        Write(element).Attributes[name] = value;
+
+    internal static void RemoveAttribute(object element, string name) =>
+        Write(element).Attributes.Remove(name);
+
+    internal static void SetStyle(object element, string property, string value) =>
+        Write(element).Styles[property] = value;
+
+    internal static void Append(object parent, object child) => Live(parent).Children.Add(Live(child));
+
+    internal static void Prepend(object parent, object child) => Append(parent, child);
+
+    internal static void InsertAfter(object parent, object child, object reference) => Append(parent, child);
+
+    internal static void SortTable(object table, int column, bool ascending) => Write(table);
+
+    internal static void Remove(object element) => Live(element).Removed = true;
+
+    internal static void Detach(object element) { }
+
+    internal static Subscription After(int milliseconds, Action handler) => None();
+
+    internal static Subscription On(object element, string eventName, Action handler) => None();
+
+    internal static Subscription OnValue(object element, string eventName, Action<string> handler) => None();
+
+    internal static Subscription OnChecked(object element, string eventName, Action<bool> handler) => None();
+
+    internal static Subscription OnEnter(object element, Action handler) => None();
+
+    internal static Subscription OnSubmit(object form, Action handler) => None();
+
+    internal static Subscription OnKey(object element, Action<string> handler) => None();
+
+    internal static string GetValue(object element) => Live(element).Value;
+
+    internal static void SetValue(object element, string value) => Write(element).Value = value;
+
+    internal static bool GetChecked(object element) => Live(element).Checked;
+
+    internal static void SetChecked(object element, bool value) => Write(element).Checked = value;
+
+    internal static void SetDisabled(object element, bool value) => Write(element).Disabled = value;
+
+    internal static void Focus(object element) { }
+
+    internal static void ScrollIntoView(object element) { }
+
+    internal static void SetDialog(object dialog, bool open) { }
+
+    internal static void ShowSnackbar(object element, int milliseconds) { }
+
+    internal static void HideSnackbar(object element) { }
+
+    internal static void CloseMenu(object menu) { }
+
+    internal static string[] FileNames(object input) => Array.Empty<string>();
+
+    internal static bool Validate(object form) => true;
+
+    internal static void Reset(object form) { }
+
+    internal static Subscription BindMenu(object trigger, object menu) => None();
+
+    internal static Subscription BindContextMenu(object target, object menu) => None();
+
+    internal static Subscription BindOutside(object panel, object except) => None();
+
+    internal static Subscription BindDialogBackdrop(object dialog) => None();
+
+    internal static Subscription BindDialogBackdrop(object dialog, Action onBackdrop) => None();
+
+    internal static void Mount(string selector, object element) { }
+
+    internal static void AppendToBody(object element) { }
+
+    internal static void ScrollTo(string id) { }
+
+    internal static void ScrollTop() { }
+
+    internal static void SetTheme(string theme) { }
+
+    internal static void SetAccent(string accent) { }
+
+    internal static void SetTitle(string title) { }
+
+    internal static bool CopyText(string text) => true;
+}

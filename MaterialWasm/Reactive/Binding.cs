@@ -3,50 +3,12 @@ using System;
 namespace MaterialWasm;
 
 /// <summary>
-/// Connects signals to DOM nodes and form controls. A binding is tied to the node
-/// it writes to, so removing or disposing that node stops the binding.
+/// Connects signals to DOM nodes. A binding is tied to the node it writes to, so
+/// removing or disposing that node stops the binding. The form controls are in
+/// <c>BindingControls.cs</c>.
 /// </summary>
-public static class Binding
+public static partial class Binding
 {
-    /// <summary>Two-way binding between a signal and a text field.</summary>
-    public static IDisposable Bind(this Signal<string> signal, TextField field) =>
-        field.Root.Keep(Pair(
-            Dom.OnValue(field.Input.Handle, "input", value => signal.Set(value)),
-            signal.Subscribe(value => field.SetValue(value))));
-
-    /// <summary>Two-way binding between a signal and a switch.</summary>
-    public static IDisposable Bind(this Signal<bool> signal, Switch control) =>
-        control.Root.Keep(Pair(
-            Dom.OnChecked(control.Input.Handle, "change", value => signal.Set(value)),
-            signal.Subscribe(value => control.IsChecked = value)));
-
-    /// <summary>Two-way binding between a signal and a checkbox.</summary>
-    public static IDisposable Bind(this Signal<bool> signal, Checkbox control) =>
-        control.Root.Keep(Pair(
-            Dom.OnChecked(control.Input.Handle, "change", value => signal.Set(value)),
-            signal.Subscribe(value => control.IsChecked = value)));
-
-    /// <summary>Two-way binding between a signal and a slider.</summary>
-    public static IDisposable Bind(this Signal<int> signal, Slider control) =>
-        control.Root.Keep(Pair(
-            Dom.OnValue(control.Input.Handle, "input", text =>
-            {
-                if (int.TryParse(text, out var value)) signal.Set(value);
-            }),
-            signal.Subscribe(control.SetValue)));
-
-    /// <summary>Two-way binding between a signal and a select field.</summary>
-    public static IDisposable Bind(this Signal<string> signal, SelectField field) =>
-        field.Root.Keep(Pair(
-            Dom.OnValue(field.Select.Handle, "change", value => signal.Set(value)),
-            signal.Subscribe(value => field.Value = value)));
-
-    /// <summary>Two-way binding between a signal and a star rating.</summary>
-    public static IDisposable Bind(this Signal<int> signal, Rating rating) =>
-        rating.Root.Keep(Pair(
-            rating.OnChange(value => signal.Set(value)),
-            signal.Subscribe(value => rating.Value = value)));
-
     /// <summary>Writes the signal text into a node.</summary>
     public static IDisposable Text(this IReadSignal<string> signal, DomNode node) =>
         node.Keep(signal.Subscribe(value => node.SetText(value ?? string.Empty)));
@@ -71,7 +33,8 @@ public static class Binding
     public static IDisposable Style<T>(this IReadSignal<T> signal, DomNode node, string property, Func<T, string> format) =>
         node.Keep(signal.Subscribe(value => node.Style(property, format(value))));
 
-    private static IDisposable Pair(IDisposable fromControl, IDisposable toControl) =>
+    /// <summary>One Dispose stops both halves of a two-way binding.</summary>
+    internal static IDisposable Pair(IDisposable fromControl, IDisposable toControl) =>
         new Subscription(() =>
         {
             fromControl.Dispose();
