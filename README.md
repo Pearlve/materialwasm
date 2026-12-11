@@ -222,11 +222,19 @@ a repository secret, so no one needs it in a shell:
 
 ```bash
 gh secret set NUGET_API_KEY        # paste the key from nuget.org
-gh workflow run publish.yml
 ```
 
-The workflow also runs when you push a `v*` tag. It stops at once when the
-secret is missing, so a click cannot publish by accident.
+GitHub reads a `workflow_dispatch` workflow from the default branch, so
+`gh workflow run publish.yml` fails with `404` while `publish.yml` is only on
+another branch. Start the run in one of these ways:
+
+```bash
+gh workflow run publish.yml --ref main     # once the file is on main
+git tag v0.2.2 && git push origin v0.2.2   # a tag runs the copy on that commit
+```
+
+A tag works without the file on the default branch. The workflow stops at once
+when the secret is missing, so a click cannot publish by accident.
 
 ## Using the library
 
@@ -348,7 +356,9 @@ narrow.
 ## Verification
 
 - `dotnet build` and `dotnet publish -c Release` pass with NetWasm 0.16.1 and
-  the .NET 11.0.101 SDK. The optimized wasm module is about 310 KB.
+  the .NET 11.0.101 SDK. In 0.2.2 the NetWasm page module is 861,935 bytes
+  (about 842 KB), the ahead-of-time module is 2,008,574 bytes (about 1.9 MB),
+  and the stylesheet is 112,868 bytes.
 - A headless Edge smoke test loaded the published site over a static server and
   confirmed that the C# page mounts: all five sections, the app bar, drawer,
   tables, dialogs, fields and gallery are present in the rendered DOM, with no
