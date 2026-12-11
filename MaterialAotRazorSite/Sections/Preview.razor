@@ -144,7 +144,8 @@
         break;
 
     case "Context menu":
-        <ContextMenu Open="true">
+        <Button Variant="tonal" OnClick="ShowContext">Show the menu</Button>
+        <ContextMenu Open="@_contextOpen" OpenChanged="ContextChanged">
             <button class="md-menu__item" type="button" @onclick="CopyItem">Copy</button>
             <button class="md-menu__item" type="button" @onclick="PasteItem">Paste</button>
         </ContextMenu>
@@ -188,7 +189,11 @@
         break;
 
     case "Divider":
-        <Divider />
+        <Stack Gap="8px">
+            <span class="md-text">Above the line</span>
+            <Divider />
+            <span class="md-text">Below the line</span>
+        </Stack>
         break;
 
     case "Empty state":
@@ -852,6 +857,12 @@
 
     // Context menu.
     private string _contextText = string.Empty;
+
+    private bool _contextOpen;
+
+    private void ShowContext(MouseEventArgs args) => _contextOpen = true;
+
+    private void ContextChanged(bool value) => _contextOpen = value;
 
     private void CopyItem(MouseEventArgs args) => _contextText = "Copied.";
 
