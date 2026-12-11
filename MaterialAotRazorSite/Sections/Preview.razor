@@ -1,0 +1,1125 @@
+@* A live preview of one control, for a card on the page. The card passes the
+   name the C# page gives the control, and this file draws the same control with
+   a sample value. A control that reports a change shows the new value beside it,
+   so a click in the card does something. *@
+@switch (Name)
+{
+    case "Accordion":
+        <Accordion Title="Shipping" Open="true">
+            <p class="md-text">Ships in two working days.</p>
+        </Accordion>
+        break;
+
+    case "Alert":
+        <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" Icon="Icons.Info" />
+        break;
+
+    case "Anchor bar":
+        <AnchorBar Items="@_anchorItems" />
+        break;
+
+    case "App shell":
+        <div style="height: 220px">
+            <AppShell Demo="true">
+                <TopBar>
+                    <TopAppBar Title="Shell" MenuIcon="Icons.Menu" />
+                </TopBar>
+                <ChildContent>
+                    <div style="padding: 16px" class="md-text">The main area of the shell.</div>
+                </ChildContent>
+            </AppShell>
+        </div>
+        break;
+
+    case "Autocomplete":
+        <Autocomplete Label="Team" Options="@_teams" LeadingIcon="Icons.Search" ValueChanged="TeamPicked" />
+        <p class="site-note">Team: @_team</p>
+        break;
+
+    case "Avatar":
+        <div class="md-row">
+            <Avatar Initials="AD" />
+            <Avatar Icon="Icons.Person" />
+        </div>
+        break;
+
+    case "Badge":
+        <Badge Text="3">
+            <Button Variant="text" OnClick="BadgeClicked">Inbox</Button>
+        </Badge>
+        <p class="site-note">@_badgeText</p>
+        break;
+
+    case "Banner":
+        <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success" Icon="Icons.Check" />
+        break;
+
+    case "Bottom app bar":
+        <BottomAppBar>
+            <Actions>
+                <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Home" @onclick="HomeB">
+                    <span class="md-icon">@Icons.Home</span>
+                </button>
+                <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Mail" @onclick="MailB">
+                    <span class="md-icon">@Icons.Mail</span>
+                </button>
+            </Actions>
+        </BottomAppBar>
+        <p class="site-note">@_barText</p>
+        break;
+
+    case "Bottom sheet":
+        <Button OnClick="OpenBottom">Open the sheet</Button>
+        <BottomSheet Title="Share" Open="@_bottomOpen" OpenChanged="BottomChanged">
+            <ChildContent>
+                <p class="md-text">Send the link to a teammate.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Done" Primary="true" OnClick="BottomDone" />
+            </Actions>
+        </BottomSheet>
+        break;
+
+    case "Breadcrumbs":
+        <Breadcrumbs Labels="@_trail" Targets="@_trailTargets" Separator="Icons.ArrowForward" />
+        break;
+
+    case "Button":
+        <Button OnClick="ButtonClicked">Click me</Button>
+        <p class="site-note">@_buttonText</p>
+        break;
+
+    case "Calendar":
+        <Calendar Month="@_month" Selected="@_day" OnPick="DayPicked" />
+        <p class="site-note">Picked: @_day.ToString("d MMMM yyyy")</p>
+        break;
+
+    case "Card":
+        <Card Variant="outlined" Title="Ship faster" Subtitle="Material 3" Body="The markup is yours." />
+        break;
+
+    case "Carousel":
+        <Carousel Slides="@_slides" ActiveIndex="0" />
+        break;
+
+    case "Checkbox":
+        <Checkbox Label="Send me the release notes" Value="@_check" ValueChanged="CheckChanged" />
+        <p class="site-note">@(_check ? "on" : "off")</p>
+        break;
+
+    case "Chip":
+        <Chip Label="Design" Filter="true" Selected="@_chip" SelectedChanged="ChipChanged" Icon="Icons.Tag" />
+        <p class="site-note">@(_chip ? "chosen" : "not chosen")</p>
+        break;
+
+    case "Chip set":
+        <ChipSet>
+            <Chip Label="Design" Filter="true" Selected="@_setA" SelectedChanged="SetA" />
+            <Chip Label="Code" Filter="true" Selected="@_setB" SelectedChanged="SetB" />
+        </ChipSet>
+        <p class="site-note">@(_setA ? "Design " : "")@(_setB ? "Code" : "")</p>
+        break;
+
+    case "Circular progress":
+        <CircularProgress Label="Loading" />
+        break;
+
+    case "Colour field":
+        <ColorField Label="Accent" Value="@_color" ValueChanged="ColorChanged" />
+        <p class="site-note">Accent: @_color</p>
+        break;
+
+    case "Command palette":
+        <Button OnClick="OpenPalette">Open the palette</Button>
+        <CommandPalette Open="@_paletteOpen" OpenChanged="PaletteChanged" Items="@_paletteItems"
+                        OnRun="PaletteRan" SearchIcon="Icons.Search" />
+        <p class="site-note">@_paletteText</p>
+        break;
+
+    case "Confirm":
+        <Button OnClick="OpenConfirm">Ask to delete</Button>
+        <Confirm Title="Delete the draft?" Message="This cannot be undone." Open="@_confirmOpen"
+                 OpenChanged="ConfirmChanged" OnConfirm="Confirmed" OnCancel="Cancelled" />
+        <p class="site-note">@_confirmText</p>
+        break;
+
+    case "Context menu":
+        <ContextMenu Open="true">
+            <button class="md-menu__item" type="button" @onclick="CopyItem">Copy</button>
+            <button class="md-menu__item" type="button" @onclick="PasteItem">Paste</button>
+        </ContextMenu>
+        <p class="site-note">@_contextText</p>
+        break;
+
+    case "Copy button":
+        <CopyButton Label="Copy the link" Icon="Icons.Link" CopiedIcon="Icons.Check" OnCopied="Copied" />
+        <p class="site-note">@_copyText</p>
+        break;
+
+    case "Data grid":
+        <DataGrid Headers="@_headers" Rows="@_rows" PageSize="3" PageSizes="@_pageSizes" OnSelect="GridRow" />
+        <p class="site-note">Row: @_gridRow</p>
+        break;
+
+    case "Date picker":
+        <DatePicker Label="Start date" Value="@_date" ValueChanged="DateChanged" />
+        <p class="site-note">@_date.ToString("d MMMM yyyy")</p>
+        break;
+
+    case "Description list":
+        <DescriptionList Items="@_details" />
+        break;
+
+    case "Dialog":
+        <Button OnClick="OpenDialog">Open the dialog</Button>
+        <Dialog Title="Rename the file" Open="@_dialogOpen" OpenChanged="DialogChanged">
+            <ChildContent>
+                <p class="md-text">The new name shows in the list.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Close" Primary="true" OnClick="CloseDialog" />
+            </Actions>
+        </Dialog>
+        break;
+
+    case "Dialog action":
+        <DialogAction Label="Save" Primary="true" OnClick="ActionClicked" />
+        <p class="site-note">@_actionText</p>
+        break;
+
+    case "Divider":
+        <Divider />
+        break;
+
+    case "Empty state":
+        <EmptyState Title="No drafts" Body="A draft you start shows here." Icon="Icons.Folder" />
+        break;
+
+    case "Expansion card":
+        <ExpansionCard Title="What is inside" Icon="Icons.ExpandMore" Expanded="true">
+            <p class="md-text">Any markup you put here shows when the card opens.</p>
+        </ExpansionCard>
+        break;
+
+    case "Floating action button":
+        <Fab Icon="Icons.Add" Label="New item" OnClick="FabClicked" />
+        <p class="site-note">@_fabText</p>
+        break;
+
+    case "File field":
+        <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder" Names="@_fileName"
+                   OnChange="FileChanged" />
+        <p class="site-note">@_fileName</p>
+        break;
+
+    case "Form":
+        <Form OnSubmit="Submitted">
+            <Stack Gap="12px">
+                <TextField Label="Full name" Value="@_formName" OnInput="FormName" />
+                <Button Label="Send" Type="submit" />
+            </Stack>
+        </Form>
+        <p class="site-note">@_formText</p>
+        break;
+
+    case "Form model":
+        <MaterialForm Id="preview-form">
+            <Stack Gap="12px">
+                <TextField Label="Full name" Value="@_modelName" OnInput="ModelName" />
+                <TextField Label="Work email" Type="email" Value="@_modelEmail" OnInput="ModelEmail" />
+            </Stack>
+        </MaterialForm>
+        <p class="site-note">@_modelName @_modelEmail</p>
+        break;
+
+    case "Grid":
+        <Grid Columns="12" Gap="8px">
+            <GridItem Span="8">
+                <div class="md-card md-card--filled"><div class="md-card__content"><p class="md-card__body">Eight</p></div></div>
+            </GridItem>
+            <GridItem Span="4">
+                <div class="md-card md-card--filled"><div class="md-card__content"><p class="md-card__body">Four</p></div></div>
+            </GridItem>
+        </Grid>
+        break;
+
+    case "Grid item":
+        <Grid Columns="12" Gap="8px">
+            <GridItem Span="12">
+                <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">Twelve columns</p></div></div>
+            </GridItem>
+        </Grid>
+        break;
+
+    case "Icon button":
+        <IconButton Icon="Icons.Search" Label="Search" OnClick="IconClicked" />
+        <p class="site-note">@_iconText</p>
+        break;
+
+    case "Keyed list":
+        <p class="site-note">This control is C# only. The card shows its code.</p>
+        break;
+
+    case "Linear progress":
+        <LinearProgress Value="40" Label="Upload" />
+        break;
+
+    case "List":
+        <MaterialList>
+            <ListItem Headline="Deploy the site" Supporting="Two minutes" LeadingIcon="Icons.Play" OnClick="ListRow" />
+            <ListItem Headline="Check the logs" Supporting="No errors" LeadingIcon="Icons.List" />
+        </MaterialList>
+        <p class="site-note">@_listText</p>
+        break;
+
+    case "List item":
+        <MaterialList>
+            <ListItem Headline="Deploy the site" Supporting="Two minutes" LeadingIcon="Icons.Play" OnClick="ItemRow" />
+        </MaterialList>
+        <p class="site-note">@_itemText</p>
+        break;
+
+    case "Masked field":
+        <MaskedField Label="Phone" Pattern="###-###-####" Value="@_phone" ValueChanged="PhoneChanged" />
+        <p class="site-note">@_phone</p>
+        break;
+
+    case "Menu":
+        <Menu Open="@_menuOpen" OpenChanged="MenuChanged">
+            <Trigger>
+                <Button Variant="outlined" OnClick="ToggleMenu">Actions</Button>
+            </Trigger>
+            <ChildContent>
+                <button class="md-menu__item" type="button" @onclick="RenameItem">Rename</button>
+                <button class="md-menu__item" type="button" @onclick="DeleteItem">Delete</button>
+            </ChildContent>
+        </Menu>
+        <p class="site-note">@_menuText</p>
+        break;
+
+    case "Motion":
+        <p class="site-note">This control is C# only. The card shows its code.</p>
+        break;
+
+    case "Navigation bar":
+        <NavigationBar Items="@_barItems" OnSelect="BarChosen" />
+        <p class="site-note">Chosen: @_navBar</p>
+        break;
+
+    case "Navigation drawer":
+        <div style="position: relative; height: 260px; overflow: hidden; border: 1px solid var(--md-outline-variant); border-radius: 12px">
+            <NavigationDrawer Open="false" style="position: absolute; top: 0; height: 100%">
+                <Header>
+                    <span class="md-text-sm">Material</span>
+                </Header>
+                <Items>
+                    <a class="md-nav-item md-nav-item--active" href="#components">
+                        <span class="md-icon md-nav-item__icon">@Icons.Home</span>
+                        <span class="md-nav-item__label">Home</span>
+                    </a>
+                    <a class="md-nav-item" href="#components">
+                        <span class="md-icon md-nav-item__icon">@Icons.Search</span>
+                        <span class="md-nav-item__label">Search</span>
+                    </a>
+                </Items>
+            </NavigationDrawer>
+        </div>
+        break;
+
+    case "Navigation rail":
+        <div style="height: 260px; display: flex">
+            <NavigationRail Items="@_railItems" OnSelect="RailChosen" />
+        </div>
+        <p class="site-note">Chosen: @_rail</p>
+        break;
+
+    case "Number field":
+        <NumberField Label="Seats" Min="1" Max="50" Value="@_seats" PlusIcon="Icons.Add" ValueChanged="SeatsChanged" />
+        <p class="site-note">Seats: @_seats</p>
+        break;
+
+    case "One-time code field":
+        <OtpField Label="Verification code" Length="6" Value="@_otp" ValueChanged="OtpChanged" />
+        <p class="site-note">Code: @_otp</p>
+        break;
+
+    case "Pagination":
+        <Pagination Pages="5" Current="@_page" CurrentChanged="PageChosen" PreviousIcon="Icons.ArrowForward"
+                    NextIcon="Icons.ArrowForward" />
+        <p class="site-note">Page @_page of 5</p>
+        break;
+
+    case "Popover":
+        <Popover Open="@_popOpen" OpenChanged="PopChanged">
+            <Anchor>
+                <Button Variant="text" OnClick="TogglePopover">Show the panel</Button>
+            </Anchor>
+            <Panel>
+                <p class="md-text">A panel under the anchor.</p>
+            </Panel>
+        </Popover>
+        break;
+
+    case "Progress button":
+        <ProgressButton Label="Save" OnWork="Worked" />
+        <p class="site-note">@_workText</p>
+        break;
+
+    case "Radio group":
+        <RadioGroup Name="plan" Options="@_plans" Value="@_plan" ValueChanged="PlanChanged" />
+        <p class="site-note">Plan: @_plan</p>
+        break;
+
+    case "Range slider":
+        <RangeSlider Label="Budget" Min="0" Max="100" Low="@_low" High="@_high" Suffix="%" ValueChanged="RangeChanged" />
+        <p class="site-note">@_low to @_high</p>
+        break;
+
+    case "Rating":
+        <Rating Label="Score" Value="@_score" ValueChanged="ScoreChanged" StarIcon="Icons.Star" />
+        <p class="site-note">@_score of 5</p>
+        break;
+
+    case "Required label":
+        <RequiredLabel Text="Filters" Required="true" />
+        break;
+
+    case "Required mark":
+        <RequiredMark Required="true" />
+        break;
+
+    case "Responsive nav":
+        <ResponsiveNav Items="@_navItems" OnSelect="NavChosen" />
+        <p class="site-note">Chosen: @_nav</p>
+        break;
+
+    case "Row details":
+        <div class="md-table-wrap">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="md-table__row">
+                        <td>api-1</td>
+                        <td>Healthy</td>
+                    </tr>
+                    <RowDetails Columns="2" Expanded="true">
+                        <p class="md-text">Two deploys today, no restarts.</p>
+                    </RowDetails>
+                </tbody>
+            </table>
+        </div>
+        break;
+
+    case "Search bar":
+        <SearchBar Placeholder="Search the catalog" Icon="Icons.Search" ClearIcon="Icons.Close"
+                   Value="@_search" ValueChanged="SearchChanged" />
+        <p class="site-note">Search: @_search</p>
+        break;
+
+    case "Section":
+        <Section>
+            <p class="md-text">A section gives its content padding.</p>
+        </Section>
+        break;
+
+    case "Segmented button":
+        <Segmented Labels="@_views" Selected="@_view" SelectedChanged="ViewChanged" Icon="Icons.Calendar" />
+        <p class="site-note">Showing: @_views[_view]</p>
+        break;
+
+    case "Select field":
+        <SelectField Label="Region" Options="@_regions" Selected="@_region" Chevron="Icons.ExpandMore"
+                     ValueChanged="RegionChanged" />
+        <p class="site-note">Region: @_region</p>
+        break;
+
+    case "Side sheet":
+        <Button OnClick="OpenSide">Open the sheet</Button>
+        <SideSheet Title="Filters" Side="end" Open="@_sideOpen" OpenChanged="SideChanged">
+            <ChildContent>
+                <p class="md-text">Pick the rows the table shows.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Apply" Primary="true" OnClick="SideDone" />
+            </Actions>
+        </SideSheet>
+        break;
+
+    case "Skeleton":
+        <Stack Gap="8px">
+            <Skeleton Width="180px" Height="16px" />
+            <Skeleton Shape="circle" Width="40px" Height="40px" />
+        </Stack>
+        break;
+
+    case "Slider":
+        <Slider Label="Replicas" Min="1" Max="9" Value="@_slider" Suffix=" pods" ValueChanged="SliderChanged" />
+        <p class="site-note">@_slider pods</p>
+        break;
+
+    case "Snackbar":
+        <Button Variant="tonal" OnClick="ShowSnack">Show the message</Button>
+        @if (_snackOpen)
+        {
+            <Snackbar Message="The site is published." ActionLabel="Undo" Open="true" OnAction="SnackUndo" />
+        }
+        <p class="site-note">@_snackText</p>
+        break;
+
+    case "Speed dial":
+        <SpeedDial Icon="Icons.Add" Label="Quick actions" Actions="@_dialActions" ActionClicked="DialPicked" />
+        <p class="site-note">@_dialText</p>
+        break;
+
+    case "Split button":
+        <SplitButton Label="Deploy" Icon="Icons.Play" Chevron="Icons.ExpandMore" Items="@_splitItems"
+                     OnClick="SplitClicked" ItemClicked="SplitPicked" />
+        <p class="site-note">@_splitText</p>
+        break;
+
+    case "Split pane":
+        <SplitPane Ratio="0.4">
+            <Start>
+                <div style="padding: 16px" class="md-text">Start pane</div>
+            </Start>
+            <End>
+                <div style="padding: 16px" class="md-text">End pane</div>
+            </End>
+        </SplitPane>
+        break;
+
+    case "Stack":
+        <Stack Direction="horizontal" Gap="8px">
+            <span class="md-pill">One</span>
+            <span class="md-pill">Two</span>
+            <span class="md-pill">Three</span>
+        </Stack>
+        break;
+
+    case "Stat":
+        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="positive" />
+        break;
+
+    case "Stepper":
+        <Stepper Steps="@_steps" Active="1" />
+        break;
+
+    case "Switch":
+        <Switch Label="Auto-deploy on merge" Value="@_switch" ValueChanged="SwitchChanged" />
+        <p class="site-note">@(_switch ? "on" : "off")</p>
+        break;
+
+    case "Table":
+        <Table Headers="@_headers" Rows="@_rows" />
+        break;
+
+    case "Table of contents":
+        <TableOfContents Items="@_tocItems" OnSelect="TocChosen" />
+        <p class="site-note">Chosen: @_toc</p>
+        break;
+
+    case "Tabs":
+        <Tabs Labels="@_tabLabels" Panels="@_tabPanels" SelectedIndex="@_tab" SelectedIndexChanged="TabChosen" />
+        <p class="site-note">Tab @(_tab + 1) is shown</p>
+        break;
+
+    case "Tag input":
+        <TagInput Label="Labels" AddIcon="Icons.Add" ValuesChanged="TagsChanged" />
+        <p class="site-note">Tags: @(string.Join(", ", _tags))</p>
+        break;
+
+    case "Text area":
+        <TextArea Label="Notes" Rows="3" Value="@_notes" ValueChanged="NotesChanged" />
+        <p class="site-note">@_notes</p>
+        break;
+
+    case "Text field":
+        <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email" OnInput="EmailChanged" />
+        <p class="site-note">Work email: @_email</p>
+        break;
+
+    case "Theme toggle":
+        <ThemeToggle Mode="@_themeMode" Icon="Icons.Moon" OnToggle="ThemeToggled" />
+        <p class="site-note">@_themeMode scheme</p>
+        break;
+
+    case "Time picker":
+        <TimePicker Label="Start time" Value="@_time" ValueChanged="TimeChanged" />
+        <p class="site-note">@(_time.Hours.ToString("00") + ":" + _time.Minutes.ToString("00"))</p>
+        break;
+
+    case "Timeline":
+        <Timeline Items="@_events" />
+        break;
+
+    case "Toast queue":
+        <SnackbarHost />
+        <p class="site-note">A host any handler shows, with one action.</p>
+        break;
+
+    case "Tooltip":
+        <Tooltip Text="Delete the draft">
+            <Button Variant="text">Hover me</Button>
+        </Tooltip>
+        break;
+
+    case "Top app bar":
+        <TopAppBar Title="Dashboard" MenuIcon="Icons.Menu" OnMenu="TopMenu" />
+        <p class="site-note">@_topText</p>
+        break;
+
+    case "Tree item":
+        <ul class="md-tree">
+            <TreeItem Label="src" Icon="Icons.Folder" Open="true" />
+        </ul>
+        break;
+
+    case "Tree view":
+        <TreeView>
+            <TreeItem Label="src" Icon="Icons.Folder" Open="true">
+                <TreeItem Label="Program.cs" Icon="Icons.List" />
+                <TreeItem Label="Site.razor" Icon="Icons.List" />
+            </TreeItem>
+        </TreeView>
+        break;
+
+    case "Validation provider":
+        <TextField Label="Work email" Type="email" Value="@_rulesValue" Error="@_rulesError" OnInput="RulesValue" />
+        <Button Variant="outlined" OnClick="CheckRules">Check</Button>
+        <p class="site-note">@_rulesText</p>
+        break;
+
+    case "Virtual list":
+        <VirtualList Count="200" Height="200px" RowHeight="44">
+            <ItemTemplate Context="index">
+                <span class="md-vlist__text">@("Row " + (index + 1).ToString() + " of 200")</span>
+            </ItemTemplate>
+        </VirtualList>
+        break;
+
+    case "Wizard":
+        <Wizard Titles="@_wizardTitles" Pages="@_wizardPages" Step="@_wizardStep" StepChanged="WizardMoved" />
+        <p class="site-note">Step @(_wizardStep + 1) of @_wizardTitles.Count</p>
+        break;
+
+    case "Container":
+        <Container>
+            <p class="md-text">A centred page width with a side margin.</p>
+        </Container>
+        break;
+
+    case "Cluster":
+        <Cluster Gap="6px">
+            <span class="md-pill">Design</span>
+            <span class="md-pill">Code</span>
+            <span class="md-pill">Ship</span>
+            <span class="md-pill">Review</span>
+        </Cluster>
+        break;
+
+    case "Columns":
+        <Columns Count="3" Gap="12px">
+            <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">First</p></div></div>
+            <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">Second</p></div></div>
+            <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">Third</p></div></div>
+        </Columns>
+        break;
+
+    case "Show":
+        <Show Mode="above" Breakpoint="medium">
+            <p class="md-text">This line shows at medium width and wider.</p>
+        </Show>
+        break;
+
+    case "Hide":
+        <Hide Mode="below" Breakpoint="medium">
+            <p class="md-text">This line hides at medium width and wider.</p>
+        </Hide>
+        break;
+
+    case "Error provider":
+        <p class="site-note">This control is C# only. The card shows its code.</p>
+        break;
+
+    default:
+        <p class="site-note">No preview for @Name yet.</p>
+        break;
+}
+
+@code {
+    /// <summary>The name of the control, as the C# page gives it.</summary>
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    // Fixed lists the previews share.
+    private static readonly string[] _teams = new[] { "Design", "Platform", "Growth" };
+    private static readonly string[] _regions = new[] { "Europe", "Asia", "Americas" };
+    private static readonly string[] _plans = new[] { "Free", "Team", "Enterprise" };
+    private static readonly string[] _views = new[] { "Day", "Week", "Month" };
+    private static readonly string[] _steps = new[] { "Account", "Address", "Pay" };
+    private static readonly string[] _trail = new[] { "Home", "Controls", "Navigation" };
+    private static readonly string[] _trailTargets = new[] { "home", "controls", "navigation" };
+    private static readonly string[] _headers = new[] { "Name", "Region", "Status" };
+    private static readonly string[] _tabLabels = new[] { "Overview", "Details", "History" };
+    private static readonly IReadOnlyList<string> _wizardTitles = new[] { "Account", "Address", "Pay" };
+    private static readonly IReadOnlyList<int> _pageSizes = new[] { 3, 5, 0 };
+
+    private static readonly string[][] _rows = new[]
+    {
+        new[] { "api-1", "eu-west-1", "Healthy" },
+        new[] { "api-2", "us-east-1", "Healthy" },
+        new[] { "worker-1", "eu-west-1", "Restarting" },
+        new[] { "db-1", "eu-west-1", "Healthy" },
+    };
+
+    private static readonly IReadOnlyList<RenderFragment> _tabPanels = new List<RenderFragment>
+    {
+        b => b.AddMarkupContent(0, "<p>The overview panel.</p>"),
+        b => b.AddMarkupContent(0, "<p>The details panel.</p>"),
+        b => b.AddMarkupContent(0, "<p>The history panel.</p>")
+    };
+
+    private static readonly IReadOnlyList<RenderFragment> _wizardPages = new List<RenderFragment>
+    {
+        b => b.AddMarkupContent(0, "<p>Who are you?</p>"),
+        b => b.AddMarkupContent(0, "<p>Where do we send it?</p>"),
+        b => b.AddMarkupContent(0, "<p>How do you pay?</p>")
+    };
+
+    private static readonly IReadOnlyList<RenderFragment> _slides = new RenderFragment[]
+    {
+        b => b.AddContent(0, "Slide one: the overview."),
+        b => b.AddContent(0, "Slide two: the details."),
+        b => b.AddContent(0, "Slide three: the end."),
+    };
+
+    private static readonly IReadOnlyList<AnchorBar.AnchorBarItem> _anchorItems = new[]
+    {
+        new AnchorBar.AnchorBarItem("Layout", "layout"),
+        new AnchorBar.AnchorBarItem("Inputs", "inputs"),
+        new AnchorBar.AnchorBarItem("Navigation", "navigation"),
+    };
+
+    private static readonly IReadOnlyList<NavigationBar.NavigationBarItem> _barItems = new[]
+    {
+        new NavigationBar.NavigationBarItem("Home", "home", Icons.Home, true),
+        new NavigationBar.NavigationBarItem("Search", "search", Icons.Search),
+        new NavigationBar.NavigationBarItem("Mail", "mail", Icons.Mail),
+    };
+
+    private static readonly IReadOnlyList<NavigationRail.NavigationRailItem> _railItems = new[]
+    {
+        new NavigationRail.NavigationRailItem("Home", "home", Icons.Home, true),
+        new NavigationRail.NavigationRailItem("Search", "search", Icons.Search),
+        new NavigationRail.NavigationRailItem("Mail", "mail", Icons.Mail),
+    };
+
+    private static readonly IReadOnlyList<ResponsiveNav.ResponsiveNavItem> _navItems = new[]
+    {
+        new ResponsiveNav.ResponsiveNavItem("Home", "home", Icons.Home, true),
+        new ResponsiveNav.ResponsiveNavItem("Search", "search", Icons.Search),
+    };
+
+    private static readonly IReadOnlyList<TableOfContents.TableOfContentsItem> _tocItems = new[]
+    {
+        new TableOfContents.TableOfContentsItem("Layout", "layout", true),
+        new TableOfContents.TableOfContentsItem("Inputs", "inputs"),
+    };
+
+    private static readonly IReadOnlyList<DescriptionList.DescriptionItem> _details = new[]
+    {
+        new DescriptionList.DescriptionItem("Region", "eu-west-1"),
+        new DescriptionList.DescriptionItem("Size", "1.5 MB"),
+    };
+
+    private static readonly IReadOnlyList<Timeline.TimelineItem> _events = new[]
+    {
+        new Timeline.TimelineItem("Build", "09:12", "The pass wrote the C#.", Icons.Check, true),
+        new Timeline.TimelineItem("Deploy", "09:20", "The site is live."),
+    };
+
+    private static readonly IReadOnlyList<SplitButton.SplitButtonItem> _splitItems = new[]
+    {
+        new SplitButton.SplitButtonItem("Deploy to staging", Icons.Check),
+        new SplitButton.SplitButtonItem("Deploy to production", Icons.ArrowForward),
+    };
+
+    private static readonly IReadOnlyList<SpeedDial.SpeedDialAction> _dialActions = new[]
+    {
+        new SpeedDial.SpeedDialAction("New file", Icons.Add),
+        new SpeedDial.SpeedDialAction("Upload", Icons.Download),
+    };
+
+    private static IReadOnlyList<CommandPalette.PaletteItem> _paletteItems => new CommandPalette.PaletteItem[]
+    {
+        new CommandPalette.PaletteItem("New file", Icons.Add),
+        new CommandPalette.PaletteItem("Search", Icons.Search),
+    };
+
+    // Accordion has no state here: the card shows it open.
+
+    // Anchor bar has no state here.
+
+    // Autocomplete.
+    private string _team = string.Empty;
+
+    private void TeamPicked(string value) => _team = value;
+
+    // Badge.
+    private string _badgeText = string.Empty;
+
+    private void BadgeClicked(MouseEventArgs args) => _badgeText = "Inbox opened.";
+
+    // Bottom app bar.
+    private string _barText = string.Empty;
+
+    private void HomeB(MouseEventArgs args) => _barText = "Home pressed.";
+
+    private void MailB(MouseEventArgs args) => _barText = "Mail pressed.";
+
+    // Bottom sheet.
+    private bool _bottomOpen;
+
+    private void OpenBottom(MouseEventArgs args) => _bottomOpen = true;
+
+    private void BottomChanged(bool open) => _bottomOpen = open;
+
+    private void BottomDone(MouseEventArgs args) => _bottomOpen = false;
+
+    // Button.
+    private string _buttonText = "Nothing pressed yet.";
+
+    private void ButtonClicked(MouseEventArgs args) => _buttonText = "The button ran.";
+
+    // Calendar.
+    private DateTime _month = new DateTime(2026, 12, 1);
+    private DateTime _day = new DateTime(2026, 12, 11);
+
+    private void DayPicked(DateTime day) => _day = day;
+
+    // Checkbox.
+    private bool _check = true;
+
+    private void CheckChanged(bool value) => _check = value;
+
+    // Chip.
+    private bool _chip = true;
+
+    private void ChipChanged(bool value) => _chip = value;
+
+    // Chip set.
+    private bool _setA = true;
+    private bool _setB;
+
+    private void SetA(bool value) => _setA = value;
+
+    private void SetB(bool value) => _setB = value;
+
+    // Colour field.
+    private string _color = "#6750a4";
+
+    private void ColorChanged(string value) => _color = value;
+
+    // Command palette.
+    private bool _paletteOpen;
+    private string _paletteText = string.Empty;
+
+    private void OpenPalette(MouseEventArgs args) => _paletteOpen = true;
+
+    private void PaletteChanged(bool open) => _paletteOpen = open;
+
+    private void PaletteRan(CommandPalette.PaletteItem item)
+    {
+        _paletteText = "Ran " + item.Label + ".";
+        _paletteOpen = false;
+    }
+
+    // Confirm.
+    private bool _confirmOpen;
+    private string _confirmText = string.Empty;
+
+    private void OpenConfirm(MouseEventArgs args) => _confirmOpen = true;
+
+    private void ConfirmChanged(bool open) => _confirmOpen = open;
+
+    private void Confirmed() => _confirmText = "Deleted.";
+
+    private void Cancelled() => _confirmText = "Kept.";
+
+    // Context menu.
+    private string _contextText = string.Empty;
+
+    private void CopyItem(MouseEventArgs args) => _contextText = "Copied.";
+
+    private void PasteItem(MouseEventArgs args) => _contextText = "Pasted.";
+
+    // Copy button.
+    private string _copyText = string.Empty;
+
+    private void Copied() => _copyText = "Copied to the clipboard.";
+
+    // Data grid.
+    private int _gridRow = -1;
+
+    private void GridRow(int row) => _gridRow = row;
+
+    // Date picker.
+    private DateTime _date = new DateTime(2026, 12, 11);
+
+    private void DateChanged(DateTime value) => _date = value;
+
+    // Dialog.
+    private bool _dialogOpen;
+
+    private void OpenDialog(MouseEventArgs args) => _dialogOpen = true;
+
+    private void DialogChanged(bool open) => _dialogOpen = open;
+
+    private void CloseDialog(MouseEventArgs args) => _dialogOpen = false;
+
+    // Dialog action.
+    private string _actionText = string.Empty;
+
+    private void ActionClicked(MouseEventArgs args) => _actionText = "The action ran.";
+
+    // Floating action button.
+    private string _fabText = string.Empty;
+
+    private void FabClicked(MouseEventArgs args) => _fabText = "New item.";
+
+    // File field.
+    private string _fileName = string.Empty;
+
+    private void FileChanged(ChangeEventArgs args) => _fileName = args.Value?.ToString() ?? string.Empty;
+
+    // Form.
+    private string _formName = string.Empty;
+    private string _formText = "Nothing sent yet.";
+
+    private void FormName(ChangeEventArgs args) => _formName = args.Value?.ToString() ?? string.Empty;
+
+    private void Submitted() => _formText = _formName.Length == 0 ? "The form needs a name." : "Sent for " + _formName + ".";
+
+    // Form model.
+    private string _modelName = string.Empty;
+    private string _modelEmail = string.Empty;
+
+    private void ModelName(ChangeEventArgs args) => _modelName = args.Value?.ToString() ?? string.Empty;
+
+    private void ModelEmail(ChangeEventArgs args) => _modelEmail = args.Value?.ToString() ?? string.Empty;
+
+    // Icon button.
+    private string _iconText = string.Empty;
+
+    private void IconClicked(MouseEventArgs args) => _iconText = "Search pressed.";
+
+    // List and List item.
+    private string _listText = string.Empty;
+    private string _itemText = string.Empty;
+
+    private void ListRow(MouseEventArgs args) => _listText = "Deploy the site picked.";
+
+    private void ItemRow(MouseEventArgs args) => _itemText = "Deploy the site picked.";
+
+    // Masked field.
+    private string _phone = "5551234567";
+
+    private void PhoneChanged(string value) => _phone = value;
+
+    // Menu.
+    private bool _menuOpen;
+    private string _menuText = string.Empty;
+
+    private void ToggleMenu(MouseEventArgs args) => _menuOpen = !_menuOpen;
+
+    private void MenuChanged(bool open) => _menuOpen = open;
+
+    private void RenameItem(MouseEventArgs args)
+    {
+        _menuText = "Rename picked.";
+        _menuOpen = false;
+    }
+
+    private void DeleteItem(MouseEventArgs args)
+    {
+        _menuText = "Delete picked.";
+        _menuOpen = false;
+    }
+
+    // Navigation bar, rail and responsive nav.
+    private string _navBar = "home";
+    private string _rail = "home";
+    private string _nav = "home";
+
+    private void BarChosen(string target) => _navBar = target;
+
+    private void RailChosen(string target) => _rail = target;
+
+    private void NavChosen(string target) => _nav = target;
+
+    // Number field.
+    private double _seats = 8;
+
+    private void SeatsChanged(double value) => _seats = value;
+
+    // One-time code field.
+    private string _otp = "123456";
+
+    private void OtpChanged(string value) => _otp = value;
+
+    // Pagination.
+    private int _page = 1;
+
+    private void PageChosen(int page) => _page = page;
+
+    // Popover.
+    private bool _popOpen;
+
+    private void TogglePopover(MouseEventArgs args) => _popOpen = !_popOpen;
+
+    private void PopChanged(bool open) => _popOpen = open;
+
+    // Progress button.
+    private string _workText = string.Empty;
+
+    private void Worked() => _workText = "Saved.";
+
+    // Radio group.
+    private string? _plan = "Team";
+
+    private void PlanChanged(string? value) => _plan = value;
+
+    // Range slider.
+    private int _low = 20;
+    private int _high = 80;
+
+    private void RangeChanged((int Low, int High) value)
+    {
+        _low = value.Low;
+        _high = value.High;
+    }
+
+    // Rating.
+    private int _score = 3;
+
+    private void ScoreChanged(int value) => _score = value;
+
+    // Search bar.
+    private string _search = string.Empty;
+
+    private void SearchChanged(string value) => _search = value;
+
+    // Segmented button.
+    private int _view;
+
+    private void ViewChanged(int value) => _view = value;
+
+    // Select field.
+    private string _region = "Europe";
+
+    private void RegionChanged(string value) => _region = value;
+
+    // Side sheet.
+    private bool _sideOpen;
+
+    private void OpenSide(MouseEventArgs args) => _sideOpen = true;
+
+    private void SideChanged(bool open) => _sideOpen = open;
+
+    private void SideDone(MouseEventArgs args) => _sideOpen = false;
+
+    // Slider.
+    private int _slider = 3;
+
+    private void SliderChanged(int value) => _slider = value;
+
+    // Snackbar.
+    private string _snackText = string.Empty;
+
+    private bool _snackOpen;
+
+
+    private void ShowSnack(MouseEventArgs args) => _snackOpen = true;
+
+    private void SnackUndo(MouseEventArgs args) => _snackText = "Undone.";
+
+    // Speed dial and split button.
+    private string _dialText = string.Empty;
+    private string _splitText = string.Empty;
+
+    private void DialPicked(string label) => _dialText = label + " picked.";
+
+    private void SplitClicked(MouseEventArgs args) => _splitText = "Deploy pressed.";
+
+    private void SplitPicked(string label) => _splitText = label + " picked.";
+
+    // Switch.
+    private bool _switch;
+
+    private void SwitchChanged(bool value) => _switch = value;
+
+    // Table of contents.
+    private string _toc = "layout";
+
+    private void TocChosen(string target) => _toc = target;
+
+    // Tabs.
+    private int _tab;
+
+    private void TabChosen(int index) => _tab = index;
+
+    // Tag input.
+    private string[] _tags = new[] { "design" };
+
+    private void TagsChanged(string[] values) => _tags = values;
+
+    // Text area.
+    private string _notes = "Ship it on Friday.";
+
+    private void NotesChanged(string value) => _notes = value;
+
+    // Text field.
+    private string _email = "ada@example.com";
+
+    private void EmailChanged(ChangeEventArgs args) => _email = args.Value?.ToString() ?? string.Empty;
+
+    // Theme toggle.
+    private string _themeMode = "light";
+
+    private void ThemeToggled(MouseEventArgs args) => _themeMode = _themeMode == "light" ? "dark" : "light";
+
+    // Time picker.
+    private TimeSpan _time = new TimeSpan(9, 30, 0);
+
+    private void TimeChanged(TimeSpan value) => _time = value;
+
+    // Top app bar.
+    private string _topText = string.Empty;
+
+    private void TopMenu(MouseEventArgs args) => _topText = "The menu was pressed.";
+
+    // Validation provider.
+    private string _rulesValue = string.Empty;
+    private string? _rulesError;
+    private string _rulesText = "Nothing checked yet.";
+
+    private void RulesValue(ChangeEventArgs args) => _rulesValue = args.Value?.ToString() ?? string.Empty;
+
+    private void CheckRules(MouseEventArgs args)
+    {
+        _rulesError = FormRules.First(
+            FormRules.Required(_rulesValue, "Work email"),
+            FormRules.Email(_rulesValue, "Work email"));
+
+        _rulesText = _rulesError ?? "The value is good.";
+    }
+
+    // Wizard.
+    private int _wizardStep;
+
+    private void WizardMoved(int step) => _wizardStep = step;
+}

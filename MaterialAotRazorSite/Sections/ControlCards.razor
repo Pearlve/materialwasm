@@ -4,13 +4,7 @@
 <div class="md-showcase">
     @foreach (var card in All)
     {
-        <div class="md-card md-card--outlined md-catalog__card" id="control-@card.Id">
-            <div class="md-specimen__head">
-                <span class="md-specimen__title">@card.Name</span>
-                <p class="md-specimen__desc">@card.Description</p>
-            </div>
-            <pre class="md-code"><code>@card.Code</code></pre>
-        </div>
+        <CardTabs Id="@card.Id" Name="@card.Name" Description="@card.Description" Snippet="@card.Code" />
     }
 </div>
 
