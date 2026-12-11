@@ -1,0 +1,18 @@
+@* The theme of a part of the page: a scheme and an accent. The tokens are CSS
+   variables, so a provider scopes them to its own part of the page. *@
+<div class="md-theme" data-theme="@Mode" data-accent="@Accent" @attributes="Attributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>"light" or "dark".</summary>
+    [Parameter] public string Mode { get; set; } = "light";
+
+    /// <summary>"violet", "blue", "green", "orange" or "rose".</summary>
+    [Parameter] public string Accent { get; set; } = "violet";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

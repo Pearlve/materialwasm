@@ -24,6 +24,19 @@
             <span class="md-pill">@_accent accent</span>
             <span class="md-pill">Material 3 tokens</span>
         </div>
+
+        <ThemeProvider Mode="dark" Accent="blue" style="margin-top: 22px">
+            <p class="md-eyebrow">ThemeProvider</p>
+            <h3>A dark part inside a light page</h3>
+            <p>The provider sets the tokens on its own box, so this part is dark and the rest of the page keeps its scheme.</p>
+            <div class="md-row">
+                <Button Label="Filled" />
+                <Button Label="Outlined" Variant="outlined" />
+                <Button Label="Text" Variant="text" />
+            </div>
+        </ThemeProvider>
+
+        <ControlCards Family="theming" />
     </Container>
 </Section>
 

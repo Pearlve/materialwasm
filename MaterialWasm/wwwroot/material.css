@@ -3129,3 +3129,19 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
     scroll-behavior: auto !important;
   }
 }
+
+/* A theme provider scopes the tokens to its own part of the page. */
+.md-theme {
+  color: var(--md-on-surface);
+  background: var(--md-surface);
+  padding: 24px;
+  border-radius: 16px;
+}
+
+/* A form stacks its fields, and a form grid puts two of them side by side. */
+.md-form { display: flex; flex-direction: column; gap: 18px; }
+.md-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+@media (max-width: 720px) {
+  .md-form-grid { grid-template-columns: 1fr; }
+}

@@ -46,6 +46,24 @@
             }, 4000);
         }
 
+        // The headless check sends the form with ?submit, then reads the note under it.
+        if (location.search.indexOf("submit") >= 0) {
+            var submittries = 0;
+            var submittimer = setInterval(function () {
+                var button = document.querySelector('#app form button[type="submit"]');
+                if (button) {
+                    clearInterval(submittimer);
+                    setTimeout(function () {
+                        button.click();
+                        var note = document.querySelector("#app .site-note");
+                        console.log("[page] form: " + (note ? note.textContent : "no note") + "\n");
+                    }, 300);
+                } else if (++submittries > 100) {
+                    clearInterval(submittimer);
+                }
+            }, 100);
+        }
+
         // The headless check reads a lower part of the page with ?offset=<pixels>.
         var offsetMatch = location.search.match(/offset=(\d+)/);
         if (offsetMatch) {

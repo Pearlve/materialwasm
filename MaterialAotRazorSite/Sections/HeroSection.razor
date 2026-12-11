@@ -24,10 +24,10 @@
                 </a>
             </div>
             <div class="md-hero__stats">
-                <div class="md-hero__stat"><strong>93</strong><span>Razor controls</span></div>
+                <div class="md-hero__stat"><strong>@SiteInfo.ControlCount</strong><span>Razor controls</span></div>
                 <div class="md-hero__stat"><strong>1</strong><span>wasm module</span></div>
                 <div class="md-hero__stat"><strong>0</strong><span>JS frameworks</span></div>
-                <div class="md-hero__stat"><strong>2.6 MB</strong><span>Module size</span></div>
+                <div class="md-hero__stat"><strong>@SiteInfo.ModuleSize</strong><span>Module size</span></div>
             </div>
         </div>
 
@@ -53,7 +53,7 @@
                     <div class="md-mini-card">
                         <div class="md-mini-card__head">
                             <span class="md-mini-card__title">Razor controls</span>
-                            <span class="md-mini-card__hint">93</span>
+                            <span class="md-mini-card__hint">@SiteInfo.ControlCount</span>
                         </div>
                         <LinearProgress Value="100" />
                         <div class="md-mini-row">

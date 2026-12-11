@@ -2,10 +2,10 @@
    checks the count against the files in MaterialAOTWasm.Web/Razor. *@
 @code {
     /// <summary>The .razor controls the site copies.</summary>
-    public const int ControlCount = 93;
+    public const int ControlCount = 96;
 
     /// <summary>The size of the published module, as the hero shows it.</summary>
-    public const string ModuleSize = "2.6 MB";
+    public const string ModuleSize = "2.7 MB";
 
     /// <summary>
     /// Every control the page shows, in the order the sections use them, with the
@@ -106,5 +106,8 @@
         ("TableOfContents", "navigation"),
         ("AnchorBar", "navigation"),
         ("Wizard", "navigation"),
+        ("Form", "forms"),
+        ("FormRules", "forms"),
+        ("ThemeProvider", "theming"),
     };
 }

@@ -1,28 +1,34 @@
 @* A whole form: fields, a choice, a switch and one button. The page holds the
-   values, as the C# page does. *@
+   values and the errors, and the form sends only when every rule passes. *@
 <Section Id="forms">
     <Container>
         <p class="md-eyebrow">08 · Forms</p>
         <h2>Forms</h2>
-        <p>A form that puts the fields together. The page holds each value, and the button reads them all.</p>
+        <p>A form that checks its fields before it sends. The page holds each value and each error.</p>
 
-        <div class="md-form-grid" style="margin-top: 20px">
-            <TextField Label="Full name" LeadingIcon="Icons.Person" Value="@_name" OnInput="NameChanged" />
-            <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email" OnInput="EmailChanged" />
-            <SelectField Label="Plan" Options="Plans" Selected="@_plan" Chevron="Icons.ExpandMore" ValueChanged="PlanChanged" />
-            <NumberField Label="Seats" Min="1" Max="50" Value="@_seats" PlusIcon="Icons.Add" ValueChanged="SeatsChanged" />
-        </div>
+        <Form OnSubmit="Submit" style="margin-top: 20px">
+            <div class="md-form-grid">
+                <TextField Label="Full name" LeadingIcon="Icons.Person" Value="@_name" Error="@_nameError"
+                           OnInput="NameChanged" />
+                <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email"
+                           Error="@_emailError" OnInput="EmailChanged" />
+                <SelectField Label="Plan" Options="Plans" Selected="@_plan" Chevron="Icons.ExpandMore"
+                             ValueChanged="PlanChanged" />
+                <NumberField Label="Seats" Min="1" Max="50" Value="@_seats" Supporting="@_seatsError"
+                             PlusIcon="Icons.Add" ValueChanged="SeatsChanged" />
+            </div>
 
-        <div class="md-row" style="margin-top: 18px">
             <Switch Label="Send me the release notes" Value="@_news" ValueChanged="NewsChanged" />
-        </div>
 
-        <div class="md-row" style="margin-top: 18px">
-            <Button Label="Create account" Icon="Icons.Check" OnClick="Submit" />
-            <Button Label="Reset" Variant="outlined" OnClick="Reset" />
-        </div>
+            <div class="md-row">
+                <Button Label="Create account" Type="submit" Icon="Icons.Check" />
+                <Button Label="Reset" Variant="outlined" OnClick="Reset" />
+            </div>
+        </Form>
 
         <p class="site-note">@_result</p>
+
+        <ControlCards Family="forms" />
     </Container>
 </Section>
 
@@ -34,6 +40,11 @@
     private string _plan = "Team";
     private double _seats = 3;
     private bool _news = true;
+
+    private string? _nameError;
+    private string? _emailError;
+    private string? _seatsError;
+
     private string _result = "Nothing sent yet.";
 
     private void NameChanged(ChangeEventArgs args) => _name = args.Value?.ToString() ?? string.Empty;
@@ -46,10 +57,26 @@
 
     private void NewsChanged(bool value) => _news = value;
 
-    private void Submit(MouseEventArgs args)
+    private void Submit()
     {
-        var name = string.IsNullOrWhiteSpace(_name) ? "someone" : _name;
-        _result = "Created " + _plan + " for " + name + " with " + _seats + " seats. Notes: " + (_news ? "on" : "off") + ".";
+        _nameError = FormRules.First(
+            FormRules.Required(_name, "Full name"),
+            FormRules.MinLength(_name, 2, "Full name"));
+
+        _emailError = FormRules.First(
+            FormRules.Required(_email, "Work email"),
+            FormRules.Email(_email, "Work email"));
+
+        _seatsError = FormRules.Between(_seats, 1, 50, "Seats");
+
+        if (_nameError is not null || _emailError is not null || _seatsError is not null)
+        {
+            _result = "Check the fields above.";
+            return;
+        }
+
+        _result = "Created " + _plan + " for " + _name + " with " + (int)_seats + " seats. Notes: "
+            + (_news ? "on" : "off") + ".";
     }
 
     private void Reset(MouseEventArgs args)
@@ -59,6 +86,9 @@
         _plan = "Team";
         _seats = 3;
         _news = true;
+        _nameError = null;
+        _emailError = null;
+        _seatsError = null;
         _result = "Nothing sent yet.";
     }
 }

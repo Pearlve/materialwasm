@@ -205,6 +205,11 @@ public sealed class PageRenderer
         {
             Dom.OnKey(slot.Dom.Handle, key => Key(callback, key));
         }
+        else if (eventName == "submit")
+        {
+            // A form's submit must not reload the page, so it takes the submit path.
+            Dom.OnSubmit(slot.Dom.Handle, () => Click(callback));
+        }
         else
         {
             Dom.OnEvent(slot.Dom.Handle, eventName, () => Click(callback));
