@@ -184,10 +184,15 @@ public sealed class Pagination
 /// <summary>A native details/summary accordion row.</summary>
 public sealed class Accordion
 {
+    private Action<bool>? _onToggle;
+    private bool _open;
+    private bool _bound;
+
     public DomNode Root { get; }
 
     public Accordion(string title, DomNode content, bool open = false)
     {
+        _open = open;
         Root = Dom.Create("details", "md-accordion");
         if (open) Root.SetAttr("open", "");
 
@@ -200,12 +205,30 @@ public sealed class Accordion
 
         Root.Add(summary, body);
     }
+
+    /// <summary>Runs when the row opens or closes, with the new state.</summary>
+    public Accordion OnToggle(Action<bool> handler)
+    {
+        _onToggle = handler;
+
+        // The details element reports the change itself, so the handler is tied
+        // to the row only when a page asks for it.
+        if (_bound) return this;
+        _bound = true;
+        Root.On("toggle", () =>
+        {
+            _open = !_open;
+            _onToggle?.Invoke(_open);
+        });
+        return this;
+    }
 }
 
 /// <summary>A compact vertical navigation rail for medium widths.</summary>
 public sealed class NavigationRail
 {
     private readonly List<DomNode> _items = new();
+    private Action<string>? _onSelect;
 
     public DomNode Root { get; }
 
@@ -234,17 +257,25 @@ public sealed class NavigationRail
         badge.Add(Icons.Create(icon));
         item.Add(badge);
         item.Add(Dom.Span("md-rail__label", label));
-        item.On("click", () => SetActive(item));
+        item.On("click", () => SetActive(item, targetId));
 
         Items.Add(item);
         _items.Add(item);
         return item;
     }
 
-    private void SetActive(DomNode active)
+    /// <summary>Runs when a destination is chosen, with its target id.</summary>
+    public NavigationRail OnSelect(Action<string> handler)
+    {
+        _onSelect = handler;
+        return this;
+    }
+
+    private void SetActive(DomNode active, string targetId)
     {
         foreach (var item in _items) item.RemoveClass("md-rail__item--active");
         active.Class("md-rail__item--active");
+        _onSelect?.Invoke(targetId);
     }
 }
 
@@ -252,6 +283,7 @@ public sealed class NavigationRail
 public sealed class NavigationBar
 {
     private readonly List<DomNode> _items = new();
+    private Action<string>? _onSelect;
 
     public DomNode Root { get; }
 
@@ -270,17 +302,25 @@ public sealed class NavigationBar
         badge.Add(Icons.Create(icon));
         item.Add(badge);
         item.Add(Dom.Span("md-bottom-nav__label", label));
-        item.On("click", () => SetActive(item));
+        item.On("click", () => SetActive(item, targetId));
 
         Root.Add(item);
         _items.Add(item);
         return item;
     }
 
-    private void SetActive(DomNode active)
+    /// <summary>Runs when a destination is chosen, with its target id.</summary>
+    public NavigationBar OnSelect(Action<string> handler)
+    {
+        _onSelect = handler;
+        return this;
+    }
+
+    private void SetActive(DomNode active, string targetId)
     {
         foreach (var item in _items) item.RemoveClass("md-bottom-nav__item--active");
         active.Class("md-bottom-nav__item--active");
+        _onSelect?.Invoke(targetId);
     }
 }
 

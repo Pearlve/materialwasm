@@ -1,0 +1,94 @@
+@* The action controls: buttons, icon buttons, a split button, a speed dial and
+   the theme switch. Every one is a copied .razor file. *@
+<section class="site-section">
+    <h2>Actions</h2>
+    <p>Buttons that start the work, and the two floating ones.</p>
+
+    <Stack Gap="20px">
+        <Cluster Gap="8px">
+            <Button OnClick="Clicked">Filled</Button>
+            <Button Variant="tonal" OnClick="Clicked">Tonal</Button>
+            <Button Variant="outlined" OnClick="Clicked">Outlined</Button>
+            <Button Variant="text" OnClick="Clicked">Text</Button>
+            <Button Variant="elevated" Icon="Icons.Add" OnClick="Clicked">Elevated</Button>
+            <Button Disabled="true">Disabled</Button>
+        </Cluster>
+
+        <Cluster Gap="8px">
+            <IconButton Icon="Icons.Menu" Label="Menu" OnClick="Clicked" />
+            <IconButton Icon="Icons.Search" Label="Search" Variant="filled" OnClick="Clicked" />
+            <IconButton Icon="Icons.Favorite" Label="Favourite" Variant="tonal" Selected="true" OnClick="Clicked" />
+            <IconButton Icon="Icons.Settings" Label="Settings" Variant="outlined" OnClick="Clicked" />
+            <ThemeToggle Mode="@_mode" Icon="Icons.Visibility" OnToggle="Toggled" />
+            <CopyButton Label="Copy the link" Icon="Icons.Link" CopiedIcon="Icons.Check" OnCopied="Copied" />
+        </Cluster>
+
+        <Cluster Gap="16px">
+            <Fab Icon="Icons.Add" Label="New item" OnClick="Clicked" />
+            <Fab Icon="Icons.Edit" OnClick="Clicked" />
+            <Fab Icon="Icons.Download" Label="Export" Size="small" OnClick="Clicked" />
+        </Cluster>
+
+        <Cluster Gap="16px">
+            <SplitButton Label="Deploy" Icon="Icons.Play" Chevron="Icons.ExpandMore"
+                         Items="SplitItems" OnClick="Clicked" ItemClicked="Picked" />
+            <SpeedDial Icon="Icons.Add" Label="Quick actions" Actions="DialActions" ActionClicked="Picked" />
+        </Cluster>
+
+        <Cluster Gap="8px">
+            <ProgressButton Label="Save" OnWork="Saved" />
+            <ProgressButton Label="Publish" Variant="tonal" OnWork="Saved" />
+        </Cluster>
+
+        <p class="site-note">Clicks: @_clicks. Last: @_last</p>
+    </Stack>
+</section>
+
+@code {
+    private int _clicks;
+    private string _last = "nothing yet";
+    private string _mode = "light";
+
+    private IReadOnlyList<SplitButton.SplitButtonItem> SplitItems { get; } = new[]
+    {
+        new SplitButton.SplitButtonItem("Deploy to staging", Icons.Check),
+        new SplitButton.SplitButtonItem("Deploy to production", Icons.ArrowForward),
+    };
+
+    private IReadOnlyList<SpeedDial.SpeedDialAction> DialActions { get; } = new[]
+    {
+        new SpeedDial.SpeedDialAction("New file", Icons.Add),
+        new SpeedDial.SpeedDialAction("Upload", Icons.Download),
+        new SpeedDial.SpeedDialAction("Share", Icons.Send),
+    };
+
+    private void Clicked(MouseEventArgs args)
+    {
+        _clicks++;
+        _last = "a button";
+    }
+
+    private void Picked(string label)
+    {
+        _clicks++;
+        _last = label;
+    }
+
+    private void Toggled(MouseEventArgs args)
+    {
+        _mode = _mode == "light" ? "dark" : "light";
+        _last = "theme " + _mode;
+    }
+
+    private void Copied()
+    {
+        _clicks++;
+        _last = "copied";
+    }
+
+    private void Saved()
+    {
+        _clicks++;
+        _last = "saved";
+    }
+}

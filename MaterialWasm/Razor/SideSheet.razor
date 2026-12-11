@@ -1,0 +1,39 @@
+@* A modal sheet that slides in from a side edge, as markup you own. *@
+<dialog class="@Css" open="@Open" aria-label="@Title" @attributes="Attributes">
+    <div class="md-side-sheet__content">
+        <h2 class="md-side-sheet__title">@Title</h2>
+        <div class="md-side-sheet__body">
+            @ChildContent
+        </div>
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="md-side-sheet__actions">
+            @Actions
+        </div>
+    }
+</dialog>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>"end" or "start". A start sheet opens at the leading edge.</summary>
+    [Parameter] public string Side { get; set; } = "end";
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The footer buttons: one <c>DialogAction</c> for each.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => Side == "start" ? "md-side-sheet md-side-sheet--start" : "md-side-sheet";
+
+    /// <summary>Closes the sheet, as a footer action does.</summary>
+    public Task Close() => OpenChanged.InvokeAsync(false);
+}

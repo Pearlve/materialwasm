@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="violet">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MaterialWasm .razor site</title>
+    <link rel="stylesheet" href="./material.css" />
+</head>
+<body style="margin: 0; background: #f6f2fa;">
+    <div id="app"></div>
+    <pre id="log" style="font: 12px monospace; color: #555; padding: 16px;"></pre>
+    <script>
+        // The headless check types into the email field: open with ?type.
+        if (location.search.indexOf("type") >= 0) {
+            var typetries = 0;
+            var typertimer = setInterval(function () {
+                var field = document.querySelector("#app input[type=email]");
+                if (field) {
+                    clearInterval(typertimer);
+                    field.focus();
+                    field.value = "typed@example.com";
+                    field.dispatchEvent(new Event("input", { bubbles: true }));
+                    setTimeout(function () {
+                        document.getElementById("log").textContent +=
+                            "[page] typed, field now: " + field.value + "\n";
+                    }, 1500);
+                } else if (++typetries > 100) {
+                    clearInterval(typertimer);
+                }
+            }, 100);
+        }
+
+        // The headless check reads a lower part of the page with ?offset=<pixels>.
+        var offsetMatch = location.search.match(/offset=(\d+)/);
+        if (offsetMatch) {
+            setTimeout(function () {
+                document.getElementById("app").style.marginTop = "-" + offsetMatch[1] + "px";
+            }, 4000);
+        }
+
+        var Module = {
+            onMaterialStart: function (start) { start(); },
+            locateFile: function (path) { return "./" + path; },
+            print: function (text) { document.getElementById("log").textContent += text + "\n"; },
+            printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
+        };
+    </script>
+    <script src="./materialaotrazorsite.js"></script>
+</body>
+</html>

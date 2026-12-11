@@ -1,0 +1,14 @@
+@* A Material 3 list, as markup you own. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">@ChildContent</div>
+
+@code {
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => "md-list md-size--" + (Size is "small" or "large" ? Size : "normal");
+}

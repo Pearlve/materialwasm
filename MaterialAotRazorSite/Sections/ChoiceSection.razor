@@ -1,0 +1,99 @@
+@* Choice: filter chips, a segmented control, a rating and the two pickers.
+   Every control here is a copied .razor file, and each one reports its value. *@
+<section class="site-section">
+    <h2>Choice</h2>
+    <p>Filter chips, a segmented control, a rating and the two pickers. Each one reports the value it holds.</p>
+
+    <div class="site-row">
+        <RequiredLabel Text="Filters" Required="true" />
+        <ChipSet>
+            <Chip Label="Design" Filter="true" Icon="Icons.Tag" Selected="@_design" SelectedChanged="DesignChanged" />
+            <Chip Label="Code" Filter="true" Selected="@_code" SelectedChanged="CodeChanged" />
+            <Chip Label="Ship" Filter="true" Selected="@_ship" SelectedChanged="ShipChanged" />
+            @if (_beta)
+            {
+                <Chip Label="Beta" Removable="true" RemoveIcon="Icons.Close" OnRemove="BetaRemoved" />
+            }
+        </ChipSet>
+        <span class="site-value">@FilterText</span>
+    </div>
+
+    <div class="site-row">
+        <RequiredLabel Text="Range" Required="false" />
+        <Segmented Labels="_views" Selected="@_view" SelectedChanged="ViewChanged" Icon="Icons.Calendar" />
+        <span class="site-value">Showing: @_views[_view]</span>
+    </div>
+
+    <div class="site-row">
+        <RequiredLabel Text="Score" Required="true" />
+        <Rating Label="Score" Value="@_score" ValueChanged="ScoreChanged" StarIcon="Icons.Star" />
+        <span class="site-value">@_score of 5</span>
+    </div>
+
+    <div class="site-row">
+        <DatePicker Label="Start date" Value="@_date" ValueChanged="DateChanged" Min="MinDate" Max="MaxDate" Required="true" />
+        <TimePicker Label="Start time" Value="@_time" ValueChanged="TimeChanged" Required="true" />
+        <span class="site-value">@WhenText</span>
+    </div>
+
+    <p class="site-note">
+        A required field shows the star: <RequiredMark Required="true" /> and a field that is not required shows
+        <RequiredMark Required="false" />.
+    </p>
+</section>
+
+@code {
+    private readonly string[] _views = { "Day", "Week", "Month" };
+
+    private bool _design = true;
+    private bool _code;
+    private bool _ship = true;
+    private bool _beta = true;
+    private int _view;
+    private int _score = 3;
+    private System.DateTime? _date = new System.DateTime(2026, 12, 11);
+    private System.TimeSpan _time = new System.TimeSpan(9, 30, 0);
+
+    private System.DateTime MinDate => new System.DateTime(2026, 1, 1);
+
+    private System.DateTime MaxDate => new System.DateTime(2027, 12, 31);
+
+    private string FilterText
+    {
+        get
+        {
+            var text = string.Empty;
+            if (_design) text += "Design ";
+            if (_code) text += "Code ";
+            if (_ship) text += "Ship ";
+            return text.Length == 0 ? "No filter" : "Filter: " + text.Trim();
+        }
+    }
+
+    private string WhenText
+    {
+        get
+        {
+            if (_date is null) return "No date";
+
+            var date = _date.Value.ToString("yyyy-MM-dd");
+            return date + " at " + _time.Hours.ToString("00") + ":" + _time.Minutes.ToString("00");
+        }
+    }
+
+    private void DesignChanged(bool value) => _design = value;
+
+    private void CodeChanged(bool value) => _code = value;
+
+    private void ShipChanged(bool value) => _ship = value;
+
+    private void BetaRemoved() => _beta = false;
+
+    private void ViewChanged(int value) => _view = value;
+
+    private void ScoreChanged(int value) => _score = value;
+
+    private void DateChanged(System.DateTime value) => _date = value;
+
+    private void TimeChanged(System.TimeSpan value) => _time = value;
+}

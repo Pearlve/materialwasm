@@ -19,14 +19,20 @@ public sealed class DataGrid
     private readonly DomNode _body;
     private readonly DomNode _headRow;
     private readonly DomNode _count;
+    private readonly DomNode _size;
     private readonly DomNode _previous;
     private readonly DomNode _next;
+    private readonly List<int> _sizes = new();
+    private int[] _pageSizeChoices = { 10, 25, 50, 0 };
     private readonly int _columns;
     private Func<string[], DomNode>? _details;
     private Action<string[]>? _onRowClick;
     private Action<string[]>? _onRowDoubleClick;
     private Action<string[]?>? _onSelect;
     private string[]? _selected;
+    private Action<int>? _onPage;
+    private Action<int>? _onPageSize;
+    private Action<string>? _onSearch;
     private bool _selectRows;
     private string _query = string.Empty;
     private int _pageSize;
@@ -45,6 +51,12 @@ public sealed class DataGrid
     public int Page => _page;
 
     public int PageCount => _pageCount;
+
+    /// <summary>Every row in the grid, before the filter.</summary>
+    public int Total => _rows.Count;
+
+    /// <summary>How many rows a page shows. 0 means every row on one page.</summary>
+    public int RowsPerPage => _pageSize;
 
     /// <summary>True when every row can open a detail row.</summary>
     public bool HasRowDetails => _details is not null;
@@ -79,12 +91,29 @@ public sealed class DataGrid
         Root.Add(Element);
 
         _count = Dom.Span("md-datagrid__count");
+
+        // The user picks how many rows to show, so the footer holds the range,
+        // the count of every row and the two page buttons.
+        _size = Dom.Create("select", "md-datagrid__size-select");
+        _size.Aria("label", "Rows per page");
+        _size.OnValue("change", text =>
+        {
+            if (!int.TryParse(text, out var size) || size == _pageSize) return;
+            PageSize(size);
+            _onPageSize?.Invoke(_pageSize);
+        });
+
+        var sizeWrap = Dom.Div("md-datagrid__size");
+        sizeWrap.Add(Dom.Span("md-datagrid__size-label", "Rows"), _size);
+
         _previous = new Button("Previous", ButtonVariant.Text, () => Step(-1)).Root;
         _next = new Button("Next", ButtonVariant.Text, () => Step(1)).Root;
 
         var footer = Dom.Div("md-datagrid__footer");
-        footer.Add(_count, _previous, _next);
+        footer.Add(_count, sizeWrap, _previous, _next);
         Root.Add(footer);
+
+        RebuildSizes();
 
         Render();
     }
@@ -168,8 +197,30 @@ public sealed class DataGrid
     /// <summary>A page size of 0 shows every row on one page.</summary>
     public DataGrid PageSize(int size)
     {
-        _pageSize = size < 0 ? 0 : size;
+        var next = size < 0 ? 0 : size;
+        if (next == _pageSize) return this;
+
+        _pageSize = next;
+        RebuildSizes();
         Filter();
+        return this;
+    }
+
+    /// <summary>
+    /// Sets the numbers of rows that the footer select offers. 0 is "All", and
+    /// the size in use is always one of them.
+    /// </summary>
+    public DataGrid PageSizes(params int[] sizes)
+    {
+        if (sizes is not null && sizes.Length > 0) _pageSizeChoices = sizes;
+        RebuildSizes(true);
+        return this;
+    }
+
+    /// <summary>Runs when the user picks another number of rows per page.</summary>
+    public DataGrid OnPageSize(Action<int> handler)
+    {
+        _onPageSize = handler;
         return this;
     }
 
@@ -178,6 +229,21 @@ public sealed class DataGrid
     {
         _query = (text ?? string.Empty).Trim();
         Filter();
+        _onSearch?.Invoke(_query);
+        return this;
+    }
+
+    /// <summary>Runs after the page changes, with the new page number.</summary>
+    public DataGrid OnPage(Action<int> handler)
+    {
+        _onPage = handler;
+        return this;
+    }
+
+    /// <summary>Runs after <see cref="Search"/> filters the rows, with the trimmed text.</summary>
+    public DataGrid OnSearch(Action<string> handler)
+    {
+        _onSearch = handler;
         return this;
     }
 
@@ -212,6 +278,7 @@ public sealed class DataGrid
 
         _page = page;
         Render();
+        _onPage?.Invoke(_page);
         return this;
     }
 
@@ -222,6 +289,7 @@ public sealed class DataGrid
         {
             if (_query.Length == 0 || Matches(row)) _shown.Add(row);
         }
+
 
         _page = 1;
         Render();
@@ -311,7 +379,10 @@ public sealed class DataGrid
             if (_details is not null) SetDetail(i, false);
         }
 
-        _count.SetText(Numbers.Digits(end) + " of " + Numbers.Digits(_shown.Count) + " rows");
+        _count.SetText(_shown.Count == 0
+            ? "No rows"
+            : Numbers.Digits(start + 1) + "\u2013" + Numbers.Digits(end) + " of " + Numbers.Digits(_shown.Count) + " rows");
+        _size.Value = Numbers.Digits(_pageSize);
         _previous.SetDisabled(_page <= 1);
         _next.SetDisabled(_page >= _pageCount);
 
@@ -451,6 +522,38 @@ public sealed class DataGrid
             .ToggleClass("md-table__expand--open", open)
             .Aria("expanded", open ? "true" : "false")
             .Aria("label", open ? "Hide row details" : "Show row details");
+    }
+
+    /// <summary>
+    /// Puts the sizes in the select: the ones the page named and the size in use,
+    /// so the select always shows the truth.
+    /// </summary>
+    private void RebuildSizes(bool force = false)
+    {
+        if (force || !_sizes.Contains(_pageSize))
+        {
+            var sizes = new List<int>();
+            foreach (var size in _pageSizeChoices)
+            {
+                if (size < 0 || sizes.Contains(size)) continue;
+                sizes.Add(size);
+            }
+            if (!sizes.Contains(_pageSize)) sizes.Add(_pageSize);
+            sizes.Sort();
+
+            _size.SetHtml(string.Empty);
+            _sizes.Clear();
+
+            foreach (var size in sizes)
+            {
+                var option = Dom.Create("option", string.Empty, size == 0 ? "All" : Numbers.Digits(size));
+                option.SetAttr("value", Numbers.Digits(size));
+                _size.Add(option);
+                _sizes.Add(size);
+            }
+        }
+
+        _size.Value = Numbers.Digits(_pageSize);
     }
 
     /// <summary>Frees the pooled rows, so a new column can start from scratch.</summary>

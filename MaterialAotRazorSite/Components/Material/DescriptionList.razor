@@ -1,0 +1,22 @@
+@* A Material 3 description list, as markup you own. The behavior stays in the package. *@
+<dl class="md-desc" @attributes="Attributes">
+    @foreach (var item in Items)
+    {
+        <dt class="md-desc__term">@item.Term</dt>
+        <dd class="md-desc__value">@item.Value</dd>
+    }
+    @ChildContent
+</dl>
+
+@code {
+    /// <summary>One label and value pair. The C# control takes the same pair.</summary>
+    public sealed record DescriptionItem(string Term, string? Value = null);
+
+    [Parameter] public IReadOnlyList<DescriptionItem> Items { get; set; } = Array.Empty<DescriptionItem>();
+
+    /// <summary>More pairs of your own markup: <c>&lt;dt&gt;</c> and <c>&lt;dd&gt;</c>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

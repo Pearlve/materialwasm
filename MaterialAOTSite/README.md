@@ -1,9 +1,8 @@
 # The site, compiled ahead of time
 
-This project builds the same page as `MaterialSite`, with NativeAOT-LLVM. It
-uses the **MaterialAOTWasm** package, which compiles the same `MaterialWasm/`
-sources. The page code in `../MaterialSite/Site` is the same file set. So the two
-builds cannot drift.
+This project builds the C# page with NativeAOT-LLVM. It uses the
+**MaterialAOTWasm** package, which compiles the `MaterialWasm/` sources. The page
+code is in `Site/`.
 
 ## Result
 
@@ -32,7 +31,7 @@ The DOM layer has two parts:
 
 The `MaterialAOTWasm` package project compiles the components, the theme, the
 reactive helpers and `DomNode.cs` from `MaterialWasm/`. This project references
-that project and compiles `../MaterialSite/Site/**/*.cs`. It owns three files:
+that project and compiles `Site/**/*.cs`. It owns three files:
 `Program.cs`, the entry point, `ConsoleShim.cs`, and `HttpSample.cs`, the sample
 HTTP card. This build starts from `Main`.
 
@@ -156,5 +155,5 @@ Without those values, `emcc` stops with `LLVM_ROOT is set to empty value`.
 - `serve.py`: a static server that sends `application/wasm`.
 - `index.html`: the page shell.
 - `nuget.config`: adds the feed that holds the NativeAOT-LLVM release candidate.
-- `../MaterialSite/Site`: the page sections this site compiles.
+- `Site/`: the page sections this site compiles.
 - `../MaterialAOTWasm`: the package project.

@@ -9,7 +9,7 @@ public enum ControlSize
 }
 
 /// <summary>Writes the size class that the token sheet scales a control with.</summary>
-internal static class ControlSizeCss
+public static class ControlSizeCss
 {
     public static void Apply(DomNode root, ControlSize size)
     {

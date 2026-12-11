@@ -1,0 +1,113 @@
+@using System
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components.Rendering
+@using RazorControls.Components.Material
+
+<div class="demo">
+    <Container>
+        <Stack Gap="20px">
+            <h1>Controls you own</h1>
+            <p>Every control on this page is a razor file that material add --razor copied.</p>
+
+            <Stack Direction="horizontal" Gap="8px">
+                <Button OnClick="FilledClicked">Filled</Button>
+                <Button Variant="tonal">Tonal</Button>
+                <Button Variant="outlined">Outlined</Button>
+                <Button Disabled="true">Disabled</Button>
+            </Stack>
+
+            <Card Title="Ship faster" Subtitle="Material 3" Body="The markup is yours, the behavior is in the package.">
+                <Stack Direction="horizontal" Gap="8px">
+                    <Button Variant="text">Learn more</Button>
+                    <Button>Get started</Button>
+                </Stack>
+            </Card>
+
+            <Stack Direction="horizontal" Gap="16px">
+                <TextField Label="Work email" Type="email" Value="@Email" OnInput="EmailChanged"
+                           OnEnter="EmailEntered" Supporting="We reply in one day" />
+                <TextField Label="Search" Value="@Search" OnInput="SearchChanged" />
+            </Stack>
+
+            <Stack Direction="horizontal" Gap="24px">
+                <Checkbox Label="Send me updates" Value="@Updates" ValueChanged="UpdatesChanged" />
+                <Switch Label="Auto-deploy" Value="@AutoDeploy" ValueChanged="AutoDeployChanged" />
+            </Stack>
+
+            <Slider Label="Replicas" Min="1" Max="9" Value="@Replicas" ValueChanged="ReplicasChanged" Suffix=" pods" />
+
+            <Stack Direction="horizontal" Gap="8px">
+                <Chip Label="Design" Filter="true" Selected="@ChipDesign" SelectedChanged="DesignChanged" />
+                <Chip Label="Code" Filter="true" Selected="@ChipCode" SelectedChanged="CodeChanged" />
+                <Chip Label="Ship" Filter="true" Selected="@ChipShip" SelectedChanged="ShipChanged" />
+            </Stack>
+
+            <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" />
+
+            <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success">
+                <Actions>
+                    <Button Variant="text">View</Button>
+                </Actions>
+            </Banner>
+
+            <Stack Direction="horizontal" Gap="12px">
+                <Avatar Initials="AD" />
+                <Badge Text="@Replicas.ToString()">
+                    <Button Variant="text">Inbox</Button>
+                </Badge>
+            </Stack>
+
+            <LinearProgress Value="@Progress" Label="Upload" />
+
+            <Tabs Labels="TabLabels" Panels="TabPanels" />
+
+            <Divider />
+            <p>End of the page.</p>
+        </Stack>
+    </Container>
+</div>
+
+@code {
+    private string Email = "ada@example.com";
+    private string Search = string.Empty;
+    private bool Updates = true;
+    private bool AutoDeploy;
+    private int Replicas = 3;
+    private bool ChipDesign = true;
+    private bool ChipCode;
+    private bool ChipShip = true;
+    private int Progress = 40;
+
+    private IReadOnlyList<string> TabLabels { get; } = new[] { "Overview", "Details" };
+
+    private IReadOnlyList<RenderFragment> TabPanels => new RenderFragment[] { Overview, Details };
+
+    private void FilledClicked(MouseEventArgs args) => Console.WriteLine("[page] clicked the filled button");
+
+    private void EmailChanged(ChangeEventArgs args)
+    {
+        Email = args.Value?.ToString() ?? string.Empty;
+        Console.WriteLine("[page] email is now " + Email);
+    }
+
+    private void SearchChanged(ChangeEventArgs args) => Search = args.Value?.ToString() ?? string.Empty;
+
+    private void EmailEntered(KeyboardEventArgs args) => Console.WriteLine("[page] Enter in the email field");
+
+    private void UpdatesChanged(bool value) => Updates = value;
+
+    private void AutoDeployChanged(bool value) => AutoDeploy = value;
+
+    private void ReplicasChanged(int value) => Replicas = value;
+
+    private void DesignChanged(bool value) => ChipDesign = value;
+
+    private void CodeChanged(bool value) => ChipCode = value;
+
+    private void ShipChanged(bool value) => ChipShip = value;
+
+    private void Overview(RenderTreeBuilder builder) => builder.AddContent(0, "The calendar is quiet this week.");
+
+    private void Details(RenderTreeBuilder builder) => builder.AddContent(0, "Two deploys, no rollbacks.");
+}

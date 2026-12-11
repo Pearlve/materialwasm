@@ -1,0 +1,147 @@
+@* The inputs: fields, pickers and toggles. Each control is a razor file you own. *@
+<section class="site-section">
+    <h2>Inputs</h2>
+    <p>Fields, pickers and toggles. The value goes to the page, and the page paints again.</p>
+
+    <div style="margin-top: 16px">
+    <Grid Columns="12" Gap="16px">
+        <GridItem Span="6">
+            <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@Email"
+                       Supporting="We reply in one day" OnInput="EmailChanged" OnEnter="EmailEntered" />
+            <p class="site-note">Work email: @Email</p>
+        </GridItem>
+        <GridItem Span="6">
+            <TextField Label="Password" Type="password" LeadingIcon="Icons.Lock" Value="@Password"
+                       OnInput="PasswordChanged" />
+        </GridItem>
+
+        <GridItem Span="6">
+            <SearchBar Placeholder="Search the catalog" Icon="Icons.Search" ClearIcon="Icons.Close"
+                       Value="@Search" ValueChanged="SearchChanged" />
+        </GridItem>
+        <GridItem Span="6">
+            <SelectField Label="Region" Options="Regions" Selected="@Region" Chevron="Icons.ExpandMore"
+                         ValueChanged="RegionChanged" />
+        </GridItem>
+
+        <GridItem Span="6">
+            <Autocomplete Label="Team" Options="Teams" LeadingIcon="Icons.Search" ValueChanged="TeamChanged" />
+        </GridItem>
+        <GridItem Span="6">
+            <NumberField Label="Seats" Min="1" Max="50" Value="@Seats" PlusIcon="Icons.Add"
+                         ValueChanged="SeatsChanged" />
+        </GridItem>
+
+        <GridItem Span="6">
+            <MaskedField Label="Phone" Pattern="###-###-####" Value="@Phone" ValueChanged="PhoneChanged" />
+        </GridItem>
+        <GridItem Span="6">
+            <OtpField Label="Verification code" Length="6" Value="@Code" Message="Six digits from the app"
+                      ValueChanged="CodeChanged" />
+        </GridItem>
+
+        <GridItem Span="12">
+            <TextArea Label="Notes" Rows="3" Value="@Notes" Supporting="Markdown is fine"
+                      ValueChanged="NotesChanged" />
+        </GridItem>
+
+        <GridItem Span="12">
+            <TagInput Label="Labels" Initial="Labels" AddIcon="Icons.Add" ValuesChanged="LabelsChanged" />
+        </GridItem>
+
+        <GridItem Span="6">
+            <ColorField Label="Accent" Value="@Color" ValueChanged="ColorChanged" />
+        </GridItem>
+        <GridItem Span="6">
+            <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder" Names="@FileName"
+                       OnChange="FileChanged" />
+        </GridItem>
+
+        <GridItem Span="6">
+            <Slider Label="Replicas" Min="1" Max="9" Value="@Replicas" Suffix=" pods"
+                    ValueChanged="ReplicasChanged" />
+        </GridItem>
+        <GridItem Span="6">
+            <RangeSlider Label="Budget" Min="0" Max="100" Low="@Low" High="@High" Suffix="%"
+                         ValueChanged="RangeChanged" />
+        </GridItem>
+
+        <GridItem Span="12">
+            <MaterialForm Id="site-form">
+                <Stack Gap="12px">
+                    <Checkbox Label="Send me the release notes" Value="@Updates" ValueChanged="UpdatesChanged" />
+                    <Switch Label="Auto-deploy on merge" Value="@AutoDeploy" ValueChanged="AutoDeployChanged" />
+                    <RadioGroup Name="plan" Options="Plans" Value="@Plan" ValueChanged="PlanChanged" />
+                </Stack>
+            </MaterialForm>
+        </GridItem>
+    </Grid>
+    </div>
+</section>
+
+@code {
+    private static readonly string[] Regions = new[] { "Europe", "Asia", "Americas" };
+
+    private static readonly string[] Teams = new[] { "Design", "Platform", "Growth" };
+
+    private static readonly string[] Plans = new[] { "Free", "Team", "Enterprise" };
+
+    private string Email = "ada@example.com";
+    private string Password = "hunter2";
+    private string Search = string.Empty;
+    private string Region = "Europe";
+    private string Team = string.Empty;
+    private double Seats = 8;
+    private string Phone = "5551234567";
+    private string Code = "123456";
+    private string Notes = "Ship it on Friday.";
+    private string[] Labels = new[] { "design", "code" };
+    private string Color = "#6750a4";
+    private string FileName = string.Empty;
+    private int Replicas = 3;
+    private int Low = 20;
+    private int High = 80;
+    private bool Updates = true;
+    private bool AutoDeploy;
+    private string? Plan = "Team";
+
+    private void EmailChanged(ChangeEventArgs args) => Email = args.Value?.ToString() ?? string.Empty;
+
+    private void EmailEntered(KeyboardEventArgs args) => Email = Email.Trim();
+
+    private void PasswordChanged(ChangeEventArgs args) => Password = args.Value?.ToString() ?? string.Empty;
+
+    private void SearchChanged(string value) => Search = value;
+
+    private void RegionChanged(string value) => Region = value;
+
+    private void TeamChanged(string value) => Team = value;
+
+    private void SeatsChanged(double value) => Seats = value;
+
+    private void PhoneChanged(string value) => Phone = value;
+
+    private void CodeChanged(string value) => Code = value;
+
+    private void NotesChanged(string value) => Notes = value;
+
+    private void LabelsChanged(string[] values) => Labels = values;
+
+    private void ColorChanged(string value) => Color = value;
+
+    private void FileChanged(ChangeEventArgs args) => FileName = args.Value?.ToString() ?? string.Empty;
+
+    private void ReplicasChanged(int value) => Replicas = value;
+
+    private void RangeChanged((int Low, int High) value)
+    {
+        Low = value.Low;
+        High = value.High;
+    }
+
+    private void UpdatesChanged(bool value) => Updates = value;
+
+    private void AutoDeployChanged(bool value) => AutoDeploy = value;
+
+    private void PlanChanged(string? value) => Plan = value;
+}

@@ -1,16 +1,15 @@
 # MaterialWasm
 
-A **Material Design 3 component library written in C#** for
-[NetWasm](https://github.com/zion-sati/netwasm), plus a complete responsive
-demo website built with it.
+A **Material Design 3 component library written in C#**, built ahead of time
+with NativeAOT-LLVM into one WebAssembly module. The controls also ship as
+`.razor` files you copy into your project and own.
 
-NetWasm compiles the CIL that Roslyn emits straight to WebAssembly, with its own
-core library and garbage collector, so no .NET runtime goes to the browser. It
-also exposes a page host: C# can call a few JavaScript DOM functions, and
-JavaScript can call the C# module's exports.
-MaterialWasm sits on that boundary. Components are ordinary C# objects that
-build DOM nodes once and attach event handlers; the Material look comes from a
-single CSS token sheet with light/dark schemes and five accent palettes.
+The IL compiler turns the C# into WebAssembly before the page loads, so no .NET
+runtime goes to the browser. The page calls a few JavaScript DOM functions, and
+the module calls back into the page for events. Components are ordinary C#
+objects that build DOM nodes once and attach event handlers; the Material look
+comes from a single CSS token sheet with light/dark schemes and five accent
+palettes.
 
 No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
@@ -98,40 +97,16 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 ## Install from NuGet
 
-```bash
-dotnet add package MaterialWasm
-```
+The library ships as two packages:
 
-0.2.2 is a stable release, so no `--prerelease` flag is needed. To pin the
-version, run `dotnet add package MaterialWasm --version 0.2.2`.
-
-The package carries three things:
-
-- the C# library,
-- `material.dom.mjs`, which NetWasm bundles into every app that references the
-  package,
-- `material.css`, the Material 3 token and component stylesheet.
-
-Add the stylesheet to your app with the `MaterialWasmCss` property that the
-package defines:
-
-```xml
-<ItemGroup>
-  <Content Include="$(MaterialWasmCss)" Link="material.css"
-           CopyToPublishDirectory="PreserveNewest" />
-</ItemGroup>
-```
-
-Then link it in `index.html`:
-
-```html
-<link rel="stylesheet" href="material.css" />
-```
+- `MaterialAOTWasm` — the components, the DOM layer, the theme, the icons and
+  the `.razor` support.
+- `MaterialAOTWasm.Base` — the same runtime without the controls, for a project
+  that copies the controls as source.
 
 ### The ahead-of-time package
 
-`MaterialAOTWasm` holds the same components, built with NativeAOT-LLVM instead
-of NetWasm. It uses no NetWasm code.
+`MaterialAOTWasm` holds the components, built with NativeAOT-LLVM.
 
 ```bash
 dotnet add package MaterialAOTWasm
@@ -160,8 +135,8 @@ file that the .NET SDK does not set. The package README shows the values.
 
 ## Quick start
 
-Requirements: **.NET SDK 11** (or 10.0.303+), Node.js 24+ (used by the NetWasm
-toolchain).
+Requirements: **.NET SDK 10** and the wasm tools (Emscripten 3.1.56, which the
+build script finds or restores).
 
 The code builds with **C# 14** and targets `net10.0`. The version is pinned in
 `Directory.Build.props` at the repository root, so every project uses the same
@@ -170,20 +145,21 @@ and can put C# 15 on an older runtime, which is unsupported.
 
 ```bash
 dotnet restore
-dotnet run --project MaterialSite
+bash MaterialAotRazorSite/build.sh
+python -m http.server 8080 --directory MaterialAotRazorSite/out
 ```
 
-`dotnet run` publishes the page and serves it at `http://localhost:5080/`.
+The page is at `http://127.0.0.1:8080/`. The C# page builds the same way:
+`bash MaterialAOTSite/build.sh`.
 
 Production build:
 
 ```bash
-dotnet publish MaterialSite/MaterialSite.csproj -c Release -o publish
+dotnet publish MaterialAotRazorSite/MaterialAotRazorSite.csproj -c Release -o publish
 ```
 
 Serve `publish/` from any static web server. The deployment is fully static:
-`index.html`, `material.css`, `app.mjs`, and `browser/` with the wasm module and
-generated JavaScript glue.
+`index.html`, `material.css`, the JavaScript glue and one `.wasm` module.
 
 ### Deploying the demo
 
@@ -193,7 +169,7 @@ which contains exactly the contents of `publish/` (plus an empty `.nojekyll` so
 Pages does not run Jekyll over the site):
 
 ```bash
-dotnet publish MaterialSite/MaterialSite.csproj -c Release -o publish
+dotnet publish MaterialAotRazorSite/MaterialAotRazorSite.csproj -c Release -o publish
 touch publish/.nojekyll
 
 git worktree add --detach .pages
@@ -216,7 +192,7 @@ standard MIME table all do this.
 
 ### Publishing the packages
 
-The **Publish** workflow packs `MaterialWasm`, `MaterialAOTWasm` and
+The **Publish** workflow packs `MaterialAOTWasm`, `MaterialAOTWasm.Base` and
 `MaterialAOTWasm.Templates` and pushes each one to nuget.org. The key lives in
 a repository secret, so no one needs it in a shell:
 
@@ -240,6 +216,42 @@ git tag v0.2.2 && git push origin v0.2.2   # a tag runs the copy on that commit
 A tag works without the file on the default branch. The workflow stops at once
 when the secret is missing, so a click cannot publish by accident.
 
+## The components as source (in progress)
+
+`material` copies a control's C# file into your project, records it in
+`material.json`, and leaves it there to read and change. The behavior stays in
+the package. This follows the model of [Blaizio](https://blaiz.io/), and the
+plan and the open steps are in [DESIGN.md](DESIGN.md).
+
+```bash
+dotnet run --project MaterialAOTWasm.Cli -- list
+dotnet run --project MaterialAOTWasm.Cli -- add button data-grid
+dotnet run --project MaterialAOTWasm.Cli -- update
+```
+
+A project that copies the controls references `MaterialAOTWasm.Base`, which holds
+the DOM layer, the theme, the icons, the sizes and the signals, with no control.
+Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries
+included, and do not reference it next to `Base`.
+
+Every control also ships as a `.razor` file you own: `MaterialWasm/Razor/` has 93
+of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
+A copied control names no `MaterialWasm` type: a variant is a string, an icon is
+markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
+the event names run from `onclick` to `onwheel`, and a key or a change handler
+receives the key or the field text.
+
+The package also carries what a `.razor` control needs: the Razor pass, the
+`MaterialAOTWasm.Razor.targets` file that runs it, `dom.js`, `material.css`, and
+the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
+plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
+no build step in the project file.
+
+`MaterialAotRazorSite/` is a site built only from those files. The tool copied
+all 93 controls into `Components/Material/`, and seven section files use every
+one of them. `dotnet publish -c Release -o out` makes one module of about 2.6 MB
+with no `_framework` folder, and the page shows each control with its icon.
+
 ## Using the library
 
 Reference the project (or pack it as a NuGet package) and compose components:
@@ -262,16 +274,9 @@ page.Add(new Switch("Auto-deploy", true).Root);
 Dom.Mount("#app", page);
 ```
 
-The library declares its own JavaScript module:
-
-```xml
-<NetWasmJavaScriptModule Include="wwwroot/material.dom.mjs" Module="material.dom" />
-```
-
-NetWasm bundles a library's module into every application that references it, so
-the consuming project needs no extra JavaScript for the components. It only
-supplies its own `index.html`, stylesheet and `app.mjs`, which calls the generated
-`open()`/`start()` exports.
+The package links `dom.js` into the module, so the consuming project needs no
+extra JavaScript for the components. It only supplies its own `index.html` and
+stylesheet.
 
 ### Signals and binding
 
@@ -320,38 +325,38 @@ override any `--md-*` custom property:
 ## Repository layout
 
 ```
-MaterialWasm/               Component library (net10.0-netwasm)
-  Dom/                      DomNode, JS imports and the icon set
+MaterialWasm/               Component sources, shared by both packages
+  Dom/                      DomNode and the icon set
   Components/               Actions, inputs, selection, layout, navigation,
                             feedback, data display
+  Razor/                    the 93 .razor controls `material add` copies
   Theme/                    MaterialTheme
-  wwwroot/material.dom.mjs  DOM host called from C#
   wwwroot/material.css      Material 3 tokens and component styles
 MaterialAOTWasm/            Ahead-of-time package (net10.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error
   Dom/                      the NativeAOT-LLVM back end and dom.js
   buildTransitive/          the props and targets the package supplies
-MaterialAOTSite/            The same page, built ahead of time
+MaterialAOTSite/            The C# page, built ahead of time
   Program.cs                Main, and the start method the page calls
+  Site/                     shell, hero, gallery, form, data, theming
   build.sh                  finds emscripten, then publish to out/
   index.html                page shell that calls Module.onMaterialStart
-MaterialSite/               Demo website (JsModule page host)
-  Program.cs                start/stop exports and page composition
-  Site/                     shell, hero, gallery, form, data, theming
-  index.html, app.mjs       static page shell
-SctsReg/                    SCTS member portal migrated from Angular
-                            (see SctsReg/README.md)
-global.json                 pins NetWasm.Sdk 0.16.1
+MaterialAotRazorSite/       The .razor control site
+  Components/Material/      the 93 controls `material add --razor` copied
+  Sections/                 seven sections that use every control
+  Site.razor                the page that puts the sections together
+  build.sh                  finds emscripten, then publish to out/
 ```
 
 ## How the page host works
 
-- `app.mjs` imports `browser/MaterialSite.mjs` — generated by NetWasm — opens
-  the module and calls `start()`.
-- `start()` builds the page in C# and calls `Dom.Mount("#app", site)`.
-- DOM calls compile to `[JSImport]` bindings against `material.dom.mjs`.
-- C# event handlers arrive as JavaScript callbacks through `JSSubscription`;
-  `DomNode` keeps the subscriptions alive.
+- `index.html` loads the module and calls `Module.onMaterialStart(start)`.
+- `start()` builds the page in C# and calls `Dom.Mount("#app", site)`. A
+  `.razor` page calls `new PageRenderer(new Site()).Mount("#app")` instead.
+- DOM calls are P/Invokes into `dom.js`, which the targets file links into the
+  module.
+- C# event handlers arrive as JavaScript callbacks; `DomNode` keeps the
+  subscriptions alive.
 
 All DOM writes go through a small set of primitives (`create`, `setAttr`,
 `append`, `on`, `onValue`, `onSubmit`, …), which keeps the wasm-to-JS boundary
@@ -359,39 +364,27 @@ narrow.
 
 ## Verification
 
-- `dotnet build` and `dotnet publish -c Release` pass with NetWasm 0.16.1 and
-  the .NET 11.0.101 SDK. In 0.2.2 the NetWasm page module is 861,935 bytes
-  (about 842 KB), the ahead-of-time module is 2,008,574 bytes (about 1.9 MB),
-  and the stylesheet is 112,868 bytes.
-- A headless Edge smoke test loaded the published site over a static server and
-  confirmed that the C# page mounts: all five sections, the app bar, drawer,
-  tables, dialogs, fields and gallery are present in the rendered DOM, with no
-  empty icons or managed errors.
-- The published demo was loaded from GitHub Pages in a headless browser: the
-  C# page mounts, every section and icon renders, and the host serves the module
-  with `Content-Type: application/wasm`.
+- `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
+  Emscripten pack. The `.razor` control site is one module of 2,595,816 bytes
+  (about 2.5 MB), the C# page is one module of about 1.9 MB, and neither has a
+  `_framework` folder. The stylesheet is 112,868 bytes.
+- A headless Chromium test loaded the `.razor` control site over a static
+  server: all seven sections and 83 icons are in the rendered DOM, and typing in
+  the email field reached the page and painted back.
+- A headless Chromium test loaded the C# page the same way: the page mounts,
+  every section and icon renders, and the host serves the module with
+  `Content-Type: application/wasm`.
 - Visual styling was not reviewed in a real browser window. Open
   <https://pearlve.github.io/materialwasm/> and check the layout at desktop and
   mobile widths.
 
-## License and NetWasm
+## License
 
 MaterialWasm is released under the [MIT License](LICENSE). You may use it,
 change it, and sell it, for commercial work.
 
-The NetWasm build needs the NetWasm compiler, `NetWasm.Sdk`. NetWasm is not open
-source: it uses the **NetWasm Community License 1.0**, a source-available
-license. Under that license, an organization with fewer than 250 employees and
-revenue under USD 10 million may use NetWasm internally for commercial work,
-including production builds, and may sell what it builds. A larger organization
-needs the paid sponsorship tier that covers its developers. Shipping NetWasm
-itself in a product, or letting other people run the compiler through your
-service, needs a written agreement with the NetWasm licensor
-(<https://github.com/zion-sati/netwasm>). Output of the compiler, such as the
-wasm module and its glue, stays yours.
-
-The ahead-of-time build in `MaterialAOTSite` uses NativeAOT-LLVM and no
-NetWasm code. It carries no NetWasm license terms.
+The build uses NativeAOT-LLVM and no NetWasm code, so it carries no NetWasm
+license terms.
 
 ## License
 

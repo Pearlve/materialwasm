@@ -9,9 +9,19 @@
 
     dom.js needs no copy: the targets file passes it to the linker.
   -->
+  <!--
+    The two files are found by where this file sits: a package carries them in
+    buildTransitive, and this repository keeps them in their source folders. The
+    property names let an app point at its own copy.
+  -->
   <PropertyGroup>
-    <MaterialAOTWasmCss Condition="'$(MaterialAOTWasmCss)' == ''">$(MSBuildThisFileDirectory)..\contentFiles\any\any\material.css</MaterialAOTWasmCss>
-    <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == ''">$(MSBuildThisFileDirectory)..\contentFiles\any\any\dom.js</MaterialAOTWasmDomJs>
+    <!-- Only a file that is there is named here. The link step looks again when
+         it runs, so a path is never guessed from a folder that does not exist. -->
+    <MaterialAOTWasmCss Condition="'$(MaterialAOTWasmCss)' == '' and Exists('$(MSBuildThisFileDirectory)material.css')">$(MSBuildThisFileDirectory)material.css</MaterialAOTWasmCss>
+    <MaterialAOTWasmCss Condition="'$(MaterialAOTWasmCss)' == '' and Exists('$(MSBuildThisFileDirectory)..\..\MaterialWasm\wwwroot\material.css')">$(MSBuildThisFileDirectory)..\..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
+
+    <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == '' and Exists('$(MSBuildThisFileDirectory)dom.js')">$(MSBuildThisFileDirectory)dom.js</MaterialAOTWasmDomJs>
+    <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == '' and Exists('$(MSBuildThisFileDirectory)..\Dom\dom.js')">$(MSBuildThisFileDirectory)..\Dom\dom.js</MaterialAOTWasmDomJs>
   </PropertyGroup>
 
   <!--

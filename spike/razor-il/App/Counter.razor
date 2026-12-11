@@ -1,0 +1,34 @@
+@namespace SpikeApp
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="counter">
+    <h1>@Title</h1>
+    <span>Value: @Value</span>
+    @if (Value > 0)
+    {
+        <p>Positive</p>
+    }
+    <ul>
+        @foreach (var tag in Tags)
+        {
+            <li>@tag</li>
+        }
+    </ul>
+    <input class="md-input" type="text" @bind="Name" @bind:event="oninput" />
+    <p class="greeting">Hello, @Name</p>
+    <button class="md-button" @onclick="Raise">Add</button>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Hello";
+
+    private int Value { get; set; } = 3;
+
+    [Parameter] public string Name { get; set; } = "world";
+
+    private string[] Tags { get; } = { "alpha", "beta" };
+
+    private void Raise(Microsoft.AspNetCore.Components.Web.MouseEventArgs args) => Value++;
+
+}

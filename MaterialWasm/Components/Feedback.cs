@@ -120,6 +120,8 @@ public sealed class Snackbar
 {
     private readonly DomNode _message;
     private DomNode? _action;
+    private Action? _dismissed;
+    private bool _bound;
 
     public DomNode Root { get; }
 
@@ -151,6 +153,21 @@ public sealed class Snackbar
         return this;
     }
 
+    /// <summary>
+    /// Runs when the snackbar leaves the screen, whether its time ran out or a
+    /// call closed it. A page that reuses one snackbar uses it to make the next.
+    /// </summary>
+    public Snackbar OnDismiss(Action handler)
+    {
+        _dismissed = handler;
+
+        // The time-out runs in the browser, so the browser reports the dismiss.
+        if (_bound) return this;
+        _bound = true;
+        Root.On("md-snackbar-hide", () => _dismissed?.Invoke());
+        return this;
+    }
+
     public void Show(int milliseconds = 4200) => Dom.ShowSnackbar(Root.Handle, milliseconds);
 
     public void Hide() => Dom.HideSnackbar(Root.Handle);
@@ -177,6 +194,9 @@ public sealed class Menu
 
     private readonly Subscription _subscription;
     private readonly List<DomNode> _items = new();
+    private Action? _opened;
+    private Action? _closed;
+    private bool _bound;
 
     public Menu(DomNode trigger)
     {
@@ -216,6 +236,22 @@ public sealed class Menu
         return this;
     }
 
+    /// <summary>Runs when the menu opens, by the trigger.</summary>
+    public Menu OnOpen(Action handler)
+    {
+        _opened = handler;
+        Bind();
+        return this;
+    }
+
+    /// <summary>Runs when the menu closes, by Escape, a click outside, an item or <see cref="Close"/>.</summary>
+    public Menu OnClose(Action handler)
+    {
+        _closed = handler;
+        Bind();
+        return this;
+    }
+
     /// <summary>
     /// Frees the open and close binding and the handlers of the items, then takes
     /// the menu off the page. The anchor holds the trigger, so the trigger goes
@@ -228,6 +264,18 @@ public sealed class Menu
         Root.Remove();
         return this;
     }
+
+    /// <summary>
+    /// The binding reports the open and the close on the menu itself, because
+    /// the Escape key and the click outside never reach C#.
+    /// </summary>
+    private void Bind()
+    {
+        if (_bound) return;
+        _bound = true;
+        MenuNode.On("md-menu-open", () => _opened?.Invoke());
+        MenuNode.On("md-menu-close", () => _closed?.Invoke());
+    }
 }
 
 /// <summary>A menu that opens at the pointer when a target is right-clicked.</summary>
@@ -235,6 +283,9 @@ public sealed class ContextMenu
 {
     private readonly Subscription _subscription;
     private readonly List<DomNode> _items = new();
+    private Action? _opened;
+    private Action? _closed;
+    private bool _bound;
 
     public DomNode Root { get; }
 
@@ -272,6 +323,30 @@ public sealed class ContextMenu
     {
         Dom.CloseMenu(Root.Handle);
         return this;
+    }
+
+    /// <summary>Runs when the right click opens the menu.</summary>
+    public ContextMenu OnOpen(Action handler)
+    {
+        _opened = handler;
+        Bind();
+        return this;
+    }
+
+    /// <summary>Runs when the menu closes, by Escape, a click outside, an item or <see cref="Close"/>.</summary>
+    public ContextMenu OnClose(Action handler)
+    {
+        _closed = handler;
+        Bind();
+        return this;
+    }
+
+    private void Bind()
+    {
+        if (_bound) return;
+        _bound = true;
+        Root.On("md-menu-open", () => _opened?.Invoke());
+        Root.On("md-menu-close", () => _closed?.Invoke());
     }
 
     /// <summary>

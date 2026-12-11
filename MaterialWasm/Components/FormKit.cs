@@ -93,6 +93,8 @@ public sealed class RangeSlider
     private readonly Slider _low;
     private readonly Slider _high;
     private readonly Action<int, int>? _changed;
+    private Action<int, int>? _committed;
+    private bool _commitBound;
     private int _lowValue;
     private int _highValue;
 
@@ -147,6 +149,20 @@ public sealed class RangeSlider
         }, suffix);
 
         Root.Add(_low.Root, _high.Root);
+    }
+
+    /// <summary>
+    /// Runs once when the user lets go of a handle, with the two values. The
+    /// constructor handler runs on every move, so use this one to save.
+    /// </summary>
+    public RangeSlider OnChange(Action<int, int> handler)
+    {
+        _committed = handler;
+        if (_commitBound) return this;
+        _commitBound = true;
+        _low.OnChange(_ => _committed?.Invoke(_lowValue, _highValue));
+        _high.OnChange(_ => _committed?.Invoke(_lowValue, _highValue));
+        return this;
     }
 
     private static int Clamp(int value, int min, int max) => value < min ? min : (value > max ? max : value);

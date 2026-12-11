@@ -1,0 +1,22 @@
+@* A sticky row of anchors, as markup you own. The behavior stays in the package. *@
+<nav class="md-anchorbar" aria-label="@Label" @attributes="Attributes">
+    @if (Items is not null)
+    {
+        @foreach (var item in Items)
+        {
+            <a class="md-anchorbar__link" href="@("#" + item.TargetId)">@item.Label</a>
+        }
+    }
+</nav>
+
+@code {
+    /// <summary>One anchor: <c>new AnchorBarItem("Layout", "layout")</c>.</summary>
+    public sealed record AnchorBarItem(string Label, string TargetId);
+
+    [Parameter] public IReadOnlyList<AnchorBarItem>? Items { get; set; }
+
+    [Parameter] public string Label { get; set; } = "On this page";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

@@ -1,0 +1,29 @@
+@* A group with one gap between its children, as markup you own. The behavior stays in the package. *@
+<div class="@Css" style="gap:@Gap" @attributes="Attributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>"vertical" or "horizontal".</summary>
+    [Parameter] public string Direction { get; set; } = "vertical";
+
+    [Parameter] public string Gap { get; set; } = "12px";
+
+    /// <summary>Lets a horizontal stack move onto a second line.</summary>
+    [Parameter] public bool Wrap { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = Direction == "horizontal" ? "md-stack md-stack--row" : "md-stack";
+            if (Wrap) css += " md-stack--wrap";
+            return css;
+        }
+    }
+}

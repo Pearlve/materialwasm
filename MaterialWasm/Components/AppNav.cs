@@ -33,6 +33,14 @@ public sealed class ResponsiveNav
         _rail.AddItem(icon, label, targetId, active);
         return this;
     }
+
+    /// <summary>Runs when a destination is chosen, with its target id.</summary>
+    public ResponsiveNav OnSelect(Action<string> handler)
+    {
+        _bar.OnSelect(handler);
+        _rail.OnSelect(handler);
+        return this;
+    }
 }
 
 /// <summary>
@@ -106,6 +114,9 @@ public sealed class Wizard
     private readonly DomNode _back;
     private readonly DomNode _next;
     private readonly Action? _finish;
+    private Action<int>? _onStep;
+    private Action? _onBack;
+    private Action? _onCancel;
     private int _step;
 
     public DomNode Root { get; }
@@ -150,9 +161,39 @@ public sealed class Wizard
     public Wizard GoTo(int step)
     {
         if (step < 0 || step >= _pages.Count) return this;
+        if (step == _step) return this;
 
         _step = step;
         Render();
+        _onStep?.Invoke(_step);
+        return this;
+    }
+
+    /// <summary>Runs after the wizard moves to another step, with the step number.</summary>
+    public Wizard OnStep(Action<int> handler)
+    {
+        _onStep = handler;
+        return this;
+    }
+
+    /// <summary>Runs when Back moves to the step before.</summary>
+    public Wizard OnBack(Action handler)
+    {
+        _onBack = handler;
+        return this;
+    }
+
+    /// <summary>Runs after <see cref="Cancel"/>. Call Cancel when the user backs out.</summary>
+    public Wizard OnCancel(Action handler)
+    {
+        _onCancel = handler;
+        return this;
+    }
+
+    /// <summary>Tells the page that the user left the wizard.</summary>
+    public Wizard Cancel()
+    {
+        _onCancel?.Invoke();
         return this;
     }
 
@@ -168,7 +209,14 @@ public sealed class Wizard
         return GoTo(_step + 1);
     }
 
-    public Wizard Back() => GoTo(_step - 1);
+    public Wizard Back()
+    {
+        if (_step == 0) return this;
+
+        GoTo(_step - 1);
+        _onBack?.Invoke();
+        return this;
+    }
 
     private void Render()
     {

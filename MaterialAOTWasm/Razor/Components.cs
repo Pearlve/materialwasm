@@ -1,0 +1,492 @@
+// The spike: the smallest set of names the Razor compiler calls.
+// Only what a simple .razor file needs: elements, attributes, text, if, foreach
+// and one event handler. The builder now makes a tree, not a text log.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Reflection;
+using System.Threading.Tasks;
+
+namespace Microsoft.AspNetCore.Components
+{
+    [AttributeUsage(AttributeTargets.Property, AllowMultiple = false)]
+    public sealed class ParameterAttribute : Attribute
+    {
+        public bool CaptureUnmatchedValues { get; set; }
+    }
+
+    [AttributeUsage(AttributeTargets.Property, AllowMultiple = false)]
+    public sealed class CascadingParameterAttribute : Attribute
+    {
+    }
+
+    public interface IComponent
+    {
+        void Attach(RenderHandle renderHandle);
+
+        Task SetParametersAsync(ParameterView parameters);
+    }
+
+    public readonly struct ParameterView
+    {
+    }
+
+    public readonly struct RenderHandle
+    {
+    }
+
+    public delegate void RenderFragment(Rendering.RenderTreeBuilder builder);
+
+    public delegate RenderFragment RenderFragment<in T>(T value);
+
+    /// <summary>Lets the renderer fire either callback shape without a type switch.</summary>
+    public interface IEventCallback
+    {
+        void Fire();
+
+        /// <summary>True for a binder from @bind: the page hands it the field text.</summary>
+        bool IsTextBinder { get; }
+
+        /// <summary>True for a handler of ChangeEventArgs, which wants the field text too.</summary>
+        bool WantsText { get; }
+
+        /// <summary>True for a handler of KeyboardEventArgs, which wants the key.</summary>
+        bool WantsKey { get; }
+
+        void FireText(string? text);
+
+        void FireKey(string? key);
+    }
+
+    /// <summary>
+    /// HTML a component means as markup, as an icon's SVG. The renderer reads it
+    /// into nodes, so the page holds a real element and not the text of one.
+    /// </summary>
+    public readonly struct MarkupString
+    {
+        public MarkupString(string value)
+        {
+            Value = value;
+        }
+
+        public string Value { get; }
+
+        public override string ToString() => Value ?? string.Empty;
+    }
+
+    /// <summary>The value a field shows, for @bind.</summary>
+    public static class BindConverter
+    {
+        public static string? FormatValue(string? value, CultureInfo? culture = null) => value;
+
+        public static string? FormatValue(bool value, CultureInfo? culture = null) => value ? "true" : "false";
+
+        public static string? FormatValue<T>(T value, string? format, CultureInfo? culture) =>
+            value?.ToString();
+    }
+
+    public struct EventCallback : IEventCallback
+    {
+        private readonly object? _receiver;
+        private readonly object? _callback;
+
+        public EventCallback(object? receiver, object? callback)
+        {
+            _receiver = receiver;
+            _callback = callback;
+        }
+
+        public static readonly EventCallbackFactory Factory = new();
+
+        private readonly Action<string?>? _binder;
+
+        /// <summary>The binder a @bind attribute makes: the field text sets the value.</summary>
+        internal EventCallback(Action<string?> binder)
+        {
+            _receiver = null;
+            _callback = binder;
+            _binder = binder;
+        }
+
+        public bool HasDelegate => _receiver is not null || _binder is not null;
+
+        public bool IsTextBinder => _binder is not null;
+
+        public bool WantsText => false;
+
+        public bool WantsKey => false;
+
+        public void FireText(string? text) => _binder?.Invoke(text);
+
+        public void FireKey(string? key)
+        {
+        }
+
+        public Task InvokeAsync() => _callback is Action action ? Run(action) : Task.CompletedTask;
+
+        public void Fire() => InvokeAsync();
+
+        private static Task Run(Action action)
+        {
+            action();
+            return Task.CompletedTask;
+        }
+    }
+
+    public readonly struct EventCallback<T> : IEventCallback
+    {
+        public bool IsTextBinder => false;
+
+        /// <summary>A change handler reads the field text, as it does in Blazor.</summary>
+        public bool WantsText => typeof(T) == typeof(ChangeEventArgs);
+
+        /// <summary>A key handler reads the key that was pressed.</summary>
+        public bool WantsKey => typeof(T) == typeof(Web.KeyboardEventArgs);
+
+        public void FireText(string? text)
+        {
+            if (typeof(T) != typeof(ChangeEventArgs)) return;
+            InvokeAsync((T)(object)new ChangeEventArgs { Value = text });
+        }
+
+        public void FireKey(string? key)
+        {
+            if (typeof(T) != typeof(Web.KeyboardEventArgs)) return;
+            InvokeAsync((T)(object)new Web.KeyboardEventArgs { Key = key ?? string.Empty });
+        }
+
+        private readonly object? _callback;
+
+        public EventCallback(object? receiver, object? callback)
+        {
+            _callback = callback;
+        }
+
+        public bool HasDelegate => _callback is not null;
+
+        public Task InvokeAsync(T arg)
+        {
+            return _callback switch
+            {
+                Action<T> action => Run(action, arg),
+                Func<T, Task> async => async(arg),
+                _ => Task.CompletedTask,
+            };
+        }
+
+        /// <summary>The spike passes no event data; the handler ignores it.</summary>
+        public void Fire() => InvokeAsync(default!);
+
+        private static Task Run(Action<T> action, T arg)
+        {
+            action(arg);
+            return Task.CompletedTask;
+        }
+    }
+
+    public sealed class EventCallbackFactory
+    {
+        /// <summary>What @bind makes: a callback that writes the field text into the value.</summary>
+        public EventCallback CreateBinder<T>(object receiver, Action<T> setter, T existingValue) =>
+            new(text =>
+            {
+                if (text is T value) setter(value);
+            });
+
+        public EventCallback Create(object receiver, Action callback) => new(receiver, callback);
+
+        public EventCallback Create(object receiver, Func<Task> callback) => new(receiver, callback);
+
+        public EventCallback<T> Create<T>(object receiver, Action<T> callback) => new(receiver, callback);
+
+        public EventCallback<T> Create<T>(object receiver, Func<T, Task> callback) => new(receiver, callback);
+
+        // A component that passes one of its own EventCallback parameters straight
+        // to an element makes this call, as it does in Blazor.
+        public EventCallback Create(object receiver, EventCallback callback) => callback;
+
+        public EventCallback<T> Create<T>(object receiver, EventCallback<T> callback) => callback;
+
+    }
+
+    /// <summary>
+    /// What @bind makes, as Blazor has it: an extension on the factory that returns a
+    /// callback which writes the field text into the value. The factory itself also
+    /// carries the method, because the Razor bind check looks for it there.
+    /// </summary>
+    public static class EventCallbackFactoryBinderExtensions
+    {
+        public static EventCallback CreateBinder(this EventCallbackFactory factory, object receiver, Action<string?> setter, string? existingValue) =>
+            new(text => setter(text));
+
+        public static EventCallback CreateBinder<T>(this EventCallbackFactory factory, object receiver, Action<T> setter, T existingValue) =>
+            new(text =>
+            {
+                if (text is T value) setter(value);
+            });
+
+        public static EventCallback CreateBinder<T>(this EventCallbackFactory factory, object receiver, Action<T> setter, T existingValue, CultureInfo? culture) =>
+            factory.CreateBinder(receiver, setter, existingValue);
+
+        public static EventCallback CreateBinder<T>(this EventCallbackFactory factory, object receiver, Action<T> setter, T existingValue, string? format) =>
+            factory.CreateBinder(receiver, setter, existingValue);
+    }
+
+    public class ComponentBase : IComponent
+    {
+        public void Attach(RenderHandle renderHandle)
+        {
+        }
+
+        public virtual Task SetParametersAsync(ParameterView parameters) => Task.CompletedTask;
+
+        protected virtual void BuildRenderTree(Rendering.RenderTreeBuilder builder)
+        {
+        }
+
+        ///
+        /// <summary>
+        /// Lets a renderer build the tree. BuildRenderTree stays protected, as it is
+        /// in Blazor, so a .razor file's override keeps working.
+        /// </summary>
+        public void Render(Rendering.RenderTreeBuilder builder) => BuildRenderTree(builder);
+
+        protected void StateHasChanged()
+        {
+        }
+
+        protected virtual void OnInitialized()
+        {
+        }
+
+        protected virtual void OnParametersSet()
+        {
+        }
+    }
+}
+
+namespace Microsoft.AspNetCore.Components.Rendering
+{
+    /// <summary>One item the component asked to render.</summary>
+    public abstract class RenderNode
+    {
+    }
+
+    public sealed class ElementNode : RenderNode
+    {
+        public ElementNode(string tag)
+        {
+            Tag = tag;
+            Attributes = new List<AttributeEntry>();
+            Children = new List<RenderNode>();
+        }
+
+        public string Tag { get; }
+
+        public List<AttributeEntry> Attributes { get; }
+
+        public List<RenderNode> Children { get; }
+
+        public string? Key { get; set; }
+    }
+
+    public sealed class TextNode : RenderNode
+    {
+        public TextNode(string text)
+        {
+            Text = text;
+        }
+
+        public string Text { get; }
+    }
+
+    /// <summary>A child component the markup names, with the parameters it was given.</summary>
+    public sealed class ComponentNode : RenderNode
+    {
+        public ComponentNode(int sequence, Type type, Func<ComponentBase> create, Func<PropertyInfo[]> properties)
+        {
+            Sequence = sequence;
+            Type = type;
+            Create = create;
+            Properties = properties;
+            Parameters = new List<KeyValuePair<string, object?>>();
+        }
+
+        public int Sequence { get; }
+
+        public Type Type { get; }
+
+        /// <summary>Makes the instance, so the renderer needs no reflection for that.</summary>
+        public Func<ComponentBase> Create { get; }
+
+        /// <summary>
+        /// The properties the control takes parameters in. The type is named where
+        /// the compiler can see it, so an ahead-of-time build keeps its setters.
+        /// </summary>
+        public Func<PropertyInfo[]> Properties { get; }
+
+        public List<KeyValuePair<string, object?>> Parameters { get; }
+    }
+
+    /// <summary>Markup the Razor compiler folded into one string, for example a static paragraph.</summary>
+    public sealed class MarkupNode : RenderNode
+    {
+        public MarkupNode(string markup)
+        {
+            Markup = markup;
+        }
+
+        public string Markup { get; }
+    }
+
+    public sealed class AttributeEntry
+    {
+        public AttributeEntry(string name, object? value)
+        {
+            Name = name;
+            Value = value;
+        }
+
+        public string Name { get; }
+
+        public object? Value { get; }
+    }
+
+    /// <summary>Collects what a component asked to render, as a tree.</summary>
+    public sealed class RenderTreeBuilder
+    {
+        private readonly List<RenderNode> _root = new();
+
+        // What is open: an element, or a child component waiting for its parameters.
+        private readonly Stack<object> _open = new();
+
+        public IReadOnlyList<RenderNode> Root => _root;
+
+        public void OpenElement(int sequence, string elementName)
+        {
+            var element = new ElementNode(elementName);
+            Add(element);
+            _open.Push(element);
+        }
+
+        public void CloseElement() => _open.Pop();
+
+        public void OpenComponent<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TComponent>(int sequence)
+            where TComponent : ComponentBase, new()
+        {
+            var component = new ComponentNode(sequence, typeof(TComponent), () => new TComponent(), PropertiesOf<TComponent>);
+            Add(component);
+            _open.Push(component);
+        }
+
+        private static PropertyInfo[] PropertiesOf<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TComponent>()
+            where TComponent : ComponentBase => typeof(TComponent).GetProperties();
+
+        public void CloseComponent() => _open.Pop();
+
+        public void AddAttribute(int sequence, string name, object? value) => Set(name, value);
+
+        public void AddAttribute(int sequence, string name, bool value) => Set(name, value);
+
+        /// <summary>@attributes writes a whole dictionary of attributes this way.</summary>
+        public void AddMultipleAttributes(int sequence, IEnumerable<KeyValuePair<string, object?>>? attributes)
+        {
+            if (attributes is null) return;
+
+            foreach (var pair in attributes) Set(pair.Key, pair.Value);
+        }
+
+        public void AddAttribute(int sequence, string name, EventCallback value) => Set(name, value);
+
+        public void AddAttribute<T>(int sequence, string name, EventCallback<T> value) => Set(name, value);
+
+        public void AddAttribute(int sequence, string name, Action value) => Set(name, value);
+
+        // Blazor calls the fragment here, so the items it writes land in this tree.
+        public void AddContent(int sequence, RenderFragment? fragment) => fragment?.Invoke(this);
+
+        // A nullable MarkupString arrives here boxed, so the check is needed: an
+        // icon passed as MarkupString? must reach the page as markup, not as text.
+        public void AddContent(int sequence, object? value)
+        {
+            if (value is MarkupString markup)
+            {
+                AddMarkupContent(sequence, markup.Value);
+                return;
+            }
+
+            AddText(Convert.ToString(value, CultureInfo.InvariantCulture));
+        }
+
+        public void AddContent(int sequence, string? value) => AddText(value);
+
+        /// <summary>A value a component means as markup, as an icon's SVG.</summary>
+        public void AddContent(int sequence, MarkupString markup) => AddMarkupContent(sequence, markup.Value);
+
+        public void AddMarkupContent(int sequence, string? markup)
+        {
+            if (!string.IsNullOrEmpty(markup)) Add(new MarkupNode(markup));
+        }
+
+        public void AddComponentParameter(int sequence, string name, object? value) => Set(name, value);
+
+        /// <summary>@bind asks the page to follow the value attribute after a change.</summary>
+        public void SetUpdatesAttributeName(string name)
+        {
+        }
+
+        public void SetKey(object? value)
+        {
+            if (_open.Count == 0) return;
+            if (_open.Peek() is ElementNode element) element.Key = Convert.ToString(value, CultureInfo.InvariantCulture);
+        }
+
+        private void Add(RenderNode node)
+        {
+            if (_open.Count == 0)
+            {
+                _root.Add(node);
+                return;
+            }
+
+            if (_open.Peek() is ElementNode element) element.Children.Add(node);
+        }
+
+        private void AddText(string? text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            Add(new TextNode(text));
+        }
+
+        private void Set(string name, object? value)
+        {
+            if (_open.Count == 0) return;
+
+            // An open child component takes a parameter; an open element takes an attribute.
+            if (_open.Peek() is ComponentNode component)
+            {
+                component.Parameters.Add(new KeyValuePair<string, object?>(name, value));
+                return;
+            }
+
+            if (_open.Peek() is ElementNode element) element.Attributes.Add(new AttributeEntry(name, value));
+        }
+    }
+}
+
+namespace Microsoft.AspNetCore.Components.CompilerServices
+{
+    /// <summary>
+    /// What the Razor compiler calls when an attribute value has a type it checks,
+    /// as it does for @attributes and for a value passed to a child component.
+    /// </summary>
+    public static class RuntimeHelpers
+    {
+        public static T TypeCheck<T>(T value) => value;
+
+        public static void SetKey(object? obj, object? key)
+        {
+        }
+    }
+}

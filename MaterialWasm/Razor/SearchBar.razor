@@ -1,0 +1,55 @@
+@* A rounded search field, as markup you own. The behavior stays in the package. *@
+<div class="md-search" role="search" @attributes="Attributes">
+    @if (Icon is not null)
+    {
+        <span class="md-icon md-search__icon">@Icon</span>
+    }
+    <input class="md-search__input" type="search" placeholder="@Placeholder" aria-label="@Placeholder" @bind="Text" />
+    <button class="md-icon-button md-icon-button--small md-search__clear" type="button" aria-label="Clear search" @onclick="e => Clear()">
+        @if (ClearIcon is not null)
+        {
+            <span class="md-icon">@ClearIcon</span>
+        }
+    </button>
+</div>
+
+@code {
+    private string _value = string.Empty;
+
+    [Parameter] public string Placeholder { get; set; } = "Search";
+
+    [Parameter] public string? Value { get; set; }
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("search"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>An icon you pass in: <c>ClearIcon="@((MarkupString)Icons.Svg("close"))"</c>.</summary>
+    [Parameter] public MarkupString? ClearIcon { get; set; }
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Value is not null) _value = Value;
+    }
+
+    private string Text
+    {
+        get => _value;
+        set
+        {
+            if (_value == value) return;
+            _value = value;
+            _ = ValueChanged.InvokeAsync(value);
+        }
+    }
+
+    private void Clear()
+    {
+        _value = string.Empty;
+        _ = ValueChanged.InvokeAsync(string.Empty);
+    }
+}

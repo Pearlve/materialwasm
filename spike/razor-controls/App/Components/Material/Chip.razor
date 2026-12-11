@@ -1,0 +1,58 @@
+@* A compact Material chip with a native-free toggle, as markup you own. *@
+<span class="@Css" @attributes="Attributes">
+    <button class="md-chip__action" type="button" aria-pressed="@Pressed" @onclick="ToggleAsync">
+        @if (Icon is not null)
+        {
+            <span class="md-icon md-chip__icon">@Icon</span>
+        }
+        <span class="md-chip__label">@Label</span>
+        <span class="md-icon md-chip__check">@CheckIcon</span>
+    </button>
+    @if (Removable)
+    {
+        <button class="md-chip__remove" type="button" aria-label="@("Remove " + Label)" @onclick="RemoveAsync">@RemoveIcon</button>
+    }
+</span>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("tag"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>The check the chip shows when it is selected.</summary>
+    [Parameter] public MarkupString? CheckIcon { get; set; }
+
+    /// <summary>The close mark of a removable chip.</summary>
+    [Parameter] public MarkupString? RemoveIcon { get; set; }
+
+    [Parameter] public bool Selected { get; set; }
+
+    [Parameter] public EventCallback<bool> SelectedChanged { get; set; }
+
+    /// <summary>A filter chip toggles; a plain chip does nothing on a click.</summary>
+    [Parameter] public bool Filter { get; set; }
+
+    [Parameter] public bool Removable { get; set; }
+
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => Selected ? "md-chip md-chip--selected" : "md-chip";
+
+    private string? Pressed => Filter ? (Selected ? "true" : "false") : null;
+
+    private async Task ToggleAsync(MouseEventArgs e)
+    {
+        if (!Filter) return;
+        Selected = !Selected;
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+
+    private async Task RemoveAsync(MouseEventArgs e)
+    {
+        await OnRemove.InvokeAsync();
+    }
+}

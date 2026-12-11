@@ -1,0 +1,73 @@
+@* A field with a fixed pattern, as markup you own. The behavior stays in the package. *@
+<label class="@Css">
+    <div class="md-field__body">
+        <input class="md-field__input" type="tel" inputmode="numeric" autocomplete="off" placeholder=" "
+               maxlength="@(Pattern.Length)" disabled="@Disabled" @bind="Text" @attributes="Attributes" />
+        <span class="md-field__label">@Label</span>
+    </div>
+    <span class="md-field__support">@(Supporting ?? Pattern)</span>
+</label>
+
+@code {
+    private string _value = string.Empty;
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>A <c>#</c> is a digit, and any other character is a literal.</summary>
+    [Parameter] public string Pattern { get; set; } = string.Empty;
+
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (Value is not null) _value = Format(Value);
+    }
+
+    private string Text
+    {
+        get => _value;
+        set
+        {
+            var formatted = Format(value);
+            if (_value == formatted) return;
+            _value = formatted;
+            _ = ValueChanged.InvokeAsync(formatted);
+        }
+    }
+
+    private string Css => "md-field md-field--outlined" + (Disabled ? " md-field--disabled" : string.Empty);
+
+    /// <summary>Puts the digits of the text into the pattern.</summary>
+    private string Format(string text)
+    {
+        var source = text ?? string.Empty;
+        var result = string.Empty;
+        var index = 0;
+
+        foreach (var symbol in Pattern)
+        {
+            if (symbol != '#')
+            {
+                result += symbol;
+                continue;
+            }
+
+            while (index < source.Length && !(source[index] >= '0' && source[index] <= '9')) index++;
+            if (index >= source.Length) break;
+
+            result += source[index];
+            index++;
+        }
+
+        return result;
+    }
+}

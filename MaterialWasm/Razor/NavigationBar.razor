@@ -1,0 +1,45 @@
+@* A Material 3 bottom navigation bar, as markup you own. The behavior stays in the package. *@
+<nav class="md-bottom-nav" aria-label="@Label" @attributes="Attributes">
+    @if (Items is not null)
+    {
+        @foreach (var item in Items)
+        {
+            <a class="@(IsActive(item) ? "md-bottom-nav__item md-bottom-nav__item--active" : "md-bottom-nav__item")"
+               href="@("#" + item.TargetId)"
+               aria-label="@item.Label"
+               @onclick="e => Select(item.TargetId)">
+                @if (item.Icon is not null)
+                {
+                    <span class="md-bottom-nav__icon">@item.Icon</span>
+                }
+                <span class="md-bottom-nav__label">@item.Label</span>
+            </a>
+        }
+    }
+</nav>
+
+@code {
+    /// <summary>One destination. The icon is markup: <c>new NavigationBarItem("Home", "home", (MarkupString)Icons.Svg("home"))</c>.</summary>
+    public sealed record NavigationBarItem(string Label, string TargetId, MarkupString? Icon = null, bool Active = false);
+
+    [Parameter] public IReadOnlyList<NavigationBarItem>? Items { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Bottom navigation";
+
+    /// <summary>Runs when a destination is chosen, with its target id.</summary>
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string? _selected;
+
+    private bool IsActive(NavigationBarItem item) =>
+        _selected is not null ? _selected == item.TargetId : item.Active;
+
+    private void Select(string targetId)
+    {
+        _selected = targetId;
+        OnSelect.InvokeAsync(targetId);
+    }
+}

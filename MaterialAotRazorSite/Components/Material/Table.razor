@@ -1,0 +1,210 @@
+@* A Material 3 table, as markup you own. The behavior stays in the package. *@
+<div class="md-table-wrap" @attributes="Attributes">
+    <table class="@ElementCss" style="@RowStyle">
+        <thead>
+            <tr>
+                @if (Details is not null)
+                {
+                    <th class="md-table__expand-cell" scope="col" aria-label="Row details"></th>
+                }
+                @if (Selectable)
+                {
+                    <th class="md-table__select-cell" scope="col">
+                        <input class="md-table__check" type="checkbox" aria-label="Select all rows" checked="@AllSelected" @onchange="(e) => SelectAllChanged()" />
+                    </th>
+                }
+                @for (var c = 0; c < Headers.Count; c++)
+                {
+                    var column = c;
+                    <th scope="col" aria-sort="@AriaSort(column)">
+                        @if (Sortable)
+                        {
+                            <button type="button" class="@SortButtonCss(column)" @onclick="(e) => Sort(column)">
+                                <span class="md-table__sort-label">@Headers[column]</span>
+                                <span class="md-icon md-table__sort-icon">@SortGlyph(column)</span>
+                            </button>
+                        }
+                        else
+                        {
+                            @Headers[column]
+                        }
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var r = 0; r < Rows.Count; r++)
+            {
+                var index = r;
+                var values = Rows[index];
+                <tr class="@RowCss(index)" aria-selected="@(IsSelected(index) ? "true" : "false")" @onclick="(e) => RowClicked(index)">
+                    @if (Details is not null)
+                    {
+                        <td class="md-table__expand-cell">
+                            <button type="button" class="@ExpandCss(index)" aria-expanded="@(DetailsOpenRow == index ? "true" : "false")" aria-label="@(DetailsOpenRow == index ? "Hide row details" : "Show row details")" @onclick="(e) => ToggleDetails(index)">@(ChevronIcon ?? new MarkupString("›"))</button>
+                        </td>
+                    }
+                    @if (Selectable)
+                    {
+                        <td class="md-table__select-cell">
+                            <input class="md-table__check" type="checkbox" aria-label="Select row" checked="@IsSelected(index)" @onchange="(e) => ToggleRow(index)" />
+                        </td>
+                    }
+                    @foreach (var value in values)
+                    {
+                        <td>@value</td>
+                    }
+                </tr>
+                @if (Details is not null && DetailsOpenRow == index)
+                {
+                    <tr class="md-table__details">
+                        <td class="md-table__details-cell" colspan="@Columns">@Details(values)</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<string> Headers { get; set; } = Array.Empty<string>();
+
+    [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
+
+    /// <summary>Turns every header into a button that sorts the rows.</summary>
+    [Parameter] public bool Sortable { get; set; }
+
+    /// <summary>The column in use, or -1 for none.</summary>
+    [Parameter] public int SortColumn { get; set; } = -1;
+
+    [Parameter] public bool SortAscending { get; set; } = true;
+
+    /// <summary>Runs after a header sorts the rows, with the column and the direction.</summary>
+    [Parameter] public EventCallback<TableSort> OnSort { get; set; }
+
+    /// <summary>Adds a checkbox column.</summary>
+    [Parameter] public bool Selectable { get; set; }
+
+    /// <summary>The rows whose checkbox is on, as row numbers.</summary>
+    [Parameter] public IReadOnlyList<int> SelectedRows { get; set; } = Array.Empty<int>();
+
+    [Parameter] public EventCallback<IReadOnlyList<int>> OnSelectionChanged { get; set; }
+
+    /// <summary>Row heights in pixels. 0 or less keeps the default.</summary>
+    [Parameter] public int RowHeight { get; set; }
+
+    /// <summary>A detail row under a row, with the values of that row. It opens on the chevron.</summary>
+    [Parameter] public RenderFragment<IReadOnlyList<string>>? Details { get; set; }
+
+    /// <summary>The row whose details are open, or -1.</summary>
+    [Parameter] public int DetailsOpenRow { get; set; } = -1;
+
+    [Parameter] public EventCallback<int> OnDetailsToggle { get; set; }
+
+    [Parameter] public EventCallback<int> OnRowClick { get; set; }
+
+    /// <summary>An icon you pass in for a closed detail row: <c>ChevronIcon="@((MarkupString)Icons.Svg("chevron_right"))"</c>.</summary>
+    [Parameter] public MarkupString? ChevronIcon { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    /// <summary>One column and its direction. The C# control reports the same pair.</summary>
+    public sealed record TableSort(int Column, bool Ascending);
+
+    private int Columns => Headers.Count + (Selectable ? 1 : 0) + (Details is null ? 0 : 1);
+
+    private string ElementCss => Details is null ? "md-table" : "md-table md-table--details";
+
+    private string RowStyle => RowHeight > 0 ? "--md-row-height: " + RowHeight.ToString() + "px" : string.Empty;
+
+    private bool AllSelected
+    {
+        get
+        {
+            if (Rows.Count == 0) return false;
+            for (var i = 0; i < Rows.Count; i++)
+            {
+                if (!IsSelected(i)) return false;
+            }
+
+            return true;
+        }
+    }
+
+    private bool IsSelected(int row)
+    {
+        foreach (var index in SelectedRows)
+        {
+            if (index == row) return true;
+        }
+
+        return false;
+    }
+
+    private string RowCss(int row)
+    {
+        var css = "md-table__row";
+        if (IsSelected(row)) css += " md-table__row--selected";
+        return css;
+    }
+
+    private string SortButtonCss(int column) =>
+        column == SortColumn ? "md-table__sort md-table__sort--active" : "md-table__sort";
+
+    private string ExpandCss(int row) =>
+        DetailsOpenRow == row ? "md-table__expand md-table__expand--open" : "md-table__expand";
+
+    private string SortGlyph(int column)
+    {
+        if (column != SortColumn) return "⇅";
+        return SortAscending ? "▲" : "▼";
+    }
+
+    private string AriaSort(int column)
+    {
+        if (column != SortColumn) return "none";
+        return SortAscending ? "ascending" : "descending";
+    }
+
+    private void Sort(int column)
+    {
+        var ascending = column != SortColumn || !SortAscending;
+        OnSort.InvokeAsync(new TableSort(column, ascending));
+    }
+
+    private void RowClicked(int row)
+    {
+        OnRowClick.InvokeAsync(row);
+    }
+
+    private void ToggleDetails(int row)
+    {
+        OnDetailsToggle.InvokeAsync(DetailsOpenRow == row ? -1 : row);
+    }
+
+    private void ToggleRow(int row)
+    {
+        var next = new List<int>();
+        foreach (var index in SelectedRows)
+        {
+            if (index != row) next.Add(index);
+        }
+
+        if (!IsSelected(row)) next.Add(row);
+        next.Sort();
+
+        OnSelectionChanged.InvokeAsync(next);
+    }
+
+    private void SelectAllChanged()
+    {
+        var next = new List<int>();
+        if (!AllSelected)
+        {
+            for (var i = 0; i < Rows.Count; i++) next.Add(i);
+        }
+
+        OnSelectionChanged.InvokeAsync(next);
+    }
+}

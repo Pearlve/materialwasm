@@ -1,0 +1,95 @@
+<Project>
+
+  <!--
+    One command builds a MaterialWasm app with .razor files:
+
+      dotnet publish
+
+    Two steps happen without a script. First the Razor pass turns the app's
+    .razor files into C# with the real ASP.NET Core types, because the Razor
+    compiler does not recognise @bind against ours. Then the IL compiler builds
+    the app, plus that C#, into one module.
+
+    Import this file from the app:
+      <Import Project="...\MaterialAOTWasm.Razor.targets" />
+  -->
+
+  <PropertyGroup Condition="'$(MaterialRazorPass)' != 'false'">
+    <MaterialRazorPassDir Condition="'$(MaterialRazorPassDir)' == ''">$(MSBuildThisFileDirectory)razor-pass\</MaterialRazorPassDir>
+    <!-- Absolute, and with no trailing separator: the value goes on a command line. -->
+    <MaterialRazorWorkDir Condition="'$(MaterialRazorWorkDir)' == ''">$(MSBuildProjectDirectory)\obj\material-razor</MaterialRazorWorkDir>
+    <MaterialRazorOutDir Condition="'$(MaterialRazorOutDir)' == ''">$(MaterialRazorWorkDir)\gen</MaterialRazorOutDir>
+    <!-- Written when the pass has run, so the next build can tell it is up to date. -->
+    <MaterialRazorStamp>$(MaterialRazorWorkDir)\razor.stamp</MaterialRazorStamp>
+  </PropertyGroup>
+
+  <!-- The app's .razor files. obj and bin are left out: they hold no source. -->
+  <ItemGroup Condition="'$(MaterialRazorPass)' != 'false'">
+    <MaterialRazorFile Include="$(MSBuildProjectDirectory)\**\*.razor"
+                       Exclude="$(MSBuildProjectDirectory)\obj\**;$(MSBuildProjectDirectory)\bin\**;$(MSBuildProjectDirectory)\$(IntermediateOutputPath)**" />
+    <_MaterialPassFile Include="$(MaterialRazorPassDir)**\*" />
+  </ItemGroup>
+
+  <!--
+    The Razor pass. It runs only when a .razor file or the pass project changed,
+    which the Inputs and Outputs attributes decide with the stamp.
+  -->
+  <Target Name="MaterialRazorCompile"
+          BeforeTargets="CoreCompile"
+          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != ''"
+          Inputs="@(MaterialRazorFile);@(_MaterialPassFile)"
+          Outputs="$(MaterialRazorStamp)">
+
+    <!--
+      The pass folder is made again on each run: a .razor file that left the app
+      must not stay in the pass. It is made under obj, because a package folder may
+      not be writable.
+    -->
+    <RemoveDir Directories="$(MaterialRazorWorkDir)\pass" />
+
+    <Copy SourceFiles="@(_MaterialPassFile)"
+          DestinationFolder="$(MaterialRazorWorkDir)\pass\%(RecursiveDir)" />
+
+    <!--
+      The app's .razor files keep their folders in the pass, so a control lands in
+      the app's own namespace: a file in Components\Material\ becomes
+      <app>.Components.Material.<name>. The root namespace is the app's too.
+    -->
+    <ItemGroup>
+      <_MaterialRazorCopy Include="@(MaterialRazorFile)">
+        <TargetPath>$([MSBuild]::MakeRelative($(MSBuildProjectDirectory), %(FullPath)))</TargetPath>
+      </_MaterialRazorCopy>
+    </ItemGroup>
+
+    <Copy SourceFiles="@(_MaterialRazorCopy)"
+          DestinationFiles="@(_MaterialRazorCopy->'$(MaterialRazorWorkDir)\pass\%(TargetPath)')" />
+
+    <!-- The generated C# is written again from scratch: a file that was renamed or
+         left the project must not stay in the compile list with its old name. -->
+    <RemoveDir Directories="$(MaterialRazorOutDir)" />
+
+    <PropertyGroup>
+      <_MaterialRazorRootNamespace Condition="'$(RootNamespace)' != ''">$(RootNamespace)</_MaterialRazorRootNamespace>
+      <_MaterialRazorRootNamespace Condition="'$(_MaterialRazorRootNamespace)' == ''">$(AssemblyName)</_MaterialRazorRootNamespace>
+    </PropertyGroup>
+
+    <Exec Command="dotnet build &quot;$(MaterialRazorWorkDir)\pass\RazorPass.csproj&quot; -c Release --nologo -v:q -p:MaterialRazorWork=&quot;$(MaterialRazorWorkDir)&quot; -p:MaterialRazorOutput=&quot;$(MaterialRazorOutDir)&quot; -p:MaterialRazorRootNamespace=&quot;$(_MaterialRazorRootNamespace)&quot;" />
+
+    <Touch Files="$(MaterialRazorStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!--
+    The C# the pass wrote joins the compile list, so the app compiles it against
+    the MaterialAOTWasm types. This runs on every build: a skipped pass leaves
+    files that are still needed, and a file made just now must not be missed.
+  -->
+  <Target Name="MaterialRazorSources"
+          BeforeTargets="CoreCompile"
+          DependsOnTargets="MaterialRazorCompile"
+          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != ''">
+    <ItemGroup>
+      <Compile Include="$(MaterialRazorOutDir)\**\*.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

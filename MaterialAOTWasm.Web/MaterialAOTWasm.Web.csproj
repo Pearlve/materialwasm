@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Razor compiler finds the `onclick`, `oninput` and `onchange` names only
+    when an assembly named `Microsoft.AspNetCore.Components.Web` declares them.
+    A type in the app assembly is not enough. So this small assembly exists, and
+    every app that uses .razor files references it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Microsoft.AspNetCore.Components.Web</AssemblyName>
+    <RootNamespace>Microsoft.AspNetCore.Components.Web</RootNamespace>
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>enable</Nullable>
+    <PackageId>MaterialAOTWasm.Web</PackageId>
+    <Authors>Pearlve</Authors>
+    <Description>The event handler names that the Razor compiler reads, for a MaterialWasm ahead-of-time app. It carries no code that ships to the browser.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>material;wasm;aot;razor</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\MaterialAOTWasm\Razor\EventHandlers.cs" />
+  </ItemGroup>
+
+  <!-- No reference to the base package: the assembly holds the attribute and the
+       event argument types itself, so MaterialAOTWasm.Base can depend on this one. -->
+
+</Project>

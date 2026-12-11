@@ -1,0 +1,22 @@
+{
+  "version": "0.2.2",
+  "folder": "Components/Material",
+  "files": {
+    "Alert.razor": "6cb75bacd9812c816867e49f96cd400799b45a49990c955d1b8de8462672bfb3",
+    "Avatar.razor": "99159359ccc9374d3cfcaa781d4de3779c9ebf2fd7cba856536cf7731914ec28",
+    "Badge.razor": "98621fef473cfdea39394f02458559f1ba4aa686b0f31259a441eb57347dcaa3",
+    "Banner.razor": "3b491e257c41d117d9855a9bbc7a2a9487e76fc5bced3d818b37f21ebfec9fdf",
+    "Button.razor": "e9b2fbcc0042f6a348a107b31e8020ad9f70265b1a54eb5d79a0c3f596e7566b",
+    "Card.razor": "31d61c75fab615edcfa854a5520360cd9a8be58d957c34d9ed9ab51ffea9a272",
+    "Checkbox.razor": "5cd62229286db64d48f9dfdc3af5606406f59c72d5f7dc70ab82181e68bcbee4",
+    "Chip.razor": "3cf7ab13aa1033bea0c4f316fa514f72452c5ca603e951221d5890700cb1b1c9",
+    "Container.razor": "8953b955562ed05f9a95d827be835eef459afd59d1abefcc283771ecbb00f029",
+    "Divider.razor": "79af4d07981bbfae387bc3df4526a3fbe31c19b44fcf84bbeb62e08204512ff3",
+    "LinearProgress.razor": "bf0d4d8f727599c9613f9ad615cecab5da83b78a727a238d192613a4ad496bb3",
+    "Slider.razor": "ffe32d28df33bb64a9a7ed827a6b5e54a077d18313892711febd1c2a0d8e7210",
+    "Stack.razor": "e598c99a06310e87321d9d9319ccdd84f09393f734ebfbdcd5c7401a831dca35",
+    "Switch.razor": "269bec219f85d2ea5aafb4bd543eb8742fe544e777635a6aa862f7580aa72dc5",
+    "Tabs.razor": "7b7b40fa63ae240ff89d0275744de296045235b7de2c47829df7273f066eef25",
+    "TextField.razor": "8595edb3ad1bd78edde302c885b4585f9f3f518f89cfcae74b266d744a83b1c8"
+  }
+}

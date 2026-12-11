@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>razor-controls</AssemblyName>
+    <RootNamespace>RazorControls</RootNamespace>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The DOM layer, the theme, the start hook, the component model and the
+         renderer. This app has no code of its own for any of that, and every
+         control on the page is a copied .razor file. -->
+    <ProjectReference Include="..\..\..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <MaterialAOTWasmDomJs>..\..\..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
+    <MaterialAOTWasmCss>..\..\..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
+  </PropertyGroup>
+  <Import Project="..\..\..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
+  <Import Project="..\..\..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
+
+  <ItemGroup>
+    <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(MaterialAOTWasmCss)" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+  </ItemGroup>
+
+</Project>

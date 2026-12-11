@@ -36,12 +36,26 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The event handler names, so a .razor control compiles in an app that
+         references this package. -->
+    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="README.md" Pack="true" PackagePath="\" />
     <None Update="CONTROLS.md" Pack="true" PackagePath="\" />
     <None Update="Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
+    <!-- Where the build steps look for them: contentFiles cannot be read that way. -->
+    <None Include="Dom\dom.js" Pack="true" PackagePath="buildTransitive\dom.js" />
+    <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="buildTransitive\material.css" />
     <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="contentFiles\any\any\" />
     <None Include="buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\" />
     <None Include="buildTransitive\MaterialAOTWasm.targets" Pack="true" PackagePath="buildTransitive\" />
     <None Include="buildTransitive\serve.js" Pack="true" PackagePath="buildTransitive\" />
+    <!-- The .razor support, as in the base package. -->
+    <None Include="buildTransitive\MaterialAOTWasm.Razor.targets" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="buildTransitive\razor-pass\**\*"
+          Exclude="buildTransitive\razor-pass\obj\**;buildTransitive\razor-pass\bin\**"
+          Pack="true" PackagePath="buildTransitive\razor-pass\" />
   </ItemGroup>
 </Project>

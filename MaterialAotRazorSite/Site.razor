@@ -1,0 +1,23 @@
+@* The site: one section for each family of controls. Every control on the page
+   is a .razor file that `material add --razor` copied into Components/Material. *@
+<div class="site">
+    <header class="site-head">
+        <h1>MaterialWasm controls, as .razor</h1>
+        <p>Every control on this page is a razor file you own. The behavior stays in the package.</p>
+    </header>
+
+    <Container>
+        <Stack Gap="48px">
+            <ActionsSection />
+            <LayoutSection />
+            <InputsSection />
+            <ChoiceSection />
+            <FeedbackSection />
+            <DataSection />
+            <NavigationSection />
+        </Stack>
+    </Container>
+</div>
+
+@code {
+}

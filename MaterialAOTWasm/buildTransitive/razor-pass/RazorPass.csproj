@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    The Razor pass. It runs inside a build of the app, with the real ASP.NET
+    Core types, because the Razor compiler does not recognise @bind against the
+    MaterialAOTWasm types. The C# it writes is then compiled by the app with the
+    IL compiler. Nothing from this project ships to the browser.
+
+    The app passes three values:
+      MaterialRazorRootNamespace  the app's namespace, which the controls take
+      MaterialRazorOutput         where the generated C# goes
+      MaterialRazorWork           where this project may put bin and obj
+
+    The app also copies its .razor files beside this file, with their folders,
+    which is where the files below are read from.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>MaterialRazorPass</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <Nullable>enable</Nullable>
+    <!-- The app's namespace, so a control lands where the app can name it. -->
+    <RootNamespace Condition="'$(MaterialRazorRootNamespace)' != ''">$(MaterialRazorRootNamespace)</RootNamespace>
+    <MaterialRazorWork Condition="'$(MaterialRazorWork)' == ''">$(MSBuildProjectDirectory)\work</MaterialRazorWork>
+    <MaterialRazorOutput Condition="'$(MaterialRazorOutput)' == ''">$(MaterialRazorWork)\gen</MaterialRazorOutput>
+    <CompilerGeneratedFilesOutputPath>$(MaterialRazorOutput)</CompilerGeneratedFilesOutputPath>
+    <BaseOutputPath>$(MaterialRazorWork)\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MaterialRazorWork)\obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="Empty.cs" />
+    <!--
+      The app's .razor files, copied beside this file with their folders. The
+      folder is kept, so a file's namespace follows its place in the app, and a
+      _Imports.razor tops up the files beside it and below it.
+    -->
+    <RazorComponent Include="**\*.razor" Exclude="bin\**;obj\**" />
+  </ItemGroup>
+
+</Project>

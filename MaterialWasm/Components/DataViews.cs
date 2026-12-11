@@ -7,6 +7,12 @@ public sealed class TreeItem
 {
     private readonly DomNode _caret;
     private bool _hasCaret;
+    private Action<bool>? _toggled;
+    private Action? _selected;
+    private Action? _activated;
+
+    /// <summary>The tree that holds this row, for the handlers of the whole tree.</summary>
+    internal TreeView? Owner { get; set; }
 
     public DomNode Root { get; }
 
@@ -25,10 +31,49 @@ public sealed class TreeItem
         row.Add(_caret);
         if (icon is not null) row.Add(Icons.Create(icon, "md-icon"));
         row.Add(Dom.Span("md-tree__label", label));
-        row.On("click", () => Root.ToggleClass("md-tree__item--open", !Root.HasClass("md-tree__item--open")));
+        row.On("click", () =>
+        {
+            var next = !Root.HasClass("md-tree__item--open");
+            Root.ToggleClass("md-tree__item--open", next);
+            row.Aria("expanded", next ? "true" : "false");
+            _toggled?.Invoke(next);
+            Owner?.NotifyToggle(this, next);
+            _selected?.Invoke();
+            Owner?.NotifySelect(this);
+        });
+
+        row.On("dblclick", () =>
+        {
+            _activated?.Invoke();
+            Owner?.NotifyActivate(this);
+        });
 
         Root.Add(row, Children);
         if (open) Root.Class("md-tree__item--open");
+        row.Aria("expanded", open ? "true" : "false");
+    }
+
+    /// <summary>Runs when the user opens or closes this row, with the new state.</summary>
+    public TreeItem OnToggle(Action<bool> handler)
+    {
+        _toggled = handler;
+        return this;
+    }
+
+    /// <summary>Runs on every click of this row, whether it opened or closed.</summary>
+    public TreeItem OnSelect(Action handler)
+    {
+        _selected = handler;
+        return this;
+    }
+
+    /// <summary>
+    /// Runs on a double click of this row. The row is a button, so Enter opens it
+    /// and a double click is the second word.</summary>
+    public TreeItem OnActivate(Action handler)
+    {
+        _activated = handler;
+        return this;
     }
 
     /// <summary>Adds a child. The first child puts a caret on this row.</summary>
@@ -51,6 +96,10 @@ public sealed class TreeItem
 /// <summary>A nested list that opens and closes. One click per row, no JavaScript.</summary>
 public sealed class TreeView
 {
+    private Action<TreeItem, bool>? _toggled;
+    private Action<TreeItem>? _selected;
+    private Action<TreeItem>? _activated;
+
     public DomNode Root { get; }
 
     public TreeView(string className = "")
@@ -59,8 +108,30 @@ public sealed class TreeView
         Root.Role("tree");
     }
 
+    /// <summary>Runs when any row opens or closes, with that row and the new state.</summary>
+    public TreeView OnToggle(Action<TreeItem, bool> handler)
+    {
+        _toggled = handler;
+        return this;
+    }
+
+    /// <summary>Runs on a click of any row, with that row.</summary>
+    public TreeView OnSelect(Action<TreeItem> handler)
+    {
+        _selected = handler;
+        return this;
+    }
+
+    /// <summary>Runs on a double click of any row, with that row.</summary>
+    public TreeView OnActivate(Action<TreeItem> handler)
+    {
+        _activated = handler;
+        return this;
+    }
+
     public TreeView Add(TreeItem item)
     {
+        item.Owner = this;
         Root.Add(item.Root);
         return this;
     }
@@ -68,10 +139,16 @@ public sealed class TreeView
     /// <summary>Adds a top row and returns it, so children can go straight onto it.</summary>
     public TreeItem Add(string label, string? icon = null, bool open = false)
     {
-        var item = new TreeItem(label, icon, open);
+        var item = new TreeItem(label, icon, open) { Owner = this };
         Root.Add(item.Root);
         return item;
     }
+
+    internal void NotifyToggle(TreeItem item, bool open) => _toggled?.Invoke(item, open);
+
+    internal void NotifySelect(TreeItem item) => _selected?.Invoke(item);
+
+    internal void NotifyActivate(TreeItem item) => _activated?.Invoke(item);
 }
 
 public enum StatTone
@@ -143,6 +220,7 @@ public sealed class Calendar
     private readonly DateTime[] _days = new DateTime[CellCount];
     private readonly bool[] _used = new bool[CellCount];
     private DomNode? _selectedCell;
+    private Action<DateTime>? _onMonthChange;
 
     public DomNode Root { get; }
 
@@ -195,10 +273,18 @@ public sealed class Calendar
         return this;
     }
 
+    /// <summary>Runs when the arrows move to another month, with the new first day.</summary>
+    public Calendar OnMonthChange(Action<DateTime> handler)
+    {
+        _onMonthChange = handler;
+        return this;
+    }
+
     private void Move(int months)
     {
         Month = Month.AddMonths(months);
         Build();
+        _onMonthChange?.Invoke(Month);
     }
 
     private void Build()

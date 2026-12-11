@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using MaterialWasm;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace MaterialTests;
+
+/// <summary>
+/// A page that uses a copied .razor control needs three things from the renderer:
+/// the child renders with the parameters the page gave it, the child keeps its
+/// instance between paints, and a change handler reads the field text. A
+/// parameter that no property takes must stop the build, not vanish.
+/// </summary>
+public sealed class RendererTests
+{
+    [Fact]
+    public void AChildComponentRendersWithItsParameters()
+    {
+        var nodes = new ComponentTree().Build(new Host());
+
+        var span = Assert.IsType<ElementNode>(nodes[0]);
+        Assert.Equal("span", span.Tag);
+
+        var text = Assert.IsType<TextNode>(span.Children[0]);
+        Assert.Equal("hello", text.Text);
+    }
+
+    [Fact]
+    public void AChildComponentKeepsItsInstanceAcrossPaints()
+    {
+        Label.Made = 0;
+        Label.Last = null;
+
+        var tree = new ComponentTree();
+        tree.Build(new Host());
+        tree.Build(new Host());
+
+        Assert.Equal(1, Label.Made);
+        Assert.Equal(2, Label.Last!.Paints);
+    }
+
+    [Fact]
+    public void AChangeHandlerGetsTheFieldText()
+    {
+        string? seen = null;
+        var callback = EventCallback.Factory.Create<ChangeEventArgs>(
+            this,
+            (ChangeEventArgs args) => seen = args.Value?.ToString());
+
+        Assert.True(callback.WantsText);
+
+        callback.FireText("typed");
+
+        Assert.Equal("typed", seen);
+    }
+
+    [Fact]
+    public void AKeyHandlerGetsTheKey()
+    {
+        string? seen = null;
+        var callback = EventCallback.Factory.Create<KeyboardEventArgs>(
+            this,
+            (KeyboardEventArgs args) => seen = args.Key);
+
+        Assert.True(callback.WantsKey);
+
+        callback.FireKey("Enter");
+
+        Assert.Equal("Enter", seen);
+    }
+
+    [Fact]
+    public void AClickHandlerDoesNotAskForText()
+    {
+        var callback = EventCallback.Factory.Create(this, () => { });
+
+        Assert.False(callback.WantsText);
+        Assert.False(callback.WantsKey);
+    }
+
+    [Fact]
+    public void AnUnmatchedParameterGoesToTheAttributesProperty()
+    {
+        var nodes = new ComponentTree().Build(new TaggedHost());
+
+        var span = Assert.IsType<ElementNode>(nodes[0]);
+        var attribute = Assert.Single(span.Attributes);
+        Assert.Equal("aria-label", attribute.Name);
+        Assert.Equal("Save", attribute.Value);
+    }
+
+    [Fact]
+    public void TwoUnmatchedParametersBothGoToTheAttributesProperty()
+    {
+        var nodes = new ComponentTree().Build(new TwoNamesHost());
+
+        var span = Assert.IsType<ElementNode>(nodes[0]);
+        Assert.Equal(2, span.Attributes.Count);
+        Assert.Contains(span.Attributes, item => item.Name == "aria-label" && Equals(item.Value, "Save"));
+        Assert.Contains(span.Attributes, item => item.Name == "data-kind" && Equals(item.Value, "primary"));
+    }
+
+    [Fact]
+    public void AnUnknownParameterStopsTheBuildWhenTheControlTakesNoAttributes()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new ComponentTree().Build(new WrongHost()));
+
+        Assert.Contains("Label", error.Message);
+        Assert.Contains("Nope", error.Message);
+    }
+
+    [Fact]
+    public void AMarkupStringParameterReachesThePageAsMarkup()
+    {
+        var nodes = new ComponentTree().Build(new IconHost());
+
+        var span = Assert.IsType<ElementNode>(nodes[0]);
+
+        // The parameter is MarkupString?, so it arrives boxed. It must stay
+        // markup: a TextNode here means the page shows the tags as text.
+        var markup = Assert.IsType<MarkupNode>(span.Children[0]);
+
+        var svg = Assert.IsType<ElementNode>(MarkupParser.Parse(markup.Markup)[0]);
+        Assert.Equal("svg", svg.Tag);
+
+        var path = Assert.IsType<ElementNode>(svg.Children[0]);
+        Assert.Equal("path", path.Tag);
+    }
+
+    /// <summary>A control that takes an icon as markup, as the copied ones do.</summary>
+    private sealed class Icon : ComponentBase
+    {
+        [Parameter]
+        public MarkupString? Markup { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "span");
+            builder.AddContent(1, Markup);
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that gives the control a nullable MarkupString.</summary>
+    private sealed class IconHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Icon>(0);
+            builder.AddComponentParameter(1, "Markup",
+                (MarkupString?)new MarkupString("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg>"));
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A control with one parameter, and a count of the paints it did.</summary>
+    private sealed class Label : ComponentBase
+    {
+        public static int Made;
+
+        public static Label? Last;
+
+        public Label()
+        {
+            Made++;
+            Last = this;
+        }
+
+        [Parameter]
+        public string Text { get; set; } = string.Empty;
+
+        public int Paints { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            Paints++;
+
+            builder.OpenElement(0, "span");
+            builder.AddAttribute(1, "class", "label");
+            builder.AddContent(2, Text);
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that uses the control the way a copied .razor file does.</summary>
+    private sealed class Host : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Label>(0);
+            builder.AddComponentParameter(1, "Text", "hello");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A control that takes any other name as an attribute, as the copied ones do.</summary>
+    private sealed class Tagged : ComponentBase
+    {
+        [Parameter]
+        public string Text { get; set; } = string.Empty;
+
+        [Parameter(CaptureUnmatchedValues = true)]
+        public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "span");
+
+            if (Attributes is not null)
+            {
+                foreach (var pair in Attributes) builder.AddAttribute(1, pair.Key, pair.Value);
+            }
+
+            builder.AddContent(2, Text);
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that gives the control a name it does not know.</summary>
+    private sealed class TaggedHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tagged>(0);
+            builder.AddComponentParameter(1, "Text", "Save");
+            builder.AddComponentParameter(2, "aria-label", "Save");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page that gives the control two names it does not know.</summary>
+    private sealed class TwoNamesHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tagged>(0);
+            builder.AddComponentParameter(1, "Text", "Save");
+            builder.AddComponentParameter(2, "aria-label", "Save");
+            builder.AddComponentParameter(3, "data-kind", "primary");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a parameter name that the control does not have.</summary>
+    private sealed class WrongHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Label>(0);
+            builder.AddComponentParameter(1, "Nope", "x");
+            builder.CloseComponent();
+        }
+    }
+}

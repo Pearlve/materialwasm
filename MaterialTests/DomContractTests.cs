@@ -6,53 +6,21 @@ using System.Text.RegularExpressions;
 namespace MaterialTests;
 
 /// <summary>
-/// Every DOM call exists twice: once for the NetWasm build and once for the
-/// ahead-of-time build. The test reads both back ends and their JavaScript and
-/// fails when a call in one of them is missing from the other, so a drift shows
-/// in CI and not only in one browser build.
+/// The C# side calls the page through <c>dom.js</c>. The test reads the back end
+/// and the library and fails when a call has no function, or when the two count
+/// the arguments differently, so a drift shows in CI and not only in the
+/// browser.
 /// </summary>
 public sealed class DomContractTests
 {
-    private const string NetWasmSource = "MaterialWasm/Dom/DomNetWasm.cs";
-    private const string NetWasmModule = "MaterialWasm/wwwroot/material.dom.mjs";
     private const string AotSource = "MaterialAOTWasm/Dom/DomBackendAot.cs";
     private const string AotLibrary = "MaterialAOTWasm/Dom/dom.js";
 
     // The form of a call in each file: group 1 is the name, group 2 the arguments.
-    private const string NetWasmImport =
-        "\\[JSC\\.JSImport\\(\"([^\"]+)\", Module\\)\\]\\s*private static extern [^(]*\\(([^)]*)\\);";
-
-    private const string ModuleExport = "^export function (\\w+)\\(([^)]*)\\)";
-
     private const string AotImport =
         "\\[DllImport\\(Library, EntryPoint = \"([^\"]+)\"\\)\\]\\s*private static extern [^(]*\\(([^)]*)\\);";
 
     private const string LibraryExport = "^\\s*(dom_\\w+): function \\(([^)]*)\\)";
-
-    /// <summary>
-    /// The ahead-of-time calls that have no NetWasm call: the bridge itself, the
-    /// string buffer, the handle release and the listener table.
-    /// </summary>
-    private static readonly string[] AotOnlyCalls =
-    {
-        "dom_error",
-        "dom_init",
-        "dom_log",
-        "dom_needed",
-        "dom_off",
-        "dom_release",
-        "dom_set_start",
-    };
-
-    [Fact]
-    public void EveryNetWasmCallHasOneFunctionInTheModule()
-    {
-        var calls = Calls(Source(NetWasmSource), NetWasmImport);
-        var functions = Calls(Source(NetWasmModule), ModuleExport);
-
-        Assert.NotEmpty(calls);
-        AssertSame("DomNetWasm.cs", calls, "material.dom.mjs", functions);
-    }
 
     [Fact]
     public void EveryAheadOfTimeCallHasOneFunctionInTheLibrary()
@@ -62,29 +30,6 @@ public sealed class DomContractTests
 
         Assert.NotEmpty(calls);
         AssertSame("DomBackendAot.cs", calls, "dom.js", functions);
-    }
-
-    [Fact]
-    public void TheTwoBackEndsCarryTheSameCalls()
-    {
-        var netWasm = Calls(Source(NetWasmSource), NetWasmImport);
-        var aheadOfTime = Calls(Source(AotSource), AotImport);
-
-        foreach (var name in netWasm.Keys)
-        {
-            var entry = "dom_" + name;
-            if (!aheadOfTime.ContainsKey(entry))
-                Assert.Fail($"The NetWasm back end calls {name}, but DomBackendAot.cs has no {entry}.");
-        }
-
-        foreach (var entry in aheadOfTime.Keys)
-        {
-            if (Array.IndexOf(AotOnlyCalls, entry) >= 0) continue;
-
-            var name = entry.Substring("dom_".Length);
-            if (!netWasm.ContainsKey(name))
-                Assert.Fail($"The ahead-of-time back end calls {entry}, but DomNetWasm.cs has no {name}.");
-        }
     }
 
     /// <summary>
@@ -155,7 +100,7 @@ public sealed class DomContractTests
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, NetWasmSource))) return directory.FullName;
+            if (File.Exists(Path.Combine(directory.FullName, AotSource))) return directory.FullName;
             directory = directory.Parent;
         }
 

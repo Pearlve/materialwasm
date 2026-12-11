@@ -1,0 +1,27 @@
+@* A Material 3 switch with a native checkbox underneath, as markup you own. *@
+<label class="@Css" @attributes="Attributes">
+    <input class="md-switch__input" type="checkbox" role="switch" checked="@Value" disabled="@Disabled" @onchange="OnChangedAsync" />
+    <span class="md-switch__track"></span>
+    <span class="md-switch__label">@Label</span>
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public bool Value { get; set; }
+
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => "md-switch";
+
+    private async Task OnChangedAsync(ChangeEventArgs e)
+    {
+        Value = string.Equals(e.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase);
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

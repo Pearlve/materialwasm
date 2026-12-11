@@ -100,6 +100,27 @@ public sealed class TextField
         return this;
     }
 
+    /// <summary>Runs when the field takes the focus.</summary>
+    public TextField OnFocus(Action handler)
+    {
+        Input.On("focus", handler);
+        return this;
+    }
+
+    /// <summary>Runs when the field loses the focus, with the text it holds then.</summary>
+    public TextField OnBlur(Action<string> handler)
+    {
+        Input.OnValue("blur", handler);
+        return this;
+    }
+
+    /// <summary>Runs when the user presses Enter in the field.</summary>
+    public TextField OnEnter(Action handler)
+    {
+        Input.OnEnter(handler);
+        return this;
+    }
+
     public TextField Error(string? message)
     {
         Root.ToggleClass("md-field--error", message is not null);
@@ -196,6 +217,27 @@ public sealed class TextArea
     public TextArea OnInput(Action<string> handler)
     {
         Input.OnValue("input", handler);
+        return this;
+    }
+
+    /// <summary>Runs when the field takes the focus.</summary>
+    public TextArea OnFocus(Action handler)
+    {
+        Input.On("focus", handler);
+        return this;
+    }
+
+    /// <summary>Runs when the field loses the focus, with the text it holds then.</summary>
+    public TextArea OnBlur(Action<string> handler)
+    {
+        Input.OnValue("blur", handler);
+        return this;
+    }
+
+    /// <summary>Runs when the user presses Enter in the field.</summary>
+    public TextArea OnEnter(Action handler)
+    {
+        Input.OnEnter(handler);
         return this;
     }
 
@@ -648,6 +690,7 @@ public sealed class SearchBar
 public sealed class FileField
 {
     private readonly DomNode _name;
+    private Action<PickedFile[]>? _onFiles;
 
     public DomNode Root { get; }
 
@@ -670,10 +713,36 @@ public sealed class FileField
 
         Input.On("change", () =>
         {
-            var names = Dom.FileNames(Input.Handle);
+            var files = Files;
+            var names = new string[files.Length];
+            for (var i = 0; i < files.Length; i++) names[i] = files[i].Name;
+
             _name.SetText(names.Length == 0 ? "No file selected" : string.Join(", ", names));
             onChange?.Invoke(names);
+            _onFiles?.Invoke(files);
         });
+    }
+
+    /// <summary>The files that the user chose, with the name, the size and the type of each.</summary>
+    public PickedFile[] Files
+    {
+        get
+        {
+            var lines = Dom.FileInfo(Input.Handle);
+            var files = new PickedFile[lines.Length];
+            for (var i = 0; i < lines.Length; i++) files[i] = PickedFile.Parse(lines[i]);
+            return files;
+        }
+    }
+
+    /// <summary>
+    /// Runs when the user chooses files, with the name, the size and the type of
+    /// each, so a page can check a file before it sends it.
+    /// </summary>
+    public FileField OnFiles(Action<PickedFile[]> handler)
+    {
+        _onFiles = handler;
+        return this;
     }
 
     public FileField Size(ControlSize size)
@@ -692,6 +761,36 @@ public sealed class FileField
     {
         Input.SetAttr("name", name);
         return this;
+    }
+}
+
+/// <summary>One file that the user chose, with its name, size in bytes and type.</summary>
+public sealed class PickedFile
+{
+    public string Name { get; }
+
+    public long Size { get; }
+
+    public string Type { get; }
+
+    public PickedFile(string name, long size, string type)
+    {
+        Name = name;
+        Size = size;
+        Type = type;
+    }
+
+    /// <summary>Reads one line of the file list: name, size and type, told apart by a tab.</summary>
+    internal static PickedFile Parse(string line)
+    {
+        var parts = line.Split('\t');
+        long size = 0;
+        if (parts.Length > 1) long.TryParse(parts[1], out size);
+
+        return new PickedFile(
+            parts.Length > 0 ? parts[0] : string.Empty,
+            size,
+            parts.Length > 2 ? parts[2] : string.Empty);
     }
 }
 

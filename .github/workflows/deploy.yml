@@ -1,7 +1,7 @@
 name: Deploy
 
 # Builds both pages from one tree and puts them on gh-pages:
-# the NetWasm demo at the root and the ahead-of-time copy under /aot/.
+# the .razor control site at the root and the C# ahead-of-time page under /aot/.
 on:
   push:
     branches: [open-runtime]
@@ -39,11 +39,11 @@ jobs:
       - name: Test the pure logic
         run: dotnet test MaterialTests -c Release
 
-      - name: Build the NetWasm page
+      - name: Build the .razor control site
         run: |
-          dotnet publish MaterialSite -c Release -o stage
-          test -f stage/browser/MaterialSite.wasm
-          test -f stage/index.html
+          bash MaterialAotRazorSite/build.sh
+          test -f MaterialAotRazorSite/out/materialaotrazorsite.wasm
+          test -f MaterialAotRazorSite/out/index.html
 
       - name: Build the ahead-of-time page
         env:
@@ -55,6 +55,13 @@ jobs:
 
       - name: Put the ahead-of-time page under /aot/
         run: |
+          mkdir -p stage
+          cp -r MaterialAotRazorSite/out/. stage/
+          # The page needs the module, its glue and the stylesheet. The debug
+          # files and the emscripten shell are not part of it.
+          rm -f stage/*.pdb stage/materialaotrazorsite.html \
+                stage/materialaotrazorsite.deps.json \
+                stage/materialaotrazorsite.runtimeconfig.json
           mkdir -p stage/aot
           cp MaterialAOTSite/out/index.html stage/aot/index.html
           cp MaterialAOTSite/out/settings.js stage/aot/settings.js
@@ -71,10 +78,7 @@ jobs:
           git fetch origin gh-pages
           git worktree add pages origin/gh-pages
           rm -rf pages/browser pages/aot
-          cp -r stage/browser pages/browser
-          cp stage/app.mjs stage/index.html stage/material.css pages/
-          mkdir -p pages/aot
-          cp stage/aot/* pages/aot/
+          cp -r stage/. pages/
           touch pages/.nojekyll
           cd pages
           git add -A
@@ -82,5 +86,5 @@ jobs:
             echo "the live site already matches this build"
             exit 0
           fi
-          git commit -m "Deploy the demo, and the ahead-of-time copy under /aot/"
+          git commit -m "Deploy the .razor control site, and the ahead-of-time page under /aot/"
           git push origin HEAD:gh-pages

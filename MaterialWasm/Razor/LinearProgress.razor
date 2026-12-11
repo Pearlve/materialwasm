@@ -1,0 +1,25 @@
+@* A linear progress bar, as markup you own. The behavior stays in the package. *@
+<div class="@Css" role="progressbar" aria-label="@Label" aria-valuenow="@ClampedText" @attributes="Attributes">
+    <div class="md-progress__bar" style="@BarStyle"></div>
+</div>
+
+@code {
+    /// <summary>The share that is done, from 0 to 100.</summary>
+    [Parameter] public int Value { get; set; }
+
+    /// <summary>True for a bar that runs without a value.</summary>
+    [Parameter] public bool Indeterminate { get; set; }
+
+    [Parameter] public string? Label { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => Indeterminate ? "md-progress md-progress--indeterminate" : "md-progress";
+
+    private int Clamped => Value < 0 ? 0 : Value > 100 ? 100 : Value;
+
+    private string? ClampedText => Indeterminate ? null : Clamped.ToString();
+
+    private string BarStyle => "width: " + Clamped.ToString() + "%";
+}

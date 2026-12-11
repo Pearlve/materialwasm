@@ -12,7 +12,7 @@ public sealed class DomNode : IDisposable
     private readonly List<IDisposable> _subscriptions = new();
 
     /// <summary>The element in the page. Its type belongs to the build's back end.</summary>
-    internal object Handle { get; }
+    public object Handle { get; }
 
     internal DomNode(object handle) => Handle = handle;
 
@@ -164,6 +164,16 @@ public sealed class DomNode : IDisposable
         return this;
     }
 
+    /// <summary>Runs a handler when the key with this name is pressed.</summary>
+    public DomNode OnKeyDown(string key, Action handler)
+    {
+        _subscriptions.Add(Dom.OnKey(Handle, pressed =>
+        {
+            if (pressed == key) handler();
+        }));
+        return this;
+    }
+
     public bool HasClass(string name) => Dom.HasClass(Handle, name);
 
     public string Value
@@ -213,43 +223,42 @@ public sealed class DomNode : IDisposable
 
 /// <summary>
 /// The DOM operations every component uses. This file holds no interop. The
-/// build supplies it: <c>DomNetWasm.cs</c> for NetWasm, <c>DomBackendAot.cs</c>
-/// for the ahead-of-time copy.
+/// build supplies it: <c>DomBackendAot.cs</c> calls <c>dom.js</c>.
 /// </summary>
 public static class Dom
 {
-    internal static void AddClass(object element, string name) => DomBackend.AddClass(element, name);
+    public static void AddClass(object element, string name) => DomBackend.AddClass(element, name);
 
-    internal static void RemoveClass(object element, string name) => DomBackend.RemoveClass(element, name);
-    internal static void ToggleClass(object element, string name, bool on) => DomBackend.ToggleClass(element, name, on);
+    public static void RemoveClass(object element, string name) => DomBackend.RemoveClass(element, name);
+    public static void ToggleClass(object element, string name, bool on) => DomBackend.ToggleClass(element, name, on);
 
-    internal static bool HasClass(object element, string name) => DomBackend.HasClass(element, name);
+    public static bool HasClass(object element, string name) => DomBackend.HasClass(element, name);
 
-    internal static void SetText(object element, string text) => DomBackend.SetText(element, text);
+    public static void SetText(object element, string text) => DomBackend.SetText(element, text);
 
-    internal static void SetHtml(object element, string html) => DomBackend.SetHtml(element, html);
+    public static void SetHtml(object element, string html) => DomBackend.SetHtml(element, html);
 
-    internal static void SetAttribute(object element, string name, string value) => DomBackend.SetAttribute(element, name, value);
+    public static void SetAttribute(object element, string name, string value) => DomBackend.SetAttribute(element, name, value);
 
-    internal static void RemoveAttribute(object element, string name) => DomBackend.RemoveAttribute(element, name);
+    public static void RemoveAttribute(object element, string name) => DomBackend.RemoveAttribute(element, name);
 
-    internal static void SetStyle(object element, string property, string value) => DomBackend.SetStyle(element, property, value);
+    public static void SetStyle(object element, string property, string value) => DomBackend.SetStyle(element, property, value);
 
-    internal static void Append(object parent, object child) => DomBackend.Append(parent, child);
+    public static void Append(object parent, object child) => DomBackend.Append(parent, child);
 
-    internal static void Prepend(object parent, object child) => DomBackend.Prepend(parent, child);
+    public static void Prepend(object parent, object child) => DomBackend.Prepend(parent, child);
 
     /// <summary>Puts a child straight after a reference child, inside the parent.</summary>
-    internal static void InsertAfter(object parent, object child, object reference) =>
+    public static void InsertAfter(object parent, object child, object reference) =>
         DomBackend.InsertAfter(parent, child, reference);
 
     /// <summary>Puts a child straight before a reference child, inside the parent.</summary>
-    internal static void InsertBefore(object parent, object child, object reference) =>
+    public static void InsertBefore(object parent, object child, object reference) =>
         DomBackend.InsertBefore(parent, child, reference);
 
-    internal static void SortTable(object table, int column, bool ascending) => DomBackend.SortTable(table, column, ascending);
+    public static void SortTable(object table, int column, bool ascending) => DomBackend.SortTable(table, column, ascending);
 
-    internal static void Remove(object element) => DomBackend.Remove(element);
+    public static void Remove(object element) => DomBackend.Remove(element);
 
     /// <summary>
     /// Runs a handler once, after the current work, so the page paints first.
@@ -261,63 +270,65 @@ public static class Dom
     /// <summary>Runs a handler once, after a delay in milliseconds.</summary>
     public static Subscription After(int ms, Action handler) => DomBackend.After(ms, handler);
 
-    internal static void Detach(object element) => DomBackend.Detach(element);
+    public static void Detach(object element) => DomBackend.Detach(element);
 
-    internal static Subscription OnEvent(object element, string eventName, Action handler) =>
+    public static Subscription OnEvent(object element, string eventName, Action handler) =>
         DomBackend.On(element, eventName, handler);
 
-    internal static Subscription OnValue(object element, string eventName, Action<string> handler) =>
+    public static Subscription OnValue(object element, string eventName, Action<string> handler) =>
         DomBackend.OnValue(element, eventName, handler);
 
-    internal static Subscription OnChecked(object element, string eventName, Action<bool> handler) =>
+    public static Subscription OnChecked(object element, string eventName, Action<bool> handler) =>
         DomBackend.OnChecked(element, eventName, handler);
 
-    internal static Subscription OnEnter(object element, Action handler) =>
+    public static Subscription OnEnter(object element, Action handler) =>
         DomBackend.OnEnter(element, handler);
 
-    internal static Subscription OnSubmit(object form, Action handler) =>
+    public static Subscription OnSubmit(object form, Action handler) =>
         DomBackend.OnSubmit(form, handler);
 
-    internal static Subscription OnKey(object element, Action<string> handler) =>
+    public static Subscription OnKey(object element, Action<string> handler) =>
         DomBackend.OnKey(element, handler);
 
-    internal static string GetValue(object element) => DomBackend.GetValue(element);
+    public static string GetValue(object element) => DomBackend.GetValue(element);
 
-    internal static void SetValue(object element, string value) => DomBackend.SetValue(element, value);
+    public static void SetValue(object element, string value) => DomBackend.SetValue(element, value);
 
-    internal static bool GetChecked(object element) => DomBackend.GetChecked(element);
+    public static bool GetChecked(object element) => DomBackend.GetChecked(element);
 
-    internal static void SetChecked(object element, bool value) => DomBackend.SetChecked(element, value);
+    public static void SetChecked(object element, bool value) => DomBackend.SetChecked(element, value);
 
-    internal static void SetDisabled(object element, bool value) => DomBackend.SetDisabled(element, value);
+    public static void SetDisabled(object element, bool value) => DomBackend.SetDisabled(element, value);
 
-    internal static void Focus(object element) => DomBackend.Focus(element);
+    public static void Focus(object element) => DomBackend.Focus(element);
 
-    internal static void ScrollIntoView(object element) => DomBackend.ScrollIntoView(element);
+    public static void ScrollIntoView(object element) => DomBackend.ScrollIntoView(element);
 
-    internal static void SetDialog(object dialog, bool open) => DomBackend.SetDialog(dialog, open);
+    public static void SetDialog(object dialog, bool open) => DomBackend.SetDialog(dialog, open);
 
-    internal static void ShowSnackbar(object element, int milliseconds) => DomBackend.ShowSnackbar(element, milliseconds);
+    public static void ShowSnackbar(object element, int milliseconds) => DomBackend.ShowSnackbar(element, milliseconds);
 
-    internal static void HideSnackbar(object element) => DomBackend.HideSnackbar(element);
+    public static void HideSnackbar(object element) => DomBackend.HideSnackbar(element);
 
-    internal static void CloseMenu(object menu) => DomBackend.CloseMenu(menu);
+    public static void CloseMenu(object menu) => DomBackend.CloseMenu(menu);
 
-    internal static string[] FileNames(object input) => DomBackend.FileNames(input);
+    public static string[] FileNames(object input) => DomBackend.FileNames(input);
 
-    internal static bool Validate(object form) => DomBackend.Validate(form);
+    public static string[] FileInfo(object input) => DomBackend.FileInfo(input);
 
-    internal static void Reset(object form) => DomBackend.Reset(form);
+    public static bool Validate(object form) => DomBackend.Validate(form);
 
-    internal static Subscription BindMenu(object trigger, object menu) => DomBackend.BindMenu(trigger, menu);
+    public static void Reset(object form) => DomBackend.Reset(form);
 
-    internal static Subscription BindContextMenu(object target, object menu) => DomBackend.BindContextMenu(target, menu);
+    public static Subscription BindMenu(object trigger, object menu) => DomBackend.BindMenu(trigger, menu);
 
-    internal static Subscription BindOutside(object panel, object except) => DomBackend.BindOutside(panel, except);
+    public static Subscription BindContextMenu(object target, object menu) => DomBackend.BindContextMenu(target, menu);
 
-    internal static Subscription BindDialogBackdrop(object dialog) => DomBackend.BindDialogBackdrop(dialog);
+    public static Subscription BindOutside(object panel, object except) => DomBackend.BindOutside(panel, except);
 
-    internal static Subscription BindDialogBackdrop(object dialog, Action onBackdrop) => DomBackend.BindDialogBackdrop(dialog, onBackdrop);
+    public static Subscription BindDialogBackdrop(object dialog) => DomBackend.BindDialogBackdrop(dialog);
+
+    public static Subscription BindDialogBackdrop(object dialog, Action onBackdrop) => DomBackend.BindDialogBackdrop(dialog, onBackdrop);
 
     /// <summary>Creates an element with an optional class and text.</summary>
     public static DomNode Create(string tag, string className = "", string? text = null)

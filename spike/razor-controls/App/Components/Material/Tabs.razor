@@ -1,0 +1,54 @@
+@* A Material 3 tab bar with its panels, as markup you own. The behavior stays in the package. *@
+<div class="md-tabs" @attributes="Attributes">
+    <div class="md-tabs__bar" role="tablist">
+        @for (var i = 0; i < Labels.Count; i++)
+        {
+            var index = i;
+            <button class="@(IsActive(index) ? "md-tab md-tab--active" : "md-tab")"
+                    type="button"
+                    role="tab"
+                    aria-selected="@(IsActive(index) ? "true" : "false")"
+                    @onclick="e => Select(index)">
+                <span class="md-tab__label">@Labels[index]</span>
+            </button>
+        }
+    </div>
+    <div class="md-tabs__panels">
+        @for (var i = 0; i < Panels.Count; i++)
+        {
+            var index = i;
+            <div class="@(IsActive(index) ? "md-tab-panel md-tab-panel--active" : "md-tab-panel")" role="tabpanel">
+                @Panels[index]
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<string> Labels { get; set; } = new List<string>();
+
+    /// <summary>One panel for each label.</summary>
+    [Parameter] public IReadOnlyList<RenderFragment> Panels { get; set; } = new List<RenderFragment>();
+
+    [Parameter] public int SelectedIndex { get; set; }
+
+    /// <summary>Runs after a tab is chosen, with its index.</summary>
+    [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private int? _selected;
+
+    private int Current => _selected ?? SelectedIndex;
+
+    private bool IsActive(int index) => index == Current;
+
+    private void Select(int index)
+    {
+        if (index < 0 || index >= Labels.Count) return;
+
+        _selected = index;
+        SelectedIndexChanged.InvokeAsync(index);
+    }
+}

@@ -1,0 +1,204 @@
+@* Feedback: messages, progress, placeholders and the overlays above the page. *@
+<section class="site-section">
+    <h2>Feedback</h2>
+    <p>Messages, progress, placeholders and the overlays that sit above the page.</p>
+
+    <Stack Gap="16px">
+        <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" Icon="Icons.Info" />
+        <Alert Title="Saved" Message="Your changes are on the server." Severity="success" Icon="Icons.Check" />
+
+        <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success" Icon="Icons.Check">
+            <Actions>
+                <Button Variant="text" OnClick="BannerAction">View</Button>
+            </Actions>
+        </Banner>
+
+        <Stack Direction="horizontal" Gap="16px">
+            <Avatar Initials="AD" />
+            <Avatar Icon="Icons.Person" />
+            <Badge Text="3">
+                <Button Variant="text">Inbox</Button>
+            </Badge>
+            <Tooltip Text="Delete the draft">
+                <Button Variant="text">Hover me</Button>
+            </Tooltip>
+        </Stack>
+
+        <Stack Gap="8px">
+            <LinearProgress Value="40" Label="Upload" />
+            <LinearProgress Indeterminate="true" Label="Waiting" />
+            <Stack Direction="horizontal" Gap="16px">
+                <CircularProgress Label="Loading" />
+                <Skeleton Width="180px" Height="16px" />
+                <Skeleton Shape="circle" Width="40px" Height="40px" />
+            </Stack>
+        </Stack>
+
+        <EmptyState Title="No drafts" Body="A draft you start shows here." Icon="Icons.Folder">
+            <Action>
+                <Button>New draft</Button>
+            </Action>
+        </EmptyState>
+
+        <Stack Direction="horizontal" Gap="8px">
+            <Button OnClick="OpenDialog">Open dialog</Button>
+            <Button Variant="tonal" OnClick="OpenSheet">Open bottom sheet</Button>
+            <Button Variant="outlined" OnClick="OpenSide">Open side sheet</Button>
+            <Button Variant="text" OnClick="OpenConfirm">Ask to delete</Button>
+            <Button Variant="text" OnClick="OpenPalette">Commands</Button>
+        </Stack>
+
+        <Stack Direction="horizontal" Gap="8px">
+            <Menu Open="_menuOpen" OpenChanged="MenuChanged">
+                <Trigger>
+                    <Button Variant="outlined" OnClick="ToggleMenu">Actions</Button>
+                </Trigger>
+                <ChildContent>
+                    <button class="md-menu__item" type="button" @onclick="Rename">Rename</button>
+                    <button class="md-menu__item" type="button" @onclick="Duplicate">Duplicate</button>
+                    <div class="md-menu__divider"></div>
+                    <button class="md-menu__item" type="button" @onclick="Delete">Delete</button>
+                </ChildContent>
+            </Menu>
+
+            <ContextMenu Open="_contextOpen" OpenChanged="ContextChanged">
+                <button class="md-menu__item" type="button" @onclick="Copy">Copy</button>
+                <button class="md-menu__item" type="button" @onclick="Paste">Paste</button>
+            </ContextMenu>
+
+            <Popover Open="_popoverOpen" OpenChanged="PopoverChanged">
+                <Anchor>
+                    <Button Variant="text">Show the panel</Button>
+                </Anchor>
+                <Panel>
+                    <p class="md-text">A panel under the anchor.</p>
+                </Panel>
+            </Popover>
+        </Stack>
+
+        <Snackbar Message="@_last" ActionLabel="Undo" Open="_snackOpen" OpenChanged="SnackChanged" OnAction="Undo" />
+
+        <Dialog Title="Rename the file" Open="_dialogOpen" OpenChanged="DialogChanged">
+            <ChildContent>
+                <p class="md-text">The new name shows in the list.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Cancel" OnClick="CloseDialog" />
+                <DialogAction Label="Rename" Primary="true" OnClick="CloseDialog" />
+            </Actions>
+        </Dialog>
+
+        <BottomSheet Title="Share" Open="_sheetOpen" OpenChanged="SheetChanged">
+            <ChildContent>
+                <p class="md-text">Send the link to a teammate.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Done" Primary="true" OnClick="CloseSheet" />
+            </Actions>
+        </BottomSheet>
+
+        <SideSheet Title="Filters" Side="end" Open="_sideOpen" OpenChanged="SideChanged">
+            <ChildContent>
+                <p class="md-text">Pick the rows the table shows.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Apply" Primary="true" OnClick="CloseSide" />
+            </Actions>
+        </SideSheet>
+
+        <Confirm Title="Delete the draft?" Message="This cannot be undone." Open="_confirmOpen"
+                 OpenChanged="ConfirmChanged" OnConfirm="Confirmed" OnCancel="Cancelled" />
+
+        <CommandPalette Open="_paletteOpen" OpenChanged="PaletteChanged" Items="PaletteItems"
+                        OnRun="Ran" SearchIcon="Icons.Search" />
+    </Stack>
+</section>
+
+@code {
+    private bool _dialogOpen;
+    private bool _sheetOpen;
+    private bool _sideOpen;
+    private bool _menuOpen;
+    private bool _contextOpen;
+    private bool _popoverOpen;
+    private bool _snackOpen;
+    private bool _confirmOpen;
+    private bool _paletteOpen;
+    private string _last = "Draft deleted.";
+
+    private IReadOnlyList<CommandPalette.PaletteItem> PaletteItems => new CommandPalette.PaletteItem[]
+    {
+        new("New file", Icons.Add),
+        new("Search", Icons.Search),
+        new("Settings", Icons.Settings),
+    };
+
+    private void BannerAction(MouseEventArgs args) => _last = "You picked View.";
+
+    private void OpenDialog(MouseEventArgs args) => _dialogOpen = true;
+
+    private void CloseDialog(MouseEventArgs args) => _dialogOpen = false;
+
+    private void DialogChanged(bool open) => _dialogOpen = open;
+
+    private void OpenSheet(MouseEventArgs args) => _sheetOpen = true;
+
+    private void CloseSheet(MouseEventArgs args) => _sheetOpen = false;
+
+    private void SheetChanged(bool open) => _sheetOpen = open;
+
+    private void OpenSide(MouseEventArgs args) => _sideOpen = true;
+
+    private void CloseSide(MouseEventArgs args) => _sideOpen = false;
+
+    private void SideChanged(bool open) => _sideOpen = open;
+
+    private void ToggleMenu(MouseEventArgs args) => _menuOpen = !_menuOpen;
+
+    private void MenuChanged(bool open) => _menuOpen = open;
+
+    private void ContextChanged(bool open) => _contextOpen = open;
+
+    private void PopoverChanged(bool open) => _popoverOpen = open;
+
+    private void Rename(MouseEventArgs args) => Pick("Rename");
+
+    private void Duplicate(MouseEventArgs args) => Pick("Duplicate");
+
+    private void Delete(MouseEventArgs args) => Pick("Delete");
+
+    private void Copy(MouseEventArgs args) => Pick("Copy");
+
+    private void Paste(MouseEventArgs args) => Pick("Paste");
+
+    private void Pick(string item)
+    {
+        _last = "You picked " + item + ".";
+        _menuOpen = false;
+        _contextOpen = false;
+        _snackOpen = true;
+    }
+
+    private void SnackChanged(bool open) => _snackOpen = open;
+
+    private void Undo(MouseEventArgs args) => _last = "Undone.";
+
+    private void OpenConfirm(MouseEventArgs args) => _confirmOpen = true;
+
+    private void ConfirmChanged(bool open) => _confirmOpen = open;
+
+    private void Confirmed() => _last = "Deleted.";
+
+    private void Cancelled() => _last = "Kept.";
+
+    private void OpenPalette(MouseEventArgs args) => _paletteOpen = true;
+
+    private void PaletteChanged(bool open) => _paletteOpen = open;
+
+    private void Ran(CommandPalette.PaletteItem item)
+    {
+        _last = "Ran " + item.Label + ".";
+        _paletteOpen = false;
+        _snackOpen = true;
+    }
+}

@@ -230,6 +230,8 @@ internal static class DomBackend
 
     internal static string[] FileNames(object input) => Array.Empty<string>();
 
+    internal static string[] FileInfo(object input) => Array.Empty<string>();
+
     internal static bool Validate(object form) => true;
 
     internal static void Reset(object form) { }

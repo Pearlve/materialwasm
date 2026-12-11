@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="violet">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>razor-il spike</title>
+    <link rel="stylesheet" href="./material.css" />
+</head>
+<body style="margin: 0;">
+    <div id="app"></div>
+    <!-- The control `material add button --razor` copied into the project. -->
+    <div id="copied" style="padding: 0 16px 16px;"></div>
+    <pre id="log" style="font: 12px monospace; color: #555; padding: 16px;"></pre>
+    <script>
+        var Module = {
+            // C# hands the page its start method; the page calls it once.
+            onMaterialStart: function (start) { start(); },
+            locateFile: function (path) { return "./" + path; },
+            print: function (text) { document.getElementById("log").textContent += text + "\n"; },
+            printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
+        };
+    </script>
+    <script src="./razor-il.js"></script>
+    <script>
+        // The headless check types into the field once: open the page with ?type.
+        if (location.search.indexOf("type") >= 0) {
+            var typed = 0;
+            var typer = setInterval(function () {
+                var field = document.querySelector("#app input");
+                if (field) {
+                    clearInterval(typer);
+                    field.focus();
+                    field.__mark = "kept";
+                    field.value = "typed";
+                    field.dispatchEvent(new Event("input", { bubbles: true }));
+                    // The bind handler paints before the event returns.
+                    var now = document.querySelector("#app input");
+                    document.getElementById("log").textContent +=
+                        "[page] same field: " + (now === field && now.__mark === "kept") +
+                        ", focused: " + (document.activeElement === now) + "\n";
+                } else if (++typed > 100) {
+                    clearInterval(typer);
+                }
+            }, 100);
+        }
+
+        // The headless check clicks the copied control once: open with ?copy.
+        if (location.search.indexOf("copy") >= 0) {
+            var copytries = 0;
+            var copytimer = setInterval(function () {
+                var button = document.querySelector("#copied button");
+                if (button) {
+                    clearInterval(copytimer);
+                    document.getElementById("log").textContent += "[page] clicked the copied button: " + button.textContent + "\n";
+                    button.click();
+                } else if (++copytries > 100) {
+                    clearInterval(copytimer);
+                }
+            }, 100);
+        }
+
+        // The headless check clicks the button once: open the page with ?click.
+        if (location.search.indexOf("click") >= 0) {
+            var tries = 0;
+            var timer = setInterval(function () {
+                var button = document.querySelector("#app button");
+                if (button) {
+                    clearInterval(timer);
+                    document.getElementById("log").textContent += "[page] clicked the button\n";
+                    button.click();
+                } else if (++tries > 100) {
+                    clearInterval(timer);
+                }
+            }, 100);
+        }
+    </script>
+</body>
+</html>

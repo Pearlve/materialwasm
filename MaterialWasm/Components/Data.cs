@@ -180,6 +180,7 @@ public sealed class Table
     private int _sortColumn = -1;
     private bool _sortAscending = true;
     private Action<int>? _onSelection;
+    private Action<int, bool>? _onSort;
 
     public DomNode Root { get; }
 
@@ -230,6 +231,17 @@ public sealed class Table
             _sortButtons.Add(button);
             _sortIcons.Add(icon);
         }
+        return this;
+    }
+
+    /// <summary>
+    /// Runs after a header sorts the rows, with the column number and the
+    /// direction. A page that sorts on the server uses it instead of the local
+    /// sort.
+    /// </summary>
+    public Table OnSort(Action<int, bool> handler)
+    {
+        _onSort = handler;
         return this;
     }
 
@@ -511,6 +523,8 @@ public sealed class Table
             _headCells[i].SetAttr("aria-sort", active ? (_sortAscending ? "ascending" : "descending") : "none");
             _sortIcons[i].SetHtml(Icons.Svg(active ? (_sortAscending ? "arrow_upward" : "arrow_downward") : "unfold_more"));
         }
+
+        _onSort?.Invoke(column, _sortAscending);
     }
 
     private void AddCheckCell(DomNode row)
@@ -628,6 +642,7 @@ public sealed class Carousel
     private DomNode[]? _dots;
     private DomNode? _count;
     private int _index;
+    private Action<int>? _onChange;
 
     public DomNode Root { get; }
 
@@ -680,11 +695,22 @@ public sealed class Carousel
 
     public int Index => _index;
 
+    /// <summary>Runs when another slide shows, with its number.</summary>
+    public Carousel OnChange(Action<int> handler)
+    {
+        _onChange = handler;
+        return this;
+    }
+
     public void Select(int index)
     {
         if (_slides.Length == 0) return;
-        _index = (index % _slides.Length + _slides.Length) % _slides.Length;
+        var next = (index % _slides.Length + _slides.Length) % _slides.Length;
+        if (next == _index) return;
+
+        _index = next;
         Apply();
+        _onChange?.Invoke(_index);
     }
 
     public void Next() => Select(_index + 1);
@@ -740,10 +766,15 @@ public sealed class Timeline
 /// <summary>An expandable card for grouping secondary content.</summary>
 public sealed class ExpansionCard
 {
+    private Action<bool>? _onToggle;
+    private bool _open;
+    private bool _bound;
+
     public DomNode Root { get; }
 
     public ExpansionCard(string title, DomNode content, bool open = false)
     {
+        _open = open;
         Root = Dom.Create("details", "md-card md-card--outlined md-expansion");
         if (open) Root.SetAttr("open", "");
         var summary = Dom.Create("summary", "md-expansion__summary");
@@ -752,5 +783,22 @@ public sealed class ExpansionCard
         var body = Dom.Div("md-expansion__body");
         body.Add(content);
         Root.Add(summary, body);
+    }
+
+    /// <summary>Runs when the card opens or closes, with the new state.</summary>
+    public ExpansionCard OnToggle(Action<bool> handler)
+    {
+        _onToggle = handler;
+
+        // The details element reports the change itself, so the handler is tied
+        // to the card only when a page asks for it.
+        if (_bound) return this;
+        _bound = true;
+        Root.On("toggle", () =>
+        {
+            _open = !_open;
+            _onToggle?.Invoke(_open);
+        });
+        return this;
     }
 }

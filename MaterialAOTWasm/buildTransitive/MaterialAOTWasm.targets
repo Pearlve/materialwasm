@@ -1,5 +1,72 @@
 <Project>
   <!--
+    The link step runs emcc, and emcc reads four values from the environment that
+    the wasm SDK does not set. A plain publish therefore stops with "LLVM_ROOT is
+    set to empty value".
+
+    The paths come from the packs the wasm SDK found, not from a version number
+    written in this file. Sdk, Node and Cache are three packs of one version, and
+    their folders differ in one word, so the tools path of the Sdk pack gives the
+    other two. When the SDK named no pack, the newest installed version is used.
+    The values join the environment the linker passes to emcc.
+  -->
+  <Target Name="MaterialAOTWasmEmscriptenEnvironment"
+          BeforeTargets="WriteIlcRspFileForCompilation;IlcCompile;CompileWasmObjects;LinkNative"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+
+    <PropertyGroup>
+      <_MaterialEmscriptenSdk Condition="'$(EmscriptenSdkToolsPath)' != ''">$([MSBuild]::NormalizeDirectory($(EmscriptenSdkToolsPath)))</_MaterialEmscriptenSdk>
+      <_MaterialEmscriptenNode Condition="'$(EmscriptenNodeToolsPath)' != ''">$([MSBuild]::NormalizeDirectory($(EmscriptenNodeToolsPath)))</_MaterialEmscriptenNode>
+      <_MaterialEmscriptenPacks>$([System.IO.Path]::GetFullPath('$(MSBuildSDKsPath)\..\..\..\'))packs\</_MaterialEmscriptenPacks>
+    </PropertyGroup>
+
+    <!-- No pack from the SDK: find the newest installed Sdk pack, by version number. -->
+    <ItemGroup Condition="'$(_MaterialEmscriptenSdk)' == ''">
+      <_MaterialEmscriptenVersionDir Include="$(_MaterialEmscriptenPacks)Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.$(NETCoreSdkRuntimeIdentifier)\*" />
+    </ItemGroup>
+
+    <PropertyGroup Condition="'$(_MaterialEmscriptenSdk)' == ''">
+      <_MaterialEmscriptenNewest>0.0</_MaterialEmscriptenNewest>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(_MaterialEmscriptenSdk)' == ''">
+      <_MaterialEmscriptenNewest Condition="$([System.Version]::Parse('%(Filename)')) &gt; $([System.Version]::Parse('$(_MaterialEmscriptenNewest)'))">%(Filename)</_MaterialEmscriptenNewest>
+    </PropertyGroup>
+
+    <PropertyGroup>
+      <_MaterialEmscriptenSdk Condition="'$(_MaterialEmscriptenSdk)' == '' and '$(_MaterialEmscriptenNewest)' != '0.0'">$(_MaterialEmscriptenPacks)Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.$(NETCoreSdkRuntimeIdentifier)\$(_MaterialEmscriptenNewest)\tools\</_MaterialEmscriptenSdk>
+      <_MaterialEmscriptenNode Condition="'$(_MaterialEmscriptenNode)' == '' and '$(_MaterialEmscriptenSdk)' != ''">$(_MaterialEmscriptenSdk.Replace('.Sdk.', '.Node.'))</_MaterialEmscriptenNode>
+      <_MaterialEmscriptenCache Condition="'$(_MaterialEmscriptenSdk)' != ''">$(_MaterialEmscriptenSdk.Replace('.Sdk.', '.Cache.'))emscripten\cache</_MaterialEmscriptenCache>
+      <_MaterialEmscriptenNodeExe>$(_MaterialEmscriptenNode)bin\node</_MaterialEmscriptenNodeExe>
+      <_MaterialEmscriptenNodeExe Condition="'$(OS)' == 'Windows_NT'">$(_MaterialEmscriptenNodeExe).exe</_MaterialEmscriptenNodeExe>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(_MaterialEmscriptenSdk)' != '' and Exists('$(_MaterialEmscriptenNodeExe)')">
+      <EmscriptenEnvVars Include="DOTNET_EMSCRIPTEN_LLVM_ROOT=$(_MaterialEmscriptenSdk)bin\" />
+      <EmscriptenEnvVars Include="DOTNET_EMSCRIPTEN_BINARYEN_ROOT=$(_MaterialEmscriptenSdk)" />
+      <EmscriptenEnvVars Include="DOTNET_EMSCRIPTEN_NODE_JS=$(_MaterialEmscriptenNodeExe)" />
+      <EmscriptenEnvVars Condition="Exists('$(_MaterialEmscriptenCache)')" Include="EM_CACHE=$(_MaterialEmscriptenCache)" />
+    </ItemGroup>
+
+    <!-- dom.js joins the link here, when the file is on disk. A package keeps it
+         beside this file; this repository keeps it in the source tree. -->
+    <PropertyGroup>
+      <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == '' and Exists('$(MSBuildThisFileDirectory)dom.js')">$(MSBuildThisFileDirectory)dom.js</MaterialAOTWasmDomJs>
+      <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == '' and Exists('$(MSBuildThisFileDirectory)..\Dom\dom.js')">$(MSBuildThisFileDirectory)..\Dom\dom.js</MaterialAOTWasmDomJs>
+    </PropertyGroup>
+
+    <Error Condition="!Exists('$(MaterialAOTWasmDomJs)')"
+           Text="dom.js is missing. Set MaterialAOTWasmDomJs to its path." />
+
+    <ItemGroup>
+      <LinkerArg Include="--js-library=$(MaterialAOTWasmDomJs.Replace('\', '/'))" />
+    </ItemGroup>
+
+    <Warning Condition="'$(_MaterialEmscriptenSdk)' == ''"
+             Text="emcc needs the Emscripten packs, which the wasm-tools workload installs. Run: dotnet workload install wasm-tools" />
+  </Target>
+
+  <!--
     Every DOM call in this package is a DllImport into "__Internal", and the C
     side of it lives in dom.js. So the link step must do two things: link
     dom.js into the module, and let a P/Invoke to "__Internal" resolve inside
@@ -7,7 +74,6 @@
     them.
   -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
-    <LinkerArg Include="--js-library=$(MaterialAOTWasmDomJs.Replace('\', '/'))" />
     <DirectPInvoke Include="__Internal" />
   </ItemGroup>
 
@@ -40,33 +106,33 @@
     <MaterialAOTWasmServeJs Condition="'$(MaterialAOTWasmServeJs)' == ''">$(MSBuildThisFileDirectory)serve.js</MaterialAOTWasmServeJs>
   </PropertyGroup>
 
-  <Target Name="MaterialAOTWasmRun" BeforeTargets="Run" AfterTargets="ComputeRunArguments"
+  <Target Name="MaterialAOTWasmRun" AfterTargets="ComputeRunArguments"
+          DependsOnTargets="MaterialAOTWasmEmscriptenEnvironment"
           Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmDotnetRun)' != 'false'">
 
-    <!-- The wasm SDK finds the emscripten packs and puts their paths in these
-         properties. emcc reads four values from the environment and the SDK
-         sets none of them, so the publish below passes them on. -->
-    <PropertyGroup>
-      <_MaterialAOTWasmEmscriptenTools Condition="'$(EmscriptenSdkToolsPath)' != ''">$([MSBuild]::NormalizeDirectory($(EmscriptenSdkToolsPath)))</_MaterialAOTWasmEmscriptenTools>
-      <_MaterialAOTWasmCacheRoot>$(EmscriptenSdkToolsPath.Replace('.Sdk.', '.Cache.'))</_MaterialAOTWasmCacheRoot>
-      <_MaterialAOTWasmCache>$([MSBuild]::NormalizeDirectory($(_MaterialAOTWasmCacheRoot), 'emscripten', 'cache'))</_MaterialAOTWasmCache>
-      <_MaterialAOTWasmNodePath Condition="'$(OS)' == 'Windows_NT'">$([MSBuild]::NormalizePath($(EmscriptenNodeToolsPath), 'bin', 'node.exe'))</_MaterialAOTWasmNodePath>
-      <_MaterialAOTWasmNodePath Condition="'$(OS)' != 'Windows_NT'">$([MSBuild]::NormalizePath($(EmscriptenNodeToolsPath), 'bin', 'node'))</_MaterialAOTWasmNodePath>
-    </PropertyGroup>
 
-    <Warning Condition="'$(_MaterialAOTWasmNodePath)' == '' or !Exists('$(_MaterialAOTWasmNodePath)')"
+    <!-- The pack paths come from MaterialAOTWasmEmscriptenEnvironment, the same
+         target the link step uses, so this target works no path out itself. -->
+    <Warning Condition="!Exists('$(_MaterialEmscriptenNodeExe)')"
              Text="dotnet run needs the emscripten packs, which the wasm-tools workload installs. Run: dotnet workload install wasm-tools" />
 
     <!-- The app is the publish output: emcc links the module there. -->
-    <Exec Condition="'$(_MaterialAOTWasmNodePath)' != '' and Exists('$(_MaterialAOTWasmNodePath)')"
+    <Exec Condition="Exists('$(_MaterialEmscriptenNodeExe)')"
           Command="dotnet publish &quot;$(MSBuildProjectFullPath)&quot; -c $(Configuration) -r browser-wasm -o &quot;$(MaterialAOTWasmRunDir)&quot;"
           WorkingDirectory="$(MSBuildProjectDirectory)"
-          EnvironmentVariables="DOTNET_EMSCRIPTEN_LLVM_ROOT=$(_MaterialAOTWasmEmscriptenTools)bin;DOTNET_EMSCRIPTEN_BINARYEN_ROOT=$(_MaterialAOTWasmEmscriptenTools);DOTNET_EMSCRIPTEN_NODE_JS=$(_MaterialAOTWasmNodePath);EM_CACHE=$(_MaterialAOTWasmCache)" />
+          EnvironmentVariables="DOTNET_EMSCRIPTEN_LLVM_ROOT=$(_MaterialEmscriptenSdk)bin;DOTNET_EMSCRIPTEN_BINARYEN_ROOT=$(_MaterialEmscriptenSdk);DOTNET_EMSCRIPTEN_NODE_JS=$(_MaterialEmscriptenNodeExe);EM_CACHE=$(_MaterialEmscriptenCache)" />
 
-    <PropertyGroup Condition="'$(_MaterialAOTWasmNodePath)' != '' and Exists('$(_MaterialAOTWasmNodePath)')">
-      <RunCommand>$(_MaterialAOTWasmNodePath)</RunCommand>
+    <PropertyGroup Condition="Exists('$(_MaterialEmscriptenNodeExe)')">
+      <RunCommand>$(_MaterialEmscriptenNodeExe)</RunCommand>
       <RunArguments>"$(MaterialAOTWasmServeJs)" --root "$(MaterialAOTWasmRunDir)"</RunArguments>
       <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
     </PropertyGroup>
   </Target>
+
+  <!--
+    The .razor support. A package that carries the Razor pass ships this file
+    beside this one, so an app gets the pass without an import of its own.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)MaterialAOTWasm.Razor.targets"
+          Condition="Exists('$(MSBuildThisFileDirectory)MaterialAOTWasm.Razor.targets')" />
 </Project>
