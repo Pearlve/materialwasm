@@ -6,7 +6,7 @@ namespace MaterialWasm;
 /// The logic that needs no page: number text, the email check, grid paging and
 /// the calendar offset. The test project compiles this file alone.
 /// </summary>
-internal static class Numbers
+public static class Numbers
 {
     public static string Digits(long value)
     {
@@ -91,7 +91,7 @@ internal static class Numbers
 }
 
 /// <summary>The text checks that need no page.</summary>
-internal static class TextRules
+public static class TextRules
 {
     public static bool IsEmail(string text)
     {
@@ -104,7 +104,7 @@ internal static class TextRules
 }
 
 /// <summary>The paging numbers of a grid. A page size of 0 means one page.</summary>
-internal static class Paging
+public static class Paging
 {
     public static int PageCount(int total, int pageSize)
     {
@@ -119,7 +119,7 @@ internal static class Paging
 }
 
 /// <summary>The calendar offset of the first of a month, with Monday first.</summary>
-internal static class CalendarMath
+public static class CalendarMath
 {
     public static int MondayOffset(DateTime month) => ((int)month.DayOfWeek + 6) % 7;
 }

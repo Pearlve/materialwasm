@@ -181,7 +181,8 @@ public sealed class Subscription : IDisposable
 {
     private Action? _stop;
 
-    internal Subscription(Action stop) => _stop = stop;
+    /// <summary>Makes a subscription that runs this call when it is disposed.</summary>
+    public Subscription(Action stop) => _stop = stop;
 
     public void Dispose()
     {
