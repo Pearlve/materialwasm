@@ -1,5 +1,5 @@
 @* A modal dialog, as markup you own. The behavior stays in the package. *@
-<dialog class="md-dialog" open="@Open" aria-label="@Title" @attributes="Attributes">
+<dialog class="md-dialog" open="@Open" aria-label="@Title" @onkeydown="KeyDown" @attributes="Attributes">
     <div class="md-dialog__content">
         <h2 class="md-dialog__title">@Title</h2>
         <div class="md-dialog__body">
@@ -33,4 +33,10 @@
 
     /// <summary>Closes the dialog, as a footer action does.</summary>
     public Task Close() => OpenChanged.InvokeAsync(false);
+
+    /// <summary>Escape closes the dialog through the same callback as a footer action.</summary>
+    private async Task KeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") await Close();
+    }
 }
