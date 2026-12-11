@@ -57,6 +57,11 @@ jobs:
         run: |
           mkdir -p stage
           cp -r MaterialAotRazorSite/out/. stage/
+          # The page needs the module, its glue and the stylesheet. The debug
+          # files and the emscripten shell are not part of it.
+          rm -f stage/*.pdb stage/materialaotrazorsite.html \
+                stage/materialaotrazorsite.deps.json \
+                stage/materialaotrazorsite.runtimeconfig.json
           mkdir -p stage/aot
           cp MaterialAOTSite/out/index.html stage/aot/index.html
           cp MaterialAOTSite/out/settings.js stage/aot/settings.js
