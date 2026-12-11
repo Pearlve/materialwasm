@@ -321,6 +321,22 @@
     },
     {
       "module": "material.dom",
+      "name": "insertBefore",
+      "parameters": [
+        "object",
+        "object",
+        "object"
+      ],
+      "result": "void",
+      "call": "status",
+      "asyncReturn": null,
+      "resolveExport": null,
+      "rejectExport": null,
+      "cancelExport": null,
+      "declaringAssembly": "MaterialWasm"
+    },
+    {
+      "module": "material.dom",
       "name": "mount",
       "parameters": [
         "string",
@@ -881,7 +897,7 @@
       "module": "material.dom",
       "importName": "on",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.060002f4.2",
+      "exportName": "netwasm.callback.060002f5.2",
       "parameters": [],
       "result": "void"
     },
@@ -889,7 +905,7 @@
       "module": "material.dom",
       "importName": "after",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002f5.1",
+      "exportName": "netwasm.callback.060002f6.1",
       "parameters": [],
       "result": "void"
     },
@@ -897,7 +913,7 @@
       "module": "material.dom",
       "importName": "onValue",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.060002f6.2",
+      "exportName": "netwasm.callback.060002f7.2",
       "parameters": [
         "string"
       ],
@@ -907,7 +923,7 @@
       "module": "material.dom",
       "importName": "onChecked",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.060002f7.2",
+      "exportName": "netwasm.callback.060002f8.2",
       "parameters": [
         "bool"
       ],
@@ -917,7 +933,7 @@
       "module": "material.dom",
       "importName": "onEnter",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002f8.1",
+      "exportName": "netwasm.callback.060002f9.1",
       "parameters": [],
       "result": "void"
     },
@@ -925,7 +941,7 @@
       "module": "material.dom",
       "importName": "onSubmit",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002f9.1",
+      "exportName": "netwasm.callback.060002fa.1",
       "parameters": [],
       "result": "void"
     },
@@ -933,7 +949,7 @@
       "module": "material.dom",
       "importName": "onKey",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002fa.1",
+      "exportName": "netwasm.callback.060002fb.1",
       "parameters": [
         "string"
       ],
@@ -943,7 +959,7 @@
       "module": "material.dom",
       "importName": "bindDialogBackdrop",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.06000306.1",
+      "exportName": "netwasm.callback.06000307.1",
       "parameters": [],
       "result": "void"
     }

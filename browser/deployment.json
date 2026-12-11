@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "semanticBuildId": "4eaccbbf2b1d2080cfafb72fe2b8366f4014a3cc252bc7e51c780624df376423",
+  "semanticBuildId": "9b81d2c438e41a0e11b33c601b0d8914c07310366fa3d935afd04c2deb08ad76",
   "deploymentKind": "raw",
   "profile": "netwasm0.1",
   "target": "wasm32",
@@ -14,7 +14,7 @@
     "hosting": "0.16.1",
     "toolchain": "0.16.1"
   },
-  "buildFingerprint": "88e3e1fc7fcc18443de2b141f63d8a72ff934ac513e1d36809d1a882b9f6d390",
+  "buildFingerprint": "f6d6d9cf85e515ccf49d886eeae07d7fc4da551e465c1f64f32d7378e38a2de9",
   "runtimeFeatures": [
     "local-time"
   ],
@@ -30,35 +30,35 @@
       "relativePath": "MaterialSite.wasm",
       "role": "application",
       "mediaType": "application/wasm",
-      "sha256": "0a95cc4c1873c8c191dae3ad1a83a51fd153e68ff8b02bcbcba6550fb26b2a35",
+      "sha256": "bc8b86f62d0235e5222f5bd217f01569162001da774e303bc62a885fe6cdd784",
       "schemaVersion": null
     },
     {
       "relativePath": "MaterialSite.wasm.type-symbols",
       "role": "type-symbols",
       "mediaType": "application/vnd.netwasm.type-symbols;version=1",
-      "sha256": "f749355d30dae67d67945cf7b32e8d60f2ebba2f093c8fee82aeff2c29eaab81",
+      "sha256": "5664074f1613686e6fa4adc60be49d518cf229c49a027f15172da5305f889671",
       "schemaVersion": 1
     },
     {
       "relativePath": "interop.json",
       "role": "interop-manifest",
       "mediaType": "application/json",
-      "sha256": "ecab8bf6d76b17283df93ae00919e3d31c6d7782b6f72a7ab0401513de8608c3",
+      "sha256": "0426abefa639671a4f2b4811dc7b078212166ae4bb1dc3a366b859c4dfccabea",
       "schemaVersion": 1
     },
     {
       "relativePath": "netwasm.page.mjs",
       "role": "hosting-javascript",
       "mediaType": "text/javascript",
-      "sha256": "80cca671efa44178e5639808a34fb862146f865b76f453fc397922f502311bf1",
+      "sha256": "8401282f83678f8ad230c61371213ea1e5693f799e5301f7c960e29924249939",
       "schemaVersion": null
     },
     {
       "relativePath": "runtime-layout.json",
       "role": "runtime-layout",
       "mediaType": "application/json",
-      "sha256": "197c5b8f58ffee687c5ab69f9be2a66cb6a51191777054e749f9bfa065e48fd8",
+      "sha256": "f0cf2a65d72afbcb7e94bac07a889f7031edc861aeeec779a0ffd9d37cbec853",
       "schemaVersion": 1
     }
   ],
