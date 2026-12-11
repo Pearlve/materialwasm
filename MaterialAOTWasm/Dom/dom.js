@@ -115,6 +115,8 @@ mergeInto(LibraryManager.library, {
     panel.style.position = "fixed";
     panel.style.top = top + "px";
     panel.style.left = left + "px";
+    // The controls set right: 0 in CSS, which would stretch a fixed panel.
+    panel.style.right = "auto";
     panel.style.margin = "0";
     panel.setAttribute("data-placement", below ? "bottom" : "top");
   },
@@ -188,11 +190,78 @@ mergeInto(LibraryManager.library, {
     Array.prototype.forEach.call(document.querySelectorAll("[data-place]"), placeOne);
   },
 
-  dom_set_start__deps: ["$watchPanels"],
+  /// Keeps the Tab key inside an open dialog, and gives focus back on close.
+  $focusTrap: function () {
+    function openDialog() {
+      var list = document.querySelectorAll("dialog[open], [role=\"dialog\"]");
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i].tagName === "DIALOG" ? list[i].open : list[i].offsetParent !== null) return list[i];
+      }
+      return null;
+    }
+
+    function items(box) {
+      return box.querySelectorAll(
+        "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+      );
+    }
+
+    var holder = null;
+    var before = null;
+
+    function enter(box) {
+      if (box === holder) return;
+      if (!holder) before = document.activeElement;
+      holder = box;
+      var first = items(box)[0];
+      if (first) first.focus();
+    }
+
+    function leave() {
+      if (!holder) return;
+      holder = null;
+      if (before && before.focus && document.body.contains(before)) before.focus();
+      before = null;
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var box = openDialog();
+      if (!box) { leave(); return; }
+      if (box !== holder) enter(box);
+      if (event.key !== "Tab") return;
+      var list = items(box);
+      if (list.length === 0) return;
+      var first = list[0];
+      var last = list[list.length - 1];
+      if (!box.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function () {
+        var box = openDialog();
+        if (box) enter(box);
+        else leave();
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
+    }
+  },
+
+  dom_set_start__deps: ["$watchPanels", "$focusTrap"],
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
     watchPanels();
+    focusTrap();
     if (typeof Module["onMaterialStart"] === "function") {
       Module["onMaterialStart"](call);
     } else {

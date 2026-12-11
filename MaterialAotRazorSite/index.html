@@ -64,6 +64,31 @@
             }, 100);
         }
 
+        // The headless check with ?trap presses Tab six times inside the open dialog
+        // and writes where focus went. Use it with ?service, which opens a dialog.
+        if (location.search.indexOf("trap") >= 0) {
+            var traptries = 0;
+            var traptimer = setInterval(function () {
+                var dlg = document.querySelector("dialog[open]");
+                if (!dlg) {
+                    if (++traptries > 150) clearInterval(traptimer);
+                    return;
+                }
+                clearInterval(traptimer);
+                setTimeout(function () {
+                    var steps = [];
+                    for (var i = 0; i < 6; i++) {
+                        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+                        var a = document.activeElement;
+                        steps.push(a ? (a.textContent || a.tagName).trim().slice(0, 14) : "none");
+                    }
+                    var box = document.querySelector("dialog[open]");
+                    var inside = box && box.contains(document.activeElement) ? "inside" : "outside";
+                    document.title = "trap: " + inside + " " + steps.join("|");
+                }, 600);
+            }, 100);
+        }
+
         // The headless check proves the flip with ?flip: it pins the Feedback menu
         // trigger near the top of the window, opens the menu, then pins the same
         // trigger near the bottom and opens it again. It writes both answers in the title.
