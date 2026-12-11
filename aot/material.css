@@ -564,6 +564,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transform: translateY(-50%);
   color: var(--md-on-surface-variant);
 }
+.md-field--trailing .md-field__input { padding-right: 48px; }
 .md-field__support { padding: 0 16px; color: var(--md-on-surface-variant); font-size: 0.75rem; line-height: 1.4; }
 
 .md-field--filled .md-field__input {
