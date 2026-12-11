@@ -15,7 +15,7 @@
     <Nullable>enable</Nullable>
     <PackageId>MaterialAOTWasm.Web</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>The event handler names that the Razor compiler reads, for a MaterialWasm ahead-of-time app. It carries no code that ships to the browser.</Description>
+    <Description>The .razor control library for a MaterialWasm ahead-of-time app, and the event handler names the Razor compiler reads. An app compiles the controls with the Razor pass.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
@@ -25,6 +25,13 @@
 
   <ItemGroup>
     <Compile Include="..\MaterialAOTWasm\Razor\EventHandlers.cs" />
+  </ItemGroup>
+
+  <!-- The 93 .razor controls, as the library's source. An app compiles them with
+       the Razor pass; buildTransitive/MaterialAOTWasm.Web.props adds them. -->
+  <ItemGroup>
+    <None Update="Razor\*.razor" Pack="true" PackagePath="Razor\" />
+    <None Update="buildTransitive\MaterialAOTWasm.Web.props" Pack="true" PackagePath="buildTransitive\" />
   </ItemGroup>
 
   <!-- No reference to the base package: the assembly holds the attribute and the

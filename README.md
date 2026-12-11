@@ -240,7 +240,7 @@ the DOM layer, the theme, the icons, the sizes and the signals, with no control.
 Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries
 included, and do not reference it next to `Base`.
 
-Every control also ships as a `.razor` file you own: `MaterialWasm/Razor/` has 93
+Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 93
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
@@ -253,10 +253,13 @@ the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
 plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
 no build step in the project file.
 
-`MaterialAotRazorSite/` is a site built only from those files. The tool copied
-all 93 controls into `Components/Material/`, and seven section files use every
-one of them. `dotnet publish -c Release -o out` makes one module of about 2.6 MB
-with no `_framework` folder, and the page shows each control with its icon.
+`MaterialAotRazorSite/` is a site built only from those files. It takes all 93
+controls from the `MaterialAOTWasm.Web` library, not from copies: the project
+sets `<MaterialRazorLibrary>true</MaterialRazorLibrary>`, and
+`MaterialAOTWasm.Web.props` adds the files to the Razor pass under
+`Components/Material`. Seven section files use every one of them. `dotnet
+publish -c Release -o out` makes one module of about 2.6 MB with no `_framework`
+folder, and the page shows each control with its icon.
 
 ## Using the library
 
@@ -347,8 +350,8 @@ MaterialAOTSite/            The C# page, built ahead of time
   Site/                     shell, hero, gallery, form, data, theming
   build.sh                  finds emscripten, then publish to out/
   index.html                page shell that calls Module.onMaterialStart
-MaterialAotRazorSite/       The .razor control site
-  Components/Material/      the 93 controls `material add --razor` copied
+MaterialAotRazorSite/       The .razor control site, built from the library
+  SiteInfo.cs               the numbers the page shows
   Sections/                 seven sections that use every control
   Site.razor                the page that puts the sections together
   build.sh                  finds emscripten, then publish to out/

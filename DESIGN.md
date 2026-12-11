@@ -62,10 +62,12 @@ also copies the menu that `SplitButton` opens.
   marks, and the markup writes it on the root element. Two such names both land
   there. A control without that property stops the build with the component and
   the name, so a wrong name cannot vanish.
-- **All the controls as `.razor`.** `MaterialWasm/Razor/` holds 92 files, one per
+- **All the controls as `.razor`.** `MaterialAOTWasm.Web/Razor/` holds 93 files, one per
   control that draws markup, each on the `md-*` classes the stylesheet has. The
   tool offers all of them, and the whole set compiles in one project with the
-  Razor pass and the stub. A control names no `MaterialWasm` type: a variant is a
+  Razor pass and the stub. The library carries the files: a project that sets
+  `MaterialRazorLibrary` compiles them all, and `MaterialAotRazorSite/` does
+  that, so the site holds no copy. A control names no `MaterialWasm` type: a variant is a
   string, an icon is `MarkupString` markup the page passes in, and the event
   names run from `onclick` to `onwheel`, with the key and the field text handed
   to the handler. Helpers that draw nothing — `ControlSizeCss`, `Motion`,

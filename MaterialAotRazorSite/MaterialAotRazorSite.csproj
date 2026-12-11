@@ -8,6 +8,8 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The 93 .razor controls come from MaterialAOTWasm.Web, not from copies. -->
+    <MaterialRazorLibrary>true</MaterialRazorLibrary>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,14 +18,18 @@
 
   <ItemGroup>
     <!-- The DOM layer, the theme, the start hook, the component model and the
-         renderer. Every control on the site is a copied .razor file. -->
+         renderer. The controls themselves come from the control library. -->
     <ProjectReference Include="..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
+    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
     <MaterialAOTWasmDomJs>..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
     <MaterialAOTWasmCss>..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
   </PropertyGroup>
+  <!-- The control library adds its .razor files to the Razor pass, with the
+       folder the page names them by. A package consumer gets the same file. -->
+  <Import Project="..\MaterialAOTWasm.Web\buildTransitive\MaterialAOTWasm.Web.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
 
@@ -38,5 +44,4 @@
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
   </ItemGroup>
-
 </Project>

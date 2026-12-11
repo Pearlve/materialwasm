@@ -24,6 +24,12 @@ public static class Program
             return 1;
         }
 
+        if (args[0] == "--version" || args[0] == "-v")
+        {
+            Console.WriteLine(Tool.Version);
+            return 0;
+        }
+
         var rest = new string[args.Length - 1];
         Array.Copy(args, 1, rest, 0, rest.Length);
 
@@ -34,7 +40,9 @@ public static class Program
             case "add":
                 return Add(rest);
             case "update":
-                return Update();
+                return Update(rest);
+            case "status":
+                return Status();
             case "help":
             case "--help":
             case "-h":
@@ -55,13 +63,20 @@ public static class Program
         Console.WriteLine("  material add <name...>   copy controls into the project");
         Console.WriteLine("      --to <folder>        where they go (default " + DefaultFolder + ")");
         Console.WriteLine("      --razor              copy the .razor file, not the C# file");
+        Console.WriteLine("      --dry-run            print what would change, write nothing");
         Console.WriteLine("  material update          replace the files you did not change");
+        Console.WriteLine("      --dry-run            print what would change, write nothing");
+        Console.WriteLine("  material status          show each copied file: same, changed, old or missing");
+        Console.WriteLine("  material --version       the version of the tool");
         Console.WriteLine();
         Console.WriteLine("The tool writes material.json, so a later update knows what you own.");
     }
 
     private static int List()
     {
+        Console.WriteLine("material " + Tool.Version + " carries these files:");
+        Console.WriteLine();
+
         foreach (var part in Catalog.Parts)
         {
             Console.WriteLine(part.File.PadRight(18) + string.Join(", ", part.Types));
@@ -75,6 +90,7 @@ public static class Program
         var folder = DefaultFolder;
         var names = new List<string>();
         var razor = false;
+        var dryRun = false;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -87,6 +103,12 @@ public static class Program
             if (args[i] == "--razor")
             {
                 razor = true;
+                continue;
+            }
+
+            if (args[i] == "--dry-run")
+            {
+                dryRun = true;
                 continue;
             }
 
@@ -130,7 +152,7 @@ public static class Program
             var path = Path.Combine(root, folder, file);
             var current = File.Exists(path) ? File.ReadAllText(path) : null;
 
-            if (current == text)
+            if (current is not null && Manifest.Normalize(current) == Manifest.Normalize(text))
             {
                 manifest.Files[file] = Manifest.Hash(text);
                 Console.WriteLine("unchanged " + Path.Combine(folder, file));
@@ -148,9 +170,21 @@ public static class Program
                 continue;
             }
 
+            if (dryRun)
+            {
+                Console.WriteLine("would " + (current is null ? "copy " : "replace ") + Path.Combine(folder, file));
+                continue;
+            }
+
             Save(root, folder, file, text);
             manifest.Files[file] = Manifest.Hash(text);
             Console.WriteLine((current is null ? "copied " : "replaced ") + Path.Combine(folder, file));
+        }
+
+        if (dryRun)
+        {
+            Console.WriteLine("dry run: nothing was written");
+            return 0;
         }
 
         manifest.Save(root);
@@ -169,8 +203,14 @@ public static class Program
         return 0;
     }
 
-    private static int Update()
+    private static int Update(string[] args)
     {
+        var dryRun = false;
+        foreach (var arg in args)
+        {
+            if (arg == "--dry-run") dryRun = true;
+        }
+
         var root = ProjectRoot();
         var manifest = Manifest.Load(root);
         WarnIfStale(manifest);
@@ -196,6 +236,13 @@ public static class Program
             var path = Path.Combine(root, manifest.Folder, file);
             if (!File.Exists(path))
             {
+                if (dryRun)
+                {
+                    Console.WriteLine("would copy " + Path.Combine(manifest.Folder, file));
+                    replaced++;
+                    continue;
+                }
+
                 Save(root, manifest.Folder, file, text);
                 manifest.Files[file] = Manifest.Hash(text);
                 replaced++;
@@ -203,7 +250,7 @@ public static class Program
             }
 
             var current = File.ReadAllText(path);
-            if (current == text)
+            if (Manifest.Normalize(current) == Manifest.Normalize(text))
             {
                 manifest.Files[file] = Manifest.Hash(text);
                 unchanged++;
@@ -219,14 +266,82 @@ public static class Program
                 continue;
             }
 
+            if (dryRun)
+            {
+                Console.WriteLine("would update " + Path.Combine(manifest.Folder, file));
+                replaced++;
+                continue;
+            }
+
             Save(root, manifest.Folder, file, text);
             manifest.Files[file] = Manifest.Hash(text);
             Console.WriteLine("updated " + Path.Combine(manifest.Folder, file));
             replaced++;
         }
 
+        if (dryRun)
+        {
+            Console.WriteLine("dry run: " + replaced + " would change, " + kept + " kept, " + unchanged + " unchanged");
+            return 0;
+        }
+
         manifest.Save(root);
         Console.WriteLine(replaced + " updated, " + kept + " kept, " + unchanged + " unchanged");
+        return 0;
+    }
+
+    /// <summary>Shows each copied file as it stands, and writes nothing.</summary>
+    private static int Status()
+    {
+        var root = ProjectRoot();
+        var manifest = Manifest.Load(root);
+        WarnIfStale(manifest);
+
+        if (manifest.Files.Count == 0)
+        {
+            Console.Error.WriteLine("material.json lists no files. Add a control first.");
+            return 1;
+        }
+
+        var same = 0;
+        var changed = 0;
+        var old = 0;
+        var missing = 0;
+
+        foreach (var file in new List<string>(manifest.Files.Keys))
+        {
+            var shown = Path.Combine(manifest.Folder, file);
+            var path = Path.Combine(root, manifest.Folder, file);
+
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("missing  " + shown);
+                missing++;
+                continue;
+            }
+
+            var current = File.ReadAllText(path);
+            var text = Catalog.Read(file);
+
+            if (text is not null && Manifest.Normalize(current) == Manifest.Normalize(text))
+            {
+                Console.WriteLine("same     " + shown);
+                same++;
+                continue;
+            }
+
+            if (manifest.Files.TryGetValue(file, out var written) && Manifest.Hash(current) == written)
+            {
+                Console.WriteLine("old      " + shown + ": the tool has a newer copy");
+                old++;
+                continue;
+            }
+
+            Console.WriteLine("changed  " + shown + ": it has your changes");
+            changed++;
+        }
+
+        Console.WriteLine(same + " same, " + changed + " changed, " + old + " old, " + missing + " missing");
         return 0;
     }
 

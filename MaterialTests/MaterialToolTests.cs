@@ -269,6 +269,126 @@ public sealed class MaterialToolTests
         }
     }
 
+    [Fact]
+    public void AddSaysUnchangedWhenOnlyTheLineEndingsDiffer()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            // A Windows checkout turns the line endings into CRLF. The file is
+            // still the tool's copy, so add must not call it the user's work.
+            var actions = Path.Combine(folder, "Components", "Material", "Actions.cs");
+            var carried = File.ReadAllText(actions);
+            File.WriteAllText(actions, carried.Replace("\r\n", "\n").Replace("\n", "\r\n"));
+
+            var output = new StringWriter();
+            var previous = Console.Out;
+            Console.SetOut(output);
+            try
+            {
+                Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+            }
+            finally
+            {
+                Console.SetOut(previous);
+            }
+
+            Assert.Contains("unchanged", output.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("kept", output.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void StatusShowsEachFileAsItStands()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button", "card" }));
+
+            var material = Path.Combine(folder, "Components", "Material");
+            var actions = Path.Combine(material, "Actions.cs");
+            File.WriteAllText(actions, File.ReadAllText(actions) + "// mine" + Environment.NewLine);
+            File.Delete(Path.Combine(material, "Feedback.cs"));
+
+            var output = new StringWriter();
+            var previous = Console.Out;
+            Console.SetOut(output);
+            try
+            {
+                Assert.Equal(0, Program.Run(new[] { "status" }));
+            }
+            finally
+            {
+                Console.SetOut(previous);
+            }
+
+            var text = output.ToString();
+            Assert.Contains("changed", text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("missing", text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("same", text, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void DryRunWritesNothing()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            var output = new StringWriter();
+            var previous = Console.Out;
+            Console.SetOut(output);
+            try
+            {
+                Assert.Equal(0, Program.Run(new[] { "add", "button", "--dry-run" }));
+            }
+            finally
+            {
+                Console.SetOut(previous);
+            }
+
+            Assert.Contains("would copy", output.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(Path.Combine(folder, "Components")), "A dry run writes no file.");
+            Assert.False(File.Exists(Path.Combine(folder, "material.json")), "A dry run writes no record.");
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
     private static string Hash(string text) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n")))).ToLowerInvariant();
 }

@@ -64,5 +64,12 @@ internal sealed class Manifest
 
     /// <summary>The hash of one file, so an edit shows as a different value.</summary>
     public static string Hash(string text) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(text)))).ToLowerInvariant();
+
+    /// <summary>
+    /// The text with one kind of line ending. A Windows checkout has CRLF and the
+    /// tool carries LF, so the two must compare as the same file.
+    /// </summary>
+    public static string Normalize(string text) =>
+        text.IndexOf('\r') < 0 ? text : text.Replace("\r\n", "\n").Replace('\r', '\n');
 }

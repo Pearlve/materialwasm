@@ -27,7 +27,7 @@
                       LogicalName="sources/%(Filename)%(Extension)" />
     <!-- The .razor controls: `material add button [razor flag]` copies one of
          these, and tops up the _Imports.razor beside it. -->
-    <EmbeddedResource Include="..\MaterialWasm\Razor\*.razor"
+    <EmbeddedResource Include="..\MaterialAOTWasm.Web\Razor\*.razor"
                       LogicalName="sources/%(Filename)%(Extension)" />
   </ItemGroup>
 

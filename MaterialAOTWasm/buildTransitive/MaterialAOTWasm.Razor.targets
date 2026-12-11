@@ -57,7 +57,10 @@
     -->
     <ItemGroup>
       <_MaterialRazorCopy Include="@(MaterialRazorFile)">
-        <TargetPath>$([MSBuild]::MakeRelative($(MSBuildProjectDirectory), %(FullPath)))</TargetPath>
+        <!-- A file from a control library names its own folder, so it lands in
+             the namespace the page uses. A file of the app keeps its folder. -->
+        <TargetPath Condition="'%(MaterialRazorFile.TargetPath)' != ''">%(MaterialRazorFile.TargetPath)</TargetPath>
+        <TargetPath Condition="'%(MaterialRazorFile.TargetPath)' == ''">$([MSBuild]::MakeRelative($(MSBuildProjectDirectory), %(MaterialRazorFile.FullPath)))</TargetPath>
       </_MaterialRazorCopy>
     </ItemGroup>
 

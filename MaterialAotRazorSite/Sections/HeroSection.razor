@@ -9,8 +9,8 @@
             </span>
             <h1 class="md-display">Design like <span class="md-gradient">Material</span>.<br />Build in .razor.</h1>
             <p class="md-hero__lead">
-                Every control on this page is a razor file that <code>material add --razor</code> copied into the
-                project. The behavior stays in the package, and the page publishes as one wasm module.
+                Every control on this page comes from the <code>MaterialAOTWasm.Web</code> control library.
+                The library carries the razor files, the page compiles them, and the result is one wasm module.
             </p>
             <div class="md-hero__actions">
                 <a class="md-button md-button--filled md-size--large" href="#actions">
@@ -87,7 +87,7 @@
             <div class="md-feature">
                 <div class="md-feature__icon">@Icons.Edit</div>
                 <span class="md-feature__title">Markup you own</span>
-                <p class="md-feature__body">Each control is a razor file in your project. Change the markup, keep the behavior.</p>
+                <p class="md-feature__body">Each control is a razor file you can copy into your project. Change the markup, keep the behavior.</p>
             </div>
             <div class="md-feature">
                 <div class="md-feature__icon">@Icons.Grid</div>

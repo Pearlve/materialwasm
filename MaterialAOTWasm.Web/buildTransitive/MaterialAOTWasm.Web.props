@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    The .razor controls travel with this library. An app that sets
+
+      <MaterialRazorLibrary>true</MaterialRazorLibrary>
+
+    gets all of them as its own files, under Components/Material, so the Razor
+    pass compiles them into the app's assembly and a page names them by that
+    namespace. An app that copies one control with the razor flag of `material
+    add` leaves the property out, so only the copied file is compiled.
+  -->
+
+  <ItemGroup Condition="'$(MaterialRazorLibrary)' == 'true'">
+    <MaterialRazorFile Include="$(MSBuildThisFileDirectory)..\Razor\*.razor">
+      <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>
+    </MaterialRazorFile>
+  </ItemGroup>
+
+</Project>
