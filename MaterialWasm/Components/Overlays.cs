@@ -197,6 +197,23 @@ public sealed class CommandPalette
         return this;
     }
 
+    /// <summary>
+    /// Takes the palette off the page and frees the handlers of its field, its
+    /// items and the dialog, so a palette made again and again leaves nothing on
+    /// the body. A removed palette cannot be opened again.
+    /// </summary>
+    public CommandPalette Remove()
+    {
+        Dom.SetDialog(Root.Handle, false);
+
+        foreach (var item in _items) item.Dispose();
+        _input.Dispose();
+        _list.Dispose();
+        Root.Dispose();
+        Root.Remove();
+        return this;
+    }
+
     private void Filter(string text)
     {
         var query = (text ?? string.Empty).Trim();
