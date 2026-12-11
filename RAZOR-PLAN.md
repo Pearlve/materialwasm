@@ -227,9 +227,29 @@ Blaizio user does not recognize it.
    user's edits, for a `.razor` file as for a C# file. A C# file and a `.razor`
    file may carry the same name: without `--razor` the C# file is copied, so
    `material add button` behaves as it did before this step.
-6. **The first three controls as `.razor`:** `Button`, `TextField`, `Card`, on the
-   same `md-*` classes the stylesheet has. The field caret is safe: a paint diffs
-   the slot tree and keeps the node, so the focus and the caret stay.
+6. **All the controls as `.razor`: done.** `MaterialWasm/Razor/` holds 92 files,
+   one for each control that draws markup, on the same `md-*` classes the
+   stylesheet has. The set compiles in one project against `MaterialAOTWasm.Base`,
+   and `material add <name> --razor` copies any of them. The field caret is safe:
+   a paint diffs the slot tree and keeps the node, so the focus and the caret stay.
+
+   The rules the whole set follows, because one file must compile alone against
+   the stub and the Razor pass must read it with the real ASP.NET types:
+
+   - A `.razor` control names no `MaterialWasm` type. A variant is a string
+     (`"filled"`, `"outlined"`), not an enum.
+   - An icon is markup the page passes in: `Icon="@((MarkupString)Icons.Svg("add"))"`.
+     So `MarkupString` is part of the component model and the renderer reads it.
+   - Only `onclick`, `oninput` and `onchange` exist, so other keys and events
+     belong to the base helpers or to the C# control.
+   - A click handler takes `MouseEventArgs`. A parameterless method group does not
+     bind to the element's callback.
+   - A slot the C# control adds by method (`AddAction`, `AddItem`) is a
+     `RenderFragment` or a list of a small record the file declares.
+
+   The helpers that draw nothing stay in the base package: `ControlSizeCss`,
+   `Motion`, `ErrorProvider`, `ValidationProvider`, `FormModel<T>`, `ToastQueue`,
+   `Confirm`, `PickedFile`, and the enums.
 7. **A registry.** `material build` writes per-item JSON from the source tree, so
    `material add` can read names and versions from a URL.
 

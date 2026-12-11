@@ -57,6 +57,14 @@ also copies the menu that `SplitButton` opens.
 - A test of the tool: a scratch project in a temp folder, `add button`, an edit,
   then `update`, which kept the edit. A second test: `add button --razor` copies
   `Button.razor` and tops up `_Imports.razor` once.
+- **All the controls as `.razor`.** `MaterialWasm/Razor/` holds 92 files, one per
+  control that draws markup, each on the `md-*` classes the stylesheet has. The
+  tool offers all of them, and the whole set compiles in one project with the
+  Razor pass and the stub. A control names no `MaterialWasm` type: a variant is a
+  string, an icon is `MarkupString` markup the page passes in, and only
+  `onclick`, `oninput` and `onchange` are heard. Helpers that draw nothing —
+  `ControlSizeCss`, `Motion`, `ErrorProvider`, `ValidationProvider`,
+  `FormModel<T>`, `ToastQueue`, `Confirm` — stay in the base package.
 
 ## The publish shape
 

@@ -258,6 +258,12 @@ the DOM layer, the theme, the icons, the sizes and the signals, with no control.
 Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries
 included, and do not reference it next to `Base`.
 
+Every control also ships as a `.razor` file you own: `MaterialWasm/Razor/` has 92
+of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
+A copied control names no `MaterialWasm` type: a variant is a string, an icon is
+markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
+only `onclick`, `oninput` and `onchange` are heard.
+
 The package also carries what a `.razor` control needs: the Razor pass, the
 `MaterialAOTWasm.Razor.targets` file that runs it, `dom.js`, `material.css`, and
 the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
