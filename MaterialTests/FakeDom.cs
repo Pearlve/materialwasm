@@ -33,7 +33,31 @@ internal sealed class FakeElement
     /// <summary>How many writes the element received, so a test can prove one did not happen.</summary>
     public int Writes { get; set; }
 
+    public List<Action> Clicks { get; } = new();
+
+    public List<Action<string>> ValueChanges { get; } = new();
+
+    public List<Action<bool>> CheckedChanges { get; } = new();
+
     public bool HasClass(string name) => Classes.Contains(name);
+
+    /// <summary>Calls the click handlers, as a user click would.</summary>
+    public void Click()
+    {
+        foreach (var handler in Clicks.ToArray()) handler();
+    }
+
+    /// <summary>Gives a value event a new value, as typing or a pick would.</summary>
+    public void Input(string value)
+    {
+        foreach (var handler in ValueChanges.ToArray()) handler(value);
+    }
+
+    /// <summary>Gives a check event a new state, as a click on a box would.</summary>
+    public void Change(bool value)
+    {
+        foreach (var handler in CheckedChanges.ToArray()) handler(value);
+    }
 }
 
 /// <summary>
@@ -54,6 +78,13 @@ internal static class DomBackend
         var element = Live(handle);
         element.Writes++;
         return element;
+    }
+
+    /// <summary>Keeps a handler, so a test can fire it. Dispose takes it back.</summary>
+    private static Subscription Listen<T>(List<T> handlers, T handler)
+    {
+        handlers.Add(handler);
+        return new Subscription(() => handlers.Remove(handler));
     }
 
     private static Subscription None() => new(() => { });
@@ -104,11 +135,14 @@ internal static class DomBackend
 
     internal static Subscription After(int milliseconds, Action handler) => None();
 
-    internal static Subscription On(object element, string eventName, Action handler) => None();
+    internal static Subscription On(object element, string eventName, Action handler) =>
+        Listen(Live(element).Clicks, handler);
 
-    internal static Subscription OnValue(object element, string eventName, Action<string> handler) => None();
+    internal static Subscription OnValue(object element, string eventName, Action<string> handler) =>
+        Listen(Live(element).ValueChanges, handler);
 
-    internal static Subscription OnChecked(object element, string eventName, Action<bool> handler) => None();
+    internal static Subscription OnChecked(object element, string eventName, Action<bool> handler) =>
+        Listen(Live(element).CheckedChanges, handler);
 
     internal static Subscription OnEnter(object element, Action handler) => None();
 
@@ -169,4 +203,8 @@ internal static class DomBackend
     internal static void SetTitle(string title) { }
 
     internal static bool CopyText(string text) => true;
+
+    internal static string EnvMode() => "test";
+
+    internal static string EnvValue(string key) => string.Empty;
 }

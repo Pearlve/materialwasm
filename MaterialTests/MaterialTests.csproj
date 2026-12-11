@@ -9,13 +9,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The controls use this same file, so the tests cover the real code. -->
-    <Compile Include="..\MaterialWasm\Core\Pure.cs" Link="Pure.cs" />
-    <!-- The signals, the node bindings and the node itself. BindingControls.cs
-         stays out: it needs the form controls, which need the whole page. -->
-    <Compile Include="..\MaterialWasm\Reactive\**\*.cs"
-             Exclude="..\MaterialWasm\Reactive\BindingControls.cs"
-             LinkBase="Reactive" />
+    <!-- The library sources, so the tests cover the real code. The two back ends
+         stay out: FakeDom.cs gives the same calls without a page. -->
+    <Compile Include="..\MaterialWasm\Components\**\*.cs" LinkBase="Components" />
+    <Compile Include="..\MaterialWasm\Config\**\*.cs" LinkBase="Config" />
+    <Compile Include="..\MaterialWasm\Core\**\*.cs" LinkBase="Core" />
+    <Compile Include="..\MaterialWasm\Reactive\**\*.cs" LinkBase="Reactive" />
+    <Compile Include="..\MaterialWasm\Theme\**\*.cs" LinkBase="Theme" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
   </ItemGroup>
