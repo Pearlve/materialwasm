@@ -275,6 +275,7 @@
             <ListItem Headline="Check the logs" Supporting="No errors" LeadingIcon="Icons.List" />
         </MaterialList>
         <p class="site-note">@_listText</p>
+        <p class="site-note">@ListSlots</p>
         break;
 
     case "List item":
@@ -931,6 +932,12 @@
     // List and List item.
     private string _listText = string.Empty;
     private string _itemText = string.Empty;
+
+    // C# 15: a collection expression takes the constructor's arguments in
+    // with(...), so the list keeps room for four rows and holds two.
+    private static readonly List<string> ListRows = [with(capacity: 4), "Deploy the site", "Check the logs"];
+
+    private string ListSlots => "C# 15: " + ListRows.Count + " rows, room for " + ListRows.Capacity;
 
     private void ListRow(MouseEventArgs args) => _listText = "Deploy the site picked.";
 

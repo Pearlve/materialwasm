@@ -9,14 +9,17 @@
         <Form OnSubmit="Submit" style="margin-top: 20px">
             <div class="md-form-grid">
                 <TextField Label="Full name" LeadingIcon="Icons.Person" Value="@_name" Error="@_nameError"
-                           OnInput="NameChanged" />
+                           Required="true" OnInput="NameChanged" />
                 <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email"
-                           Error="@_emailError" OnInput="EmailChanged" />
+                           Error="@_emailError" Required="true" OnInput="EmailChanged" />
                 <SelectField Label="Plan" Options="Plans" Selected="@_plan" Chevron="Icons.ExpandMore"
                              ValueChanged="PlanChanged" />
                 <NumberField Label="Seats" Min="1" Max="50" Value="@_seats" Supporting="@_seatsError"
                              PlusIcon="Icons.Add" ValueChanged="SeatsChanged" />
             </div>
+
+            <FileField Label="Attach a brief" Accept="application/pdf,image/*" Required="true"
+                       Icon="Icons.Folder" />
 
             <Switch Label="Send me the release notes" Value="@_news" ValueChanged="NewsChanged" />
 

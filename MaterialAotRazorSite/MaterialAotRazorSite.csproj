@@ -10,6 +10,9 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <!-- The 93 .razor controls come from MaterialAOTWasm.Web, not from copies. -->
     <MaterialRazorLibrary>true</MaterialRazorLibrary>
+    <!-- The .razor project builds with C# 15. The target framework stays
+         net10.0, because the AOT compiler is net10.0. -->
+    <LangVersion>15.0</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>

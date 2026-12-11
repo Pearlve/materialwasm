@@ -54,7 +54,7 @@ internal static class FormsSection
         planning.Add(budget.Root);
         form.Add(planning);
 
-        form.Add(new FileField("Attach a brief", "application/pdf,image/*").Root);
+        form.Add(new FileField("Attach a brief", "application/pdf,image/*").Required().Root);
 
         form.Add(new Checkbox("Send me the MaterialWasm newsletter").Root);
         var privacy = new Checkbox("I agree to the privacy policy").Required();

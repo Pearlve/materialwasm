@@ -59,6 +59,7 @@ reads, and runs `dotnet publish -o out`. A failed publish exits non-zero.
 
 ## What you need
 
-- .NET SDK 10 or 11.
+- .NET SDK 10 or 11. The .razor template builds with C# 15, so use SDK 11 for
+  it.
 - The wasm tools, which bring emscripten: `dotnet workload install wasm-tools`.
 - On Windows, Git Bash, because `publish.sh` is a shell script.

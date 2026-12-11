@@ -453,6 +453,8 @@ page.Add(new FileField("Images", "image/*", true,
 
 Members: `Files`, which gives the name, the `Size` in bytes and the `Type` of
 each file, `OnFiles(Action<PickedFile[]>)`, `Required`, `Name`, `Size`.
+`Required()` puts the `required` attribute on the input and the star on the
+label, as a required text field does.
 
 ### OtpField
 
@@ -1223,8 +1225,10 @@ turns to point down while it is open.
 
 ### VirtualList
 
-A long list in a scroll box. Every row is a node, and the browser skips layout
-and paint for the rows off the screen.
+A long list in a scroll box. The control makes every row once, then the script
+keeps only the rows in view on the page: about fifteen of a thousand. The rows
+out of view wait in the script and go back when the user scrolls to them, so
+their place in the list does not change.
 
 ```csharp
 public VirtualList(int count, string height = "360px",
@@ -1240,9 +1244,9 @@ page.Add(list.Root);
 Members: `Count`, `Items`, `Root`. Without `renderItem` each row shows
 "Row 1", "Row 2" and so on.
 
-This list is not windowed: all rows exist as nodes, and the browser does the
-work only for the rows near the screen. A true window needs the scroll offset
-from JavaScript, which the package does not have yet.
+`rowHeight` is only the size hint for a row that is off the screen. The script
+measures the real height of the first rows and uses that, so the rows never sit
+on each other. A list of fewer than thirty rows keeps every row on the page.
 
 ### Carousel
 

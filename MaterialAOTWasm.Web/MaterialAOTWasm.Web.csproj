@@ -13,6 +13,9 @@
     <OutputType>Library</OutputType>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Nullable>enable</Nullable>
+    <!-- The .razor library builds with C# 15. The target framework stays
+         net10.0, because the app and the AOT compiler are net10.0. -->
+    <LangVersion>15.0</LangVersion>
     <PackageId>MaterialAOTWasm.Web</PackageId>
     <Authors>Pearlve</Authors>
     <Description>The .razor control library for a MaterialWasm ahead-of-time app, and the event handler names the Razor compiler reads. An app compiles the controls with the Razor pass.</Description>

@@ -751,9 +751,14 @@ public sealed class FileField
         return this;
     }
 
+    /// <summary>
+    /// Marks the picker as required: the input carries the attribute and the
+    /// label carries the star.
+    /// </summary>
     public FileField Required()
     {
-        Input.SetAttr("required", "");
+        Input.SetAttr("required", "").Aria("required", "true");
+        Root.Class("md-upload--required");
         return this;
     }
 

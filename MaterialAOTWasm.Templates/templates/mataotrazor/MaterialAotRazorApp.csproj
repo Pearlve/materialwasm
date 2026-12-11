@@ -5,8 +5,10 @@
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- A new project is outside this repo, so it sets the version itself. -->
-    <LangVersion>14.0</LangVersion>
+    <!-- A new project is outside this repo, so it sets the version itself.
+         A .razor project builds with C# 15. The target framework stays
+         net10.0, because the AOT compiler is net10.0. -->
+    <LangVersion>15.0</LangVersion>
     <AssemblyName>MaterialAotRazorApp</AssemblyName>
     <RootNamespace>MaterialAotRazorApp</RootNamespace>
     <!-- The .razor controls come from MaterialAOTWasm.Web, not from copies. -->

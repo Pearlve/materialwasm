@@ -135,13 +135,22 @@ file that the .NET SDK does not set. The package README shows the values.
 
 ## Quick start
 
-Requirements: **.NET SDK 10** and the wasm tools (Emscripten 3.1.56, which the
-build script finds or restores).
+Requirements: **.NET SDK 11** and the wasm tools (Emscripten 3.1.56, which the
+build script finds or restores). The two .razor projects build with C# 15, and
+C# 15 needs SDK 11.
 
 The code builds with **C# 14** and targets `net10.0`. The version is pinned in
 `Directory.Build.props` at the repository root, so every project uses the same
 one. Do not set `LangVersion` to `latest`: that value follows the installed SDK
 and can put C# 15 on an older runtime, which is unsupported.
+
+The **.razor projects** are the exception: `MaterialAOTWasm.Web`, the .razor app
+and the Razor pass that compiles the `.razor` files all set **C# 15**. The pass
+needs the same version as the app, because it compiles the `.razor` files and the
+app compiles the C# the pass writes. Their target framework stays `net10.0`,
+because the AOT compiler is `net10.0`. The output does not change: one `.wasm`
+module, with no framework folder. The C# site and the `mataot` template stay on
+C# 14.
 
 ```bash
 dotnet restore

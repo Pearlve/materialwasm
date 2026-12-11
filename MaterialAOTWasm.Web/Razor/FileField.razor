@@ -1,5 +1,5 @@
 @* A dashed file picker, as markup you own. The behavior stays in the package. *@
-<label class="md-upload" @attributes="Attributes">
+<label class="@Css" @attributes="Attributes">
     @if (Icon is not null)
     {
         <span class="md-icon md-upload__icon">@Icon</span>
@@ -33,4 +33,7 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private Task Changed(ChangeEventArgs args) => OnChange.InvokeAsync(args);
+
+    /// <summary>A required picker marks its label with the star.</summary>
+    private string Css => Required ? "md-upload md-upload--required" : "md-upload";
 }

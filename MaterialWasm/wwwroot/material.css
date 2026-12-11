@@ -608,7 +608,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* A required field marks its label with a star, before and after the float. */
 .md-field--required .md-field__label::after,
 .md-check--required .md-check__label::after,
-.md-radio--required .md-radio__label::after {
+.md-radio--required .md-radio__label::after,
+.md-upload--required .md-upload__label::after {
   content: " *";
   color: var(--md-error);
   font-weight: 700;
@@ -3048,6 +3049,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* Virtual list: a scroll box that the browser can lay out in part. */
 .md-vlist {
+  width: 100%;
   overflow: auto;
   border: 1px solid var(--md-outline-variant);
   border-radius: var(--md-shape-md);
