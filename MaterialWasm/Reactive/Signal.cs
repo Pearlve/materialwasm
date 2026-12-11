@@ -158,7 +158,7 @@ internal static class Dependency
     }
 }
 
-internal sealed class Subscription : IDisposable
+public sealed class Subscription : IDisposable
 {
     private Action? _stop;
 

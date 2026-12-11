@@ -291,6 +291,19 @@ internal static unsafe class DomBackend
         return new Subscription(() => DomOff(listener));
     }
 
+    public static Subscription After(int ms, Action handler)
+    {
+        // A timer runs once, so the handler leaves the table when it runs.
+        var id = 0;
+        id = Callbacks.Add(() =>
+        {
+            Callbacks.Remove(id);
+            handler();
+        });
+        DomAfter(ms, &InvokeAction, id);
+        return new Subscription(() => Callbacks.Remove(id));
+    }
+
     public static string GetValue(object element)
     {
         var handle = H(element);
@@ -468,6 +481,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_onEnter")] private static extern int DomOnEnter(int element, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_after")] private static extern void DomAfter(int ms, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_getValue")] private static extern byte* DomGetValue(int element);
     [DllImport(Library, EntryPoint = "dom_setValue")] private static extern void DomSetValue(int element, byte* value);
     [DllImport(Library, EntryPoint = "dom_getChecked")] private static extern int DomGetChecked(int element);

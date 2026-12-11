@@ -47,6 +47,22 @@ Three rules apply to every control:
 `ScrollIntoView`, `WithTooltip`, `SetDisabled`, `Value`, `Checked`, `Remove`,
 `Detach`, `Dispose`.
 
+`Dom.After(handler)` runs a handler once, after the current work, so the page
+paints first. `Dom.After(ms, handler)` waits a delay in milliseconds. Both back
+ends have the call: NetWasm uses `setTimeout`, and this build reaches the same
+timer through `dom.js`. A long page builds its parts in small batches with it:
+
+```csharp
+var next = 0;
+void Batch()
+{
+    for (var end = Math.Min(next + 12, rows.Length); next < end; next++)
+        page.Add(rows[next]);
+    if (next < rows.Length) Dom.After(1, Batch);
+}
+Dom.After(1, Batch);
+```
+
 `Detach` takes the element off the page and keeps its handlers, for a node that
 goes back on the page. `Remove` is for a node that is done.
 

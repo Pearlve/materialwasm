@@ -43,6 +43,7 @@ public sealed class Tabs
     private readonly DomNode[] _tabs;
     private readonly DomNode[] _panels;
     private int _selected;
+    private Action<int>? _onSelect;
 
     public DomNode Root { get; }
 
@@ -82,6 +83,17 @@ public sealed class Tabs
         if (index < 0 || index >= _tabs.Length) return;
         _selected = index;
         Apply();
+        _onSelect?.Invoke(index);
+    }
+
+    /// <summary>
+    /// Runs after a tab is chosen. A page with many tabs uses it to build a
+    /// panel on its first open, and not before.
+    /// </summary>
+    public Tabs OnSelect(Action<int> handler)
+    {
+        _onSelect = handler;
+        return this;
     }
 
     public Tabs Size(ControlSize size)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MaterialWasm;
 
 namespace MaterialSite;
@@ -17,6 +18,25 @@ internal static class Catalog
         Func<DomNode> Preview,
         string Code);
 
+    /// <summary>
+    /// The build step of each card, by control id. A card fills this in when it
+    /// is made, and a drawer click runs it, so a control builds before the card
+    /// scrolls into view.
+    /// </summary>
+    private static readonly Dictionary<string, Action> Builders = new();
+
+    /// <summary>
+    /// The controls a drawer click asked for before their card existed. The
+    /// batch that makes the card builds it, and goes to it.
+    /// </summary>
+    private static readonly HashSet<string> Pending = new();
+
+    /// <summary>
+    /// Builds the cards up to a control, now. A drawer click on a card that is
+    /// not there yet calls it, so the page goes to the card at once.
+    /// </summary>
+    private static Action<string>? Flush;
+
     /// <summary>Adds one drawer item per control, under its own heading.</summary>
     public static void AddToDrawer(NavigationDrawer drawer)
     {
@@ -24,7 +44,21 @@ internal static class Catalog
 
         foreach (var entry in Entries)
         {
-            drawer.AddItem(entry.Icon, entry.Name, "control-" + entry.Id);
+            var item = drawer.AddItem(entry.Icon, entry.Name, "control-" + entry.Id);
+            var id = entry.Id;
+            item.On("click", () =>
+            {
+                // The card may not exist yet: the page adds the cards in
+                // batches. The batch builds this one when it arrives.
+                if (Builders.TryGetValue(id, out var build))
+                {
+                    build();
+                    return;
+                }
+
+                Pending.Add(id);
+                Flush?.Invoke(id);
+            });
         }
     }
 
@@ -41,17 +75,48 @@ internal static class Catalog
         head.Add(Dom.Create("h2", "md-headline", "One card per control."));
         head.Add(Dom.Paragraph(
             "md-lead",
-            "Pick a control in the list on the left to jump to its card. The first tab shows the live control, and the second shows the C# that makes it."));
+            "Pick a control in the list on the left to jump to its card. The first tab shows the live control, and the second shows the C# that makes it. A control builds when you open its card, so the page starts with less work."));
         container.Add(head);
 
         var grid = Dom.Div("md-showcase");
+        container.Add(grid);
 
-        foreach (var entry in Entries)
+        // The cards arrive in small batches after the first paint, so the page
+        // shows its heading and the drawer before the 98 cards exist. Dom.After
+        // is the same call in both back ends.
+        var entries = Entries;
+        var next = 0;
+
+        void BuildOne()
         {
+            var entry = entries[next++];
             grid.Add(Card(entry));
+
+            // A click that came before this card: build it now, and go to it,
+            // because the browser found no target at click time.
+            if (Pending.Remove(entry.Id))
+            {
+                if (Builders.TryGetValue(entry.Id, out var build)) build();
+                Dom.ScrollTo("control-" + entry.Id);
+            }
         }
 
-        container.Add(grid);
+        void Batch()
+        {
+            var end = Math.Min(next + 12, entries.Length);
+            while (next < end) BuildOne();
+            if (next < entries.Length) Dom.After(1, Batch);
+        }
+
+        // A click on a card that is not there yet builds the cards up to it.
+        Flush = id =>
+        {
+            var target = Array.FindIndex(entries, e => e.Id == id);
+            if (target < 0) return;
+            while (next <= target && next < entries.Length) BuildOne();
+        };
+
+        Dom.After(1, Batch);
         return container;
     }
 
@@ -61,9 +126,44 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
+        // The preview waits for the first open. A page of 98 live controls
+        // costs a lot of nodes and memory, and most cards are never opened.
+        var slot = Dom.Div("md-stack");
+        var waiting = Dom.Div("md-stack");
+        waiting.Add(Dom.Paragraph("md-text-sm md-muted", "The preview builds when you open this card."));
+        slot.Add(waiting);
+
+        var built = false;
+        void Build()
+        {
+            if (built) return;
+            built = true;
+            waiting.Detach();
+            slot.Add(entry.Preview());
+        }
+
+        waiting.Add(new Button("Build the preview", ButtonVariant.Text, Build).Root);
+        Builders[entry.Id] = Build;
+
+        // The code text is a long string, and a copy of it costs more than the
+        // tabs. It builds on the first look at the Code tab.
+        var codeSlot = Dom.Div("md-stack");
+        var codeBuilt = false;
+        void BuildCode()
+        {
+            if (codeBuilt) return;
+            codeBuilt = true;
+            codeSlot.Add(Ui.Snippet(entry.Code));
+        }
+
         var tabs = new Tabs(
             new[] { "Preview", "Code" },
-            new DomNode[] { entry.Preview(), Ui.Snippet(entry.Code) });
+            new DomNode[] { slot, codeSlot });
+        tabs.OnSelect(index =>
+        {
+            if (index == 0) Build();
+            else BuildCode();
+        });
 
         card.Root.Add(tabs.Root);
         return card.Root;

@@ -211,7 +211,6 @@ public static class Dom
     internal static void AddClass(object element, string name) => DomBackend.AddClass(element, name);
 
     internal static void RemoveClass(object element, string name) => DomBackend.RemoveClass(element, name);
-
     internal static void ToggleClass(object element, string name, bool on) => DomBackend.ToggleClass(element, name, on);
 
     internal static bool HasClass(object element, string name) => DomBackend.HasClass(element, name);
@@ -237,6 +236,16 @@ public static class Dom
     internal static void SortTable(object table, int column, bool ascending) => DomBackend.SortTable(table, column, ascending);
 
     internal static void Remove(object element) => DomBackend.Remove(element);
+
+    /// <summary>
+    /// Runs a handler once, after the current work, so the page paints first.
+    /// Both back ends have this call: NetWasm uses setTimeout, and the
+    /// ahead-of-time build reaches the same timer through dom.js.
+    /// </summary>
+    public static Subscription After(Action handler) => DomBackend.After(0, handler);
+
+    /// <summary>Runs a handler once, after a delay in milliseconds.</summary>
+    public static Subscription After(int ms, Action handler) => DomBackend.After(ms, handler);
 
     internal static void Detach(object element) => DomBackend.Detach(element);
 

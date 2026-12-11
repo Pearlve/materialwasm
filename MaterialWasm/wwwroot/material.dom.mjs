@@ -79,6 +79,16 @@ export function on(element, eventName, handler) {
   };
 }
 
+// Runs a handler once, after the current work, so the page paints first.
+export function after(ms, handler) {
+  const timer = setTimeout(handler, ms);
+  return {
+    dispose() {
+      clearTimeout(timer);
+    },
+  };
+}
+
 export function onValue(element, eventName, handler) {
   if (!element) return { dispose() {} };
   const listener = () => handler(element.value ?? "");

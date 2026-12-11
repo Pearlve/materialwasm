@@ -75,6 +75,9 @@ internal static partial class DomBackend
     [JSC.JSImport("on", Module)]
     private static extern JSC.JSSubscription JS_On(JSC.JSObject element, string eventName, Action handler);
 
+    [JSC.JSImport("after", Module)]
+    private static extern JSC.JSSubscription JS_After(int ms, Action handler);
+
     [JSC.JSImport("onValue", Module)]
     private static extern JSC.JSSubscription JS_OnValue(JSC.JSObject element, string eventName, Action<string> handler);
 
@@ -201,6 +204,8 @@ internal static partial class DomBackend
 
     public static Subscription On(object element, string eventName, Action handler) =>
         Wrap(JS_On(H(element), eventName, handler));
+
+    public static Subscription After(int ms, Action handler) => Wrap(JS_After(ms, handler));
 
     public static Subscription OnValue(object element, string eventName, Action<string> handler) =>
         Wrap(JS_OnValue(H(element), eventName, handler));

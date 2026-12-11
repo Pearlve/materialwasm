@@ -256,6 +256,13 @@ mergeInto(LibraryManager.library, {
     if (element && element.parentNode) element.parentNode.removeChild(element);
   },
 
+  // Runs a handler once, after the current work, so the page paints first.
+  dom_after: function (ms, callback, id) {
+    setTimeout(function () {
+      wasmTable.get(callback)(id);
+    }, ms);
+  },
+
   dom_on__deps: ["$domGet", "$domAddSub"],
   dom_on: function (handle, namePtr, callback, id) {
     var element = domGet(handle);
