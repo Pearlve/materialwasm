@@ -897,7 +897,7 @@
       "module": "material.dom",
       "importName": "on",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.060002f5.2",
+      "exportName": "netwasm.callback.060002f6.2",
       "parameters": [],
       "result": "void"
     },
@@ -905,7 +905,7 @@
       "module": "material.dom",
       "importName": "after",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002f6.1",
+      "exportName": "netwasm.callback.060002f7.1",
       "parameters": [],
       "result": "void"
     },
@@ -913,7 +913,7 @@
       "module": "material.dom",
       "importName": "onValue",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.060002f7.2",
+      "exportName": "netwasm.callback.060002f8.2",
       "parameters": [
         "string"
       ],
@@ -923,7 +923,7 @@
       "module": "material.dom",
       "importName": "onChecked",
       "parameterIndex": 2,
-      "exportName": "netwasm.callback.060002f8.2",
+      "exportName": "netwasm.callback.060002f9.2",
       "parameters": [
         "bool"
       ],
@@ -933,7 +933,7 @@
       "module": "material.dom",
       "importName": "onEnter",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002f9.1",
+      "exportName": "netwasm.callback.060002fa.1",
       "parameters": [],
       "result": "void"
     },
@@ -941,7 +941,7 @@
       "module": "material.dom",
       "importName": "onSubmit",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002fa.1",
+      "exportName": "netwasm.callback.060002fb.1",
       "parameters": [],
       "result": "void"
     },
@@ -949,7 +949,7 @@
       "module": "material.dom",
       "importName": "onKey",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.060002fb.1",
+      "exportName": "netwasm.callback.060002fc.1",
       "parameters": [
         "string"
       ],
@@ -959,7 +959,7 @@
       "module": "material.dom",
       "importName": "bindDialogBackdrop",
       "parameterIndex": 1,
-      "exportName": "netwasm.callback.06000307.1",
+      "exportName": "netwasm.callback.06000308.1",
       "parameters": [],
       "result": "void"
     }
