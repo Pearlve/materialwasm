@@ -64,6 +64,24 @@
             }, 100);
         }
 
+        // ?menuopen opens the Feedback menu and says "ready", so a real keyboard
+        // driver can press the arrow keys through the browser input pipeline.
+        if (location.search.indexOf("menuopen") >= 0) {
+            var menutries = 0;
+            var menutimer = setInterval(function () {
+                var anchor = document.querySelector("#app .md-menu-anchor");
+                var trigger = anchor ? anchor.querySelector("button") : null;
+                if (!trigger) {
+                    if (++menutries > 150) clearInterval(menutimer);
+                    return;
+                }
+                clearInterval(menutimer);
+                trigger.focus();
+                trigger.click();
+                setTimeout(function () { document.title = "ready"; }, 400);
+            }, 100);
+        }
+
         // ?trapopen only opens the dialog and says "ready", so a real keyboard
         // driver can press Tab and Escape through the browser input pipeline.
         if (location.search.indexOf("trapopen") >= 0) {

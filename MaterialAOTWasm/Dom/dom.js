@@ -256,12 +256,59 @@ mergeInto(LibraryManager.library, {
     }
   },
 
-  dom_set_start__deps: ["$watchPanels", "$focusTrap"],
+  /// The arrow keys move between the items of an open menu, Home and End jump to
+  /// the ends, and Escape closes the menu and gives focus to its trigger.
+  $menuKeys: function () {
+    function openMenu() {
+      // A placed menu is fixed, so offsetParent is null for it; ask the style.
+      var list = document.querySelectorAll(".md-menu--open");
+      for (var i = list.length - 1; i >= 0; i--) {
+        var style = window.getComputedStyle(list[i]);
+        if (style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0") return list[i];
+      }
+      return null;
+    }
+
+    function items(panel) {
+      return panel.querySelectorAll("button, a[href], [role='menuitem'], [tabindex]:not([tabindex='-1'])");
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var panel = openMenu();
+      if (!panel) return;
+      var list = items(panel);
+      if (list.length === 0) return;
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        var index = Array.prototype.indexOf.call(list, document.activeElement);
+        var next;
+        if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = list.length - 1;
+        else if (event.key === "ArrowDown") next = index < 0 ? 0 : (index + 1) % list.length;
+        else next = index <= 0 ? list.length - 1 : index - 1;
+        list[next].focus();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        // The trigger closes the menu the way a click on it does.
+        var trigger = panel.parentElement ? panel.parentElement.querySelector("button, a[href]") : null;
+        if (!trigger || panel.contains(trigger)) return;
+        event.preventDefault();
+        trigger.focus();
+        trigger.click();
+      }
+    }, true);
+  },
+
+  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys"],
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
     watchPanels();
     focusTrap();
+    menuKeys();
     if (typeof Module["onMaterialStart"] === "function") {
       Module["onMaterialStart"](call);
     } else {
