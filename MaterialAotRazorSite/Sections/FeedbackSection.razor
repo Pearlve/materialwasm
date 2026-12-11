@@ -51,7 +51,7 @@
         </Stack>
 
         <Stack Direction="horizontal" Gap="8px">
-            <Menu Open="_menuOpen" OpenChanged="MenuChanged">
+            <Menu Open="@_menuOpen" OpenChanged="MenuChanged">
                 <Trigger>
                     <Button Variant="outlined" OnClick="ToggleMenu">Actions</Button>
                 </Trigger>
@@ -63,12 +63,12 @@
                 </ChildContent>
             </Menu>
 
-            <ContextMenu Open="_contextOpen" OpenChanged="ContextChanged">
+            <ContextMenu Open="@_contextOpen" OpenChanged="ContextChanged">
                 <button class="md-menu__item" type="button" @onclick="Copy">Copy</button>
                 <button class="md-menu__item" type="button" @onclick="Paste">Paste</button>
             </ContextMenu>
 
-            <Popover Open="_popoverOpen" OpenChanged="PopoverChanged">
+            <Popover Open="@_popoverOpen" OpenChanged="PopoverChanged">
                 <Anchor>
                     <Button Variant="text">Show the panel</Button>
                 </Anchor>
@@ -78,9 +78,9 @@
             </Popover>
         </Stack>
 
-        <Snackbar Message="@_last" ActionLabel="Undo" Open="_snackOpen" OpenChanged="SnackChanged" OnAction="Undo" />
+        <Snackbar Message="@_last" ActionLabel="Undo" Open="@_snackOpen" OpenChanged="SnackChanged" OnAction="Undo" />
 
-        <Dialog Title="Rename the file" Open="_dialogOpen" OpenChanged="DialogChanged">
+        <Dialog Title="Rename the file" Open="@_dialogOpen" OpenChanged="DialogChanged">
             <ChildContent>
                 <p class="md-text">The new name shows in the list.</p>
             </ChildContent>
@@ -90,7 +90,7 @@
             </Actions>
         </Dialog>
 
-        <BottomSheet Title="Share" Open="_sheetOpen" OpenChanged="SheetChanged">
+        <BottomSheet Title="Share" Open="@_sheetOpen" OpenChanged="SheetChanged">
             <ChildContent>
                 <p class="md-text">Send the link to a teammate.</p>
             </ChildContent>
@@ -99,7 +99,7 @@
             </Actions>
         </BottomSheet>
 
-        <SideSheet Title="Filters" Side="end" Open="_sideOpen" OpenChanged="SideChanged">
+        <SideSheet Title="Filters" Side="end" Open="@_sideOpen" OpenChanged="SideChanged">
             <ChildContent>
                 <p class="md-text">Pick the rows the table shows.</p>
             </ChildContent>
@@ -108,10 +108,10 @@
             </Actions>
         </SideSheet>
 
-        <Confirm Title="Delete the draft?" Message="This cannot be undone." Open="_confirmOpen"
+        <Confirm Title="Delete the draft?" Message="This cannot be undone." Open="@_confirmOpen"
                  OpenChanged="ConfirmChanged" OnConfirm="Confirmed" OnCancel="Cancelled" />
 
-        <CommandPalette Open="_paletteOpen" OpenChanged="PaletteChanged" Items="PaletteItems"
+        <CommandPalette Open="@_paletteOpen" OpenChanged="PaletteChanged" Items="PaletteItems"
                         OnRun="Ran" SearchIcon="Icons.Search" />
     </Stack>
         <h3>Dialog and snackbar services</h3>

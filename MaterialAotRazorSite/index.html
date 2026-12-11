@@ -64,6 +64,68 @@
             }, 100);
         }
 
+        // The headless check proves the flip with ?flip: it pins the Feedback menu
+        // trigger near the top of the window, opens the menu, then pins the same
+        // trigger near the bottom and opens it again. It writes both answers in the title.
+        if (location.search.indexOf("flip") >= 0) {
+            var fliptries = 0;
+            var fliptimer = setInterval(function () {
+                var anchor = document.querySelector("#app .md-menu-anchor");
+                var trigger = anchor ? anchor.querySelector("button") : null;
+                if (!trigger) {
+                    if (++fliptries > 150) clearInterval(fliptimer);
+                    return;
+                }
+                clearInterval(fliptimer);
+
+                anchor.style.position = "fixed";
+                anchor.style.left = "220px";
+                anchor.style.zIndex = "60";
+                anchor.style.top = "40px";
+                trigger.click();
+
+                setTimeout(function () {
+                    var panel = anchor.querySelector(".md-menu");
+                    var nearTop = panel ? (panel.getAttribute("data-placement") || "none") : "no panel";
+                    trigger.click();
+
+                    setTimeout(function () {
+                        anchor.style.top = "720px";
+                        trigger.click();
+
+                        setTimeout(function () {
+                            var lower = anchor.querySelector(".md-menu");
+                            var nearBottom = lower ? (lower.getAttribute("data-placement") || "none") : "no panel";
+                            document.title = "flip: near top " + nearTop + ", near bottom " + nearBottom;
+                        }, 500);
+                    }, 500);
+                }, 500);
+            }, 100);
+        }
+
+        // The headless check opens the last menu with ?popover, then reads where
+        // the panel landed. Add ?offset= to move that trigger near a screen edge.
+        if (location.search.indexOf("popover") >= 0) {
+            var poptries = 0;
+            var poptimer = setInterval(function () {
+                var anchors = document.querySelectorAll("#app .md-menu-anchor, #app .md-popover-anchor");
+                if (!anchors.length) {
+                    if (++poptries > 100) clearInterval(poptimer);
+                    return;
+                }
+                clearInterval(poptimer);
+                var anchor = anchors[anchors.length - 1];
+                var trigger = anchor.querySelector("button");
+                if (trigger) trigger.click();
+                setTimeout(function () {
+                    var panel = document.querySelector("[data-placement]");
+                    document.title = "popover: " + (panel
+                        ? panel.getAttribute("data-placement") + " top " + panel.style.top + " left " + panel.style.left
+                        : "none");
+                }, 400);
+            }, 100);
+        }
+
         // The headless check works the two services with ?service: it opens the
         // dialog, closes it, then shows the snackbar, and writes the result in the title.
         if (location.search.indexOf("service") >= 0) {

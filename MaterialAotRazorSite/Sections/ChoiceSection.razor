@@ -22,7 +22,7 @@
 
     <div class="site-row">
         <RequiredLabel Text="Range" Required="false" />
-        <Segmented Labels="_views" Selected="@_view" SelectedChanged="ViewChanged" Icon="Icons.Calendar" />
+        <Segmented Labels="@_views" Selected="@_view" SelectedChanged="ViewChanged" Icon="Icons.Calendar" />
         <span class="site-value">Showing: @_views[_view]</span>
     </div>
 

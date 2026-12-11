@@ -3170,3 +3170,11 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 
 .md-dialog:not([open]) { display: none; }
+
+/* A panel the page placed sits over the content, at the spot the script chose. */
+.md-popover[data-placement],
+.md-menu[data-placement] {
+  position: fixed;
+  margin: 0;
+  z-index: 140;
+}

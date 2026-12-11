@@ -98,9 +98,101 @@ mergeInto(LibraryManager.library, {
 
   // Hands the C# start function to the page. The page sets Module.onMaterialStart,
   // so it runs the moment C# registers it. No timer, no polling.
+  /// Places a panel beside its anchor: below when there is room, above when
+  /// there is not, and inside the window either way. A panel asks for this with
+  /// a data-place attribute, and the observer below finds it when it appears.
+  $placePanel: function (panel, anchor) {
+    var gap = 8;
+    var margin = 12;
+    var a = anchor.getBoundingClientRect();
+    var p = panel.getBoundingClientRect();
+    var roomBelow = window.innerHeight - a.bottom - gap - margin;
+    var roomAbove = a.top - gap - margin;
+    var below = roomBelow >= p.height || roomAbove < p.height;
+    var top = below ? a.bottom + gap : a.top - p.height - gap;
+    top = Math.max(margin, Math.min(top, window.innerHeight - p.height - margin));
+    var left = Math.max(margin, Math.min(a.left, window.innerWidth - p.width - margin));
+    panel.style.position = "fixed";
+    panel.style.top = top + "px";
+    panel.style.left = left + "px";
+    panel.style.margin = "0";
+    panel.setAttribute("data-placement", below ? "bottom" : "top");
+  },
+
+  /// True when a panel is on screen. A panel that just opened carries the open
+  /// class before the browser has its new size, so the class answers first.
+  $panelVisible: function (panel) {
+    if (panel.classList && panel.classList.contains("md-menu--open")) return true;
+    var box = panel.getBoundingClientRect();
+    if (box.height === 0 || box.width === 0) return false;
+    var style = window.getComputedStyle(panel);
+    return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+  },
+
+  $watchPanels__deps: ["$placePanel", "$panelVisible"],
+  $watchPanels: function () {
+    function placeNow(panel) {
+      var anchor = panel.parentElement;
+      if (anchor && anchor.getBoundingClientRect) placePanel(panel, anchor);
+    }
+
+    // A panel that just opened is asked again for a few frames, because the
+    // browser gives it its size and its visibility after the class lands.
+    function attempt(panel, tries) {
+      if (panelVisible(panel)) {
+        placeNow(panel);
+        return;
+      }
+      if (tries <= 0) return;
+      setTimeout(function () { attempt(panel, tries - 1); }, 60);
+    }
+
+    function placeOne(panel) {
+      if (!panel.parentElement) return;
+      attempt(panel, 8);
+    }
+
+    function placeAll(node) {
+      if (node.nodeType !== 1) return;
+      if (node.matches && node.matches("[data-place]")) placeOne(node);
+      if (node.querySelectorAll) {
+        Array.prototype.forEach.call(node.querySelectorAll("[data-place]"), placeOne);
+      }
+    }
+
+    // The click that opens a panel places it, so a menu needs no other hook.
+    document.addEventListener("click", function (event) {
+      var node = event.target;
+      while (node && node !== document.body) {
+        if (node.matches && (node.matches(".md-menu-anchor") || node.matches(".md-popover-anchor"))) {
+          var panel = node.querySelector("[data-place]");
+          if (panel) attempt(panel, 8);
+          return;
+        }
+        node = node.parentElement;
+      }
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function (records) {
+        records.forEach(function (record) {
+          if (record.type === "attributes") {
+            placeAll(record.target);
+            return;
+          }
+          Array.prototype.forEach.call(record.addedNodes, placeAll);
+        });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-place]"), placeOne);
+  },
+
+  dom_set_start__deps: ["$watchPanels"],
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
+    watchPanels();
     if (typeof Module["onMaterialStart"] === "function") {
       Module["onMaterialStart"](call);
     } else {
