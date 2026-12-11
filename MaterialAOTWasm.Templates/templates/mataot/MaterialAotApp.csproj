@@ -14,7 +14,7 @@
        NativeAOT-LLVM needs two packages of its own: the compiler, and the
        compiler's native tools for the machine that builds. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.2.0" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.2.1" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
                       Condition="$([MSBuild]::IsOSPlatform('windows'))" />
