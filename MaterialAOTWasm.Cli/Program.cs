@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace MaterialTool;
+
+/// <summary>
+/// `material` copies the component sources into a project and keeps a record of
+/// them, so the components are yours to read, change and keep.
+/// </summary>
+public static class Program
+{
+    private const string DefaultFolder = "Components/Material";
+
+    private static int Main(string[] args) => Run(args);
+
+    /// <summary>Runs one command, for the tool and for a test of the tool.</summary>
+    public static int Run(string[] args)
+    {
+        if (args.Length == 0)
+        {
+            Help();
+            return 1;
+        }
+
+        var rest = new string[args.Length - 1];
+        Array.Copy(args, 1, rest, 0, rest.Length);
+
+        switch (args[0])
+        {
+            case "list":
+                return List();
+            case "add":
+                return Add(rest);
+            case "update":
+                return Update();
+            case "help":
+            case "--help":
+            case "-h":
+                Help();
+                return 0;
+            default:
+                Console.Error.WriteLine("No command named " + args[0] + ".");
+                Help();
+                return 1;
+        }
+    }
+
+    private static void Help()
+    {
+        Console.WriteLine("material " + Tool.Version + " - the MaterialWasm components as source");
+        Console.WriteLine();
+        Console.WriteLine("  material list            the files the tool carries, with their controls");
+        Console.WriteLine("  material add <name...>   copy controls into the project");
+        Console.WriteLine("      --to <folder>        where they go (default " + DefaultFolder + ")");
+        Console.WriteLine("      --razor              copy the .razor file, not the C# file");
+        Console.WriteLine("  material update          replace the files you did not change");
+        Console.WriteLine();
+        Console.WriteLine("The tool writes material.json, so a later update knows what you own.");
+    }
+
+    private static int List()
+    {
+        foreach (var part in Catalog.Parts)
+        {
+            Console.WriteLine(part.File.PadRight(18) + string.Join(", ", part.Types));
+        }
+
+        return 0;
+    }
+
+    private static int Add(string[] args)
+    {
+        var folder = DefaultFolder;
+        var names = new List<string>();
+        var razor = false;
+
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--to" && i + 1 < args.Length)
+            {
+                folder = args[++i];
+                continue;
+            }
+
+            if (args[i] == "--razor")
+            {
+                razor = true;
+                continue;
+            }
+
+            if (args[i].StartsWith("--", StringComparison.Ordinal)) continue;
+            names.Add(args[i]);
+        }
+
+        if (names.Count == 0)
+        {
+            Console.Error.WriteLine("Name one control, for example: material add button");
+            return 1;
+        }
+
+        var chosen = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in names)
+        {
+            var part = Catalog.Find(name, razor);
+            if (part is null)
+            {
+                Console.Error.WriteLine("No control named " + name + ". Run `material list`.");
+                return 1;
+            }
+
+            Catalog.AddWithNeeds(part, chosen);
+        }
+
+        var root = ProjectRoot();
+        var manifest = Manifest.Load(root);
+        manifest.Folder = folder;
+
+        var copiedRazor = false;
+
+        foreach (var file in chosen)
+        {
+            var text = Catalog.Read(file);
+            if (text is null) continue;
+
+            Save(root, folder, file, text);
+            manifest.Files[file] = Manifest.Hash(text);
+            Console.WriteLine("copied " + Path.Combine(folder, file));
+
+            if (file.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)) copiedRazor = true;
+        }
+
+        manifest.Save(root);
+        Console.WriteLine("wrote material.json");
+
+        // A .razor file takes its @using lines from _Imports.razor, so the tool
+        // writes the lines a control needs beside it and leaves the user's alone.
+        if (copiedRazor)
+        {
+            var imports = Imports.TopUp(root, folder);
+            Console.WriteLine(imports is null
+                ? "_Imports.razor already has the lines the control needs"
+                : "topped up " + Path.Combine(folder, "_Imports.razor"));
+        }
+
+        return 0;
+    }
+
+    private static int Update()
+    {
+        var root = ProjectRoot();
+        var manifest = Manifest.Load(root);
+        if (manifest.Files.Count == 0)
+        {
+            Console.Error.WriteLine("material.json lists no files. Add a control first.");
+            return 1;
+        }
+
+        var replaced = 0;
+        var kept = 0;
+        var unchanged = 0;
+
+        foreach (var file in new List<string>(manifest.Files.Keys))
+        {
+            var text = Catalog.Read(file);
+            if (text is null)
+            {
+                manifest.Files.Remove(file);
+                continue;
+            }
+
+            var path = Path.Combine(root, manifest.Folder, file);
+            if (!File.Exists(path))
+            {
+                Save(root, manifest.Folder, file, text);
+                manifest.Files[file] = Manifest.Hash(text);
+                replaced++;
+                continue;
+            }
+
+            var current = File.ReadAllText(path);
+            if (current == text)
+            {
+                manifest.Files[file] = Manifest.Hash(text);
+                unchanged++;
+                continue;
+            }
+
+            // A file the user changed stays as it is, and the record keeps the
+            // hash of the copy that was put there.
+            if (Manifest.Hash(current) != manifest.Files[file])
+            {
+                Console.WriteLine("kept " + Path.Combine(manifest.Folder, file) + ": it has your changes");
+                kept++;
+                continue;
+            }
+
+            Save(root, manifest.Folder, file, text);
+            manifest.Files[file] = Manifest.Hash(text);
+            Console.WriteLine("updated " + Path.Combine(manifest.Folder, file));
+            replaced++;
+        }
+
+        manifest.Save(root);
+        Console.WriteLine(replaced + " updated, " + kept + " kept, " + unchanged + " unchanged");
+        return 0;
+    }
+
+    private static void Save(string root, string folder, string file, string text)
+    {
+        var path = Path.Combine(root, folder, file);
+        var parent = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+
+        File.WriteAllText(path, text, new UTF8Encoding(false));
+    }
+
+    /// <summary>The folder of the project, found above the current folder.</summary>
+    private static string ProjectRoot()
+    {
+        var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+        while (directory is not null)
+        {
+            if (Directory.GetFiles(directory.FullName, "*.csproj").Length > 0) return directory.FullName;
+            directory = directory.Parent;
+        }
+
+        return Directory.GetCurrentDirectory();
+    }
+}
+
+/// <summary>The version of the tool, which is the version of the sources it carries.</summary>
+internal static class Tool
+{
+    public static string Version
+    {
+        get
+        {
+            var version = typeof(Tool).Assembly.GetName().Version;
+            return version is null ? "0.0.0" : version.Major + "." + version.Minor + "." + version.Build;
+        }
+    }
+}

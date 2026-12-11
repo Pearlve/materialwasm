@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>material</AssemblyName>
+    <RootNamespace>MaterialTool</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>material</ToolCommandName>
+    <PackageId>MaterialAOTWasm.Cli</PackageId>
+    <Authors>Pearlve</Authors>
+    <Description>Copies the MaterialWasm component sources into your project, and records them in material.json, so the components are yours to read and change.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>material;material3;wasm;netwasm;nativeaot;ui;components;cli;tool</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The component sources travel inside the tool, so `add` needs no network
+         and no copy of the repository. The base helpers stay in the package. -->
+    <EmbeddedResource Include="..\MaterialWasm\Components\*.cs"
+                      Exclude="..\MaterialWasm\Components\Sizes.cs"
+                      LogicalName="sources/%(Filename)%(Extension)" />
+    <!-- The .razor controls: `material add button [razor flag]` copies one of
+         these, and tops up the _Imports.razor beside it. -->
+    <EmbeddedResource Include="..\MaterialWasm\Razor\*.razor"
+                      LogicalName="sources/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

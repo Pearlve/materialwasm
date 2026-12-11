@@ -1,0 +1,112 @@
+using System;
+using System.IO;
+using MaterialTool;
+
+namespace MaterialTests;
+
+/// <summary>
+/// The tool copies a control into a project and records what it wrote, so an
+/// update replaces the files the user left alone and keeps the ones they changed.
+/// </summary>
+public sealed class MaterialToolTests
+{
+    [Fact]
+    public void UpdateKeepsTheFileTheUserChanged()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            // The tool reads the project folder from the current folder, so the
+            // test gives it a scratch project instead of this repository.
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            var folderOfFiles = Path.Combine(folder, "Components", "Material");
+            var actions = Path.Combine(folderOfFiles, "Actions.cs");
+            var feedback = Path.Combine(folderOfFiles, "Feedback.cs");
+
+            Assert.True(File.Exists(actions), "The tool writes the file that holds Button.");
+            Assert.True(File.Exists(feedback), "SplitButton opens a Menu, so the menu file comes with it.");
+            Assert.True(File.Exists(Path.Combine(folder, "material.json")), "The tool records what it wrote.");
+
+            // A page that changes a copied file must keep the change.
+            var mine = File.ReadAllText(actions) + Environment.NewLine + "// mine" + Environment.NewLine;
+            File.WriteAllText(actions, mine);
+
+            Assert.Equal(0, Program.Run(new[] { "update" }));
+
+            Assert.Equal(mine, File.ReadAllText(actions));
+            Assert.DoesNotContain("// mine", File.ReadAllText(feedback), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void AddCopiesTheRazorControlAndTopsUpImports()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button", "--razor" }));
+
+            var copy = Path.Combine(folder, "Components", "Material");
+            var razor = Path.Combine(copy, "Button.razor");
+            Assert.True(File.Exists(razor), "The tool copies the .razor file.");
+            Assert.Contains("@onclick", File.ReadAllText(razor), StringComparison.Ordinal);
+
+            var imports = Path.Combine(copy, "_Imports.razor");
+            Assert.True(File.Exists(imports), "A .razor control takes its @using lines from _Imports.razor.");
+
+            var text = File.ReadAllText(imports);
+            Assert.Contains("@using Microsoft.AspNetCore.Components\n", text.Replace("\r\n", "\n"), StringComparison.Ordinal);
+            Assert.Contains("@using Microsoft.AspNetCore.Components.Web", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("_Imports.razor", File.ReadAllText(Path.Combine(folder, "material.json")), StringComparison.Ordinal);
+
+            // A second add leaves the imports as they are: no line twice.
+            Assert.Equal(0, Program.Run(new[] { "add", "button", "--razor" }));
+            Assert.Equal(text, File.ReadAllText(imports));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void NoControlUnderThatNameIsAnError()
+    {
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(1, Program.Run(new[] { "add", "no-such-control" }));
+            Assert.False(Directory.Exists(Path.Combine(folder, "Components")));
+
+            Directory.SetCurrentDirectory(started);
+            Directory.Delete(folder, true);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+        }
+    }
+}
