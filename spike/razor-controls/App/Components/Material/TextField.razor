@@ -1,0 +1,60 @@
+@* A Material 3 text field, as markup you own. The behavior stays in the package. *@
+<label class="@Css">
+    <div class="md-field__body">
+        @if (LeadingIcon is not null)
+        {
+            <span class="md-icon md-field__leading">@LeadingIcon</span>
+        }
+        <input class="md-field__input" type="@Type" placeholder=" " value="@Value" required="@Required" disabled="@Disabled" @oninput="OnInput" @attributes="Attributes" />
+        <span class="md-field__label">@Label</span>
+    </div>
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (Error is not null)
+    {
+        <span class="md-field__support md-field__support--error">@Error</span>
+    }
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string Type { get; set; } = "text";
+
+    /// <summary>"outlined" or "filled".</summary>
+    [Parameter] public string Variant { get; set; } = "outlined";
+
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>An icon you pass in: <c>LeadingIcon="@((MarkupString)Icons.Svg("mail"))"</c>.</summary>
+    [Parameter] public MarkupString? LeadingIcon { get; set; }
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public bool Required { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public EventCallback<ChangeEventArgs> OnInput { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-field " + (Variant == "filled" ? "md-field--filled" : "md-field--outlined");
+            if (LeadingIcon is not null) css += " md-field--leading";
+            if (Required) css += " md-field--required";
+            if (Error is not null) css += " md-field--error";
+            if (Type is "date" or "time" or "month" or "datetime-local") css += " md-field--fixed-label";
+            return css;
+        }
+    }
+}

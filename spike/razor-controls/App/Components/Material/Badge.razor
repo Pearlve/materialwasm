@@ -1,0 +1,14 @@
+@* A count badge over a child, as markup you own. *@
+<span class="md-badge-wrap" @attributes="Attributes">
+    @ChildContent
+    <span class="md-badge">@Text</span>
+</span>
+
+@code {
+    [Parameter] public string Text { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}
