@@ -302,13 +302,121 @@ mergeInto(LibraryManager.library, {
     }, true);
   },
 
-  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys"],
+  /// The arrow keys move between the tabs of a tab bar, Home and End jump to
+  /// the ends, and Enter or Space chooses the focused tab.
+  $tabKeys: function () {
+    function barOf(node) {
+      if (!node || !node.closest) return null;
+      var bar = node.closest("[role='tablist']");
+      return bar && bar.classList.contains("md-tabs__bar") ? bar : null;
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var bar = barOf(document.activeElement);
+      if (!bar) return;
+      var list = bar.querySelectorAll("[role='tab']");
+      if (list.length === 0) return;
+      var index = Array.prototype.indexOf.call(list, document.activeElement);
+      if (index < 0) return;
+
+      var key = event.key;
+      if (key === "ArrowRight" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowUp" || key === "Home" || key === "End") {
+        event.preventDefault();
+        var next;
+        if (key === "Home") next = 0;
+        else if (key === "End") next = list.length - 1;
+        else if (key === "ArrowRight" || key === "ArrowDown") next = (index + 1) % list.length;
+        else next = index <= 0 ? list.length - 1 : index - 1;
+        list[next].focus();
+        return;
+      }
+
+      if (key === "Enter" || key === " ") {
+        // The tab chooses itself with a click, the way a click of the mouse does.
+        event.preventDefault();
+        list[index].click();
+      }
+    }, true);
+  },
+
+  /// The arrow keys move between the commands of a shown palette, Home and End
+  /// jump to the ends, and Enter runs the focused command. Escape closes the
+  /// palette through the control, as a dialog does.
+  $paletteKeys: function () {
+    function shownPalette() {
+      var list = document.querySelectorAll("dialog.md-palette");
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i].open) return list[i];
+      }
+      return null;
+    }
+
+    function items(palette) {
+      var list = palette.querySelectorAll(".md-palette__item");
+      var kept = [];
+      for (var i = 0; i < list.length; i++) {
+        var style = window.getComputedStyle(list[i]);
+        if (style.display !== "none" && style.visibility !== "hidden") kept.push(list[i]);
+      }
+      return kept;
+    }
+
+    var holder = null;
+
+    function enter(palette) {
+      if (palette === holder) return;
+      holder = palette;
+      var field = palette.querySelector(".md-palette__box input");
+      if (field) field.focus();
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var palette = shownPalette();
+      if (!palette) { holder = null; return; }
+      if (palette !== holder) enter(palette);
+
+      var list = items(palette);
+      if (list.length === 0) return;
+      var index = Array.prototype.indexOf.call(list, document.activeElement);
+      var key = event.key;
+
+      if (key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End") {
+        event.preventDefault();
+        var next;
+        if (key === "Home") next = 0;
+        else if (key === "End") next = list.length - 1;
+        else if (key === "ArrowDown") next = index < 0 ? 0 : (index + 1) % list.length;
+        else next = index <= 0 ? list.length - 1 : index - 1;
+        list[next].focus();
+        return;
+      }
+
+      if (key === "Enter") {
+        // Enter in the field runs the first command, as it does in the C# palette.
+        event.preventDefault();
+        list[index >= 0 ? index : 0].click();
+      }
+    }, true);
+
+    // A palette that appears takes focus in its search field.
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function () {
+        var palette = shownPalette();
+        if (palette) enter(palette);
+        else holder = null;
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+    }
+  },
+
+  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys", "$tabKeys", "$paletteKeys"],
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
     watchPanels();
     focusTrap();
     menuKeys();
+    tabKeys();
+    paletteKeys();
     if (typeof Module["onMaterialStart"] === "function") {
       Module["onMaterialStart"](call);
     } else {

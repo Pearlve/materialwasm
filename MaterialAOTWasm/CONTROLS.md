@@ -801,7 +801,8 @@ page.Add(tabs.Root);
 tabs.Select(1);
 ```
 
-Members: `Select(int)`, `Size`.
+Members: `Select(int)`, `Size`. The arrow keys move between the tabs, Home and
+End jump to the ends, and Enter or Space chooses the focused tab.
 
 ### Pagination
 
@@ -1437,7 +1438,9 @@ Members: `Add(label, icon, run)`, `Open()`, `Close()`, `OnOpen(Action)`,
 palette makes one dialog when you make it and uses that dialog for each open, so
 opening it many times adds nothing. The palette adds itself to the page body, so
 call `Remove()` when the page is done with it. Enter runs the first command that
-matches, a click runs its own command, and Escape closes the dialog.
+matches, a click runs its own command, and Escape closes the dialog. The arrow
+keys move between the commands, Home and End jump to the ends, and Enter runs
+the focused command.
 
 ### Menu
 

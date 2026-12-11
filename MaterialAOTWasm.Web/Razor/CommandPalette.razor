@@ -5,7 +5,7 @@
 *@
 @if (Open)
 {
-    <dialog class="md-palette" aria-label="@Placeholder" @attributes="Attributes">
+    <dialog class="md-palette" open="@Open" aria-label="@Placeholder" @onkeydown="KeyDown" @attributes="Attributes">
         <div class="md-palette__box">
             <label class="md-field md-field--outlined md-field--leading">
                 <div class="md-field__body">
@@ -85,5 +85,11 @@
     private async Task RunAsync(PaletteItem item)
     {
         await OnRun.InvokeAsync(item);
+    }
+
+    /// <summary>Escape closes the palette through the same callback as a command.</summary>
+    private async Task KeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") await OpenChanged.InvokeAsync(false);
     }
 }
