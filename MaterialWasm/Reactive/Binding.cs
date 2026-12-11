@@ -9,6 +9,18 @@ namespace MaterialWasm;
 /// </summary>
 public static partial class Binding
 {
+    /// <summary>
+    /// A computed value that this node owns. Remove or Dispose on the node drops
+    /// the signals the value reads, so nothing needs a manual call. Make the
+    /// value on the node that shows it, one value per node.
+    /// </summary>
+    public static Computed<T> Computed<T>(this DomNode node, Func<T> compute)
+    {
+        var value = new Computed<T>(compute);
+        node.Keep(value);
+        return value;
+    }
+
     /// <summary>Writes the signal text into a node.</summary>
     public static IDisposable Text(this IReadSignal<string> signal, DomNode node) =>
         node.Keep(signal.Subscribe(value => node.SetText(value ?? string.Empty)));

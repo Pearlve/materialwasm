@@ -1933,18 +1933,22 @@ Every binding returns `IDisposable` and ties itself to the node it writes to.
 written to again. Dispose the returned value to stop a binding while its node
 stays on the page.
 
-A computed value also has `Dispose`. It drops the signals it reads, so they no
-longer watch it and it no longer runs. Dispose it when the part of the page that
-owned it goes. A disposed value cannot be read again:
+Make a computed value on the node that shows it. The node then owns the value,
+and `Remove` or `Dispose` on the node drops the signals it reads, so nothing
+needs a manual call:
 
 ```csharp
 var label = Dom.Span();
-var greeting = new Computed<string>(() => "Hello, " + name.Value);
+var greeting = label.Computed(() => "Hello, " + name.Value);
 Binding.Text(greeting, label);
-// ...later, when the label and its part of the page go:
-label.Remove();
-greeting.Dispose();
+label.Remove();      // the value stops too
 ```
+
+Make one value per node, on the node that shows it. A value that two parts of the
+page share is a signal, not a computed.
+
+A value you make on its own with `new Computed<T>(...)` has `Dispose` for the
+same job. A disposed value cannot be read again.
 
 ## Motion
 

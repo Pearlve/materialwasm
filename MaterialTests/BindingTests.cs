@@ -119,6 +119,24 @@ public sealed class BindingTests
     }
 
     [Fact]
+    public void AValueMadeOnANodeGoesWithTheNode()
+    {
+        var count = new Signal<int>(2);
+        var label = Dom.Span();
+        var doubled = label.Computed(() => "doubled: " + (count.Value * 2));
+        Binding.Text(doubled, label);
+
+        var store = Store(label);
+        Assert.Equal("doubled: 4", store.Text);
+        Assert.Equal(1, count.ObserverCount);
+
+        label.Remove();
+
+        Assert.Equal(0, count.ObserverCount);
+        Assert.Throws<ObjectDisposedException>(() => { _ = doubled.Value; });
+    }
+
+    [Fact]
     public void AComputedValueWritesItsNode()
     {
         var count = new Signal<int>(2);

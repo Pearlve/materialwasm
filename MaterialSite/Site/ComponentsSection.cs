@@ -558,11 +558,12 @@ internal static class ComponentsSection
         var demo = Ui.Demo(card, stack: true);
 
         var count = new Signal<int>(2);
-        var doubled = new Computed<int>(() => count.Value * 2);
 
         var counter = Dom.Div("md-signal-row");
         var value = Dom.Span("md-signal-value");
         var doubleText = Dom.Span("md-text-sm md-muted");
+        // The value is made on the node that shows it, so the node owns it.
+        var doubled = doubleText.Computed(() => count.Value * 2);
         Binding.Text(count, value, number => number.ToString());
         Binding.Text(doubled, doubleText, number => "doubled: " + number);
         counter.Add(new IconButton("remove", "Decrease", () => count.Update(number => number - 1)).Root);
@@ -589,7 +590,8 @@ internal static class ComponentsSection
 
         var plan = new Signal<string>("Team");
         var score = new Signal<int>(3);
-        var summary = new Computed<string>(() => "Plan " + plan.Value + " · rated " + score.Value + " of 5");
+        var summaryText = Dom.Span("md-text-sm md-muted");
+        var summary = summaryText.Computed(() => "Plan " + plan.Value + " · rated " + score.Value + " of 5");
         var bound = Dom.Div("md-form__row");
         var select = new SelectField("Plan", new[] { "Starter", "Team", "Enterprise" }, "Team");
         var rating = new Rating(3);
@@ -598,7 +600,6 @@ internal static class ComponentsSection
         bound.Add(select.Root);
         bound.Add(rating.Root);
         demo.Add(bound);
-        var summaryText = Dom.Span("md-text-sm md-muted");
         Binding.Text(summary, summaryText, text => text);
         demo.Add(summaryText);
 
