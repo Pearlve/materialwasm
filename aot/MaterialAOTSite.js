@@ -4355,6 +4355,110 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
       }
     }
+  
+  function virtualList() {
+      var rowClass = "md-vlist__row";
+      var keep = 6;
+  
+      function draw(list) {
+        var items = list.querySelector(".md-vlist__items");
+        if (!items || !items.__rows) return;
+        var rows = items.__rows;
+        var step = items.__step;
+        var onpage = items.__onpage;
+  
+        var first = Math.floor(list.scrollTop / step) - keep;
+        if (first < 0) first = 0;
+        var last = Math.ceil((list.scrollTop + list.clientHeight) / step) + keep;
+        if (last > rows.length) last = rows.length;
+  
+        var shown = {};
+        for (var i = onpage.length - 1; i >= 0; i--) {
+          var index = onpage[i];
+          if (index >= first && index < last) { shown[index] = true; continue; }
+          var gone = rows[index];
+          if (gone.parentNode) gone.parentNode.removeChild(gone);
+          onpage.splice(i, 1);
+        }
+  
+        for (var k = first; k < last; k++) {
+          if (shown[k]) continue;
+          var row = rows[k];
+          // A row in the window is laid out, so it needs no size hint.
+          row.style.contentVisibility = "visible";
+          row.style.position = "absolute";
+          row.style.left = "0";
+          row.style.right = "0";
+          row.style.top = k * step + "px";
+          items.appendChild(row);
+          onpage.push(k);
+        }
+      }
+  
+      function setup(list) {
+        var items = list.querySelector(".md-vlist__items");
+        if (!items || items.__virtual) return;
+        var rows = Array.prototype.slice.call(items.getElementsByClassName(rowClass));
+        if (rows.length < 30) return;
+  
+        // The real height of the first rows is the step, so a row of more text
+        // does not sit on the row below it. The size hint of a skipped row is not
+        // its real height, so lay the first rows out before they are measured.
+        var step = 0;
+        var head = rows.length < 4 ? rows.length : 4;
+        for (var i = 0; i < head; i++) {
+          rows[i].style.contentVisibility = "visible";
+          if (rows[i].offsetHeight > step) step = rows[i].offsetHeight;
+        }
+        if (step <= 0) step = 44;
+  
+        items.__virtual = true;
+        items.__rows = rows;
+        items.__step = step;
+        items.__onpage = [];
+        items.style.position = "relative";
+        items.style.height = rows.length * step + "px";
+  
+        for (var j = 0; j < rows.length; j++) {
+          // A screen reader still hears where a row sits in the whole list.
+          rows[j].setAttribute("aria-posinset", String(j + 1));
+          rows[j].setAttribute("aria-setsize", String(rows.length));
+          if (rows[j].parentNode) rows[j].parentNode.removeChild(rows[j]);
+        }
+  
+        list.addEventListener("scroll", function () { draw(list); });
+        if (typeof MutationObserver !== "undefined") {
+          new MutationObserver(function () {
+            // Our own window counts as the page rows; any other count is new rows.
+            if (items.getElementsByClassName(rowClass).length !== items.__onpage.length) {
+              items.__virtual = false;
+              setup(list);
+            }
+          }).observe(items, { childList: true });
+        }
+        draw(list);
+      }
+  
+      function scan() {
+        var lists = document.querySelectorAll(".md-vlist");
+        for (var i = 0; i < lists.length; i++) setup(lists[i]);
+      }
+  
+      scan();
+      if (typeof MutationObserver !== "undefined") {
+        // Only a new list needs a look; the rows the window moves are not one.
+        new MutationObserver(function (records) {
+          for (var i = 0; i < records.length; i++) {
+            var added = records[i].addedNodes;
+            for (var j = 0; j < added.length; j++) {
+              var node = added[j];
+              if (node.nodeType !== 1) continue;
+              if (node.classList.contains("md-vlist") || node.querySelector(".md-vlist")) { scan(); return; }
+            }
+          }
+        }).observe(document.body, { childList: true, subtree: true });
+      }
+    }
   function _dom_set_start(start) {
       var call = wasmTable.get(start);
       Module["md_start"] = call;
@@ -4363,6 +4467,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       menuKeys();
       tabKeys();
       paletteKeys();
+      virtualList();
       if (typeof Module["onMaterialStart"] === "function") {
         Module["onMaterialStart"](call);
       } else {
@@ -5763,8 +5868,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 766487;
-var ___stop_em_js = Module['___stop_em_js'] = 769506;
+var ___start_em_js = Module['___start_em_js'] = 766535;
+var ___stop_em_js = Module['___stop_em_js'] = 769554;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
