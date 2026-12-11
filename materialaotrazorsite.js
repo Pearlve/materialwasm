@@ -3731,7 +3731,16 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   
   function _dom_setAttr(handle, namePtr, valuePtr) {
       var element = domGet(handle);
-      if (element) element.setAttribute(UTF8ToString(namePtr), UTF8ToString(valuePtr));
+      if (!element) return;
+      var name = UTF8ToString(namePtr);
+      var value = UTF8ToString(valuePtr);
+      // A field keeps its value as a property. The attribute alone does not pick an
+      // option or move the cursor, so a value goes to the property.
+      if (name === "value" && "value" in element) {
+        element.value = value;
+        return;
+      }
+      element.setAttribute(name, value);
     }
 
   
@@ -4998,8 +5007,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 902895;
-var ___stop_em_js = Module['___stop_em_js'] = 905914;
+var ___start_em_js = Module['___start_em_js'] = 930015;
+var ___stop_em_js = Module['___stop_em_js'] = 933034;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
