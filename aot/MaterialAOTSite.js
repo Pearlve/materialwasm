@@ -3700,7 +3700,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element && element.parentNode) element.parentNode.removeChild(element);
     }
 
-  
   var domState = {
   elements:[null],
   subs:[null],
@@ -3719,6 +3718,34 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       stringToUTF8(value, domState.scratch, fit + 1);
       return domState.scratch;
     }
+  
+  function domEnvModeText() {
+      var env = globalThis.MaterialEnv || {};
+      var named = env.MODE || env.ENV || globalThis.MaterialMode || globalThis.MATERIAL_ENV;
+      if (named) return String(named).toLowerCase();
+      var host = globalThis.location ? globalThis.location.hostname : "";
+      return host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1"
+        ? "development"
+        : "production";
+    }
+  function _dom_envMode() {
+      return domWrite(domEnvModeText());
+    }
+
+  
+  
+  function _dom_envValue(keyPtr) {
+      var key = UTF8ToString(keyPtr);
+      var env = globalThis.MaterialEnv;
+      var value;
+      if (env && Object.prototype.hasOwnProperty.call(env, key)) value = env[key];
+      if (value === null || value === undefined) {
+        value = key === "MODE" || key === "ENV" ? domEnvModeText() : "";
+      }
+      return domWrite(String(value));
+    }
+
+  
   function _dom_fileNames(handle) {
       var input = domGet(handle);
       if (!input || !input.files) return domWrite("");
@@ -5265,6 +5292,10 @@ var wasmImports = {
   /** @export */
   dom_detach: _dom_detach,
   /** @export */
+  dom_envMode: _dom_envMode,
+  /** @export */
+  dom_envValue: _dom_envValue,
+  /** @export */
   dom_fileNames: _dom_fileNames,
   /** @export */
   dom_focus: _dom_focus,
@@ -5378,8 +5409,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 694983;
-var ___stop_em_js = Module['___stop_em_js'] = 698002;
+var ___start_em_js = Module['___start_em_js'] = 758559;
+var ___stop_em_js = Module['___stop_em_js'] = 761578;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
