@@ -111,6 +111,50 @@ public sealed class RendererTests
         Assert.Contains("Nope", error.Message);
     }
 
+    [Fact]
+    public void AMarkupStringParameterReachesThePageAsMarkup()
+    {
+        var nodes = new ComponentTree().Build(new IconHost());
+
+        var span = Assert.IsType<ElementNode>(nodes[0]);
+
+        // The parameter is MarkupString?, so it arrives boxed. It must stay
+        // markup: a TextNode here means the page shows the tags as text.
+        var markup = Assert.IsType<MarkupNode>(span.Children[0]);
+
+        var svg = Assert.IsType<ElementNode>(MarkupParser.Parse(markup.Markup)[0]);
+        Assert.Equal("svg", svg.Tag);
+
+        var path = Assert.IsType<ElementNode>(svg.Children[0]);
+        Assert.Equal("path", path.Tag);
+    }
+
+    /// <summary>A control that takes an icon as markup, as the copied ones do.</summary>
+    private sealed class Icon : ComponentBase
+    {
+        [Parameter]
+        public MarkupString? Markup { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "span");
+            builder.AddContent(1, Markup);
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that gives the control a nullable MarkupString.</summary>
+    private sealed class IconHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Icon>(0);
+            builder.AddComponentParameter(1, "Markup",
+                (MarkupString?)new MarkupString("<svg viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg>"));
+            builder.CloseComponent();
+        }
+    }
+
     /// <summary>A control with one parameter, and a count of the paints it did.</summary>
     private sealed class Label : ComponentBase
     {
