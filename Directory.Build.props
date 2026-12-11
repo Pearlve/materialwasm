@@ -12,7 +12,7 @@
        else: a project that sets <Version> would disagree with the changelog and
        with the packages next to it. -->
   <PropertyGroup>
-    <Version>0.2.2</Version>
+    <Version>0.3.0</Version>
 
     <!-- The packages read their release notes from CHANGELOG.md. The notes are
          the section whose heading starts with the version above, so a package

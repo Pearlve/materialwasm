@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Pearlve",
+  "classifications": ["Web", "WebAssembly", "C#", "Razor"],
+  "identity": "MaterialAOTWasm.RazorApp.0.1",
+  "name": "MaterialAOTWasm .razor app: Material 3 controls you own, published to WebAssembly",
+  "shortName": "mataotrazor",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "MaterialAotRazorApp",
+  "preferNameDirectory": true
+}

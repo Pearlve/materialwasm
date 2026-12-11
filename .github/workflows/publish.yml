@@ -1,6 +1,6 @@
 name: Publish
 
-# Packs the three packages and pushes them to nuget.org. The key lives in the
+# Packs the four packages and pushes them to nuget.org. The key lives in the
 # repository secret NUGET_API_KEY, so nobody needs it in a shell.
 on:
   workflow_dispatch:
@@ -39,6 +39,7 @@ jobs:
       - name: Pack
         run: |
           dotnet pack MaterialAOTWasm.Base -c Release -o nupkg
+          dotnet pack MaterialAOTWasm.Web -c Release -o nupkg
           dotnet pack MaterialAOTWasm -c Release -o nupkg
           dotnet pack MaterialAOTWasm.Templates -c Release -o nupkg
           ls nupkg

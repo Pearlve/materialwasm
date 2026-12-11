@@ -28,6 +28,16 @@ that returns the control, and its handler gets the value it needs.
   `PageSizes` and `OnPageSize`. `Total` and `RowsPerPage` came with it.
 - `DomNode` has `OnKeyDown(key, handler)`.
 
+## 0.3.0
+
+The `.razor` control library ships as its own package, with a template that uses it.
+
+- `MaterialAOTWasm.Web` carries the 96 `.razor` controls and the props file that adds them to the Razor pass. The publish workflow packs it.
+- `dotnet new mataotrazor` makes a `.razor` page that uses the control library and publishes one `.wasm`. `mataot` stays as it is.
+- `ThemeProvider` sets a scheme and an accent on its own part of the page.
+- `Form` and `FormRules` check a form before it sends.
+- A select shows the option the page chose, and a control's `OnParametersSet` runs before its render.
+
 ## 0.2.2
 
 Material 3 components in C#, with small, normal and large sizes on every control,
