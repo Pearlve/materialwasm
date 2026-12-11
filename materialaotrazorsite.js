@@ -3888,16 +3888,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         var box = openDialog();
         if (!box) { leave(); return; }
         if (box !== holder) enter(box);
-        if (event.key === "Escape") {
-          // The dialog is open, not modal, so the browser ignores Escape. Its own
-          // first action button closes it, and the close gives focus back.
-          var closer = box.querySelector(".md-dialog__actions button") || box.querySelector("button");
-          if (closer) {
-            event.preventDefault();
-            closer.click();
-          }
-          return;
-        }
         if (event.key !== "Tab") return;
         var list = items(box);
         if (list.length === 0) return;
@@ -5180,8 +5170,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 940975;
-var ___stop_em_js = Module['___stop_em_js'] = 943994;
+var ___start_em_js = Module['___start_em_js'] = 941239;
+var ___stop_em_js = Module['___stop_em_js'] = 944258;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

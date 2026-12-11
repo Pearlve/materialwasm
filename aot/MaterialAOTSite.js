@@ -4183,16 +4183,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         var box = openDialog();
         if (!box) { leave(); return; }
         if (box !== holder) enter(box);
-        if (event.key === "Escape") {
-          // The dialog is open, not modal, so the browser ignores Escape. Its own
-          // first action button closes it, and the close gives focus back.
-          var closer = box.querySelector(".md-dialog__actions button") || box.querySelector("button");
-          if (closer) {
-            event.preventDefault();
-            closer.click();
-          }
-          return;
-        }
         if (event.key !== "Tab") return;
         var list = items(box);
         if (list.length === 0) return;
