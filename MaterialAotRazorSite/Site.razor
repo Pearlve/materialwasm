@@ -41,37 +41,17 @@
                 <span class="md-icon md-nav-item__icon">@Icons.Home</span>
                 <span class="md-nav-item__label">Overview</span>
             </a>
-            <a class="md-nav-item" href="#actions">
-                <span class="md-icon md-nav-item__icon">@Icons.Play</span>
-                <span class="md-nav-item__label">Actions</span>
-            </a>
-            <a class="md-nav-item" href="#layout">
+            <a class="md-nav-item" href="#components">
                 <span class="md-icon md-nav-item__icon">@Icons.Grid</span>
-                <span class="md-nav-item__label">Layout</span>
-            </a>
-            <a class="md-nav-item" href="#inputs">
-                <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
-                <span class="md-nav-item__label">Inputs</span>
-            </a>
-            <a class="md-nav-item" href="#choice">
-                <span class="md-icon md-nav-item__icon">@Icons.Check</span>
-                <span class="md-nav-item__label">Choice</span>
-            </a>
-            <a class="md-nav-item" href="#feedback">
-                <span class="md-icon md-nav-item__icon">@Icons.Info</span>
-                <span class="md-nav-item__label">Feedback</span>
-            </a>
-            <a class="md-nav-item" href="#data">
-                <span class="md-icon md-nav-item__icon">@Icons.List</span>
-                <span class="md-nav-item__label">Data</span>
-            </a>
-            <a class="md-nav-item" href="#navigation">
-                <span class="md-icon md-nav-item__icon">@Icons.ArrowForward</span>
-                <span class="md-nav-item__label">Navigation</span>
+                <span class="md-nav-item__label">Components</span>
             </a>
             <a class="md-nav-item" href="#forms">
                 <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
                 <span class="md-nav-item__label">Forms</span>
+            </a>
+            <a class="md-nav-item" href="#data">
+                <span class="md-icon md-nav-item__icon">@Icons.List</span>
+                <span class="md-nav-item__label">Data display</span>
             </a>
             <a class="md-nav-item" href="#theming">
                 <span class="md-icon md-nav-item__icon">@Icons.Star</span>
@@ -81,8 +61,8 @@
             <span class="md-drawer__section">Controls</span>
             @foreach (var control in SiteInfo.Controls)
             {
-                <a class="md-nav-item" href="#@control.Anchor">
-                    <span class="md-icon md-nav-item__icon">@IconFor(control.Name)</span>
+                <a class="md-nav-item" href="#control-@control.Id">
+                    <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
                     <span class="md-nav-item__label">@control.Name</span>
                 </a>
             }
@@ -105,13 +85,16 @@
 
     <main class="md-main">
         <HeroSection />
-        <ActionsSection />
-        <LayoutSection />
-        <InputsSection />
-        <ChoiceSection />
-        <FeedbackSection />
-        <DataSection />
-        <NavigationSection />
+        <div id="components">
+            <ActionsSection />
+            <LayoutSection />
+            <InputsSection />
+            <ChoiceSection />
+            <FeedbackSection />
+            <DataSection />
+            <NavigationSection />
+            <ControlCards />
+        </div>
         <FormsSection />
         <ThemingSection />
     </main>
@@ -126,30 +109,6 @@
     private void OpenDrawer(MouseEventArgs args) => _drawer = true;
 
     private void CloseDrawer(MouseEventArgs args) => _drawer = false;
-
-    /// <summary>The icon a control takes in the drawer, as the C# page gives each one.</summary>
-    private static MarkupString IconFor(string name) => name switch
-    {
-        "Button" or "Fab" or "IconButton" or "ProgressButton" or "SplitButton" or "SpeedDial" => Icons.Play,
-        "TextField" or "TextArea" or "SearchBar" or "NumberField" or "MaskedField" or "OtpField" or "TagInput" => Icons.Edit,
-        "SelectField" or "Autocomplete" => Icons.ExpandMore,
-        "Checkbox" or "Switch" or "RadioGroup" or "Chip" or "ChipSet" or "Segmented" => Icons.Check,
-        "Alert" or "Banner" or "Tooltip" => Icons.Info,
-        "Dialog" or "DialogAction" or "Confirm" or "BottomSheet" or "SideSheet" => Icons.Warning,
-        "Menu" or "ContextMenu" or "Popover" or "CommandPalette" or "TopAppBar" or "BottomAppBar"
-            or "AppShell" or "NavigationDrawer" => Icons.MoreVert,
-        "Avatar" or "Badge" => Icons.Person,
-        "Calendar" or "DatePicker" or "TimePicker" or "Timeline" => Icons.Calendar,
-        "Slider" or "RangeSlider" or "Skeleton" or "LinearProgress" or "CircularProgress" => Icons.Settings,
-        "FileField" or "TreeView" or "TreeItem" => Icons.Folder,
-        "ColorField" or "Rating" or "Stat" => Icons.Star,
-        "Carousel" or "EmptyState" => Icons.Image,
-        "Snackbar" => Icons.Notifications,
-        "CopyButton" => Icons.Link,
-        "ThemeToggle" => Icons.Moon,
-        "Tabs" or "Breadcrumbs" or "Pagination" or "Stepper" or "Wizard" or "ResponsiveNav" => Icons.ArrowForward,
-        _ => Icons.List,
-    };
 
     /// <summary>The same call the C# page makes, so both pages switch alike.</summary>
     private void ToggleTheme(MouseEventArgs args)
