@@ -10,7 +10,7 @@
     @if (ShowControls && Slides.Count > 0)
     {
         <div class="md-carousel__controls">
-            <button type="button" class="md-button md-button--text md-size--small" aria-label="Previous slide" @onclick="e => Previous()">@(PreviousIcon ?? new MarkupString("‹"))</button>
+            <button type="button" class="md-icon-button md-size--small" aria-label="Previous slide" @onclick="e => Previous()"><span class="md-icon">@(PreviousIcon ?? Back)</span></button>
             <div class="md-carousel__dots">
                 @for (var i = 0; i < Slides.Count; i++)
                 {
@@ -18,13 +18,18 @@
                     <button type="button" class="@DotCss(index)" aria-label="@("Go to slide " + (index + 1).ToString())" @onclick="e => Select(index)"></button>
                 }
             </div>
-            <button type="button" class="md-button md-button--text md-size--small" aria-label="Next slide" @onclick="e => Next()">@(NextIcon ?? new MarkupString("›"))</button>
+            <button type="button" class="md-icon-button md-size--small" aria-label="Next slide" @onclick="e => Next()"><span class="md-icon">@(NextIcon ?? Forward)</span></button>
             <span class="md-carousel__count">@((Index + 1).ToString() + " / " + Slides.Count.ToString())</span>
         </div>
     }
 </div>
 
 @code {
+    // The arrows the control shows when the page passes none.
+    private static readonly MarkupString Back = new("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z\"/></svg>");
+
+    private static readonly MarkupString Forward = new("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z\"/></svg>");
+
     /// <summary>One slide of your own markup per item.</summary>
     [Parameter] public IReadOnlyList<RenderFragment> Slides { get; set; } = Array.Empty<RenderFragment>();
 

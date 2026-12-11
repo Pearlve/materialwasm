@@ -1,32 +1,34 @@
 @* A field that turns what you type into a chip, as markup you own. *@
 <div class="md-tags" @attributes="Attributes">
-    <label class="md-field md-field--outlined">
+    <label class="@Css">
         <div class="md-field__body">
             <input class="md-field__input" placeholder=" " @bind="Draft" @onkeydown="KeyDown" />
             <span class="md-field__label">@Label</span>
+            <button class="md-icon-button md-field__trailing" type="button" aria-label="Add tag" @onclick="e => Add()">
+                <span class="md-icon">@(AddIcon ?? Plus)</span>
+            </button>
         </div>
         <span class="md-field__support">Press Enter or the add button to add a tag</span>
     </label>
-
-    <button class="md-icon-button md-tags__add" type="button" aria-label="Add tag" @onclick="e => Add()">
-        @if (AddIcon is not null)
-        {
-            <span class="md-icon">@AddIcon</span>
-        }
-    </button>
 
     <div class="md-tags__list md-cluster">
         @foreach (var tag in _values)
         {
             <span class="md-chip md-chip--selected">
                 <span class="md-chip__label">@tag</span>
-                <button class="md-chip__remove" type="button" aria-label="@("Remove " + tag)" @onclick="e => Remove(tag)"></button>
+                <button class="md-chip__remove" type="button" aria-label="@("Remove " + tag)" @onclick="e => Remove(tag)">@Close</button>
             </span>
         }
     </div>
 </div>
 
 @code {
+    // The marks the field shows when the page passes none. A literal here keeps
+    // the file free of MaterialWasm types, so the Razor pass can read it.
+    private static readonly MarkupString Plus = new("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z\"/></svg>");
+
+    private static readonly MarkupString Close = new("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"currentColor\"><path d=\"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\"/></svg>");
+
     private readonly List<string> _values = new();
     private string _draft = string.Empty;
 
@@ -44,6 +46,8 @@
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => "md-field md-field--outlined md-field--trailing";
 
     protected override void OnParametersSet()
     {

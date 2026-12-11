@@ -1,6 +1,8 @@
 @* The data family: cards, lists, tables and the views that hold them. *@
-<section class="site-section">
-    <h2>Data</h2>
+<Section Id="data">
+    <Container>
+        <p class="md-eyebrow">06 · Data</p>
+        <h2>Data</h2>
     <p>Cards, lists, tables and the views that hold them.</p>
 
     <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
@@ -101,7 +103,8 @@
 
     <h3>Carousel</h3>
     <Carousel Slides="Slides" ActiveIndex="0" />
-</section>
+    </Container>
+</Section>
 
 @code {
     private IReadOnlyList<string> Headers { get; } = new[] { "Name", "Region", "Status" };

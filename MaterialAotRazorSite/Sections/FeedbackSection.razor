@@ -1,6 +1,8 @@
 @* Feedback: messages, progress, placeholders and the overlays above the page. *@
-<section class="site-section">
-    <h2>Feedback</h2>
+<Section Id="feedback">
+    <Container>
+        <p class="md-eyebrow">05 · Feedback</p>
+        <h2>Feedback</h2>
     <p>Messages, progress, placeholders and the overlays that sit above the page.</p>
 
     <Stack Gap="16px">
@@ -112,7 +114,8 @@
         <CommandPalette Open="_paletteOpen" OpenChanged="PaletteChanged" Items="PaletteItems"
                         OnRun="Ran" SearchIcon="Icons.Search" />
     </Stack>
-</section>
+    </Container>
+</Section>
 
 @code {
     private bool _dialogOpen;

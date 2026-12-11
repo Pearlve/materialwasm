@@ -124,11 +124,32 @@ public static class Program
             var text = Catalog.Read(file);
             if (text is null) continue;
 
+            if (file.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)) copiedRazor = true;
+
+            var path = Path.Combine(root, folder, file);
+            var current = File.Exists(path) ? File.ReadAllText(path) : null;
+
+            if (current == text)
+            {
+                manifest.Files[file] = Manifest.Hash(text);
+                Console.WriteLine("unchanged " + Path.Combine(folder, file));
+                continue;
+            }
+
+            // A copy the user changed stays, as it does for update. The record
+            // keeps the hash of the copy the tool wrote, so the next add or
+            // update still sees the change.
+            if (current is not null
+                && manifest.Files.TryGetValue(file, out var written)
+                && Manifest.Hash(current) != written)
+            {
+                Console.WriteLine("kept " + Path.Combine(folder, file) + ": it has your changes");
+                continue;
+            }
+
             Save(root, folder, file, text);
             manifest.Files[file] = Manifest.Hash(text);
-            Console.WriteLine("copied " + Path.Combine(folder, file));
-
-            if (file.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)) copiedRazor = true;
+            Console.WriteLine((current is null ? "copied " : "replaced ") + Path.Combine(folder, file));
         }
 
         manifest.Save(root);

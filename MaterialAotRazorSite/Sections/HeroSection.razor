@@ -1,0 +1,107 @@
+@* The hero: the promise, two ways in, the numbers, and a small window that
+   shows the controls working. *@
+<Section Id="overview" ClassName="md-hero">
+    <Container ClassName="md-hero__grid">
+        <div class="md-hero__copy">
+            <span class="md-eyebrow">
+                <span class="md-icon">@Icons.Star</span>
+                <span>Material Design 3 · .razor you own</span>
+            </span>
+            <h1 class="md-display">Design like <span class="md-gradient">Material</span>.<br />Build in .razor.</h1>
+            <p class="md-hero__lead">
+                Every control on this page is a razor file that <code>material add --razor</code> copied into the
+                project. The behavior stays in the package, and the page publishes as one wasm module.
+            </p>
+            <div class="md-hero__actions">
+                <a class="md-button md-button--filled md-size--large" href="#actions">
+                    <span class="md-icon md-button__icon">@Icons.Grid</span>
+                    <span class="md-button__label">Explore the controls</span>
+                </a>
+                <a class="md-button md-button--outlined md-size--large" href="https://github.com/Pearlve/materialwasm"
+                   target="_blank" rel="noreferrer">
+                    <span class="md-icon md-button__icon">@Icons.Link</span>
+                    <span class="md-button__label">GitHub</span>
+                </a>
+            </div>
+            <div class="md-hero__stats">
+                <div class="md-hero__stat"><strong>93</strong><span>Razor controls</span></div>
+                <div class="md-hero__stat"><strong>1</strong><span>wasm module</span></div>
+                <div class="md-hero__stat"><strong>0</strong><span>JS frameworks</span></div>
+                <div class="md-hero__stat"><strong>2.6 MB</strong><span>Module size</span></div>
+            </div>
+        </div>
+
+        <div class="md-hero__visual">
+            <div class="md-window">
+                <div class="md-window__bar">
+                    <span class="md-window__dot"></span>
+                    <span class="md-window__dot"></span>
+                    <span class="md-window__dot"></span>
+                    <span class="md-window__title">materialaotrazorsite · .razor</span>
+                </div>
+                <div class="md-window__body">
+                    <div class="md-mini-bar">
+                        <Avatar Initials="MW" />
+                        <span class="md-mini-bar__title">Control coverage</span>
+                        <div class="md-mini-bar__spacer"></div>
+                        <span class="md-mini-chip">
+                            <span class="md-icon">@Icons.Check</span>
+                            <span>Live</span>
+                        </span>
+                    </div>
+
+                    <div class="md-mini-card">
+                        <div class="md-mini-card__head">
+                            <span class="md-mini-card__title">Razor controls</span>
+                            <span class="md-mini-card__hint">93</span>
+                        </div>
+                        <LinearProgress Value="100" />
+                        <div class="md-mini-row">
+                            <span class="md-mini-row__label">Actions, inputs, navigation</span>
+                            <span class="md-pill md-pill--success">Stable</span>
+                        </div>
+                    </div>
+
+                    <div class="md-mini-card">
+                        <div class="md-mini-card__head">
+                            <span class="md-mini-card__title">Runtime</span>
+                            <span class="md-mini-card__hint">wasm32</span>
+                        </div>
+                        <div class="md-mini-row">
+                            <Switch Label="Auto-deploy" Value="true" />
+                            <div class="md-grow"></div>
+                            <Button Label="Publish" Size="small" Icon="Icons.Play" />
+                        </div>
+                        <div class="md-row">
+                            <Chip Label="No JS framework" Icon="Icons.Check" Selected="true" />
+                            <Chip Label="C# 15" Icon="Icons.Tag" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </Container>
+
+    <Container ClassName="md-hero__features">
+        <div class="md-feature-grid">
+            <div class="md-feature">
+                <div class="md-feature__icon">@Icons.Edit</div>
+                <span class="md-feature__title">Markup you own</span>
+                <p class="md-feature__body">Each control is a razor file in your project. Change the markup, keep the behavior.</p>
+            </div>
+            <div class="md-feature">
+                <div class="md-feature__icon">@Icons.Grid</div>
+                <span class="md-feature__title">Material 3 tokens</span>
+                <p class="md-feature__body">Light and dark schemes, five accents, and the full shape and type scales.</p>
+            </div>
+            <div class="md-feature">
+                <div class="md-feature__icon">@Icons.Play</div>
+                <span class="md-feature__title">One small wasm</span>
+                <p class="md-feature__body">No virtual DOM and no JavaScript framework. The page calls a few DOM functions.</p>
+            </div>
+        </div>
+    </Container>
+</Section>
+
+@code {
+}

@@ -11,6 +11,17 @@ namespace MaterialWasm;
 /// </summary>
 public static class MarkupParser
 {
+    /// <summary>
+    /// The tags that never hold children. The Razor compiler writes <c>br</c>
+    /// without a slash, so without this list the text after it becomes its
+    /// child and the rest of the block is lost.
+    /// </summary>
+    private static readonly HashSet<string> VoidTags = new(System.StringComparer.OrdinalIgnoreCase)
+    {
+        "area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+        "meta", "param", "source", "track", "wbr",
+    };
+
     public static List<RenderNode> Parse(string markup)
     {
         var root = new List<RenderNode>();
@@ -51,7 +62,7 @@ public static class MarkupParser
 
             var element = Element(body);
             current.Add(element);
-            if (selfClosing) continue;
+            if (selfClosing || VoidTags.Contains(element.Tag)) continue;
 
             stack.Push(current);
             current = element.Children;

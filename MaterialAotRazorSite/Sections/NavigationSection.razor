@@ -1,6 +1,8 @@
 @* Navigation: tabs, a trail, pages, a rail, a bar, steps and a wizard. *@
-<section class="site-section">
-    <h2>Navigation</h2>
+<Section Id="navigation">
+    <Container>
+        <p class="md-eyebrow">07 · Navigation</p>
+        <h2>Navigation</h2>
     <p>Ways to move around a page. Each one keeps its own state and reports a change.</p>
 
     <Stack Gap="24px">
@@ -73,7 +75,8 @@
             <p class="site-note">Step @(_wizardStep + 1) of @WizardTitles.Count. @(_wizardDone ? "Finished." : "")</p>
         </div>
     </Stack>
-</section>
+    </Container>
+</Section>
 
 @code {
     private static readonly IReadOnlyList<string> TabLabels = new List<string> { "Overview", "Details", "History" };

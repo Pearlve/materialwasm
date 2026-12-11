@@ -10,11 +10,14 @@
     </button>
     @if (Removable)
     {
-        <button class="md-chip__remove" type="button" aria-label="@("Remove " + Label)" @onclick="RemoveAsync">@RemoveIcon</button>
+        <button class="md-chip__remove" type="button" aria-label="@("Remove " + Label)" @onclick="RemoveAsync">@(RemoveIcon ?? Close)</button>
     }
 </span>
 
 @code {
+    // The close mark a removable chip shows when the page passes none.
+    private static readonly MarkupString Close = new("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"currentColor\"><path d=\"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\"/></svg>");
+
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("tag"))"</c>.</summary>

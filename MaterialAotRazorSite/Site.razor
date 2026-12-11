@@ -1,23 +1,113 @@
-@* The site: one section for each family of controls. Every control on the page
-   is a .razor file that `material add --razor` copied into Components/Material. *@
-<div class="site">
-    <header class="site-head">
-        <h1>MaterialWasm controls, as .razor</h1>
-        <p>Every control on this page is a razor file you own. The behavior stays in the package.</p>
-    </header>
+@* The site: an app bar, a drawer, a hero, one section for each family of
+   controls, and a footer. Every control on the page is a .razor file that
+   `material add --razor` copied into Components/Material. *@
+<div class="md-site">
+    <TopAppBar OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
+        <Leading>
+            <a class="md-logo" href="#overview">
+                <span class="md-logo__mark">@Icons.Grid</span>
+                <span class="md-logo__text">
+                    <span class="md-logo__name">MaterialWasm</span>
+                    <span class="md-logo__tag">C# UI kit</span>
+                </span>
+            </a>
+        </Leading>
+        <Nav>
+            <a class="md-app-bar__link" href="#overview">Overview</a>
+            <a class="md-app-bar__link" href="#actions">Actions</a>
+            <a class="md-app-bar__link" href="#inputs">Inputs</a>
+            <a class="md-app-bar__link" href="#data">Data</a>
+            <a class="md-app-bar__link" href="#navigation">Navigation</a>
+        </Nav>
+        <Actions>
+            <a class="md-button md-button--outlined md-button--small" href="https://github.com/Pearlve/materialwasm"
+               target="_blank" rel="noreferrer">
+                <span class="md-icon md-button__icon">@Icons.Link</span>
+                <span class="md-button__label">GitHub</span>
+            </a>
+        </Actions>
+    </TopAppBar>
 
-    <Container>
-        <Stack Gap="48px">
-            <ActionsSection />
-            <LayoutSection />
-            <InputsSection />
-            <ChoiceSection />
-            <FeedbackSection />
-            <DataSection />
-            <NavigationSection />
-        </Stack>
-    </Container>
+    <NavigationDrawer Open="@_drawer" OnClose="CloseDrawer">
+        <Header>
+            <a class="md-logo md-logo--drawer" href="#overview">
+                <span class="md-logo__mark">@Icons.Grid</span>
+                <span class="md-logo__text">
+                    <span class="md-logo__name">MaterialWasm</span>
+                    <span class="md-logo__tag">C# UI kit</span>
+                </span>
+            </a>
+            <span class="md-pill md-pill--primary">v1.0 · Material 3</span>
+        </Header>
+        <Items>
+            <span class="md-drawer__section">Explore</span>
+            <a class="md-nav-item md-nav-item--active" href="#overview">
+                <span class="md-icon md-nav-item__icon">@Icons.Home</span>
+                <span class="md-nav-item__label">Overview</span>
+            </a>
+            <a class="md-nav-item" href="#actions">
+                <span class="md-icon md-nav-item__icon">@Icons.Play</span>
+                <span class="md-nav-item__label">Actions</span>
+            </a>
+            <a class="md-nav-item" href="#layout">
+                <span class="md-icon md-nav-item__icon">@Icons.Grid</span>
+                <span class="md-nav-item__label">Layout</span>
+            </a>
+            <a class="md-nav-item" href="#inputs">
+                <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
+                <span class="md-nav-item__label">Inputs</span>
+            </a>
+            <a class="md-nav-item" href="#choice">
+                <span class="md-icon md-nav-item__icon">@Icons.Check</span>
+                <span class="md-nav-item__label">Choice</span>
+            </a>
+            <a class="md-nav-item" href="#feedback">
+                <span class="md-icon md-nav-item__icon">@Icons.Info</span>
+                <span class="md-nav-item__label">Feedback</span>
+            </a>
+            <a class="md-nav-item" href="#data">
+                <span class="md-icon md-nav-item__icon">@Icons.List</span>
+                <span class="md-nav-item__label">Data</span>
+            </a>
+            <a class="md-nav-item" href="#navigation">
+                <span class="md-icon md-nav-item__icon">@Icons.ArrowForward</span>
+                <span class="md-nav-item__label">Navigation</span>
+            </a>
+
+            <span class="md-drawer__section">Resources</span>
+            <a class="md-nav-item" href="https://github.com/Pearlve/materialwasm" target="_blank" rel="noreferrer">
+                <span class="md-icon md-nav-item__icon">@Icons.Link</span>
+                <span class="md-nav-item__label">MaterialWasm on GitHub</span>
+            </a>
+            <a class="md-nav-item" href="https://www.nuget.org/packages/MaterialAOTWasm" target="_blank" rel="noreferrer">
+                <span class="md-icon md-nav-item__icon">@Icons.Download</span>
+                <span class="md-nav-item__label">MaterialAOTWasm on NuGet</span>
+            </a>
+        </Items>
+        <Footer>
+            <span>Built with NativeAOT-LLVM</span><br />
+            <span>C# → WebAssembly · no JS runtime</span>
+        </Footer>
+    </NavigationDrawer>
+
+    <main class="md-main">
+        <HeroSection />
+        <ActionsSection />
+        <LayoutSection />
+        <InputsSection />
+        <ChoiceSection />
+        <FeedbackSection />
+        <DataSection />
+        <NavigationSection />
+    </main>
+
+    <SiteFooter />
 </div>
 
 @code {
+    private bool _drawer;
+
+    private void OpenDrawer(MouseEventArgs args) => _drawer = true;
+
+    private void CloseDrawer(MouseEventArgs args) => _drawer = false;
 }

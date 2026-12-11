@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using MaterialTool;
 
 namespace MaterialTests;
@@ -109,4 +111,73 @@ public sealed class MaterialToolTests
             Directory.SetCurrentDirectory(started);
         }
     }
+
+    [Fact]
+    public void AddReplacesTheCopyTheToolWrote()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            var actions = Path.Combine(folder, "Components", "Material", "Actions.cs");
+            var carried = File.ReadAllText(actions);
+
+            // An older copy of the tool wrote this text, and the record names it,
+            // so the file is not the user's work. Add must replace it.
+            var older = carried + "// older" + Environment.NewLine;
+            File.WriteAllText(actions, older);
+
+            var manifest = Path.Combine(folder, "material.json");
+            var record = File.ReadAllText(manifest);
+            File.WriteAllText(manifest, record.Replace(Hash(carried), Hash(older), StringComparison.Ordinal));
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            Assert.Equal(carried, File.ReadAllText(actions));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void AddKeepsTheCopyTheUserChanged()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            var actions = Path.Combine(folder, "Components", "Material", "Actions.cs");
+            var mine = File.ReadAllText(actions) + "// mine" + Environment.NewLine;
+            File.WriteAllText(actions, mine);
+
+            Assert.Equal(0, Program.Run(new[] { "add", "button" }));
+
+            Assert.Equal(mine, File.ReadAllText(actions));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    private static string Hash(string text) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 }

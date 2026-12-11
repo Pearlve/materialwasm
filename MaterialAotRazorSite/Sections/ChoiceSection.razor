@@ -1,7 +1,9 @@
 @* Choice: filter chips, a segmented control, a rating and the two pickers.
    Every control here is a copied .razor file, and each one reports its value. *@
-<section class="site-section">
-    <h2>Choice</h2>
+<Section Id="choice">
+    <Container>
+        <p class="md-eyebrow">04 · Choice</p>
+        <h2>Choice</h2>
     <p>Filter chips, a segmented control, a rating and the two pickers. Each one reports the value it holds.</p>
 
     <div class="site-row">
@@ -40,7 +42,8 @@
         A required field shows the star: <RequiredMark Required="true" /> and a field that is not required shows
         <RequiredMark Required="false" />.
     </p>
-</section>
+    </Container>
+</Section>
 
 @code {
     private readonly string[] _views = { "Day", "Week", "Month" };

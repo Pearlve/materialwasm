@@ -1,7 +1,9 @@
 @* The action controls: buttons, icon buttons, a split button, a speed dial and
    the theme switch. Every one is a copied .razor file. *@
-<section class="site-section">
-    <h2>Actions</h2>
+<Section Id="actions">
+    <Container>
+        <p class="md-eyebrow">01 · Actions</p>
+        <h2>Actions</h2>
     <p>Buttons that start the work, and the two floating ones.</p>
 
     <Stack Gap="20px">
@@ -42,7 +44,8 @@
 
         <p class="site-note">Clicks: @_clicks. Last: @_last</p>
     </Stack>
-</section>
+    </Container>
+</Section>
 
 @code {
     private int _clicks;

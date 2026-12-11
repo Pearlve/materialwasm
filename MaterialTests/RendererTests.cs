@@ -129,6 +129,21 @@ public sealed class RendererTests
         Assert.Equal("path", path.Tag);
     }
 
+    [Fact]
+    public void ABreakKeepsTheTextAfterIt()
+    {
+        // The Razor compiler writes <br> without a slash, so the parser has to
+        // know it holds no children. Otherwise the text after it is lost.
+        var p = Assert.IsType<ElementNode>(MarkupParser.Parse("<p>one<br>two</p>")[0]);
+
+        Assert.Equal("p", p.Tag);
+        Assert.Equal(3, p.Children.Count);
+
+        Assert.Equal("one", Assert.IsType<TextNode>(p.Children[0]).Text);
+        Assert.Equal("br", Assert.IsType<ElementNode>(p.Children[1]).Tag);
+        Assert.Equal("two", Assert.IsType<TextNode>(p.Children[2]).Text);
+    }
+
     /// <summary>A control that takes an icon as markup, as the copied ones do.</summary>
     private sealed class Icon : ComponentBase
     {

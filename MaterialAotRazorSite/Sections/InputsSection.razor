@@ -1,6 +1,8 @@
 @* The inputs: fields, pickers and toggles. Each control is a razor file you own. *@
-<section class="site-section">
-    <h2>Inputs</h2>
+<Section Id="inputs">
+    <Container>
+        <p class="md-eyebrow">03 · Inputs</p>
+        <h2>Inputs</h2>
     <p>Fields, pickers and toggles. The value goes to the page, and the page paints again.</p>
 
     <div style="margin-top: 16px">
@@ -77,7 +79,8 @@
         </GridItem>
     </Grid>
     </div>
-</section>
+    </Container>
+</Section>
 
 @code {
     private static readonly string[] Regions = new[] { "Europe", "Asia", "Americas" };
