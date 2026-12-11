@@ -18,6 +18,13 @@
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" LinkBase="Theme" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
+    <!-- The component model, the renderer and the tree it builds, so a test can
+         paint a page with a child component and no browser. -->
+    <Compile Include="..\MaterialAOTWasm\Razor\Components.cs" Link="Razor\Components.cs" />
+    <Compile Include="..\MaterialAOTWasm\Razor\ComponentTree.cs" Link="Razor\ComponentTree.cs" />
+    <Compile Include="..\MaterialAOTWasm\Razor\EventHandlers.cs" Link="Razor\EventHandlers.cs" />
+    <Compile Include="..\MaterialAOTWasm\Razor\MarkupParser.cs" Link="Razor\MarkupParser.cs" />
+    <Compile Include="..\MaterialAOTWasm\Razor\PageRenderer.cs" Link="Razor\PageRenderer.cs" />
   </ItemGroup>
 
   <ItemGroup>
