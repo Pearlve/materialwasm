@@ -262,7 +262,8 @@ Every control also ships as a `.razor` file you own: `MaterialWasm/Razor/` has 9
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
-only `onclick`, `oninput` and `onchange` are heard.
+the event names run from `onclick` to `onwheel`, and a key or a change handler
+receives the key or the field text.
 
 The package also carries what a `.razor` control needs: the Razor pass, the
 `MaterialAOTWasm.Razor.targets` file that runs it, `dom.js`, `material.css`, and

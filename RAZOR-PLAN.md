@@ -240,16 +240,26 @@ Blaizio user does not recognize it.
      (`"filled"`, `"outlined"`), not an enum.
    - An icon is markup the page passes in: `Icon="@((MarkupString)Icons.Svg("add"))"`.
      So `MarkupString` is part of the component model and the renderer reads it.
-   - Only `onclick`, `oninput` and `onchange` exist, so other keys and events
-     belong to the base helpers or to the C# control.
+   - The event names are `onclick`, `ondblclick`, `oncontextmenu`, `onmousemove`,
+     `onmouseenter`, `onmouseleave`, `oninput`, `onchange`, `onkeydown`,
+     `onkeyup`, `onkeypress`, `onfocus`, `onblur`, `onsubmit`, `onclose`,
+     `ontoggle`, `onscroll` and `onwheel`. A change handler gets the field text,
+     a key handler gets the key, and the rest get the event only.
    - A click handler takes `MouseEventArgs`. A parameterless method group does not
      bind to the element's callback.
    - A slot the C# control adds by method (`AddAction`, `AddItem`) is a
      `RenderFragment` or a list of a small record the file declares.
+   - A name the control does not know goes to its `Attributes` property, which
+     `[Parameter(CaptureUnmatchedValues = true)]` marks, and the markup writes it
+     on the root element. Two such names both land there. A control without that
+     property stops the build with the component and the name, so a wrong name
+     cannot vanish.
 
    The helpers that draw nothing stay in the base package: `ControlSizeCss`,
    `Motion`, `ErrorProvider`, `ValidationProvider`, `FormModel<T>`, `ToastQueue`,
-   `Confirm`, `PickedFile`, and the enums.
+   `PickedFile`, and the enums. `Confirm` is a control, so it has a
+   `Confirm.razor`: a dialog with a title, a message and two answers, and Escape
+   answers no.
 7. **A registry.** `material build` writes per-item JSON from the source tree, so
    `material add` can read names and versions from a URL.
 
