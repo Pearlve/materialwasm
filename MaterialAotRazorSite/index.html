@@ -64,6 +64,75 @@
             }, 100);
         }
 
+        // The headless check works the two services with ?service: it opens the
+        // dialog, closes it, then shows the snackbar, and writes the result in the title.
+        if (location.search.indexOf("service") >= 0) {
+            var servicetries = 0;
+            var servicetimer = setInterval(function () {
+                var buttons = document.querySelectorAll("#app button");
+                var opener = null;
+                for (var i = 0; i < buttons.length; i++) {
+                    if (buttons[i].textContent.indexOf("Open a dialog") >= 0) opener = buttons[i];
+                }
+                if (!opener) {
+                    if (++servicetries > 100) clearInterval(servicetimer);
+                    return;
+                }
+                clearInterval(servicetimer);
+                opener.click();
+                setTimeout(function () {
+                    var dialog = document.querySelector(".md-dialog[open]");
+                    var title = dialog ? dialog.querySelector(".md-dialog__title").textContent : "none";
+                    var action = dialog ? dialog.querySelector(".md-dialog__actions button") : null;
+                    if (action && location.search.indexOf("keep") < 0) action.click();
+                    setTimeout(function () {
+                        var list = document.querySelectorAll("#app button");
+                        var toaster = null;
+                        for (var j = 0; j < list.length; j++) {
+                            if (list[j].textContent.indexOf("Show a snackbar") >= 0) toaster = list[j];
+                        }
+                        if (toaster) toaster.click();
+                        setTimeout(function () {
+                            var open = document.querySelector(".md-dialog[open]");
+                            var snack = document.querySelector(".md-snackbar--open");
+                            document.title = "service: dialog " + title + ", closed: " + (open ? "no" : "yes") +
+                                ", snack: " + (snack ? snack.textContent : "none");
+                        }, 400);
+                    }, 400);
+                }, 400);
+            }, 100);
+        }
+
+        // The headless check works the data grid with ?grid: it sorts, turns the
+        // page and picks a row, then writes the result in the title.
+        if (location.search.indexOf("grid") >= 0) {
+            var gridtries = 0;
+            var gridtimer = setInterval(function () {
+                var head = document.querySelector('#app .md-table__head--sortable');
+                if (head) {
+                    clearInterval(gridtimer);
+                    head.click();
+                    setTimeout(function () {
+                        var next = document.querySelector('#app .md-datagrid__footer button:last-of-type');
+                        if (next) next.click();
+                        setTimeout(function () {
+                            var table = head.closest("table");
+                            var row = table ? table.querySelector("tbody tr") : null;
+                            if (row) row.click();
+                            setTimeout(function () {
+                                var count = document.querySelector('#app .md-datagrid__count');
+                                var chosen = document.querySelector('#app .md-table__row--selected');
+                                document.title = "grid: " + (count ? count.textContent : "?") +
+                                    " chosen: " + (chosen ? chosen.textContent : "none");
+                            }, 300);
+                        }, 300);
+                    }, 300);
+                } else if (++gridtries > 100) {
+                    clearInterval(gridtimer);
+                }
+            }, 100);
+        }
+
         // The headless check reads a lower part of the page with ?offset=<pixels>.
         var offsetMatch = location.search.match(/offset=(\d+)/);
         if (offsetMatch) {

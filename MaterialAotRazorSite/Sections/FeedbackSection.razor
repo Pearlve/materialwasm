@@ -114,11 +114,26 @@
         <CommandPalette Open="_paletteOpen" OpenChanged="PaletteChanged" Items="PaletteItems"
                         OnRun="Ran" SearchIcon="Icons.Search" />
     </Stack>
+        <h3>Dialog and snackbar services</h3>
+        <p>Two services. The page calls one from any handler, and one host on the page shows the result.</p>
+        <div class="md-row">
+            <Button Label="Open a dialog" OnClick="OpenFromService" />
+            <Button Label="Show a snackbar" Variant="outlined" OnClick="SnackFromService" />
+        </div>
+        <DialogHost />
+        <SnackbarHost />
+
         <ControlCards Family="feedback" />
     </Container>
 </Section>
 
 @code {
+    private void OpenFromService(MouseEventArgs args) =>
+        DialogHost.Show("Publish the site?", "The build is ready. This dialog came from a service call.", "Publish");
+
+    private void SnackFromService(MouseEventArgs args) =>
+        SnackbarHost.Show("The site is published.", "Undo");
+
     private bool _dialogOpen;
     private bool _sheetOpen;
     private bool _sideOpen;

@@ -1,0 +1,32 @@
+@* The snackbar service. Put one host on the page, and call SnackbarHost.Show from
+   any handler. The next paint shows the message. *@
+<Snackbar Message="@_message" ActionLabel="@_action" Open="@_open" OpenChanged="Changed" />
+
+@code {
+    private static SnackbarHost? _current;
+
+    private string _message = string.Empty;
+    private string? _action;
+    private bool _open;
+
+    /// <summary>Shows a message, with a button for an undo or a dismiss.</summary>
+    public static void Show(string message, string? action = null)
+    {
+        if (_current is null) return;
+
+        _current._message = message;
+        _current._action = action;
+        _current._open = true;
+    }
+
+    /// <summary>Hides the message the service shows.</summary>
+    public static void Hide()
+    {
+        if (_current is not null) _current._open = false;
+    }
+
+    /// <summary>The page keeps one host, so the service writes into this one.</summary>
+    protected override void OnParametersSet() => _current = this;
+
+    private void Changed(bool open) => _open = open;
+}

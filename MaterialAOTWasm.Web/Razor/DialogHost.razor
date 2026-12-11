@@ -1,0 +1,43 @@
+@* The dialog service. Put one host on the page, and call DialogHost.Show from any
+   handler. The next paint shows the dialog, so the page holds no flag of its own. *@
+<Dialog Title="@_title" Open="@_open" OpenChanged="Changed">
+    <ChildContent>
+        @_body
+    </ChildContent>
+    <Actions>
+        <DialogAction Label="@_action" Primary="true" OnClick="Close" />
+    </Actions>
+</Dialog>
+
+@code {
+    private static DialogHost? _current;
+
+    private string _title = string.Empty;
+    private string _body = string.Empty;
+    private string _action = "Close";
+    private bool _open;
+
+    /// <summary>Shows a dialog with a title, one line of text and one button.</summary>
+    public static void Show(string title, string body, string action = "Close")
+    {
+        if (_current is null) return;
+
+        _current._title = title;
+        _current._body = body;
+        _current._action = action;
+        _current._open = true;
+    }
+
+    /// <summary>Closes the dialog the service shows.</summary>
+    public static void Hide()
+    {
+        if (_current is not null) _current._open = false;
+    }
+
+    /// <summary>The page keeps one host, so the service writes into this one.</summary>
+    protected override void OnParametersSet() => _current = this;
+
+    private void Close(MouseEventArgs args) => _open = false;
+
+    private void Changed(bool open) => _open = open;
+}

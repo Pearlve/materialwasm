@@ -47,7 +47,7 @@ public sealed class SiteTests
         var entries = Regex.Matches(info, "\\(\"([A-Za-z]+)\", \"([a-z]+)\"\\),");
         var anchors = new[] { "actions", "layout", "inputs", "choice", "feedback", "data", "navigation", "forms", "theming" };
 
-        Assert.Equal(96, entries.Count);
+        Assert.Equal(98, entries.Count);
         foreach (Match entry in entries)
         {
             Assert.Contains(entry.Groups[2].Value, anchors);

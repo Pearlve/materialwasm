@@ -11,17 +11,18 @@
                 {
                     <th class="md-table__expand-cell" scope="col" aria-label="Row details"></th>
                 }
-                @foreach (var header in Headers)
+                @for (var c = 0; c < Headers.Count; c++)
                 {
-                    <th scope="col">@header</th>
+                    var column = c;
+                    <th scope="col" class="@HeadCss(column)" @onclick="(e) => Sort(column)">@Headers[column]<span class="md-table__arrow">@Arrow(column)</span></th>
                 }
             </tr>
         </thead>
         <tbody>
-            @for (var i = 0; i < _shown.Count; i++)
+            @for (var i = Start; i < Start + Size && i < _shown.Count; i++)
             {
-                var slot = i;
-                var values = _shown[slot];
+                var slot = i - Start;
+                var values = _shown[i];
                 <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" @onclick="(e) => RowClicked(slot)">
                     @if (Details is not null)
                     {
@@ -99,6 +100,12 @@
 
     [Parameter] public EventCallback<int> OnDetailsToggle { get; set; }
 
+    /// <summary>A click on a heading sorts by that column, and a second click turns it round.</summary>
+    [Parameter] public bool Sortable { get; set; } = true;
+
+    /// <summary>Runs with the column the user sorted by.</summary>
+    [Parameter] public EventCallback<int> OnSort { get; set; }
+
     /// <summary>An icon you pass in for a closed detail row: <c>ChevronIcon="@((MarkupString)Icons.Svg("chevron_right"))"</c>.</summary>
     [Parameter] public MarkupString? ChevronIcon { get; set; }
 
@@ -106,6 +113,8 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private readonly List<IReadOnlyList<string>> _shown = new();
+    private int _sort = -1;
+    private bool _ascending = true;
     private int _page;
     private string _query = string.Empty;
     private string _sizeText = string.Empty;
@@ -196,7 +205,45 @@
         {
             if (query.Length == 0 || Matches(row, query)) _shown.Add(row);
         }
+
+        if (_sort >= 0)
+        {
+            _shown.Sort((left, right) =>
+            {
+                var a = _sort < left.Count ? left[_sort] : string.Empty;
+                var b = _sort < right.Count ? right[_sort] : string.Empty;
+                var compare = string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
+                return _ascending ? compare : -compare;
+            });
+        }
     }
+
+    /// <summary>Sorts by a column, or turns the order round when it is the same one.</summary>
+    private void Sort(int column)
+    {
+        if (!Sortable) return;
+
+        if (_sort == column)
+        {
+            _ascending = !_ascending;
+        }
+        else
+        {
+            _sort = column;
+            _ascending = true;
+        }
+
+        _ = OnSort.InvokeAsync(column);
+    }
+
+    private string HeadCss(int column)
+    {
+        var css = Sortable ? "md-table__head md-table__head--sortable" : "md-table__head";
+        return _sort == column ? css + " md-table__head--sorted" : css;
+    }
+
+    private string Arrow(int column) =>
+        _sort != column ? string.Empty : _ascending ? " ↑" : " ↓";
 
     private static bool Matches(IReadOnlyList<string> row, string query)
     {
