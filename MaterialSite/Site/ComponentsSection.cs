@@ -30,6 +30,7 @@ internal static class ComponentsSection
             Fields(),
             Pickers(),
             Signals(),
+            FilteredList(),
             EnvironmentDemo(),
             Validation(),
             ModelForm(),
@@ -546,6 +547,59 @@ internal static class ComponentsSection
         demo.Add(rating);
 
         return card.Root;
+    }
+
+    private static DomNode FilteredList()
+    {
+        var card = Ui.Specimen(
+            "list",
+            "Filtered list",
+            "Type to filter every control name. The list starts empty, so the page stays light, and a row that stays keeps its node.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        var all = Catalog.Names;
+        var query = new Signal<string>(string.Empty);
+        var items = new Signal<string[]>(Array.Empty<string>());
+
+        var shown = Dom.Span("md-text-sm md-muted");
+        var summary = shown.Computed(() => string.IsNullOrWhiteSpace(query.Value)
+            ? "Type a name to filter " + all.Length + " controls."
+            : items.Value.Length + " of " + all.Length + " controls");
+        Binding.Text(summary, shown);
+
+        var field = new TextField("Filter", leadingIcon: "search");
+        field.Input.OnValue("input", text =>
+        {
+            query.Set(text);
+            items.Set(Matches(all, text));
+        });
+
+        var list = new MaterialList();
+        _ = new ForEach<string>(list.Root, items, name => name, name => new ListItem(name).Root);
+
+        demo.Add(field.Root);
+        demo.Add(shown);
+        demo.Add(list.Root);
+        return card.Root;
+    }
+
+    /// <summary>The names that hold the text. No text means no rows.</summary>
+    private static string[] Matches(string[] names, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return Array.Empty<string>();
+        query = query.Trim();
+
+        var count = 0;
+        for (var i = 0; i < names.Length; i++)
+            if (names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) count++;
+
+        var found = new string[count];
+        var at = 0;
+        for (var i = 0; i < names.Length; i++)
+            if (names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) found[at++] = names[i];
+
+        return found;
     }
 
     private static DomNode Signals()

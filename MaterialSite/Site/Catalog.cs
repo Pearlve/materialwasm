@@ -169,6 +169,18 @@ internal static class Catalog
         return card.Root;
     }
 
+    /// <summary>The name of every control, so a page can list and filter them.</summary>
+    internal static string[] Names
+    {
+        get
+        {
+            var entries = Entries;
+            var names = new string[entries.Length];
+            for (var i = 0; i < entries.Length; i++) names[i] = entries[i].Name;
+            return names;
+        }
+    }
+
     private static Entry[] Entries => new[]
     {
         new Entry("accordion", "expand_more", "Accordion",

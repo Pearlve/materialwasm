@@ -161,7 +161,7 @@ public sealed class ForEachTests
         page.Parent.Remove();
         page.Items.Set(new[] { "c" });
 
-        Assert.Equal(0, page.Store.Children.Count);
+        Assert.Empty(page.Store.Children);
         Assert.Equal(0, page.List.Count);
     }
 }
