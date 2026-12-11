@@ -3545,11 +3545,14 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       var menu = domGet(menuHandle);
       if (!target || !menu) return 0;
       var close = function () {
+        if (!menu.classList.contains("md-menu--open")) return;
         menu.classList.remove("md-menu--open");
+        menu.dispatchEvent(new CustomEvent("md-menu-close"));
       };
       var onOpen = function (event) {
         event.preventDefault();
         menu.classList.add("md-menu--open");
+        menu.dispatchEvent(new CustomEvent("md-menu-open"));
         var pad = 8;
         var left = Math.min(event.clientX, window.innerWidth - menu.offsetWidth - pad);
         var top = Math.min(event.clientY, window.innerHeight - menu.offsetHeight - pad);
@@ -3616,17 +3619,27 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         if (rect.left + shift < pad) shift = pad - rect.left;
         if (shift !== 0) menu.style.right = -shift + "px";
       };
-      var onTrigger = function (event) {
-        event.stopPropagation();
-        if (menu.classList.toggle("md-menu--open")) place();
-      };
-      var onDocument = function (event) {
-        if (!menu.contains(event.target) && !trigger.contains(event.target)) {
+      // The open and the close are reported as events on the menu, so C# hears
+      // the click outside and the Escape, which it cannot see on its own.
+      var setOpen = function (open) {
+        if (open) {
+          menu.classList.add("md-menu--open");
+          menu.dispatchEvent(new CustomEvent("md-menu-open"));
+          place();
+        } else if (menu.classList.contains("md-menu--open")) {
           menu.classList.remove("md-menu--open");
+          menu.dispatchEvent(new CustomEvent("md-menu-close"));
         }
       };
+      var onTrigger = function (event) {
+        event.stopPropagation();
+        setOpen(!menu.classList.contains("md-menu--open"));
+      };
+      var onDocument = function (event) {
+        if (!menu.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
+      };
       var onKey = function (event) {
-        if (event.key === "Escape") menu.classList.remove("md-menu--open");
+        if (event.key === "Escape") setOpen(false);
       };
       trigger.addEventListener("click", onTrigger);
       document.addEventListener("click", onDocument);
@@ -3659,7 +3672,9 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
 
   function _dom_closeMenu(handle) {
       var menu = domGet(handle);
-      if (menu) menu.classList.remove("md-menu--open");
+      if (!menu || !menu.classList.contains("md-menu--open")) return;
+      menu.classList.remove("md-menu--open");
+      menu.dispatchEvent(new CustomEvent("md-menu-close"));
     }
 
   function _dom_copyText(textPtr) {
@@ -3695,7 +3710,13 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
   
   function _dom_create(tagPtr, classPtr) {
-      var element = document.createElement(UTF8ToString(tagPtr));
+      // An icon is an svg element. createElement makes an HTML unknown element,
+      // which draws nothing, so the svg tags need the svg namespace.
+      var tag = UTF8ToString(tagPtr);
+      var svg = /^(svg|path|g|circle|rect|line|polyline|polygon|ellipse|defs|use|title|text|tspan)$/.test(tag);
+      var element = svg
+        ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+        : document.createElement(tag);
       var className = UTF8ToString(classPtr);
       if (className) element.className = className;
       return domPut(element);
@@ -3752,12 +3773,15 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
-  function _dom_fileNames(handle) {
+  function _dom_fileInfo(handle) {
       var input = domGet(handle);
       if (!input || !input.files) return domWrite("");
-      var names = [];
-      for (var i = 0; i < input.files.length; i++) names.push(input.files[i].name);
-      return domWrite(names.join("\n"));
+      var lines = [];
+      for (var i = 0; i < input.files.length; i++) {
+        var file = input.files[i];
+        lines.push(file.name + "\t" + file.size + "\t" + file.type);
+      }
+      return domWrite(lines.join("\n"));
     }
 
   function _dom_focus(handle) {
@@ -3786,7 +3810,11 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       var element = domGet(handle);
       if (!element) return;
       clearTimeout(element.__mdTimer);
+      // A snackbar that is already closed reports nothing, so a page that hides
+      // it twice hears one dismiss.
+      if (!element.classList.contains("md-snackbar--open")) return;
       element.classList.remove("md-snackbar--open");
+      element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
     }
 
   
@@ -4042,6 +4070,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (milliseconds > 0) {
         element.__mdTimer = setTimeout(function () {
           element.classList.remove("md-snackbar--open");
+          element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
         }, milliseconds);
       }
     }
@@ -5311,7 +5340,7 @@ var wasmImports = {
   /** @export */
   dom_envValue: _dom_envValue,
   /** @export */
-  dom_fileNames: _dom_fileNames,
+  dom_fileInfo: _dom_fileInfo,
   /** @export */
   dom_focus: _dom_focus,
   /** @export */
@@ -5426,8 +5455,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 764407;
-var ___stop_em_js = Module['___stop_em_js'] = 767426;
+var ___start_em_js = Module['___start_em_js'] = 766487;
+var ___stop_em_js = Module['___stop_em_js'] = 769506;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
