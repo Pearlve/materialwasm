@@ -3365,6 +3365,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-signin__title { margin: 0; font-size: 1.15rem; }
 .md-signin__note { margin: 0; color: var(--md-on-surface-variant); font-size: 0.85rem; }
 .md-signin__submit { justify-self: start; }
+.md-signin__extras { display: grid; gap: 10px; }
+.md-signin__extras:empty { display: none; }
 .md-signin__busy { color: var(--md-on-surface-variant); font-size: 0.85rem; }
 .md-signin__error { margin: 0; color: var(--md-error); font-size: 0.85rem; }
 .md-authview { display: block; }
