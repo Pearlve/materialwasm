@@ -5,11 +5,10 @@ set -e
 ROOT="H:/Github/netwasm"
 SPIKE="$ROOT/spike/razor-dll"
 PASS="$SPIKE/Lib/pass"
-APASS="$SPIKE/App/pass"
 DOTNET=dotnet
 
-rm -rf "$PASS" "$APASS" "$SPIKE/Lib/gen" "$SPIKE/Lib/bin" "$SPIKE/Lib/obj" \
-       "$SPIKE/App/gen" "$SPIKE/App/out" "$SPIKE/App/obj" "$SPIKE/App/bin" "$SPIKE/App/work"
+rm -rf "$PASS" "$SPIKE/Lib/gen" "$SPIKE/Lib/bin" "$SPIKE/Lib/obj" \
+       "$SPIKE/App/out" "$SPIKE/App/obj" "$SPIKE/App/bin"
 
 # 1. The control files, through the Razor pass: .razor to C#.
 mkdir -p "$PASS/Components/Material"

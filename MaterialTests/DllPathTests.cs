@@ -27,7 +27,6 @@ public sealed class DllPathTests
             // sources itself, so the DLLs come from a build of the base package.
             var baseProject = RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj");
             var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(baseProject))!;
-            Assert.True(File.Exists(baseProject), "The base project is missing: " + baseProject);
             var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
             Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
 
@@ -106,7 +105,6 @@ public sealed class DllPathTests
                     <OutputType>Library</OutputType>
                     <AssemblyName>RefApp</AssemblyName>
                     <RootNamespace>RefApp</RootNamespace>
-                    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
                     <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
                     <MaterialRazorRefs>{Path.Combine(controls, "bin", "real", "Controls.Real.dll")}</MaterialRazorRefs>
                   </PropertyGroup>

@@ -88,11 +88,12 @@
 
     <!--
       The DLLs a page names. A command line splits a semicolon into two values,
-      so the paths go in a file beside the pass project instead.
+      so the paths go in a file beside the pass project instead. The pass project
+      imports the file as it is.
     -->
     <ItemGroup Condition="'$(MaterialRazorRefs)' != ''">
       <_MaterialRazorRefPath Include="$(MaterialRazorRefs)" />
-      <_MaterialRazorRefLine Include="&lt;MaterialRazorRef Include=&quot;%(_MaterialRazorRefPath.FullPath)&quot; /&gt;" />
+      <_MaterialRazorRefLine Include="&lt;Reference Include=&quot;$([System.IO.Path]::GetFileNameWithoutExtension('%(_MaterialRazorRefPath.FullPath)'))&quot;&gt;&lt;HintPath&gt;%(_MaterialRazorRefPath.FullPath)&lt;/HintPath&gt;&lt;/Reference&gt;" />
     </ItemGroup>
     <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Refs.props"
                       Overwrite="true"
