@@ -40,8 +40,12 @@ imports `MaterialAOTWasm.props` and `MaterialAOTWasm.targets` itself and points
 `MaterialAOTWasmDomJs` at the source tree. A real app gets both lines from the
 package and needs nothing.
 
-The package sets the build up: `browser-wasm`, trimmed, no globalization, no
-debug info and one exported function. That is why this project file is short.
+The package adds the build settings: trimmed, no globalization, no debug info
+and one exported function. That is why this project file is short.
+
+`browser-wasm` is set in the project file itself. A package cannot set it:
+NuGet reads no props of a package before that package is restored, so the first
+restore would make no build for the runtime.
 Debug info is the largest part of a wasm module: 4.6 MB with it, 1.7 MB here.
 
 ## How the back end works

@@ -12,7 +12,7 @@
        else: a project that sets <Version> would disagree with the changelog and
        with the packages next to it. -->
   <PropertyGroup>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
 
     <!-- Every package carries the license of the repo, so nuget.org takes it.
          A project may still name its own license, but none needs to. -->

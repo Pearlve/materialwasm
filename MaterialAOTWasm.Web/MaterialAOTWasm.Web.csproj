@@ -5,6 +5,10 @@
     when an assembly named `Microsoft.AspNetCore.Components.Web` declares them.
     A type in the app assembly is not enough. So this small assembly exists, and
     every app that uses .razor files references it.
+
+    This package is the whole source path: the .razor controls, the event
+    handler names, and the runtime of MaterialAOTWasm.Base. An app references
+    this one package and nothing else.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -18,19 +22,30 @@
     <LangVersion>15.0</LangVersion>
     <PackageId>MaterialAOTWasm.Web</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>The .razor control library for a MaterialWasm ahead-of-time app, and the event handler names the Razor compiler reads. An app compiles the controls with the Razor pass.</Description>
+    <Description>The .razor control library of MaterialWasm for an ahead-of-time app: the 102 controls as source, the runtime they call, the stylesheet and the build steps. A page compiles the controls with the Razor pass.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>material;wasm;aot;razor</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The runtime assembly of the base project, packed here. -->
+    <_MaterialBaseDll>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Base\bin\Release\net10.0\MaterialAOTWasm.Base.dll</_MaterialBaseDll>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="..\MaterialAOTWasm\Razor\EventHandlers.cs" />
   </ItemGroup>
 
-  <!-- The 93 .razor controls, as the library's source. An app compiles them with
+  <!-- The base project references this one, so this project cannot reference it
+       back: a package restore stops on a loop. Its assembly is packed from its
+       output folder, so build it first. -->
+  <Target Name="MaterialWebNeedsTheBaseAssembly" BeforeTargets="GenerateNuspec"
+          Condition="'$(IsPackable)' == 'true' and !Exists('$(_MaterialBaseDll)')">
+    <Error Text="The runtime is missing: $(_MaterialBaseDll). Build MaterialAOTWasm.Base in Release first: dotnet build MaterialAOTWasm.Base/MaterialAOTWasm.Base.csproj -c Release" />
+  </Target>
+
+  <!-- The 102 .razor controls, as the library's source. An app compiles them with
        the Razor pass; buildTransitive/MaterialAOTWasm.Web.props adds them. -->
   <ItemGroup>
     <!-- The name comes after the folder, or NuGet adds the folder of the file
@@ -38,14 +53,29 @@
          package reads Razor\Button.razor, so the two must agree. -->
     <None Update="Razor\*.razor" Pack="true" PackagePath="Razor\%(Filename)%(Extension)" />
     <None Update="RAZOR.md" Pack="true" PackagePath="" />
-    <!-- The file is named here. With only the folder, NuGet adds the whole
-         path of the file again and the package holds
-         buildTransitive\buildTransitive\MaterialAOTWasm.Web.props, which no
-         build reads. -->
     <None Update="buildTransitive\MaterialAOTWasm.Web.props" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Web.props" />
+    <None Update="buildTransitive\MaterialAOTWasm.Web.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Web.targets" />
   </ItemGroup>
 
-  <!-- No reference to the base package: the assembly holds the attribute and the
-       event argument types itself, so MaterialAOTWasm.Base can depend on this one. -->
+  <!-- The runtime of the base project and the build steps that used to travel in
+       the MaterialAOTWasm.Base package. NuGet imports only the props and targets
+       named after the package, so MaterialAOTWasm.Web.props and .targets import
+       these files, which keep their own names. -->
+  <ItemGroup>
+    <None Include="$(_MaterialBaseDll)" Pack="true" PackagePath="lib\net10.0\" />
+    <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />
+    <None Include="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="buildTransitive\dom.js" />
+    <None Include="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
+    <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="buildTransitive\material.css" />
+    <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="contentFiles\any\any\material.css" />
+    <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Base.props" />
+    <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Base.targets" />
+    <None Include="..\MaterialAOTWasm\buildTransitive\serve.js" Pack="true" PackagePath="buildTransitive\serve.js" />
+    <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Razor.targets" />
+    <!-- The folder of each file is named here, so NuGet does not add it twice. -->
+    <None Include="..\MaterialAOTWasm\buildTransitive\razor-pass\**\*"
+          Exclude="..\MaterialAOTWasm\buildTransitive\razor-pass\obj\**;..\MaterialAOTWasm\buildTransitive\razor-pass\bin\**"
+          Pack="true" PackagePath="buildTransitive\razor-pass\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 
 </Project>

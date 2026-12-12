@@ -1,0 +1,35 @@
+@* The page. Every control here comes from the MaterialAOTWasm.Controls package,
+   so the page names no control type of its own. *@
+<Container style="padding: 48px 20px">
+    <h1 class="md-headline-lg">Hello from a DLL.</h1>
+    <p class="md-lead">
+        This page is one WebAssembly module that the compiler made ahead of time.
+        The controls come from a package, so this project holds no control file.
+    </p>
+
+    <Stack Gap="16px">
+        <TextField Label="Your name" Value="@_name" OnInput="NameChanged" />
+        <p class="md-body">@_greeting</p>
+        <div class="md-row">
+            <Button Label="Say hello" OnClick="Hello" />
+            <Button Label="Clear" Variant="outlined" OnClick="Clear" />
+        </div>
+    </Stack>
+</Container>
+
+@code {
+    private string _name = string.Empty;
+
+    private string _greeting = "Type a name, then press Say hello.";
+
+    private void NameChanged(ChangeEventArgs args) => _name = args.Value?.ToString() ?? string.Empty;
+
+    private void Hello(MouseEventArgs args) =>
+        _greeting = "Hello, " + (_name.Length == 0 ? "stranger" : _name) + ".";
+
+    private void Clear(MouseEventArgs args)
+    {
+        _name = string.Empty;
+        _greeting = "Type a name, then press Say hello.";
+    }
+}

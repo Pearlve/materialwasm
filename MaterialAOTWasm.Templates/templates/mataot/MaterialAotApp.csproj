@@ -10,13 +10,15 @@
     <RootNamespace>MaterialAotApp</RootNamespace>
   </PropertyGroup>
 
-  <!-- The component library and its ahead-of-time back end. It sets the build
-       up for browser-wasm, so the properties above are all this file needs.
+  <!-- The component library and its ahead-of-time back end. The
+       RuntimeIdentifier above is set here, and not by the package: a package
+       cannot set it, because NuGet reads no props of a package before that
+       package is restored. The package adds the rest of the wasm settings.
 
        NativeAOT-LLVM needs two packages of its own: the compiler, and the
        compiler's native tools for the machine that builds. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.2.2" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.3.1" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
                       Condition="$([MSBuild]::IsOSPlatform('windows'))" />

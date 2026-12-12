@@ -15,11 +15,11 @@
     <MaterialRazorLibrary>true</MaterialRazorLibrary>
   </PropertyGroup>
 
-  <!-- The behavior, and the .razor controls. The Razor pass turns the controls
-       and the page into C#, and the compiler puts all of it in one module. -->
+  <!-- One package: the .razor controls and the runtime they call. The Razor pass
+       turns the controls and the page into C#, and the compiler puts all of it
+       in one module. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Base" Version="0.3.0" />
-    <PackageReference Include="MaterialAOTWasm.Web" Version="0.3.0" />
+    <PackageReference Include="MaterialAOTWasm.Web" Version="0.3.1" />
   </ItemGroup>
 
   <!-- NativeAOT-LLVM needs two packages of its own: the compiler, and the

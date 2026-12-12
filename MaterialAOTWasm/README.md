@@ -17,8 +17,10 @@ time to WebAssembly with NativeAOT-LLVM.
 - `material.css`, the stylesheet with light and dark schemes and five accent
   palettes.
 - `Aot.SetStart`, `Aot.Log` and `Aot.Error`, the three calls an app needs.
-- The build settings this app type needs: `browser-wasm`, trimmed, no
-  globalization, one exported function. Each value keeps a value the app sets.
+- The build settings this app type needs: trimmed, no globalization, one
+  exported function. Each value keeps a value the app sets. The app sets
+  `<RuntimeIdentifier>browser-wasm</RuntimeIdentifier>` itself, because a
+  package cannot set it before the first restore.
 
 Every control is written up in **[CONTROLS.md](CONTROLS.md)**: the call that
 makes it, its members and a short example.

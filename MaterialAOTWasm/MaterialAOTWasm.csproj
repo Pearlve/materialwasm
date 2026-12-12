@@ -10,7 +10,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <PackageId>MaterialAOTWasm</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>Material Design 3 components in C# for an ahead-of-time WebAssembly build with NativeAOT-LLVM.</Description>
+    <Description>Material Design 3 components in C#, for an ahead-of-time WebAssembly build with NativeAOT-LLVM. This package holds no .razor file and needs no Razor; for the .razor controls, use MaterialAOTWasm.Web.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
@@ -35,11 +35,9 @@
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- The event handler names, so a .razor control compiles in an app that
-         references this package. -->
-    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
-  </ItemGroup>
+  <!-- No reference to the .razor package. This package is the C# path, and it
+       compiles no .razor file and holds no Razor type: the two paths stay
+       separate. -->
 
   <ItemGroup>
     <None Update="README.md" Pack="true" PackagePath="\" />
@@ -52,10 +50,6 @@
     <None Include="buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\" />
     <None Include="buildTransitive\MaterialAOTWasm.targets" Pack="true" PackagePath="buildTransitive\" />
     <None Include="buildTransitive\serve.js" Pack="true" PackagePath="buildTransitive\" />
-    <!-- The .razor support, as in the base package. -->
-    <None Include="buildTransitive\MaterialAOTWasm.Razor.targets" Pack="true" PackagePath="buildTransitive\" />
-    <None Include="buildTransitive\razor-pass\**\*"
-          Exclude="buildTransitive\razor-pass\obj\**;buildTransitive\razor-pass\bin\**"
-          Pack="true" PackagePath="buildTransitive\razor-pass\" />
+    <!-- No Razor pass here: a .razor control comes from MaterialAOTWasm.Web. -->
   </ItemGroup>
 </Project>

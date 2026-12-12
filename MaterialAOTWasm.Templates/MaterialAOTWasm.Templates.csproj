@@ -21,7 +21,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="templates\**\*" Exclude="templates\**\bin\**;templates\**\obj\**" />
+    <!-- The matcontrols template belongs to MaterialAOTWasm.Controls.Template. -->
+    <Content Include="templates\**\*" Exclude="templates\**\bin\**;templates\**\obj\**;templates\matcontrols\**" />
     <!-- The DLL template keeps only the files that differ from the .razor
          template. These come from that folder, so the repo holds one copy of
          each file and the two cannot drift. -->

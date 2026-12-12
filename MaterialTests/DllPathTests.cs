@@ -159,11 +159,9 @@ public sealed class DllPathTests
             var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj")))!;
             var package = PackControls(repoRoot, feed);
 
-            var name = Path.GetFileNameWithoutExtension(package);
-            var version = name[(name.LastIndexOf('.') + 1)..];
-
-            var bin = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net10.0");
-            var targets = Path.Combine(repoRoot, "MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
+            // The id holds a dot of its own, so the version starts after the
+            // whole id, not after the last dot.
+            var version = Path.GetFileNameWithoutExtension(package)["MaterialAOTWasm.Controls.".Length..];
 
             File.WriteAllText(Path.Combine(app, "nuget.config"), $"""
                 <?xml version="1.0" encoding="utf-8"?>
@@ -186,10 +184,7 @@ public sealed class DllPathTests
                   </PropertyGroup>
                   <ItemGroup>
                     <PackageReference Include="MaterialAOTWasm.Controls" Version="{version}" />
-                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{Path.Combine(bin, "MaterialAOTWasm.Base.dll")}</HintPath></Reference>
-                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{Path.Combine(bin, "Microsoft.AspNetCore.Components.Web.dll")}</HintPath></Reference>
                   </ItemGroup>
-                  <Import Project="{targets}" />
                 </Project>
                 """);
 
@@ -251,6 +246,19 @@ public sealed class DllPathTests
     /// <summary>Packs the controls into a feed and returns the package path.</summary>
     private static string PackControls(string repoRoot, string feed)
     {
+        // The controls package depends on the Web package, so the feed needs
+        // both. The Web package carries the runtime of the base project, and its
+        // assembly must be built first.
+        var baseBuild = Run(repoRoot, "build",
+            Path.Combine("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj"),
+            "-c", "Release");
+        Assert.True(baseBuild.Code == 0, "The base build failed:\n" + baseBuild.Output);
+
+        var web = Run(repoRoot, "pack",
+            Path.Combine("MaterialAOTWasm.Web", "MaterialAOTWasm.Web.csproj"),
+            "-c", "Release", "-o", feed);
+        Assert.True(web.Code == 0, "The pack of the Web package failed:\n" + web.Output);
+
         var packed = Run(repoRoot, "pack",
             Path.Combine("MaterialAOTWasm.Controls", "MaterialAOTWasm.Controls.csproj"),
             "-c", "Release", "-o", feed);

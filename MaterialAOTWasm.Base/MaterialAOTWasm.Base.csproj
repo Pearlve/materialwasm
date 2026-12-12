@@ -1,5 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    The behavior of MaterialWasm: the DOM layer, the theme, the icons, the sizes
+    and the signals, with no control.
+
+    This project is no package. Its assembly and its build steps travel inside
+    the MaterialAOTWasm.Web package, which the project of an app references, and
+    so inside MaterialAOTWasm.Controls too. The project stays here because the
+    sites and the tests of this repository reference it.
+  -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Library</OutputType>
@@ -9,16 +18,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <PackageId>MaterialAOTWasm.Base</PackageId>
-    <Authors>Pearlve</Authors>
-    <Description>The behavior of MaterialWasm for an ahead-of-time WebAssembly build: the DOM layer, the theme, the icons, the sizes and the signals, with no control. The material tool copies the controls into your project as source.</Description>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
-    <PackageTags>material;material3;webassembly;wasm;aot;nativeaot;ui;components;headless</PackageTags>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
@@ -40,39 +40,17 @@
 
     <!--
       The component model and the renderer, so a copied .razor control shows in
-      an app that references this package and nothing else. The event handler
-      names live in the MaterialAOTWasm.Web assembly, which an app references
-      beside this one.
+      an app that references this assembly and nothing else. The event handler
+      names live in the MaterialAOTWasm.Web assembly, which comes in the same
+      package.
     -->
     <Compile Include="..\MaterialAOTWasm\Razor\**\*.cs" Exclude="..\MaterialAOTWasm\Razor\EventHandlers.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The event handler names. A package reference carries it, so an app
-         references this package alone. -->
+    <!-- The event handler names. The Web package carries this assembly and this
+         project, so an app references one package. -->
     <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />
-    <None Update="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
-    <!-- The same two files where the build steps look for them. contentFiles is a
-         NuGet folder of its own, so a build step cannot read it from the package. -->
-    <None Include="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="buildTransitive\dom.js" />
-    <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="buildTransitive\material.css" />
-    <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="contentFiles\any\any\" />
-    <!-- NuGet imports only the props and targets files named after the package, so
-         the two files take this package's name when they are packed. -->
-    <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Base.props" />
-    <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Base.targets" />
-    <None Include="..\MaterialAOTWasm\buildTransitive\serve.js" Pack="true" PackagePath="buildTransitive\" />
-    <!-- The .razor support: the targets that run the Razor pass, and the pass
-         itself. MaterialAOTWasm.targets imports the targets file, so an app
-         needs no import of its own. -->
-    <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" Pack="true" PackagePath="buildTransitive\" />
-    <None Include="..\MaterialAOTWasm\buildTransitive\razor-pass\**\*"
-          Exclude="..\MaterialAOTWasm\buildTransitive\razor-pass\obj\**;..\MaterialAOTWasm\buildTransitive\razor-pass\bin\**"
-          Pack="true" PackagePath="buildTransitive\razor-pass\" />
   </ItemGroup>
 
 </Project>

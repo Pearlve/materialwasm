@@ -28,6 +28,32 @@ that returns the control, and its handler gets the value it needs.
   `PageSizes` and `OnPageSize`. `Total` and `RowsPerPage` came with it.
 - `DomNode` has `OnKeyDown(key, handler)`.
 
+## 0.3.1
+
+One package for each path. The runtime of `MaterialAOTWasm.Base` now travels
+inside `MaterialAOTWasm.Web`, and so inside `MaterialAOTWasm.Controls`, so an
+app references one package and not two.
+
+- `MaterialAOTWasm.Web` carries the 102 `.razor` controls, the event handler
+  names, the DOM layer, the theme, the stylesheet and the build steps.
+  `dotnet new mataotrazor` references it alone.
+- `MaterialAOTWasm.Controls` carries the same runtime and every control as one
+  DLL, and depends on `MaterialAOTWasm.Web`. `dotnet new mataotdll` references
+  it alone.
+- `MaterialAOTWasm.Controls.Template` is a new package. `dotnet new matcontrols`
+  makes a project that uses the controls package alone, and its publish output
+  is one `.wasm` file with no `_framework` folder.
+- `MaterialAOTWasm.Base` is no longer a package. Its content is in
+  `MaterialAOTWasm.Web`.
+- `MaterialAOTWasm` is the C# path alone: it holds no `.razor` file and no Razor
+  type, and it references none. `MaterialAOTWasm.Web` is the `.razor` path
+  alone. An app takes one of the two.
+- `MaterialAOTWasm.Cli` stays as it is: a package that is a tool cannot also
+  carry a library.
+- The Web package keeps `Razor/Button.razor` at the top of that folder and its
+  props at the top of `buildTransitive`, so the Razor pass finds the controls.
+- Every package names the MIT license.
+
 ## 0.3.0
 
 The `.razor` control library ships as its own package, with a template that uses it.

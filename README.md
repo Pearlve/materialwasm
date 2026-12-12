@@ -97,12 +97,21 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 ## Install from NuGet
 
-The library ships as two packages:
+The library ships as packages. Each path takes one reference:
 
-- `MaterialAOTWasm` — the components, the DOM layer, the theme, the icons and
-  the `.razor` support.
-- `MaterialAOTWasm.Base` — the same runtime without the controls, for a project
-  that copies the controls as source.
+- `MaterialAOTWasm` — the components in C#, with the DOM layer, the theme, the
+  icons and the ahead-of-time back end. It holds no `.razor` file.
+- `MaterialAOTWasm.Web` — the `.razor` controls as source, with the runtime they
+  call, the stylesheet and the build steps. `dotnet new mataotrazor` uses it.
+- `MaterialAOTWasm.Controls` — the same controls as one DLL, with the same
+  runtime. `dotnet new mataotdll` uses it.
+- `MaterialAOTWasm.Controls.Template` — `dotnet new matcontrols`, a project that
+  uses the controls package alone and publishes one `.wasm`.
+- `MaterialAOTWasm.Cli` — the `material` tool, which copies a control into a
+  project.
+
+`MaterialAOTWasm.Base` is not a package. Its runtime travels inside
+`MaterialAOTWasm.Web`, and so inside `MaterialAOTWasm.Controls`.
 
 ### The ahead-of-time package
 
@@ -201,12 +210,13 @@ standard MIME table all do this.
 
 ### Publishing the packages
 
-The **Publish** workflow packs `MaterialAOTWasm`, `MaterialAOTWasm.Base` and
-`MaterialAOTWasm.Templates` and pushes each one to nuget.org. The key lives in
-a repository secret, so no one needs it in a shell:
+The **Publish** workflow packs `MaterialAOTWasm`, `MaterialAOTWasm.Web`,
+`MaterialAOTWasm.Controls`, `MaterialAOTWasm.Controls.Template`,
+`MaterialAOTWasm.Cli` and `MaterialAOTWasm.Templates`, and pushes each one to
+nuget.org. The key lives in a repository secret, so no one needs it in a shell:
 
 To make a release, change `<Version>` in `Directory.Build.props` and add the
-section with that heading in `CHANGELOG.md`. The three packages read the version
+section with that heading in `CHANGELOG.md`. Every package reads the version
 and the notes from those two places, so they cannot disagree.
 
 ```bash

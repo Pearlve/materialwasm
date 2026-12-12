@@ -13,13 +13,11 @@
     <RootNamespace>MaterialAotRazorApp</RootNamespace>
   </PropertyGroup>
 
-  <!-- The behavior, and every control as one DLL. The page is a .razor file, so
-       the Razor pass turns it into C#, and the compiler puts all of it in one
-       module. The controls package gives the pass the control types, and the app
-       holds no control .razor file. -->
+  <!-- One package: every control as one DLL, with the runtime they call. The
+       page is a .razor file, so the Razor pass turns it into C#, and the
+       compiler puts all of it in one module. The app holds no control file. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Base" Version="0.3.0" />
-    <PackageReference Include="MaterialAOTWasm.Controls" Version="0.3.0" />
+    <PackageReference Include="MaterialAOTWasm.Controls" Version="0.3.1" />
   </ItemGroup>
 
   <!-- NativeAOT-LLVM needs two packages of its own: the compiler, and the

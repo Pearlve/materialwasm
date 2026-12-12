@@ -16,14 +16,20 @@
     <RootNamespace>MaterialRazorControls</RootNamespace>
     <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
     <PackageId>MaterialAOTWasm.Controls</PackageId>
-    <Description>Every .razor control of MaterialWasm as one DLL, for an ahead-of-time WebAssembly app. Add MaterialAOTWasm.Base too.</Description>
+    <Description>Every .razor control of MaterialWasm as one DLL, for an ahead-of-time WebAssembly app: the controls, the runtime they call, the stylesheet and the build steps. Add this package and nothing else.</Description>
     <PackageTags>material;wasm;aot;razor</PackageTags>
     <_MaterialControlsRealDll>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Controls.Real\bin\Release\net10.0\MaterialRazorControls.Real.dll</_MaterialControlsRealDll>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The app brings the base package, so this one has no dependency on it. -->
+    <!-- The controls are compiled against these types, so the reference is
+         needed here and travels no further. -->
     <ProjectReference Include="..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" PrivateAssets="all" />
+    <!-- The runtime, the stylesheet and the build steps travel in the Web
+         package, so this package depends on it. An app that references this
+         package alone gets all of it. -->
+    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj"
+                      PrivateAssets="none" IncludeAssets="all" />
     <ProjectReference Include="..\MaterialAOTWasm.Controls.Real\MaterialAOTWasm.Controls.Real.csproj"
                       ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="buildTransitive\MaterialAOTWasm.Controls.props" Pack="true" PackagePath="buildTransitive\" />

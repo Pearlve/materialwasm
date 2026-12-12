@@ -1,5 +1,19 @@
 <Project>
   <!--
+    The settings that a browser-wasm build needs. They sit here, and not in the
+    props file, because a props file is read before the app sets its
+    RuntimeIdentifier. Each value keeps a value the app sets itself.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+    <!-- The SDK gives these two a value before this file, so the test is for the
+         value that a browser build cannot use, and an app that sets either one
+         on purpose still wins: SelfContained=false stops the publish with
+         NETSDK1102, and an untrimmed module is too large to load. -->
+    <SelfContained Condition="'$(SelfContained)' != 'true'">true</SelfContained>
+    <PublishTrimmed Condition="'$(PublishTrimmed)' != 'false'">true</PublishTrimmed>
+  </PropertyGroup>
+
+  <!--
     The link step runs emcc, and emcc reads four values from the environment that
     the wasm SDK does not set. A plain publish therefore stops with "LLVM_ROOT is
     set to empty value".
@@ -127,6 +141,17 @@
       <RunArguments>"$(MaterialAOTWasmServeJs)" --root "$(MaterialAOTWasmRunDir)"</RunArguments>
       <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
     </PropertyGroup>
+  </Target>
+
+  <!--
+    The two paths carry the same types, so a project cannot take both: the C#
+    controls and the .razor controls would make every type twice. This stops the
+    build with a message that names the choice.
+  -->
+  <Target Name="MaterialAOTWasmOnePathOnly" AfterTargets="ResolveReferences"
+          BeforeTargets="CoreCompile;CoreCompileRazor">
+    <Error Condition="'@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm'))' == 'true' and '@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm.Base'))' == 'true'"
+           Text="This project references MaterialAOTWasm and the .razor controls. Take one path: MaterialAOTWasm for the controls in C#, or MaterialAOTWasm.Web for the .razor controls. The two carry the same types, so a project cannot use both." />
   </Target>
 
   <!--
