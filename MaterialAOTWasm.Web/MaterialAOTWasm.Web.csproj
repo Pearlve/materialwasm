@@ -58,7 +58,7 @@
   </ItemGroup>
 
   <!-- The runtime of the base project and the build steps that used to travel in
-       the MaterialAOTWasm.Base package. NuGet imports only the props and targets
+       a package of their own. NuGet imports only the props and targets
        named after the package, so MaterialAOTWasm.Web.props and .targets import
        these files, which keep their own names. -->
   <ItemGroup>

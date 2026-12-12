@@ -254,12 +254,13 @@ copy you changed stays as it is. When the record names another tool version, the
 tool prints a warning: a stale binary carries old sources, so build the tool
 again before you copy.
 
-A project that copies the controls references `MaterialAOTWasm.Base`, which holds
-the DOM layer, the theme, the icons, the sizes and the signals, with no control.
-Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries
-included, and do not reference it next to `Base`.
+A project that copies the controls references `MaterialAOTWasm.Web`, which
+carries the DOM layer, the theme, the icons, the sizes and the signals. Its
+`.razor` files stay out of the build unless the project sets
+`MaterialRazorLibrary`, so nothing is declared twice. Do not add
+`MaterialAOTWasm` next to it: the two carry the same types, and the build stops.
 
-Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 93
+Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 102
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
@@ -281,15 +282,15 @@ private void Toggled(EventArgs args)
 this way. No control has to guess the state from the old value, and no control
 fires the event a second time.
 
-The package also carries what a `.razor` control needs: the Razor pass, the
-`MaterialAOTWasm.Razor.targets` file that runs it, `dom.js`, `material.css`, and
-the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
-plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
-no build step in the project file.
+`MaterialAOTWasm.Web` also carries what a `.razor` control needs: the Razor
+pass, the `MaterialAOTWasm.Razor.targets` file that runs it, `dom.js` and
+`material.css`. So `material add button --razor` and a plain `dotnet publish`
+make one `.wasm` module, with no `_framework` folder and no build step in the
+project file.
 
 The controls also ship as one package, `MaterialAOTWasm.Controls`. An app adds
-that package and `MaterialAOTWasm.Base`, and takes every control from the DLL:
-the app holds no control `.razor` file. The package carries two builds of the
+that package alone: it brings the runtime, the stylesheet and the build steps,
+and every control comes from the DLL, so the app holds no control `.razor` file. The package carries two builds of the
 same controls:
 
 - `lib/net10.0/MaterialRazorControls.dll` is built against the MaterialWasm
@@ -299,14 +300,13 @@ same controls:
   file of the package puts that path in `MaterialRazorRefs`, so the app's own
   pass reads the page together with the control types.
 
-A plain app adds the two packages and uses a control. It adds
-`MaterialAOTWasm.Controls` and leaves out `MaterialAOTWasm.Web`: the controls
-come from the DLL, not from source files.
+A plain app adds one package and uses a control: `MaterialAOTWasm.Controls`. It
+leaves out `MaterialAOTWasm.Web`: the controls come from the DLL, not from
+source files.
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="MaterialAOTWasm.Base" Version="0.3.0" />
-  <PackageReference Include="MaterialAOTWasm.Controls" Version="0.3.0" />
+  <PackageReference Include="MaterialAOTWasm.Controls" Version="0.3.1" />
 </ItemGroup>
 ```
 
@@ -321,7 +321,8 @@ DLL and runs no script. The props file of the package points the pass at its own
 copy of the control types.
 
 `dotnet new mataotdll -n MyApp` makes such an app, with a page that uses a
-field, a label and two buttons.
+field, a label and two buttons. `dotnet new matcontrols -n MyApp` makes the same
+app from the `MaterialAOTWasm.Controls.Template` package.
 
 `spike/razor-dll/` is a test site for that path. `spike/razor-dll/build.sh` packs
 the controls into a local feed, then publishes the app, which has one
@@ -334,7 +335,7 @@ scratch feed and builds a scratch app from it with plain `dotnet build`. The
 test `DllPathTests.APageNamesAControlFromADll` makes a small control DLL and an
 app by hand, to check the references themselves.
 
-`MaterialAotRazorSite/` is a site built only from those files. It takes all 93
+`MaterialAotRazorSite/` is a site built only from those files. It takes all 102
 controls from the `MaterialAOTWasm.Web` library, not from copies: the project
 sets `<MaterialRazorLibrary>true</MaterialRazorLibrary>`, and
 `MaterialAOTWasm.Web.props` adds the files to the Razor pass under
@@ -419,7 +420,7 @@ MaterialWasm/               Component sources, shared by both packages
   Dom/                      DomNode and the icon set
   Components/               Actions, inputs, selection, layout, navigation,
                             feedback, data display
-  Razor/                    the 93 .razor controls `material add` copies
+  Razor/                    the 102 .razor controls `material add` copies
   Theme/                    MaterialTheme
   wwwroot/material.css      Material 3 tokens and component styles
 MaterialAOTWasm/            Ahead-of-time package (net10.0)

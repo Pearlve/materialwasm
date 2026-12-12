@@ -4,15 +4,17 @@ The components are also a tool's cargo. `material add button` copies the
 component's C# file into your project, records it in `material.json`, and leaves
 it there for you to read and change. The behavior stays in the package.
 
-This follows the model of [Blaizio](https://blaiz.io/): a base package holds the
-hard parts, the styled part ships as source you own, and one small tool copies
-it in and keeps a record.
+This follows the model of [Blaizio](https://blaiz.io/): the runtime sits in the
+package, the styled part ships as source you own, and one small tool copies it in
+and keeps a record.
 
 ## What you get
 
-- **The package is the base.** `MaterialAOTWasm.Base` keeps the DOM layer, the
-  theme, the icons, the sizes and the signals. It holds no control, so a copied
-  control and the package never make the same type twice.
+- **The package is the runtime.** `MaterialAOTWasm.Web` keeps the DOM layer, the
+  theme, the icons, the sizes and the signals, together with the `.razor`
+  controls, which stay out of the build unless the project sets
+  `MaterialRazorLibrary`. A copied control and the package never make the same
+  type twice.
 - **The source is yours.** `material add` writes the control files under
   `Components/Material/`. Rename them, split them, change the markup classes.
 - **The record is small.** `material.json` holds the tool version, the folder
@@ -48,10 +50,11 @@ also copies the menu that `SplitButton` opens.
 
 - The tool: `MaterialAOTWasm.Cli`, commands `list`, `add` and `update`, with a
   run in a scratch project.
-- **The split.** `MaterialAOTWasm.Base` holds the DOM layer, the theme, the
-  icons, the sizes and the signals. `MaterialAOTWasm` keeps the controls for the
-  people who want them in the package. A project was built against `Base` with
-  the copied controls, and it compiled with no type twice.
+- **The split.** `MaterialAOTWasm.Web` holds the DOM layer, the theme, the
+  icons, the sizes and the signals, with the `.razor` controls.
+  `MaterialAOTWasm` keeps the controls in C# for the people who want them in the
+  package, and holds no `.razor` file. A project was built against the runtime
+  with the copied controls, and it compiled with no type twice.
 - The helpers a copied file needs are public: `Dom`, `DomNode.Handle`, `Icons`,
   `Numbers`, `Paging`, `ControlSizeCss` and the `Subscription` constructor.
 - A test of the tool: a scratch project in a temp folder, `add button`, an edit,
@@ -62,7 +65,7 @@ also copies the menu that `SplitButton` opens.
   marks, and the markup writes it on the root element. Two such names both land
   there. A control without that property stops the build with the component and
   the name, so a wrong name cannot vanish.
-- **All the controls as `.razor`.** `MaterialAOTWasm.Web/Razor/` holds 93 files, one per
+- **All the controls as `.razor`.** `MaterialAOTWasm.Web/Razor/` holds 102 files, one per
   control that draws markup, each on the `md-*` classes the stylesheet has. The
   tool offers all of them, and the whole set compiles in one project with the
   Razor pass and the stub. The library carries the files: a project that sets
@@ -72,16 +75,16 @@ also copies the menu that `SplitButton` opens.
   names run from `onclick` to `onwheel`, with the key and the field text handed
   to the handler. Helpers that draw nothing — `ControlSizeCss`, `Motion`,
   `ErrorProvider`, `ValidationProvider`, `FormModel<T>`, `ToastQueue` — stay in
-  the base package.
+  the runtime.
 
 ## The publish shape
 
 The product is the IL compiler path, not Blazor. A Blazor app carries the .NET
 runtime in the browser, so it always ships a `_framework` folder of modules. The
-IL compiler makes one module, and no folder. A scratch project proved it: `Base`
-plus `material add button textfield card`, then a publish that made one
-`aotbasedemo.wasm` of 806,879 bytes with no `_framework`. The start hook moved
-into `Base`, because an app with the base package needs it to start.
+IL compiler makes one module, and no folder. A scratch project proved it:
+`MaterialAOTWasm.Web` plus `material add button textfield card`, then a publish
+that made one `aotbasedemo.wasm` of 806,879 bytes with no `_framework`. The start
+hook moved into the runtime, because an app needs it to start.
 
 A package carries the whole build, so a project that uses the package names no
 step of its own:
@@ -90,12 +93,12 @@ step of its own:
   give the Razor pass, which runs before the compile.
 - `buildTransitive/dom.js` and `buildTransitive/material.css` sit beside the
   targets, so the link step and the app find them in the package.
-- `MaterialAOTWasm.Web` holds the `[EventHandler]` attributes. Its assembly is
-  named `Microsoft.AspNetCore.Components.Web`, because the Razor compiler finds
-  `@onclick`, `@oninput` and `@onchange` only there. Both `Base` and
-  `MaterialAOTWasm` depend on it.
+- `MaterialAOTWasm.Web` holds the `[EventHandler]` attributes, and the runtime.
+  Its assembly is named `Microsoft.AspNetCore.Components.Web`, because the Razor
+  compiler finds `@onclick`, `@oninput` and `@onchange` only there.
+  `MaterialAOTWasm` needs none of it.
 
-A scratch project with only package references proved it: `MaterialAOTWasm.Base`
+A scratch project with only package references proved it: `MaterialAOTWasm.Web`
 from a local feed, `material add button --razor`, and one `dotnet publish` made
 one `pkgrazor.wasm` of 822,946 bytes with no `_framework` folder.
 

@@ -26,7 +26,7 @@
          source, so the two never make the same type twice. -->
     <Compile Include="..\MaterialAOTWasm\Dom\**\*.cs" />
     <!-- The start hook: the page gives C# a method to call when the module
-         loads. An app with the base package needs it to start at all. -->
+         loads. An app needs it to start at all. -->
     <Compile Include="..\MaterialAOTWasm\Aot\**\*.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
