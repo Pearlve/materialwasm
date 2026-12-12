@@ -14,9 +14,8 @@ rm -rf "$PASS" "$APASS" "$SPIKE/Lib/gen" "$SPIKE/Lib/bin" "$SPIKE/Lib/obj" \
 # 1. The control files, through the Razor pass: .razor to C#.
 mkdir -p "$PASS/Components/Material"
 cp -r "$ROOT/MaterialAOTWasm/buildTransitive/razor-pass/." "$PASS/"
-cp "$ROOT/MaterialAOTWasm.Web/Razor/Button.razor" \
-   "$ROOT/MaterialAOTWasm.Web/Razor/Switch.razor" \
-   "$PASS/Components/Material/"
+# Every control, so the DLL holds the same set the library holds as source.
+cp "$ROOT/MaterialAOTWasm.Web/Razor/"*.razor "$PASS/Components/Material/"
 # The controls count on the app's imports, so the library brings its own.
 cp "$SPIKE/Lib/_Imports.razor" "$PASS/_Imports.razor"
 

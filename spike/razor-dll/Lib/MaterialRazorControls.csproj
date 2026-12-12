@@ -28,6 +28,11 @@
 
   <ItemGroup Condition="'$(RealBlazor)' == 'true'">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The same stub the pass uses: a control that asks Dom to copy or to wait
+         names a MaterialWasm type, and the real world has no such type. -->
+    <Compile Include="pass/Dom.cs" />
+    <!-- The arguments of a details toggle, which two rows name. -->
+    <Compile Include="pass/ToggleEventArgs.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(RealBlazor)' != 'true'">
