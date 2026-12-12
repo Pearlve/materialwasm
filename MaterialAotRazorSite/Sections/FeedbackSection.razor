@@ -33,6 +33,19 @@
             <Tooltip Text="It waits 400 ms" Delay="400">
                 <Button Variant="text" OnClick="HoverClicked">Slow tip</Button>
             </Tooltip>
+            <Button Variant="tonal" OnClick="OverlayOpened">Show the overlay</Button>
+            @if (_overlay)
+            {
+                <Overlay Open="true" Placement="center" OnClose="OverlayClosed" ZIndex="180">
+                    <p class="md-text">A layer above the page. A click on the dim closes it.</p>
+                </Overlay>
+            }
+            <p class="site-note">Overlay: @(_overlay ? "open" : "closed")</p>
+            <Button Variant="text" OnClick="OverlayToggled">Toggle the overlay</Button>
+            <Overlay Open="@_overlay2" OnClose="OverlayClosed2">
+                <p class="md-text">This layer stays on the page, and the page turns Open off.</p>
+            </Overlay>
+            <p class="site-note">Overlay closes: @_overlayCloses</p>
             <span class="site-value">@_lastAction</span>
         </Stack>
 
@@ -168,6 +181,23 @@
     private void InboxClicked(MouseEventArgs args) => _lastAction = "Inbox opened.";
 
     private void HoverClicked(MouseEventArgs args) => _lastAction = "Draft deleted.";
+
+    private bool _overlay;
+
+    private void OverlayOpened(MouseEventArgs args) => _overlay = true;
+
+    private void OverlayClosed() => _overlay = false;
+
+    private bool _overlay2;
+    private int _overlayCloses;
+
+    private void OverlayToggled(MouseEventArgs args) => _overlay2 = !_overlay2;
+
+    private void OverlayClosed2()
+    {
+        _overlayCloses++;
+        _overlay2 = false;
+    }
 
     private void DraftClicked(MouseEventArgs args) => _lastAction = "New draft started.";
 

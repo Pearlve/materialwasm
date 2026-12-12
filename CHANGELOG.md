@@ -73,7 +73,7 @@ app references one package and not two.
 - The `.razor` data grid takes a filter row, a click on a cell and an edited
   cell, and the file picker takes a file that the user drags onto it.
 - The `.razor` library adds `Highlighter`, `Image`, `Element`, `AvatarGroup`,
-  `ToolBar` and `DateRangePicker`.
+  `ToolBar`, `DateRangePicker`, `Chart`, `ColorPicker` and `Overlay`.
 - The `.razor` stepper takes `Linear`, `AlternativeLabel`, `ErrorStep` and
   `Disabled`; the tree takes `Dense`, `Selected`, `Disabled` and `EndText`; the
   alert takes `Variant`, `Dense`, `Square` and `ShowCloseIcon`; the tooltip takes

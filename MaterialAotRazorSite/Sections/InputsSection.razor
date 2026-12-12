@@ -62,6 +62,10 @@
             <ColorField Label="Accent" Value="@Color" ValueChanged="ColorChanged" />
         </GridItem>
         <GridItem Span="6">
+            <ColorPicker Label="Swatches" Value="@_accent" ValueChanged="AccentPicked" />
+            <p class="site-note">Accent: @_accent</p>
+        </GridItem>
+        <GridItem Span="6">
             <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder" Names="@FileName"
                        OnChange="FileChanged" OnDragEnter="FileDraggedIn" OnDragLeave="FileDraggedOut" OnDrop="FileDropped" />
             <p class="site-note">@_dragNote</p>
@@ -139,6 +143,10 @@
     private void LabelsChanged(string[] values) => Labels = values;
 
     private void ColorChanged(string value) => Color = value;
+
+    private string _accent = "#6750a4";
+
+    private void AccentPicked(string color) => _accent = color;
 
     private void FileChanged(ChangeEventArgs args) => FileName = args.Value?.ToString() ?? string.Empty;
 

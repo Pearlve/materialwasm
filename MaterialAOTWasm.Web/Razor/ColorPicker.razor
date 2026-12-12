@@ -1,0 +1,165 @@
+@* A row of colour swatches with one chosen, and a hex field beside them, as markup you own. *@
+<div class="@Css" @attributes="Attributes">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <span class="md-color-picker__label">@Label</span>
+    }
+    <div class="md-color-picker__swatches" role="listbox" aria-label="@(string.IsNullOrEmpty(Label) ? "Colours" : Label)">
+        @foreach (var color in Palette)
+        {
+            <button type="button" class="md-color-picker__swatch@(IsPicked(color) ? " md-color-picker__swatch--selected" : string.Empty)"
+                    role="option" aria-selected="@(IsPicked(color) ? "true" : "false")"
+                    aria-label="@color" title="@color" disabled="@Disabled"
+                    style="@("background:" + color)" @onclick="e => Pick(color)"></button>
+        }
+    </div>
+    @if (ShowInput)
+    {
+        <label class="md-color-picker__field">
+            <input class="md-color-picker__input" type="text" value="@Value" placeholder="#rrggbb" aria-label="Hex colour"
+                   disabled="@Disabled" @oninput="Kept" @onkeydown="KeyDown" @onblur="Left" />
+        </label>
+    }
+    @if (_invalid)
+    {
+        <span class="md-color-picker__hint">Use #rrggbb or #rgb</span>
+    }
+</div>
+
+@code {
+    private static readonly string[] Defaults =
+    {
+        "#6750a4", "#0b57d0", "#146c2e", "#b26a00", "#b3261e", "#006a67",
+    };
+
+    /// <summary>The colour the control shows, as "#rrggbb".</summary>
+    [Parameter] public string Value { get; set; } = string.Empty;
+
+    /// <summary>Runs with the colour the user picked or typed.</summary>
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The swatches to offer. Null or empty offers the six colours of the theme.</summary>
+    [Parameter] public IReadOnlyList<string>? Colors { get; set; }
+
+    /// <summary>True shows the hex field beside the swatches.</summary>
+    [Parameter] public bool ShowInput { get; set; } = true;
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>True keeps the user from a swatch and from the field.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    // The text the field holds now, kept from the keystrokes, so Enter and a move
+    // away report what the user typed and not what the page passed.
+    private string _text = string.Empty;
+
+    // The colour the control reported last, so one colour is reported once.
+    private string _last = string.Empty;
+
+    private bool _invalid;
+    private bool _started;
+
+    private string Css => "md-color-picker" + MaterialControl.SizeCss(Size);
+
+    private IReadOnlyList<string> Palette =>
+        Colors is not null && Colors.Count > 0 ? Colors : Defaults;
+
+    /// <summary>The control starts from the value the page passes.</summary>
+    protected override void OnParametersSet()
+    {
+        if (_started) return;
+
+        _started = true;
+        _last = Normalize(Value);
+        _text = Value ?? string.Empty;
+    }
+
+    /// <summary>True marks the swatch of the colour in use, in either hex form.</summary>
+    private bool IsPicked(string color) =>
+        string.Equals(Normalize(color), Normalize(Value), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A click on a swatch reports it at once, as the page gave the colour.</summary>
+    private void Pick(string color)
+    {
+        if (Disabled) return;
+
+        var value = Normalize(color);
+        _invalid = false;
+        if (value == _last) return;
+
+        Value = value;
+        _text = value;
+        _last = value;
+        _ = ValueChanged.InvokeAsync(value);
+    }
+
+    /// <summary>Keeps the text the user types, so Enter and a move away report it.</summary>
+    private void Kept(ChangeEventArgs args) => _text = args.Value?.ToString() ?? string.Empty;
+
+    private void KeyDown(KeyboardEventArgs args)
+    {
+        if (args is null || args.Key != "Enter") return;
+
+        Report(_text);
+    }
+
+    /// <summary>A move away from the field reports the text it holds.</summary>
+    private void Left() => Report(_text);
+
+    /// <summary>Reports a colour the user typed, and only one of the two hex forms.</summary>
+    private void Report(string? text)
+    {
+        var value = Normalize(text);
+        if (!IsHex(value))
+        {
+            _invalid = (text ?? string.Empty).Trim().Length > 0;
+            return;
+        }
+
+        _invalid = false;
+        if (value == _last) return;
+
+        Value = value;
+        _text = value;
+        _last = value;
+        _ = ValueChanged.InvokeAsync(value);
+    }
+
+    /// <summary>True for "#rgb" and for "#rrggbb", in either case.</summary>
+    private static bool IsHex(string text)
+    {
+        if (text.Length != 4 && text.Length != 7) return false;
+        if (text[0] != '#') return false;
+
+        for (var i = 1; i < text.Length; i++)
+        {
+            var c = text[i];
+            var digit = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+            if (!digit) return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The long, lower-case form of a colour, so "#FFF" and "#ffffff" are one
+    /// colour. A text that is not a colour comes back without the spaces round it.
+    /// </summary>
+    private static string Normalize(string? text)
+    {
+        var value = (text ?? string.Empty).Trim();
+        if (!IsHex(value)) return value;
+
+        if (value.Length == 7) return value.ToLowerInvariant();
+
+        var shortForm = value.Substring(1);
+        return ("#" + shortForm[0] + shortForm[0] + shortForm[1] + shortForm[1] + shortForm[2] + shortForm[2])
+            .ToLowerInvariant();
+    }
+}

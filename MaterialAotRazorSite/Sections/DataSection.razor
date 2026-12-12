@@ -71,6 +71,11 @@
               Filterable="true" Editable="true" OnFilter="GridFiltered" OnCellClick="GridCellClicked" OnCellEdit="GridCellEdited" />
     <p class="site-note">@_gridNote</p>
 
+    <h3>Chart</h3>
+    <Chart Variant="line" Height="140" Label="Requests" Values="@ChartValues" />
+    <Chart Variant="bar" Height="120" Label="Errors" Values="@ChartBars" ShowGrid="false" />
+    <Chart Variant="area" Label="Memory" Values="@ChartOne" Color="#6750a4" />
+
     <h3>Tool bar</h3>
     <ToolBar Label="Project actions">
         <StartContent>
@@ -152,6 +157,12 @@
     };
 
     private IReadOnlyList<int> PageSizes { get; } = new[] { 3, 5, 0 };
+
+    private static readonly double[] ChartValues = new[] { 12d, 18d, 9d, 26d, 22d, 31d, 24d };
+
+    private static readonly double[] ChartBars = new[] { 2d, 5d, 1d, 0d, 4d, 6d };
+
+    private static readonly double[] ChartOne = new[] { 7d };
 
     private IReadOnlyList<int> Selected { get; set; } = Array.Empty<int>();
 

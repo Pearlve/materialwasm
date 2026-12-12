@@ -1,0 +1,232 @@
+@*
+    A small chart of numbers, as markup you own. The drawing is one SVG picture
+    that this file writes, because the renderer makes page elements and not SVG
+    ones: the page reads the picture as markup. The view box is 100 by 100 and
+    the picture fills its box, so one setting of Height fits any width.
+*@
+@using System.Text
+
+<div class="@Css" @attributes="Attributes">
+    @if (Label.Length > 0)
+    {
+        <span class="md-chart__label">@Label</span>
+    }
+    <div class="md-chart__plot" style="@PlotStyle" role="img" aria-label="@AriaLabel">
+        @_svg
+    </div>
+</div>
+
+@code {
+    /// <summary>The numbers to draw, from left to right.</summary>
+    [Parameter] public IReadOnlyList<double>? Values { get; set; }
+
+    /// <summary>"line", "bar" or "area".</summary>
+    [Parameter] public string Variant { get; set; } = "line";
+
+    /// <summary>The height of the picture, in pixels.</summary>
+    [Parameter] public int Height { get; set; } = 160;
+
+    /// <summary>A name above the picture, and the name a reader hears.</summary>
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>A CSS colour for the line or the bars. Empty takes the theme colour.</summary>
+    [Parameter] public string? Color { get; set; }
+
+    /// <summary>True draws three faint lines across the picture.</summary>
+    [Parameter] public bool ShowGrid { get; set; } = true;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private MarkupString _svg = new MarkupString(string.Empty);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-chart";
+            if (Variant is "bar" or "area") css += " md-chart--" + Variant;
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
+
+    private string PlotStyle => "height: " + (Height > 0 ? Height : 160).ToString() + "px";
+
+    private string AriaLabel => Label.Length > 0 ? Label : "Chart";
+
+    protected override void OnParametersSet() => Build();
+
+    /// <summary>Writes the picture from the numbers, the variant and the colour.</summary>
+    private void Build()
+    {
+        var values = Values;
+        var count = values is null ? 0 : values.Count;
+        var bars = Variant == "bar";
+        var area = Variant == "area";
+        var color = Safe(Color);
+
+        var text = new StringBuilder();
+        text.Append("<svg class=\"md-chart__svg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" focusable=\"false\">");
+
+        if (ShowGrid)
+        {
+            text.Append("<line class=\"md-chart__grid\" x1=\"0\" y1=\"25\" x2=\"100\" y2=\"25\" />");
+            text.Append("<line class=\"md-chart__grid\" x1=\"0\" y1=\"50\" x2=\"100\" y2=\"50\" />");
+            text.Append("<line class=\"md-chart__grid\" x1=\"0\" y1=\"75\" x2=\"100\" y2=\"75\" />");
+        }
+
+        // The low and the high hold 0, so the picture shows how far each number
+        // is from nothing, as a chart of a count does.
+        var low = 0d;
+        var high = 0d;
+
+        for (var i = 0; i < count; i++)
+        {
+            var value = Clean(values![i]);
+            if (value < low) low = value;
+            if (value > high) high = value;
+        }
+
+        if (high == low) high = low + 1;
+
+        var zero = 100d - (0d - low) / (high - low) * 100d;
+        if (zero < 0) zero = 0;
+        if (zero > 100) zero = 100;
+
+        text.Append("<line class=\"md-chart__baseline\" x1=\"0\" y1=\"");
+        text.Append(Num(zero));
+        text.Append("\" x2=\"100\" y2=\"");
+        text.Append(Num(zero));
+        text.AppendLine("\" />");
+
+        if (count > 0)
+        {
+            var stroke = color.Length > 0 ? " style=\"stroke:" + color + "\"" : string.Empty;
+            var fill = color.Length > 0 ? " style=\"fill:" + color + "\"" : string.Empty;
+
+            if (bars)
+            {
+                var band = 100d / count;
+                var width = band * 0.6;
+                var inset = band * 0.2;
+
+                for (var i = 0; i < count; i++)
+                {
+                    var top = Top(Clean(values![i]), low, high);
+                    var y = top < zero ? top : zero;
+                    var h = top < zero ? zero - top : top - zero;
+
+                    text.Append("<rect class=\"md-chart__bar\" x=\"");
+                    text.Append(Num(i * band + inset));
+                    text.Append("\" y=\"");
+                    text.Append(Num(y));
+                    text.Append("\" width=\"");
+                    text.Append(Num(width));
+                    text.Append("\" height=\"");
+                    text.Append(Num(h));
+                    text.AppendLine("\" />");
+                }
+            }
+            else if (count == 1)
+            {
+                // One number is a short mark, because a line of one point shows
+                // nothing, and a dot would stretch with the picture.
+                var mark = Num(Top(Clean(values![0]), low, high));
+                text.Append("<line class=\"md-chart__dot\" x1=\"48\" y1=\"");
+                text.Append(mark);
+                text.Append("\" x2=\"52\" y2=\"");
+                text.Append(mark);
+                text.AppendLine("\" />");
+            }
+            else
+            {
+                var points = new StringBuilder();
+                var first = 0d;
+                var last = 0d;
+
+                for (var i = 0; i < count; i++)
+                {
+                    var x = (double)i / (count - 1) * 100d;
+                    var y = Top(Clean(values![i]), low, high);
+                    if (i == 0) first = x;
+                    if (i == count - 1) last = x;
+                    if (i > 0) points.Append(' ');
+                    points.Append(Num(x));
+                    points.Append(',');
+                    points.Append(Num(y));
+                }
+
+                if (area)
+                {
+                    text.Append("<polygon class=\"md-chart__area\"");
+                    text.Append(fill);
+                    text.Append(" points=\"");
+                    text.Append(Num(first));
+                    text.Append(',');
+                    text.Append(Num(zero));
+                    text.Append(' ');
+                    text.Append(points);
+                    text.Append(' ');
+                    text.Append(Num(last));
+                    text.Append(',');
+                    text.Append(Num(zero));
+                    text.AppendLine("\" />");
+                }
+
+                text.Append("<polyline class=\"md-chart__line\"");
+                text.Append(stroke);
+                text.Append(" points=\"");
+                text.Append(points);
+                text.AppendLine("\" />");
+            }
+        }
+
+        text.Append("</svg>");
+        _svg = new MarkupString(text.ToString());
+    }
+
+    /// <summary>The place of a number across the height, from the top.</summary>
+    private static double Top(double value, double low, double high) =>
+        100d - (value - low) / (high - low) * 100d;
+
+    /// <summary>A number the browser can read: 2 decimals at most, and no NaN.</summary>
+    private static double Clean(double value) =>
+        double.IsNaN(value) || double.IsInfinity(value) ? 0d : value;
+
+    /// <summary>
+    /// The text of a number with 2 decimals at most. The picture holds values
+    /// between 0 and 100, so the whole part is never negative.
+    /// </summary>
+    private static string Num(double value)
+    {
+        var scaled = (int)(value * 100d + 0.5d);
+        if (scaled < 0) scaled = 0;
+
+        var whole = scaled / 100;
+        var part = scaled % 100;
+        if (part == 0) return whole.ToString();
+
+        return whole.ToString() + "." + (part < 10 ? "0" + part.ToString() : part.ToString());
+    }
+
+    /// <summary>
+    /// A colour the page gave, or nothing. A colour goes into the picture text,
+    /// so a letter that could close the attribute keeps it out.
+    /// </summary>
+    private static string Safe(string? color)
+    {
+        if (string.IsNullOrEmpty(color)) return string.Empty;
+
+        foreach (var c in color)
+        {
+            var ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                     c == '#' || c == '(' || c == ')' || c == ',' || c == '.' || c == '%' || c == ' ';
+            if (!ok) return string.Empty;
+        }
+
+        return color;
+    }
+}

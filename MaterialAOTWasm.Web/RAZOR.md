@@ -168,6 +168,20 @@ Five controls show content that the page hands in:
 - `AvatarGroup` overlaps the avatars you put inside. `Max` is the number to
   show, and `Count` is the whole number, so the last avatar says `+N`.
 - `ToolBar` puts `StartContent`, `ChildContent` and `EndContent` on one bar.
+- `Chart` draws `Values` as one small picture: `Variant` is `"line"`,
+  `"bar"` or `"area"`, `Height` is the height in pixels, `Label` is the name a
+  reader hears, `Color` sets the line or the bars, and `ShowGrid` draws three
+  faint lines. An empty list draws the baseline alone, and one number draws a
+  dot.
+- `ColorPicker` shows a row of swatches and, with `ShowInput`, a hex field. A
+  click on a swatch reports it, and the field reports `#rgb` or `#rrggbb` on
+  Enter and on a move away. `Colors` sets the swatches, and an empty list offers
+  the six theme colours.
+- `Overlay` puts `ChildContent` above the page. `Placement` is `"center"`,
+  `"top"`, `"bottom"`, `"start"` or `"end"`, `Backdrop` puts a dim behind it
+  and a click on the dim closes the layer, `Light` softens the dim, and
+  `ZIndex` sets the level. The page keeps the open state, through `Open`,
+  `OpenChanged` and `OnClose`.
 
 `DateRangePicker` takes two dates for one span, and the picker of each end
 stops at the date of the other:

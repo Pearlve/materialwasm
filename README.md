@@ -420,7 +420,7 @@ MaterialWasm/               Component sources, shared by both packages
   Dom/                      DomNode and the icon set
   Components/               Actions, inputs, selection, layout, navigation,
                             feedback, data display
-  Razor/                    the 108 .razor controls `material add` copies
+  Razor/                    the 111 .razor controls `material add` copies
   Theme/                    MaterialTheme
   wwwroot/material.css      Material 3 tokens and component styles
 MaterialAOTWasm/            Ahead-of-time package (net10.0)

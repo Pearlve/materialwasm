@@ -1,0 +1,95 @@
+@*
+    A layer above the page that holds content of your own, as markup you own.
+    The C# control takes the same settings. The page keeps the open state: a
+    click on the dim behind the content asks for a close, and a click on the
+    content does not. The layer is not on the page while it is closed, so the
+    content under it stays reachable.
+*@
+@if (Open)
+{
+    <div class="@Css" style="@Style" @attributes="Attributes">
+        @if (Backdrop)
+        {
+            <div class="md-overlay__backdrop" @onclick="BackdropClicked"></div>
+        }
+        <div class="md-overlay__content">@ChildContent</div>
+    </div>
+}
+
+@code {
+    /// <summary>The content the layer holds.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>True puts the layer on the page.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Runs when the layer closes, whatever closed it.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>"center", "top", "bottom", "start" or "end": where the content sits.</summary>
+    [Parameter] public string Placement { get; set; } = "center";
+
+    /// <summary>True puts a dim behind the content, and a click on it closes the layer.</summary>
+    [Parameter] public bool Backdrop { get; set; } = true;
+
+    /// <summary>True makes the dim lighter, for a layer over a picture.</summary>
+    [Parameter] public bool Light { get; set; }
+
+    /// <summary>The level of the layer. 0 keeps the level of the stylesheet.</summary>
+    [Parameter] public int ZIndex { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool _wasOpen;
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-overlay";
+            if (Placement is "top" or "bottom" or "start" or "end") css += " md-overlay--" + Placement;
+            if (Light) css += " md-overlay--light";
+            if (!Backdrop) css += " md-overlay--clear";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
+
+    /// <summary>A level of the page's own goes to the stylesheet, which holds it.</summary>
+    private string Style => ZIndex > 0 ? "z-index: " + ZIndex.ToString() : string.Empty;
+
+    /// <summary>The page sets Open, so a change of it is the open or the close.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Open == _wasOpen) return;
+        _wasOpen = Open;
+
+        // The control gets its parameters before a render, and a render cannot
+        // wait, so the page's handler runs as this step ends. The page paints
+        // again after it, so the change the handler made shows at once.
+        if (!Open)
+        {
+            _ = OnClose.InvokeAsync();
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// A click on the dim behind the content. The dim is a sibling of the
+    /// content, not its parent, so a click inside the content never lands here.
+    /// </summary>
+    private async Task BackdropClicked(MouseEventArgs args)
+    {
+        if (!Open) return;
+
+        Open = false;
+        _wasOpen = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+}
