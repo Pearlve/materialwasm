@@ -3732,7 +3732,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       var element = domGet(handle);
       if (!element) return 0;
       return domAddSub(element, UTF8ToString(namePtr), function () {
-        wasmTable.get(callback)(id, domWrite(element.value ?? ""));
+        // A box reports its state, as Blazor's change event does for a box:
+        // "true" or "false", not the value attribute, which is "on" by default.
+        var text = element.type === "checkbox" ? (element.checked ? "true" : "false") : element.value ?? "";
+        wasmTable.get(callback)(id, domWrite(text));
       });
     }
 

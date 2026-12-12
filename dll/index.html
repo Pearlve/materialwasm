@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="violet">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>controls from a DLL</title>
+    <link rel="stylesheet" href="./material.css" />
+</head>
+<body style="margin: 0; background: #f6f2fa;">
+    <div id="app"></div>
+    <pre id="log" style="font: 12px monospace; color: #555; padding: 16px;"></pre>
+    <script>
+        var Module = {
+            onMaterialStart: function (start) { start(); },
+            locateFile: function (path) { return "./" + path; },
+            print: function (text) { document.getElementById("log").textContent += text + "\n"; },
+            printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
+        };
+    </script>
+    <script src="./razordll.js"></script>
+</body>
+</html>
