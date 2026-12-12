@@ -289,8 +289,26 @@ same controls:
   file of the package puts that path in `MaterialRazorRefs`, so the app's own
   pass reads the page together with the control types.
 
-An app's build has no special step for this: `dotnet publish` packs nothing and
-runs the pass.
+A plain app adds the two packages and uses a control. It takes
+`MaterialAOTWasm.Controls` in place of `MaterialAOTWasm.Web`: the controls come
+from the DLL, not from source files.
+
+```xml
+<ItemGroup>
+  <PackageReference Include="MaterialAOTWasm.Base" Version="0.3.0" />
+  <PackageReference Include="MaterialAOTWasm.Controls" Version="0.3.0" />
+</ItemGroup>
+```
+
+```razor
+@using MaterialRazorControls.Components.Material
+
+<Button Label="Save" Variant="tonal" />
+```
+
+Then `dotnet publish` makes one `.wasm` module. The app adds no reference to a
+DLL and runs no script. The props file of the package points the pass at its own
+copy of the control types.
 
 `spike/razor-dll/` is a test site for that path. `spike/razor-dll/build.sh` packs
 the controls into a local feed, then publishes the app, which has one
