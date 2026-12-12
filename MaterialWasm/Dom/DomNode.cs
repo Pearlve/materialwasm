@@ -270,6 +270,14 @@ public static class Dom
     /// <summary>Runs a handler once, after a delay in milliseconds.</summary>
     public static Subscription After(int ms, Action handler) => DomBackend.After(ms, handler);
 
+    /// <summary>
+    /// Lets the page make one row of a long list when the row comes into view.
+    /// <paramref name="items"/> is the box the rows go in, and the handler gives
+    /// one row for a row number.
+    /// </summary>
+    public static void VirtualList(object items, int count, int hint, Func<int, object> row) =>
+        DomBackend.VirtualList(items, count, hint, row);
+
     public static void Detach(object element) => DomBackend.Detach(element);
 
     public static Subscription OnEvent(object element, string eventName, Action handler) =>

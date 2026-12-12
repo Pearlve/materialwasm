@@ -15,4 +15,6 @@ public static class Dom
     public static void After(int ms, Action handler)
     {
     }
+
+    public static bool CopyText(string text) => false;
 }

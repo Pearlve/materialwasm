@@ -268,6 +268,9 @@ internal static class DomBackend
 
     internal static void ScrollTo(string id) { }
 
+    /// <summary>A list with no page makes no row until the page asks for one.</summary>
+    internal static void VirtualList(object items, int count, int hint, System.Func<int, object> row) { }
+
     internal static void ScrollTop() { }
 
     internal static void SetTheme(string theme) { }

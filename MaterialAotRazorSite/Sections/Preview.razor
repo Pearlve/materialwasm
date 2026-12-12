@@ -163,7 +163,8 @@
         break;
 
     case "Copy button":
-        <CopyButton Label="Copy the link" Icon="Icons.Link" CopiedIcon="Icons.Check" OnCopied="Copied" />
+        <CopyButton Label="Copy the link" Text="https://materialwasm.example/share" Icon="Icons.Link"
+                    CopiedIcon="Icons.Check" OnCopied="Copied" />
         <p class="site-note">@_copyText</p>
         break;
 
@@ -482,7 +483,8 @@
         <Button Variant="tonal" OnClick="ShowSnack">Show the message</Button>
         @if (_snackOpen)
         {
-            <Snackbar Message="The site is published." ActionLabel="Undo" Open="true" OnAction="SnackUndo" />
+            <Snackbar Message="The site is published." ActionLabel="Undo" Open="true"
+                      OnAction="SnackUndo" OpenChanged="SnackChanged" />
         }
         <p class="site-note">@_snackText</p>
         break;
@@ -1093,6 +1095,8 @@
 
 
     private void ShowSnack(MouseEventArgs args) => _snackOpen = true;
+
+    private void SnackChanged(bool open) => _snackOpen = open;
 
     private void SnackUndo(MouseEventArgs args) => _snackText = "Undone.";
 

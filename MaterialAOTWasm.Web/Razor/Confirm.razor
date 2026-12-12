@@ -1,5 +1,5 @@
 @* A yes-or-no dialog, as markup you own. The behavior stays in the package. *@
-<dialog class="md-dialog" open="@Open" aria-label="@Title" @onkeydown="KeyDown" @attributes="Attributes">
+<dialog class="md-dialog" data-open="@Open" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
     <div class="md-dialog__content">
         <h2 class="md-dialog__title">@Title</h2>
         <div class="md-dialog__body">
@@ -46,5 +46,12 @@
     private async Task KeyDown(KeyboardEventArgs args)
     {
         if (args.Key == "Escape") await Answer(false);
+    }
+
+    /// <summary>A click behind the dialog answers no, as the C# dialog does.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!Open) return;
+        await Answer(false);
     }
 }

@@ -3062,7 +3062,9 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   padding: 10px 16px;
   border-bottom: 1px solid var(--md-outline-variant);
 }
-.md-vlist__row:last-child { border-bottom: 0; }
+/* The line under the last row is invisible but still laid out, so every row has
+   the same height even while the list adds rows. */
+.md-vlist__row:last-child { border-bottom-color: transparent; }
 
 /* Popover: a panel under the node it belongs to. The menu binding opens it. */
 .md-popover-anchor { position: relative; display: inline-flex; }

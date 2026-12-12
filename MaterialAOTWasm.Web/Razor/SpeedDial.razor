@@ -1,5 +1,5 @@
 @* A floating action button that opens a short list, as markup you own. The behavior stays in the package. *@
-<div class="md-speed-dial @(IsOpen ? "md-speed-dial--open" : string.Empty) @SizeCss" @attributes="Attributes">
+<div class="md-speed-dial @(IsOpen ? "md-speed-dial--open" : string.Empty) @SizeCss" @onclose="Closed" @attributes="Attributes">
     <div class="md-speed-dial__actions">
         @foreach (var action in Actions)
         {
@@ -54,6 +54,14 @@
     {
         if (Open is null) _open = !_open;
         await OpenChanged.InvokeAsync(!IsOpen);
+    }
+
+    /// <summary>A click outside the dial or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!IsOpen) return;
+        if (Open is null) _open = false;
+        await OpenChanged.InvokeAsync(false);
     }
 
     private async Task Pick(string label)

@@ -1,4 +1,5 @@
 @* An icon button that copies text, as markup you own. The behavior stays in the package. *@
+@using MaterialWasm
 <button class="md-icon-button md-icon-button--small md-copy" type="button" aria-label="@Label" title="@Label" @onclick="e => Copy()" @attributes="Attributes">
     @if (Icon is not null)
     {
@@ -17,6 +18,9 @@
 
     [Parameter] public string Label { get; set; } = "Copy";
 
+    /// <summary>The text the button puts on the clipboard.</summary>
+    [Parameter] public string Text { get; set; } = string.Empty;
+
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("content_copy"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
@@ -32,6 +36,8 @@
     private async Task Copy()
     {
         _flip = !_flip;
+        // The page copies the text through the same call the C# control makes.
+        if (Text.Length > 0) Dom.CopyText(Text);
         await OnCopied.InvokeAsync();
     }
 }

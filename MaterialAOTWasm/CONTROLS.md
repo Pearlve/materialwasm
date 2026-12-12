@@ -1243,10 +1243,9 @@ turns to point down while it is open.
 
 ### VirtualList
 
-A long list in a scroll box. The control makes every row once, then the script
-keeps only the rows in view on the page: about fifteen of a thousand. The rows
-out of view wait in the script and go back when the user scrolls to them, so
-their place in the list does not change.
+A long list in a scroll box. The page makes a row when that row comes into view
+and takes it off when it leaves, so the page holds about fifteen rows of a
+thousand. Ten thousand rows cost about the rows in view, not ten thousand rows.
 
 ```csharp
 public VirtualList(int count, string height = "360px",
@@ -1262,12 +1261,13 @@ page.Add(list.Root);
 Members: `Count`, `Items`, `Root`. Without `renderItem` each row shows
 "Row 1", "Row 2" and so on.
 
-`rowHeight` is only the size hint for a row that is off the screen. The script
-measures the first four rows and uses the tallest of them as the step between
-rows, so rows of one height do not sit on each other. A row taller than that step
-overlaps the row below it: a list of mixed heights needs the tall rows in the
-first four, or rows of one height. A list of fewer than thirty rows keeps every
-row on the page.
+`rowHeight` is the guess for a row that has not been on the page yet. The page
+measures each row it makes and keeps the top of every row from those heights, so
+a row keeps its own height and a tall row pushes the rows below it down. The
+heights settle as the user looks at the list. The `.razor` control keeps the rows
+its markup draws, so a `.razor` page that needs ten thousand rows builds them all;
+a C# page that needs that many uses `VirtualList` and pays only for the rows in
+view.
 
 ### Carousel
 

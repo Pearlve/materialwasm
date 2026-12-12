@@ -1,5 +1,5 @@
 @* A menu that opens at the pointer, as markup you own. *@
-<div class="@Css" role="menu" @attributes="Attributes">
+<div class="@Css" role="menu" @onclose="Closed" @attributes="Attributes">
     @ChildContent
 </div>
 
@@ -16,4 +16,12 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css => Open ? "md-menu md-menu--context md-menu--open" : "md-menu md-menu--context";
+
+    /// <summary>A click outside the menu or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!Open) return;
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+    }
 }

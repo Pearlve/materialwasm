@@ -11,7 +11,7 @@
             title="More actions" aria-expanded="@(IsOpen ? "true" : "false")" @onclick="Toggle">
         <span class="md-icon md-button__icon">@Chevron</span>
     </button>
-    <div class="md-split__anchor md-menu @(IsOpen ? "md-menu--open" : string.Empty)">
+    <div class="md-split__anchor md-menu @(IsOpen ? "md-menu--open" : string.Empty)" @onclose="Closed">
         <div class="md-split__menu md-menu__surface">
             @foreach (var item in Items)
             {
@@ -77,6 +77,14 @@
     {
         if (Open is null) _open = !_open;
         await OpenChanged.InvokeAsync(!IsOpen);
+    }
+
+    /// <summary>A click outside the menu or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!IsOpen) return;
+        if (Open is null) _open = false;
+        await OpenChanged.InvokeAsync(false);
     }
 
     private async Task Pick(string label)

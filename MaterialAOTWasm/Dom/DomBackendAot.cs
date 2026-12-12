@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -307,6 +308,31 @@ internal static unsafe class DomBackend
         return new Subscription(() => Callbacks.Remove(id));
     }
 
+    // The row makers of the long lists, by the id the page calls back with.
+    private static readonly Dictionary<int, (int Items, Func<int, object> Build)> Rows = new();
+    private static int _nextRow;
+
+    /// <summary>
+    /// Gives the page a way to make one row of a long list when that row comes
+    /// into view. The page asks with the row number, and the row lands in the box.
+    /// </summary>
+    public static void VirtualList(object items, int count, int hint, Func<int, object> build)
+    {
+        var id = ++_nextRow;
+        var handle = H(items);
+        Rows[id] = (handle, build);
+        DomVirtualList(handle, count, hint, &InvokeRow, id);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void InvokeRow(int id, int index)
+    {
+        if (!Rows.TryGetValue(id, out var row)) return;
+        var element = row.Build(index);
+        if (element is null) return;
+        DomAppend(row.Items, H(element));
+    }
+
     public static string GetValue(object element)
     {
         var handle = H(element);
@@ -493,6 +519,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_after")] private static extern void DomAfter(int ms, delegate* unmanaged<int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_virtualList")] private static extern void DomVirtualList(int items, int count, int hint, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_getValue")] private static extern byte* DomGetValue(int element);
     [DllImport(Library, EntryPoint = "dom_setValue")] private static extern void DomSetValue(int element, byte* value);
     [DllImport(Library, EntryPoint = "dom_getChecked")] private static extern int DomGetChecked(int element);

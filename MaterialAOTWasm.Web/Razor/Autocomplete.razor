@@ -1,5 +1,5 @@
 @* A text field that suggests options, as markup you own. The behavior stays in the package. *@
-<div class="@Css" @attributes="Attributes">
+<div class="@Css" @onclose="CloseMenu" @attributes="Attributes">
     <label class="md-field md-field--leading md-field--outlined">
         <div class="md-field__body">
             @if (LeadingIcon is not null)
@@ -103,6 +103,9 @@
     }
 
     private void Open() => _open = true;
+
+    /// <summary>A click outside the field or Escape closes the options.</summary>
+    private void CloseMenu(EventArgs args) => _open = false;
 
     private void Choose(string option)
     {

@@ -1,4 +1,5 @@
 @* A transient status message, as markup you own. The behavior stays in the package. *@
+@using MaterialWasm
 <div class="@Css" role="status" aria-live="polite" @attributes="Attributes">
     <span class="md-snackbar__message">@Message</span>
     @if (ActionLabel is not null)
@@ -15,6 +16,9 @@
     /// <summary>True while the message shows; the page adds the open class.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>How long the message shows, in milliseconds. 0 keeps it on the page.</summary>
+    [Parameter] public int Timeout { get; set; } = 4200;
+
     /// <summary>Reports the new state when the action button or the time-out hides it.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
@@ -23,7 +27,22 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private bool _timing;
+
     private string Css => Open ? "md-snackbar md-snackbar--open" : "md-snackbar";
+
+    /// <summary>Hides the message by itself, as the C# control does.</summary>
+    protected override void OnParametersSet()
+    {
+        if (!Open || _timing || Timeout <= 0) return;
+        _timing = true;
+        Dom.After(Timeout, async () =>
+        {
+            _timing = false;
+            await OpenChanged.InvokeAsync(false);
+            StateHasChanged();
+        });
+    }
 
     private async Task ActionClicked(MouseEventArgs args)
     {
