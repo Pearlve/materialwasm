@@ -22,10 +22,28 @@ public sealed class PageRenderer
     // The page as one list of nodes, with the child components it holds.
     private readonly ComponentTree _tree = new();
 
+    // The page on screen, so a timer's handler can ask for a paint of its own.
+    private static PageRenderer? _current;
+
+    // True while a paint runs, which stops a control's StateHasChanged from
+    // starting another one.
+    private bool _painting;
+
     public PageRenderer(ComponentBase component)
     {
         _component = component;
         _host = Dom.Div();
+        _current = this;
+    }
+
+    /// <summary>
+    /// Paints the page again when a control asks for it outside an event, such
+    /// as from the handler of a timer. An event paints by itself.
+    /// </summary>
+    public static void PaintIfMounted()
+    {
+        if (_current is null || _current._painting) return;
+        _current.Paint();
     }
 
     /// <summary>Puts the page under a selector and paints it once.</summary>
@@ -38,7 +56,9 @@ public sealed class PageRenderer
     /// <summary>Builds the tree again and updates the page to match.</summary>
     public void Paint()
     {
-        Sync(_host, _slots, _tree.Build(_component), string.Empty);
+        _painting = true;
+        try { Sync(_host, _slots, _tree.Build(_component), string.Empty); }
+        finally { _painting = false; }
     }
 
     private void Sync(DomNode parent, List<Slot> old, List<RenderNode> nodes, string path)

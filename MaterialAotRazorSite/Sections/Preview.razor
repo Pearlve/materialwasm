@@ -2,6 +2,7 @@
    name the C# page gives the control, and this file draws the same control with
    a sample value. A control that reports a change shows the new value beside it,
    so a click in the card does something. *@
+@using MaterialWasm
 @switch (Name)
 {
     case "Accordion":
@@ -48,6 +49,15 @@
             <Button Variant="text" OnClick="BadgeClicked">Inbox</Button>
         </Badge>
         <p class="site-note">@_badgeText</p>
+        break;
+
+    case "Async job":
+        <Button Label="Start the job" Icon="Icons.Play" Variant="filled" OnClick="StartJob" />
+        @if (_jobBusy)
+        {
+            <LinearProgress Indeterminate="true" Label="Working" />
+        }
+        <p class="site-note">@_jobText</p>
         break;
 
     case "Banner":
@@ -932,6 +942,27 @@
     // List and List item.
     private string _listText = string.Empty;
     private string _itemText = string.Empty;
+
+    // Async job.
+    private bool _jobBusy;
+    private string _jobText = "Nothing started yet.";
+
+    private void StartJob(MouseEventArgs args)
+    {
+        _jobBusy = true;
+        _jobText = "Working...";
+        StateHasChanged();
+
+        // The browser sets a timer, and the module runs FinishJob when it fires.
+        Dom.After(1200, FinishJob);
+    }
+
+    private void FinishJob()
+    {
+        _jobBusy = false;
+        _jobText = "The job finished after 1.2 s.";
+        StateHasChanged();
+    }
 
     // C# 15: a collection expression takes the constructor's arguments in
     // with(...), so the list keeps room for four rows and holds two.

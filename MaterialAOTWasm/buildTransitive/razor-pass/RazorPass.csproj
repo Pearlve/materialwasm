@@ -41,6 +41,8 @@
     <Compile Include="Empty.cs" />
     <!-- The theme calls a page may make, so a page can switch the theme. -->
     <Compile Include="Theme.cs" />
+    <!-- The timer a page may set, so a page can wait for a job. -->
+    <Compile Include="Dom.cs" />
     <!--
       The app's .razor files, copied beside this file with their folders. The
       folder is kept, so a file's namespace follows its place in the app, and a

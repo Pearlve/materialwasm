@@ -73,6 +73,24 @@ void Batch()
 Dom.After(1, Batch);
 ```
 
+A `.razor` page may make the same call. The handler of a timer runs outside an
+event, so the page calls `StateHasChanged()` to paint the values it now holds:
+
+```csharp
+private void StartJob()
+{
+    _busy = true;
+    Dom.After(1200, () =>
+    {
+        _busy = false;
+        _result = "The job finished after 1.2 s.";
+        StateHasChanged();
+    });
+}
+```
+
+Event handlers paint by themselves, so they need no `StateHasChanged()` call.
+
 `Detach` takes the element off the page and keeps its handlers, for a node that
 goes back on the page. `Remove` is for a node that is done.
 
@@ -1245,8 +1263,11 @@ Members: `Count`, `Items`, `Root`. Without `renderItem` each row shows
 "Row 1", "Row 2" and so on.
 
 `rowHeight` is only the size hint for a row that is off the screen. The script
-measures the real height of the first rows and uses that, so the rows never sit
-on each other. A list of fewer than thirty rows keeps every row on the page.
+measures the first four rows and uses the tallest of them as the step between
+rows, so rows of one height do not sit on each other. A row taller than that step
+overlaps the row below it: a list of mixed heights needs the tall rows in the
+first four, or rows of one height. A list of fewer than thirty rows keeps every
+row on the page.
 
 ### Carousel
 

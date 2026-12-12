@@ -252,8 +252,14 @@ namespace Microsoft.AspNetCore.Components
         /// </summary>
         public void Render(Rendering.RenderTreeBuilder builder) => BuildRenderTree(builder);
 
+        /// <summary>
+        /// Paints the page again with the values the control now holds. A handler
+        /// of an event paints by itself, so this call is for a change that comes
+        /// from elsewhere, such as a timer.
+        /// </summary>
         protected void StateHasChanged()
         {
+            MaterialWasm.PageRenderer.PaintIfMounted();
         }
 
         protected virtual void OnInitialized()
