@@ -218,9 +218,68 @@ internal static class DomBackend
         live.Removed = true;
     }
 
-    internal static void Detach(object element) { }
+    /// <summary>
+    /// Takes an element off the page and keeps its handlers, as the page does.
+    /// The element is not removed: a page may put it back where it was.
+    /// </summary>
+    internal static void Detach(object element)
+    {
+        var live = Live(element);
+        live.Parent?.Children.Remove(live);
+        live.Parent = null;
+    }
 
     internal static Subscription After(int milliseconds, Action handler) => None();
+
+    /// <summary>One request that the page made, so a test can read what it sent.</summary>
+    internal sealed class FetchCall
+    {
+        public string Method { get; init; } = string.Empty;
+
+        public string Url { get; init; } = string.Empty;
+
+        public string? Body { get; init; }
+
+        public bool Cookie { get; init; }
+
+        public string? Token { get; init; }
+    }
+
+    [ThreadStatic]
+    private static List<FetchCall>? _fetches;
+
+    /// <summary>Every request the page made, in the order it made them.</summary>
+    internal static List<FetchCall> Fetches => _fetches ??= new List<FetchCall>();
+
+    /// <summary>
+    /// The answer the page gives a request. A request with no answer fails, as a
+    /// request with no network does.
+    /// </summary>
+    internal static Func<FetchCall, (int Status, string Body)>? Answer { get; set; }
+
+    internal static void Fetch(string method, string url, string? body, bool cookie, string? token,
+                               Action<int, string> done)
+    {
+        var call = new FetchCall
+        {
+            Method = method,
+            Url = url,
+            Body = body,
+            Cookie = cookie,
+            Token = token,
+        };
+
+        Fetches.Add(call);
+
+        if (Answer is null)
+        {
+            done(0, string.Empty);
+            return;
+        }
+
+        var answer = Answer(call);
+        done(answer.Status, answer.Body);
+    }
 
     internal static Subscription On(object element, string eventName, Action handler) =>
         Listen(Live(element).Clicks, handler);

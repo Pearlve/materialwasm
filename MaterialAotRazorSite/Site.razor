@@ -1,7 +1,11 @@
 @* The site: an app bar, a drawer, a hero, one section for each family of
    controls, and a footer. The controls come from the MaterialAOTWasm.Web
    library, and the theme switch calls the same MaterialTheme the C# page uses.
-   The theme names are written in full: `Icons` here is the page's own. *@
+   The theme names are written in full: `Icons` here is the page's own.
+
+   The gate holds the whole site back until a person signs in, and a 401 from
+   the API brings the sign-in card back. *@
+<PageGate Note="Try ada@example.com with any password.">
 <div class="md-site">
     <TopAppBar Title="MaterialWasm" OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
         <Leading>
@@ -101,6 +105,7 @@
 
     <SiteFooter />
 </div>
+</PageGate>
 
 @code {
     private bool _drawer;

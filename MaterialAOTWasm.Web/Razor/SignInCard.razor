@@ -1,0 +1,134 @@
+@* A card with an email field, a password field and a button, which sends them
+   to the API and fills Session. The API says whether the person may come in,
+   and whether it keeps a cookie or gives a token. *@
+<div class="md-signin" role="form" @attributes="Attributes">
+    <h2 class="md-signin__title">@Title</h2>
+
+    @if (Note.Length > 0)
+    {
+        <p class="md-signin__note">@Note</p>
+    }
+
+    <label class="md-field md-field--outlined md-field--fixed-label">
+        <div class="md-field__body">
+            <input class="md-field__input" type="email" autocomplete="username"
+                   aria-label="Email" value="@_email" @oninput="EmailKept" @onkeydown="KeyDown" />
+            <span class="md-field__label">Email</span>
+        </div>
+    </label>
+
+    <label class="md-field md-field--outlined md-field--fixed-label">
+        <div class="md-field__body">
+            <input class="md-field__input" type="password" autocomplete="current-password"
+                   aria-label="Password" value="@_password" @oninput="PasswordKept" @onkeydown="KeyDown" />
+            <span class="md-field__label">Password</span>
+        </div>
+    </label>
+
+    <button type="button" class="md-button md-button--filled md-signin__submit"
+            disabled="@_busy" aria-busy="@(_busy ? "true" : null)" @onclick="Submit">@Action</button>
+
+    @if (_busy)
+    {
+        <span class="md-signin__busy">Signing in…</span>
+    }
+
+    @if (_error.Length > 0)
+    {
+        <p class="md-signin__error" role="alert">@_error</p>
+    }
+</div>
+
+@code {
+    /// <summary>The name of the card.</summary>
+    [Parameter] public string Title { get; set; } = "Sign in";
+
+    /// <summary>The name of the button.</summary>
+    [Parameter] public string Action { get; set; } = "Sign in";
+
+    /// <summary>A line under the name, for a hint.</summary>
+    [Parameter] public string Note { get; set; } = string.Empty;
+
+    /// <summary>Runs with the person when the API lets them in.</summary>
+    [Parameter] public EventCallback<User> OnSignIn { get; set; }
+
+    /// <summary>Runs with the text of the card when the API says no.</summary>
+    [Parameter] public EventCallback<string> OnError { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string _email = string.Empty;
+    private string _password = string.Empty;
+    private string _error = string.Empty;
+    private bool _busy;
+
+    private void EmailKept(ChangeEventArgs args) => _email = args.Value?.ToString() ?? string.Empty;
+
+    private void PasswordKept(ChangeEventArgs args) => _password = args.Value?.ToString() ?? string.Empty;
+
+    /// <summary>Enter in either field sends the form, as a browser does.</summary>
+    private void KeyDown(KeyboardEventArgs args)
+    {
+        if (args is null || args.Key != "Enter") return;
+
+        Submit();
+    }
+
+    /// <summary>Sends the form, as a click on the button does.</summary>
+    private void Submit()
+    {
+        if (_busy) return;
+
+        var email = _email.Trim();
+
+        if (email.Length == 0 || _password.Length == 0)
+        {
+            Show("Enter your email and your password.");
+            return;
+        }
+
+        if (AuthApi.Base.Length == 0)
+        {
+            Show("The app does not set the address of the API. Set AuthApi.BaseUrl or API_URL.");
+            return;
+        }
+
+        _busy = true;
+        StateHasChanged();
+
+        AuthApi.SignIn(email, _password, answer =>
+        {
+            _busy = false;
+
+            if (answer.Ok && Session.Current is not null)
+            {
+                // The password leaves the page as soon as the API says yes.
+                _password = string.Empty;
+                _error = string.Empty;
+                StateHasChanged();
+                _ = OnSignIn.InvokeAsync(Session.Current);
+                return;
+            }
+
+            Show(Message(answer));
+        });
+    }
+
+    private void Show(string text)
+    {
+        _error = text;
+        StateHasChanged();
+        _ = OnError.InvokeAsync(text);
+    }
+
+    /// <summary>The text the card shows for an answer of the API.</summary>
+    private static string Message(AuthAnswer answer)
+    {
+        if (answer.Status == 401 || answer.Status == 403) return "The email or the password is not right.";
+        if (answer.Status == 0) return "The API did not answer.";
+        if (answer.Status == 429) return "Too many tries. Wait a moment, then try again.";
+
+        return "The API said no.";
+    }
+}

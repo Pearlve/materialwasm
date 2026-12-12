@@ -332,8 +332,22 @@ namespace Microsoft.AspNetCore.Components
             MaterialWasm.PageRenderer.PaintIfMounted();
         }
 
+        private bool _initialized;
+
         protected virtual void OnInitialized()
         {
+        }
+
+        /// <summary>
+        /// Runs the step a control takes once, when it enters the page. The
+        /// renderer calls it for the page and for every child, and it runs one
+        /// time for each instance, as Blazor has it.
+        /// </summary>
+        internal void NotifyInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
+            OnInitialized();
         }
 
         protected virtual void OnParametersSet()

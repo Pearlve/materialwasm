@@ -26,6 +26,7 @@
     <Compile Include="Dom\**\*.cs" />
     <!-- The components, the theme and the shared DOM layer: the same files the
          other package compiles, minus its back end. -->
+    <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
     <Compile Include="..\MaterialWasm\Components\**\*.cs" />
     <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />

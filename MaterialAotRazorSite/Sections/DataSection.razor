@@ -148,6 +148,27 @@
 
     <h3>Carousel</h3>
     <Carousel Slides="Slides" ActiveIndex="0" />
+
+    <h3>Sign in</h3>
+    <p class="md-text">Try <strong>ada@example.com</strong> with any password. The demo answers in the page, and a real app sets the address of its API.</p>
+    <SignInCard Title="Sign in" Action="Sign in" Note="ada@example.com, with any password."
+                OnSignIn="SignedIn" OnError="Failed" />
+
+    <AuthorizeView Roles="Admin">
+        <ChildContent>
+            <div class="md-card md-card--filled">
+                <span class="md-text">The admin panel shows here, because Ada is an Admin.</span>
+            </div>
+        </ChildContent>
+        <NotAuthorized>
+            <div class="md-card md-card--outlined">
+                <span class="md-text">A guest sees this card until an Admin signs in.</span>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+
+    <p class="site-note">@_authNote</p>
+    <button type="button" class="md-button md-button--text" @onclick="SignOut">Sign out</button>
     </Container>
 </Section>
 
@@ -233,4 +254,18 @@
     private void PageChanged(int page) => Console.WriteLine("[data] page " + page.ToString());
 
     private void DayPicked(DateTime day) => PickedDay = day;
+
+    private string _authNote = "Not signed in.";
+
+    /// <summary>The card reports the person the API let in.</summary>
+    private void SignedIn(MaterialWasm.User user) => _authNote = "Signed in as " + user.Name + ".";
+
+    /// <summary>The card reports what the API said when it said no.</summary>
+    private void Failed(string text) => _authNote = text;
+
+    private void SignOut()
+    {
+        MaterialWasm.Session.SignOut();
+        _authNote = "Signed out.";
+    }
 }

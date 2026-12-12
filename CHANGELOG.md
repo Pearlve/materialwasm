@@ -37,6 +37,21 @@ that returns the control, and its handler gets the value it needs.
 - Both paths have `Link`, a text link with the colour and the underline of
   Material 3. `External` opens it in a new tab, `Underline` of `false` draws the
   line on hover only, and `Disabled` takes the address away.
+- Both paths have a sign-in: `Session` holds the person and the roles, `User`
+  reads a token or an answer of the API, `Policies` names a rule, `AuthApi`
+  signs in and out through the API, `AuthorizeView` shows one part to a person
+  who fits and another to the rest, and `SignInCard` is the form. The session
+  comes from a cookie, or from a token the page keeps in memory. The page does
+  not check a signature: the API checks every call.
+- Both paths have `PageGate`, which holds a whole page back until a person signs
+  in, and returns the page to the sign-in card when the API answers 401 or 403.
+  `AuthApi.Refused(answer)` does the same for a call of the page itself. The
+  `.razor` `AuthorizeView` and `PageGate` stop listening to `Session.Changed`
+  when they leave the page, so dead views do not pile up.
+- The `.razor` renderer calls `OnInitialized` for the page and for every control,
+  one time for each instance, as Blazor does. A control that sets itself up
+  there, as `PageGate` does with its listener and its call to `AuthApi.Me`, now
+  works.
 
 ## 0.3.1
 

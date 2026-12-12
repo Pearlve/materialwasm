@@ -46,6 +46,7 @@ internal static class ComponentsSection
             BottomAppBars(),
             Overlays(),
             SideSheets(),
+            AuthDemo(),
         };
 
         for (var i = 0; i < cards.Length; i++)
@@ -414,6 +415,37 @@ internal static class ComponentsSection
             .Body("The rail hides on a narrow page. This area keeps the full width.")
             .Root);
         demo.Add(shell.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode AuthDemo()
+    {
+        var card = Ui.Specimen(
+            "lock",
+            "Sign in, and the rules that follow",
+            "A session holds the person and the roles, one view shows a part to an Admin and another to a guest, and the card sends the form to the API. The demo answers in the page; a real app sets the address of its API.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        // The page answers the sign-in itself, as Program.cs sets it.
+        var signIn = new SignInCard("Sign in", "Sign in").Note("ada@example.com, with any password.");
+
+        var admin = new Card(CardVariant.Filled)
+            .Title("The admin panel")
+            .Body("Only a person with the Admin role sees this card.")
+            .Root;
+
+        var guest = new Card(CardVariant.Outlined)
+            .Title("A guest sees this")
+            .Body("Sign in as ada@example.com to swap this card for the other one.")
+            .Root;
+
+        var view = new AuthorizeView().Roles("Admin").Add(admin).NotAuthorized(guest);
+
+        demo.Add(signIn.Root);
+        demo.Add(view.Root);
+        demo.Add(new Button("Sign out", ButtonVariant.Text, () => Session.SignOut()).Root);
 
         return card.Root;
     }

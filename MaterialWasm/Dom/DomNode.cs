@@ -362,6 +362,16 @@ public static class Dom
 
     public static DomNode Icon(string name, string className = "md-icon") => Icons.Create(name, className);
 
+    /// <summary>
+    /// Starts a request through the browser, and gives the status and the body
+    /// to a handler when the answer arrives. The call does not block the page.
+    /// <c>cookie</c> sends the cookie of the page, and <c>token</c> is the value
+    /// of the <c>Authorization</c> header, or null.
+    /// </summary>
+    public static void Fetch(string method, string url, string? body, bool cookie, string? token,
+                             Action<int, string> done) =>
+        DomBackend.Fetch(method, url, body, cookie, token, done);
+
     /// <summary>Appends a node to a parent matched by selector.</summary>
     public static void Mount(string selector, DomNode node) => DomBackend.Mount(selector, node.Handle);
 

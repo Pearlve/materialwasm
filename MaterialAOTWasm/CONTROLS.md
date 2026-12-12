@@ -2324,6 +2324,68 @@ finds the calls through a stub beside it. So a page writes
 it. Keep keys out of the page, and call your server when a value must stay
 private.
 
+## Sign-in and roles
+
+The API says who the person is. The page only shows what the answer allows, so
+every rule here keeps the page tidy, and does not guard the API: the API checks
+every call itself.
+
+```csharp
+AuthApi.BaseUrl = Env.Get("API_URL");   // or leave it empty and set API_URL
+AuthApi.UseCookie();                  // the API keeps the session in a cookie
+AuthApi.Me(user => Aot.Log("signed in as " + user.Name));
+```
+
+- `Session` holds the person: `Current`, `IsAuthenticated`, `Roles`, `InRole`,
+  `Fits`, `Token`, `Expires`, `EndsSoon`, `SignIn`, `SignInToken`, `SignOut`, and
+  the `Changed` event that runs after each of them. `Authorization` is the header
+  of a token, `Bearer …`, or null for a cookie.
+- `User` is the person: `Name`, `Id`, `Roles`, `Claim(name)`, `InRole(role)`,
+  `WithRole`, `WithClaim`. `User.FromToken(token)` reads a token, and
+  `User.FromJson(text)` reads an answer with `id`, `name` and `roles`.
+- `Policies.Add("admin.only", user => user.InRole("Admin"))` names a rule, and
+  `Session.Fits("admin.only")` checks it. A name that no rule holds says no.
+- `AuthApi.SignIn(email, password, done)` sends the form, and signs the person in
+  from the answer: a token in the body, a person in the body, or the cookie and
+  then `Me`. `AuthApi.Me(done)` asks who the person is, and
+  `AuthApi.SignOut(done)` ends the session. `AuthApi.Send` is the one seam that
+  reaches the API, and the default goes through the browser.
+- `AuthorizeView` shows one part to a person who fits, and another part to the
+  rest: `Add(node)`, `NotAuthorized(node)`, `Roles("Admin", "Owner")`,
+  `Policy("admin.only")`, `Refresh`, `Allowed`, `Remove`.
+- `SignInCard` is the form: `OnSignIn(Action<User>)`, `OnError(Action<string>)`,
+  `Email(text)`, `EmailInput`, `PasswordInput`, `Submit`, `Clear`, `Error`,
+  `Busy`. It asks for both fields first, and says what the API said.
+- `PageGate` holds a whole page back: `Add(node)` is the page, `Note(text)` is a
+  hint on the card, `Login(node)` is a sign-in screen of your own, `Open` says
+  whether the page shows, `Check()` asks the API who the person is, and `Remove`
+  takes the gate away. A guest sees a `SignInCard`, and a 401 or a 403 from the
+  API brings it back.
+
+```csharp
+var view = new AuthorizeView().Roles("Admin").Add(adminCard).NotAuthorized(guestCard);
+page.Add(new SignInCard().Note("Use your work email.").OnSignIn(user => Aot.Log(user.Name)).Root);
+page.Add(view.Root);
+```
+
+A gate around the whole page needs no handler at all. The sign-in fills the
+session, the gate listens to `Session.Changed`, and the page shows:
+
+```csharp
+var gate = new PageGate().Note("Use your work email.");
+gate.Add(page);
+gate.Check();          // a cookie that is still live opens the gate
+Dom.Mount("#app", gate.Root);
+```
+
+`PageGate.Check()` asks `AuthApi.Me`, and a 401 signs the person out, so the
+gate shows the card again. A page that makes its own calls passes each answer to
+`AuthApi.Refused(answer)`, which does the same for a 401 or a 403.
+
+A token is a text of three parts, and the page reads the middle one. The
+signature is not checked in the page, because the page cannot keep a secret: the
+API checks it on every call.
+
 ## A complete page
 
 ```csharp

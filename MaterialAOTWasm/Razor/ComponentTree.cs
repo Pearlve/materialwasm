@@ -84,6 +84,10 @@ public sealed class ComponentTree
         var properties = Properties(node);
         foreach (var parameter in node.Parameters) Set(instance, properties, parameter.Key, parameter.Value);
 
+        // A control sets up once, here: a listener for the session, a timer, a
+        // call to the API. The step runs one time for each instance.
+        instance.NotifyInitialized();
+
         // A control that keeps a copy of a parameter, such as a field's value, reads
         // it here. Without this step the control shows the default it started with.
         instance.NotifyParametersSet();

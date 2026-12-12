@@ -11,6 +11,7 @@
   <ItemGroup>
     <!-- The library sources, so the tests cover the real code. The two back ends
          stay out: FakeDom.cs gives the same calls without a page. -->
+    <Compile Include="..\MaterialWasm\Auth\**\*.cs" LinkBase="Auth" />
     <Compile Include="..\MaterialWasm\Components\**\*.cs" LinkBase="Components" />
     <Compile Include="..\MaterialWasm\Config\**\*.cs" LinkBase="Config" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" LinkBase="Core" />

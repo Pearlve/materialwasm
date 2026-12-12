@@ -984,6 +984,45 @@ mergeInto(LibraryManager.library, {
     }, ms);
   },
 
+  // Starts a request through the browser, and copies the body of the answer
+  // into the buffer C# owns. The callback takes (id, status, length, cut):
+  // status 0 and length -1 when the request failed, and cut 1 when the body
+  // did not fit in the buffer. The request does not block the page.
+  dom_fetch: function (methodPtr, urlPtr, bodyPtr, cookie, tokenPtr, bufferPtr, capacity, id, callbackPtr) {
+    var method = UTF8ToString(methodPtr) || "GET";
+    var url = UTF8ToString(urlPtr);
+    var body = bodyPtr ? UTF8ToString(bodyPtr) : null;
+    var token = tokenPtr ? UTF8ToString(tokenPtr) : "";
+    var reply = wasmTable.get(callbackPtr);
+
+    var options = { method: method, mode: "cors" };
+    if (cookie) options.credentials = "include";
+
+    var headers = {};
+    if (body !== null) headers["Content-Type"] = "application/json";
+    if (token) headers["Authorization"] = token;
+    if (Object.keys(headers).length > 0) options.headers = headers;
+    if (body !== null) options.body = body;
+
+    fetch(url, options)
+      .then(function (response) {
+        return response.text().then(function (text) {
+          return { status: response.status, text: text };
+        });
+      })
+      .then(function (result) {
+        var text = result.text == null ? "" : String(result.text);
+        var size = lengthBytesUTF8(text) + 1;
+        var cut = size > capacity ? 1 : 0;
+        if (cut) size = capacity;
+        stringToUTF8(text, bufferPtr, size);
+        reply(id, result.status, size - 1, cut);
+      })
+      .catch(function () {
+        reply(id, 0, -1, 0);
+      });
+  },
+
   dom_on__deps: ["$domGet", "$domAddSub"],
   dom_on: function (handle, namePtr, callback, id) {
     var element = domGet(handle);

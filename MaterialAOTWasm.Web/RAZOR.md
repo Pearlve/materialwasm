@@ -202,6 +202,56 @@ with `Range.From`, `Range.To` and `Range.Days`. `Min`, `Max`, `Required`,
 the other fields. The page keeps the two dates through `FromChanged` and
 `ToChanged`, as it keeps a `DatePicker` value.
 
+## Sign-in and roles
+
+The API says who the person is. The page only shows what the answer allows, so
+every rule here keeps the page tidy, and does not guard the API.
+
+```razor
+<SignInCard Title="Sign in" Note="Use your work email."
+            OnSignIn="SignedIn" OnError="Failed" />
+
+<AuthorizeView Roles="Admin,Owner" Policy="admin.only">
+    <ChildContent>
+        <div class="md-card md-card--filled">Only an Admin or an Owner sees this.</div>
+    </ChildContent>
+    <NotAuthorized>
+        <div class="md-card md-card--outlined">A guest sees this card.</div>
+    </NotAuthorized>
+</AuthorizeView>
+```
+
+- The address of the API comes from `AuthApi.BaseUrl`, or from `API_URL` in the
+  settings of the page. `AuthApi.UseCookie()` keeps the session in the cookie of
+  the API, and `AuthApi.UseToken()` keeps a token in the page and sends it in the
+  `Authorization` header.
+- `Session` holds the person: `Current`, `IsAuthenticated`, `Roles`, `InRole`,
+  `Fits`, `SignOut`, and the `Changed` event. `AuthorizeView` listens to it, so a
+  sign-in or a sign-out shows at once and no page handler has to run.
+- `Policies.Add("admin.only", user => user.InRole("Admin"))` names a rule, and
+  the page names it with `Policy`.
+- A token is a text of three parts, and the page reads the middle one. The
+  signature is not checked in the page, because the page cannot keep a secret:
+  the API checks it on every call.
+- `PageGate` holds a whole page back, so a signed-out person sees the sign-in
+  card and nothing else. Its `ChildContent` is the page, `Note` is a hint on the
+  card, and `Login` is a sign-in screen of your own. The gate asks `AuthApi.Me`
+  when it appears, so a cookie that is still live opens it after a reload, and a
+  401 or a 403 brings the card back.
+
+```razor
+<PageGate Note="Use your work email.">
+    <YourPage />
+</PageGate>
+```
+
+A page passes each answer of its own calls to `AuthApi.Refused(answer)`, so a
+session that ended in the API returns the shell to the card at once.
+
+`AuthorizeView` and `PageGate` both listen to `Session.Changed`, and both stop
+listening when they leave the page, so a page that shows one for a while leaves
+no dead listener behind.
+
 ## More of each control
 
 - `Stepper`: `Linear` keeps the user from a step past the next one,

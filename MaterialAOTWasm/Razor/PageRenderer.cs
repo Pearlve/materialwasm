@@ -51,6 +51,9 @@ public sealed class PageRenderer
     public void Mount(string selector)
     {
         Dom.Mount(selector, _host);
+
+        // The page itself sets up before its first paint, as a child does.
+        _component.NotifyInitialized();
         Paint();
     }
 

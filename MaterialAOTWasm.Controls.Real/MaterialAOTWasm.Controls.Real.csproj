@@ -16,9 +16,11 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <!-- The stubs the pass gives a page: two controls call Dom, and two take
-         the arguments of a details toggle. -->
+    <!-- The stubs the pass gives a page: the controls call Dom, two take the
+         arguments of a details toggle, and the sign-in controls read the
+         session and the API. Env.cs holds the session and the API calls too. -->
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Dom.cs" />
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Env.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
   </ItemGroup>
 

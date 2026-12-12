@@ -158,7 +158,26 @@ public sealed class RendererTests
 
         new ComponentTree().Build(new OrderedHost());
 
-        Assert.Equal(new[] { "parameters", "render" }, Ordered.Steps);
+        // The setup step comes first, as it does in Blazor: a control that makes
+        // its listener there needs it before the first paint.
+        Assert.Equal(new[] { "initialized", "parameters", "render" }, Ordered.Steps);
+    }
+
+    [Fact]
+    public void AnInitializedStepRunsOnceForEachControl()
+    {
+        // A control that listens in OnInitialized must not add a second listener
+        // when it paints again. The renderer keeps the instance, so the step runs
+        // one time for it.
+        Ordered.Steps.Clear();
+
+        var tree = new ComponentTree();
+        var page = new OrderedHost();
+
+        tree.Build(page);
+        tree.Build(page);
+
+        Assert.Equal(1, Ordered.Steps.FindAll(step => step == "initialized").Count);
     }
 
     [Fact]
@@ -241,6 +260,8 @@ public sealed class RendererTests
 
         [Parameter]
         public string Text { get; set; } = string.Empty;
+
+        protected override void OnInitialized() => Steps.Add("initialized");
 
         protected override void OnParametersSet() => Steps.Add("parameters");
 
