@@ -27,6 +27,7 @@ internal static class ComponentsSection
             GridDemo(),
             NavKitDemo(),
             Step8Demo(),
+            ParitySpecimen(),
             Fields(),
             Pickers(),
             Signals(),
@@ -299,6 +300,59 @@ internal static class ComponentsSection
             "This cannot be undone.",
             () => Ui.Notify("Deleted."),
             "Delete")).Root);
+
+        return card.Root;
+    }
+
+    private static DomNode ParitySpecimen()
+    {
+        var card = Ui.Specimen(
+            "widgets",
+            "Marks, pictures, charts and layers",
+            "Nine controls that the .razor library had first: a marked search result, a framed picture, a box that can be a link, a row of avatars, a bar of actions, three charts, a colour picker, a date range and an overlay.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        demo.Add(new Highlighter("The Material 3 design system", "design").Root);
+
+        var media = new Cluster("12px");
+        media.Add(new Image(
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='96'%3E%3Crect width='160' height='96' fill='%236750a4'/%3E%3C/svg%3E",
+            "A purple block").Width("160px").Height("96px").Radius("large").Root);
+
+        var group = new AvatarGroup().Max(3).Count(12);
+        group.Add(new Avatar("AL").Root);
+        group.Add(new Avatar("BK").Root);
+        group.Add(new Avatar("CD").Root);
+        media.Add(group.Root);
+        demo.Add(media.Root);
+
+        demo.Add(new Element("#components").Class("md-pill").Text("A box that is a link").Root);
+
+        var bar = new ToolBar("Project actions");
+        bar.AddStart(new IconButton("menu", "Menu").Root);
+        bar.Text("api-1 · eu-west-1");
+        bar.AddEnd(new Button("Refresh", ButtonVariant.Text, () => Ui.Notify("Refreshed.")).Root);
+        demo.Add(bar.Root);
+
+        var charts = new Cluster("12px");
+        charts.Add(new Chart(12, 18, 9, 26, 22, 31, 24).Label("Requests").Root);
+        charts.Add(new Chart(new[] { 2d, 5d, 1d, 0d, 4d, 6d })
+            .Variant("bar").ShowGrid(false).Height(120).Label("Errors").Root);
+        charts.Add(new Chart(7).Variant("area").Color("#6750a4").Label("Memory").Root);
+        demo.Add(charts.Root);
+
+        demo.Add(new ColorPicker("Accent", "#6750a4", value => Ui.Notify("Accent: " + value)).Root);
+
+        demo.Add(new DateRangePicker("From", "To", range => Ui.Notify(range.Days + " days."))
+            .Span(new DateTime(2026, 12, 1), new DateTime(2026, 12, 12))
+            .Supporting("Two dates, in order.")
+            .Root);
+
+        var layer = new Overlay(Dom.Paragraph("md-text", "A layer above the page. A click on the dim closes it."))
+            .ZIndex(180)
+            .OnClose(() => Ui.Notify("The overlay closed."));
+        demo.Add(new Button("Show the overlay", ButtonVariant.Tonal, () => layer.Open()).Root);
 
         return card.Root;
     }

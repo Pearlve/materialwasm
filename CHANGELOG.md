@@ -27,6 +27,13 @@ that returns the control, and its handler gets the value it needs.
   `1–10 of 137 rows`, and lets the user pick the rows per page with
   `PageSizes` and `OnPageSize`. `Total` and `RowsPerPage` came with it.
 - `DomNode` has `OnKeyDown(key, handler)`.
+- The C# path has the nine controls that the `.razor` library had first:
+  `Highlighter`, `Image`, `Element`, `AvatarGroup`, `ToolBar`, `Chart`,
+  `ColorPicker`, `DateRangePicker` and `Overlay`. Both paths draw the same
+  markup, so one stylesheet serves them.
+- A `.razor` overlay runs the page's close handler after the paint, so the page
+  shows the change at once, and the renderer no longer paints from within a
+  paint.
 
 ## 0.3.1
 

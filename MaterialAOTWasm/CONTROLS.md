@@ -420,6 +420,26 @@ page.Add(color.Root);
 
 Members: `Value`, `Root`. Without `colors` the field shows six colours.
 
+### ColorPicker
+
+A row of colour swatches with one chosen, and a hex field beside them.
+
+```csharp
+public ColorPicker(string label, string value, Action<string>? onChange = null)
+```
+
+```csharp
+var accent = new ColorPicker("Accent", "#6750a4", value => Aot.Log("accent: " + value));
+accent.Colors("#6750a4", "#0b57d0", "#146c2e");
+page.Add(accent.Root);
+```
+
+Members: `Value`, `OnChange(Action<string>)`, `Colors(params string[])`,
+`ShowInput(bool)`, `Disabled(bool)`, `SetValue(string)`, `Size(ControlSize)`,
+`Small()`, `Large()`, `Input`, `Root`. The field reports on Enter and on a move
+away, and only for `#rgb` or `#rrggbb`; the short form grows to the long form.
+Without `Colors` the picker shows six colours of the theme.
+
 ### SelectField
 
 A list of options, one of them chosen.
@@ -975,6 +995,90 @@ page.Add(new Stepper(new[] { "Cart", "Address", "Payment" }, 1).Root);
 
 ## Data display
 
+### Highlighter
+
+Text with each part that matches a term marked, as a search result shows it.
+
+```csharp
+public Highlighter(string text, string? term = null)
+```
+
+```csharp
+page.Add(new Highlighter("The Material 3 design system", "design").Root);
+```
+
+Members: `Text(string)`, `Term(string?)`, `CaseSensitive(bool)`, `Remove`.
+
+### Image
+
+A picture with a shape and a frame, so the layout does not move while it loads.
+
+```csharp
+public Image(string src, string alt = "")
+```
+
+```csharp
+page.Add(new Image("cover.png", "A cover").Width("160px").Radius("large").Root);
+```
+
+Members: `Alt`, `Width`, `Height`, `Fit("cover"|"contain")`,
+`Radius("none"|"small"|"normal"|"large"|"circle")`, `Loading`, `Remove`.
+
+### Element
+
+A box for any content, as a link when it has an address.
+
+```csharp
+public Element(string? href = null)
+```
+
+```csharp
+page.Add(new Element().Class("md-pill").Add(Dom.Span("md-text", "A box")).Root);
+page.Add(new Element("#data").Class("md-pill").Text("A box that is a link").Root);
+```
+
+Members: `Add(DomNode)`, `Text(string)`, `Target(string)`, `Class(string)`,
+`Remove`.
+
+### AvatarGroup
+
+A row of avatars that overlap, with a count for the people beyond the limit.
+
+```csharp
+public AvatarGroup()
+```
+
+```csharp
+var group = new AvatarGroup().Max(3).Count(12);
+group.Add(new Avatar("AL").Root);
+group.Add(new Avatar("BK").Root);
+page.Add(group.Root);
+```
+
+Members: `Add(DomNode)`, `Max(int)`, `Count(int)`, `Size(ControlSize)`, `Remove`.
+
+### Chart
+
+A small chart of numbers: a line, bars or a filled band.
+
+```csharp
+public Chart(params double[] values)
+public Chart(IEnumerable<double> values)
+```
+
+```csharp
+page.Add(new Chart(12, 18, 9, 26, 22).Label("Requests").Root);
+page.Add(new Chart(new[] { 2d, 5d, 1d, 4d }).Variant("bar").ShowGrid(false).Root);
+page.Add(new Chart(7).Variant("area").Color("#6750a4").Height(120).Root);
+```
+
+Members: `SetValues(IEnumerable<double>)`, `AddValue(double)`, `Variant(string)`
+of `"line"`, `"bar"` or `"area"`, `Height(int)`, `Label(string)`, `Color(string)`,
+`ShowGrid(bool)`, `Size(ControlSize)`, `Small()`, `Large()`, `Root`, `Plot`,
+`Count`. The picture is one block of SVG text inside `Plot`, so the page needs
+no SVG element of its own. An empty list draws the baseline and the grid alone,
+and one value draws a short mark.
+
 ### TreeView
 
 A nested list. A row with children opens and closes on a click, and the caret
@@ -1467,6 +1571,29 @@ matches, a click runs its own command, and Escape closes the dialog. The arrow
 keys move between the commands, Home and End jump to the ends, and Enter runs
 the focused command.
 
+### Overlay
+
+A layer above the page that holds content, with a dim behind it.
+
+```csharp
+public Overlay(DomNode content)
+```
+
+```csharp
+var layer = new Overlay(Dom.Paragraph("md-text", "A layer above the page."))
+    .Placement("center")
+    .ZIndex(180)
+    .OnClose(() => Aot.Log("closed"));
+
+page.Add(new Button("Show", ButtonVariant.Tonal, layer.Open).Root);
+```
+
+Members: `Root`, `Content`, `IsOpen`, `Open()`, `Close()`, `OnOpen`, `OnClose`,
+`Placement("center"|"top"|"bottom"|"start"|"end")`, `Backdrop(bool)`,
+`Light(bool)`, `ZIndex(int)`, `Size(ControlSize)`, `Small()`, `Large()`, `Remove`.
+A click on the dim closes the layer. The layer is not a dialog of the browser,
+so the Escape key does nothing unless the page listens for it.
+
 ### Menu
 
 A list that opens from a trigger.
@@ -1835,6 +1962,25 @@ page.Add(split.Root);
 Members: `Start`, `End`, `Root`. The divider is fixed. C# has no pointer
 position, so the panes cannot be dragged; use `ratio` to set the share.
 
+### ToolBar
+
+A bar of actions across the top of a page or a panel.
+
+```csharp
+public ToolBar(string? label = null)
+```
+
+```csharp
+var bar = new ToolBar("Project actions");
+bar.AddStart(new IconButton("menu", "Menu").Root);
+bar.Text("api-1 · eu-west-1");
+bar.AddEnd(new Button("Refresh", ButtonVariant.Text).Root);
+page.Add(bar.Root);
+```
+
+Members: `AddStart(DomNode)`, `Add(DomNode)`, `Text(string)`, `AddEnd(DomNode)`,
+`Label(string)`, `Size(ControlSize)`, `Small()`, `Large()`, `Remove`.
+
 ### AppShell
 
 A top bar, an optional navigation rail and the main area, in one call. The
@@ -1978,6 +2124,30 @@ page.Add(time.Root);
 ```
 
 Members: `Value`.
+
+### DateRangePicker
+
+Two date fields for one span of time, with the browser's own date input.
+
+```csharp
+public DateRangePicker(string fromLabel = "From", string toLabel = "To",
+                       Action<Range>? onChange = null)
+```
+
+```csharp
+var span = new DateRangePicker("From", "To", range => Aot.Log("days: " + range.Days))
+    .Supporting("Two dates, in order.");
+span.Span(new DateTime(2026, 12, 1), new DateTime(2026, 12, 12));
+page.Add(span.Root);
+```
+
+Members: `From(DateTime?)`, `To(DateTime?)`, `Span(DateTime?, DateTime?)`,
+`FirstDate`, `LastDate`, `Days`, `Min`, `Max`, `Error(string?)`,
+`Supporting(string?)`, `Required(bool)`, `Disabled(bool)`, `OnChange`,
+`Size(ControlSize)`, `Small()`, `Large()`, `Remove`, `Root`. `OnChange` runs with
+`Range.From`, `Range.To` and `Range.Days` only when both ends are set and the
+first is not later than the last. The picker of each end stops at the date of
+the other.
 
 ## Signals
 

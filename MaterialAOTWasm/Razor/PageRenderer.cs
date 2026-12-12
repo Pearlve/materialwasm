@@ -29,10 +29,6 @@ public sealed class PageRenderer
     // starting another one.
     private bool _painting;
 
-    // True when a handler asked for a paint while a paint ran. A handler of a
-    // parameter change runs inside the paint, so its change shows only in the
-    // next one.
-    private bool _again;
 
     public PageRenderer(ComponentBase component)
     {
@@ -47,14 +43,7 @@ public sealed class PageRenderer
     /// </summary>
     public static void PaintIfMounted()
     {
-        if (_current is null) return;
-
-        if (_current._painting)
-        {
-            _current._again = true;
-            return;
-        }
-
+        if (_current is null || _current._painting) return;
         _current.Paint();
     }
 
@@ -71,21 +60,6 @@ public sealed class PageRenderer
         _painting = true;
         try { Sync(_host, _slots, _tree.Build(_component), string.Empty); }
         finally { _painting = false; }
-
-        // A handler that ran during the paint asked for another one, so the page
-        // shows what it changed. Two more is enough for that, and the cap keeps a
-        // page that always changes from painting for ever.
-        var extra = 0;
-        while (_again && extra < 2)
-        {
-            extra++;
-            _again = false;
-            _painting = true;
-            try { Sync(_host, _slots, _tree.Build(_component), string.Empty); }
-            finally { _painting = false; }
-        }
-
-        _again = false;
     }
 
     private void Sync(DomNode parent, List<Slot> old, List<RenderNode> nodes, string path)

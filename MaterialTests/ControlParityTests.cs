@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using MaterialWasm;
+
+namespace MaterialTests;
+
+/// <summary>
+/// The nine controls that the C# path took from the `.razor` library. Each test
+/// reads the markup the control builds, because that markup is what the
+/// stylesheet of the two paths covers.
+/// </summary>
+public sealed class ControlParityTests
+{
+    private static FakeElement Element(DomNode node) => (FakeElement)node.Handle;
+
+    /// <summary>Counts the parts of a markup text, so a test can count the bars of a chart.</summary>
+    private static int Parts(string text, string part)
+    {
+        var count = 0;
+        var at = 0;
+
+        while (true)
+        {
+            var found = text.IndexOf(part, at, StringComparison.Ordinal);
+            if (found < 0) return count;
+
+            count++;
+            at = found + part.Length;
+        }
+    }
+
+    [Fact]
+    public void AHighlighterMarksEveryMatchOfTheTerm()
+    {
+        var text = Element(new Highlighter("Design and design", "design").Root);
+
+        Assert.Equal(3, text.Children.Count);
+        Assert.Equal("mark", text.Children[0].Tag);
+        Assert.Equal("Design", text.Children[0].Text);
+        Assert.Equal(" and ", text.Children[1].Text);
+        Assert.Equal("mark", text.Children[2].Tag);
+
+        // With the same case only, the first word stops being a match.
+        var strict = Element(new Highlighter("Design and design", "design").CaseSensitive(true).Root);
+
+        Assert.Equal(2, strict.Children.Count);
+        Assert.Equal("span", strict.Children[0].Tag);
+        Assert.Equal("mark", strict.Children[1].Tag);
+    }
+
+    [Fact]
+    public void AnImageSetsItsAddressItsAltAndItsShape()
+    {
+        var image = new Image("cover.png", "A cover")
+            .Width("160px")
+            .Height("96px")
+            .Radius("large")
+            .Fit("contain");
+        var element = Element(image.Root);
+
+        Assert.Equal("img", element.Tag);
+        Assert.Equal("cover.png", element.Attributes["src"]);
+        Assert.Equal("A cover", element.Attributes["alt"]);
+        Assert.Equal("lazy", element.Attributes["loading"]);
+        Assert.Equal("160px", element.Styles["width"]);
+        Assert.Equal("96px", element.Styles["height"]);
+        Assert.True(element.HasClass("md-image--large"));
+        Assert.True(element.HasClass("md-image--contain"));
+
+        // A new radius takes the old class off, so one class stands at a time.
+        image.Radius("circle");
+
+        Assert.True(element.HasClass("md-image--circle"));
+        Assert.False(element.HasClass("md-image--large"));
+    }
+
+    [Fact]
+    public void AnElementIsABoxOrALink()
+    {
+        var box = Element(new Element().Class("md-pill").Text("A box").Root);
+
+        Assert.Equal("div", box.Tag);
+        Assert.True(box.HasClass("md-pill"));
+        Assert.Single(box.Children);
+        Assert.Equal("A box", box.Children[0].Text);
+
+        var link = Element(new Element("#data").Target("_blank").Class("md-pill md-tall").Root);
+
+        Assert.Equal("a", link.Tag);
+        Assert.Equal("#data", link.Attributes["href"]);
+        Assert.Equal("_blank", link.Attributes["target"]);
+        Assert.True(link.HasClass("md-pill"));
+        Assert.True(link.HasClass("md-tall"));
+
+        // A new class takes the classes of the last call off, one token each.
+        var later = new Element("#data").Class("md-pill");
+        later.Class("md-tall");
+
+        Assert.True(Element(later.Root).HasClass("md-tall"));
+        Assert.False(Element(later.Root).HasClass("md-pill"));
+    }
+
+    [Fact]
+    public void AnAvatarGroupCountsThePeopleBeyondTheLimit()
+    {
+        var group = new AvatarGroup().Max(2).Count(5);
+        group.Add(new Avatar("AL").Root);
+        group.Add(new Avatar("BK").Root);
+
+        var row = Element(group.Root);
+
+        Assert.Equal(3, row.Children.Count);
+        Assert.Equal("AL", row.Children[0].Text);
+        Assert.Equal("BK", row.Children[1].Text);
+        Assert.Equal("+3", row.Children[2].Text);
+
+        // The count stays at the end when the page raises it.
+        group.Count(9);
+
+        Assert.Equal("+7", row.Children[2].Text);
+
+        // No count when every person has an avatar.
+        group.Count(2);
+
+        Assert.Equal(2, row.Children.Count);
+        Assert.Equal("BK", row.Children[1].Text);
+    }
+
+    [Fact]
+    public void AToolBarKeepsItsStartItsMiddleAndItsEndInOrder()
+    {
+        var bar = new ToolBar("Project actions");
+        bar.AddEnd(Dom.Span("md-text", "End"));
+        bar.Text("api-1");
+        bar.AddStart(Dom.Span("md-text", "Start"));
+
+        var root = Element(bar.Root);
+
+        Assert.Equal("toolbar", root.Attributes["role"]);
+        Assert.Equal("Project actions", root.Attributes["aria-label"]);
+        Assert.Equal(3, root.Children.Count);
+        Assert.True(root.Children[0].HasClass("md-toolbar__start"));
+        Assert.True(root.Children[1].HasClass("md-toolbar__body"));
+        Assert.True(root.Children[2].HasClass("md-toolbar__end"));
+        Assert.Single(root.Children[1].Children);
+        Assert.Equal("api-1", root.Children[1].Children[0].Text);
+
+        // An empty bar holds the middle and nothing beside it.
+        var empty = Element(new ToolBar().Root);
+
+        Assert.Single(empty.Children);
+        Assert.False(empty.Attributes.ContainsKey("aria-label"));
+    }
+
+    [Fact]
+    public void AChartDrawsItsNumbersAndDrawsAgain()
+    {
+        var chart = new Chart(12, 18, 9).Variant("bar").Height(120);
+        var plot = Element(chart.Plot);
+
+        Assert.Equal("120px", plot.Styles["height"]);
+        Assert.True(plot.HasClass("md-chart__plot"));
+        Assert.Equal(3, Parts(plot.Html, "<rect class=\"md-chart__bar\""));
+        Assert.True(Element(chart.Root).HasClass("md-chart--bar"));
+
+        chart.SetValues(new[] { 1d, 2d });
+
+        Assert.Equal(2, chart.Count);
+        Assert.Equal(2, Parts(plot.Html, "<rect class=\"md-chart__bar\""));
+
+        // A name adds the span above the picture, and no name takes it away.
+        chart.Label("Requests");
+
+        var root = Element(chart.Root);
+        Assert.Equal(2, root.Children.Count);
+        Assert.True(root.Children[0].HasClass("md-chart__label"));
+        Assert.Equal("Requests", root.Children[0].Text);
+        Assert.Equal("Requests", plot.Attributes["aria-label"]);
+
+        chart.Label(string.Empty);
+
+        Assert.Single(root.Children);
+        Assert.Equal("Chart", plot.Attributes["aria-label"]);
+    }
+
+    [Fact]
+    public void AColorPickerReportsOneColourOnce()
+    {
+        var picked = new List<string>();
+        var picker = new ColorPicker("Accent", "#6750a4", picked.Add).Colors("#6750a4", "#0b57d0");
+
+        var root = Element(picker.Root);
+        var row = root.Children[1];
+        var input = Element(picker.Input);
+
+        Assert.Equal(2, row.Children.Count);
+        Assert.True(row.Children[0].HasClass("md-color-picker__swatch--selected"));
+
+        // A second click on the colour in use reports nothing.
+        row.Children[1].Click();
+        row.Children[1].Click();
+
+        Assert.Equal(new[] { "#0b57d0" }, picked);
+        Assert.Equal("#0b57d0", picker.Value);
+        Assert.True(row.Children[1].HasClass("md-color-picker__swatch--selected"));
+        Assert.False(row.Children[0].HasClass("md-color-picker__swatch--selected"));
+
+        // A typed colour reports the long form when the field loses the focus.
+        input.Value = "#FF0000";
+        input.Input("#FF0000");
+        input.Click();
+
+        Assert.Equal("#ff0000", picker.Value);
+        Assert.Equal(2, picked.Count);
+
+        // A text that is not a colour reports nothing and shows the hint.
+        input.Value = "red";
+        input.Input("red");
+        input.Click();
+
+        Assert.Equal(2, picked.Count);
+        Assert.Equal("#ff0000", picker.Value);
+        Assert.False(root.Children[3].Attributes.ContainsKey("hidden"));
+    }
+
+    [Fact]
+    public void ADateRangePickerWritesBothEndsAndReportsTheSpan()
+    {
+        var ranges = new List<DateRangePicker.Range>();
+        var span = new DateRangePicker("From", "To", ranges.Add);
+
+        var root = Element(span.Root);
+        var fromInput = root.Children[0].Children[0].Children[0];
+        var toInput = root.Children[2].Children[0].Children[0];
+
+        span.Span(new DateTime(2026, 12, 1), new DateTime(2026, 12, 12));
+
+        Assert.Equal("2026-12-01", fromInput.Value);
+        Assert.Equal("2026-12-12", toInput.Value);
+        Assert.Equal(12, span.Days);
+        Assert.Single(ranges);
+        Assert.Equal(12, ranges[0].Days);
+
+        // Each picker stops at the date of the other end.
+        Assert.Equal("2026-12-12", fromInput.Attributes["max"]);
+        Assert.Equal("2026-12-01", toInput.Attributes["min"]);
+
+        // A date the user clears leaves a text of no letters, not a missing value.
+        fromInput.Value = string.Empty;
+        fromInput.Input(string.Empty);
+
+        Assert.Equal(string.Empty, fromInput.Value);
+        Assert.Null(span.FirstDate);
+
+        // A span that turns round reports nothing and takes a mark.
+        var turned = new List<DateRangePicker.Range>();
+        var bad = new DateRangePicker("From", "To", turned.Add);
+        bad.Span(new DateTime(2026, 12, 12), new DateTime(2026, 12, 1));
+
+        Assert.Empty(turned);
+        Assert.Equal(0, bad.Days);
+        Assert.True(Element(bad.Root).HasClass("md-range--reversed"));
+    }
+
+    [Fact]
+    public void AnOverlayClosesOnAClickOnTheDim()
+    {
+        var closes = 0;
+        var layer = new Overlay(Dom.Paragraph("md-text", "A layer.")).OnClose(() => closes++);
+
+        var root = Element(layer.Root);
+        var dim = root.Children[0];
+
+        Assert.True(root.Attributes.ContainsKey("hidden"));
+        Assert.Single(Element(layer.Content).Children);
+
+        layer.Open();
+
+        Assert.True(layer.IsOpen);
+        Assert.False(root.Attributes.ContainsKey("hidden"));
+
+        // A click on the dim closes the layer, and a second close does nothing.
+        dim.Click();
+        dim.Click();
+
+        Assert.False(layer.IsOpen);
+        Assert.Equal(1, closes);
+        Assert.True(root.Attributes.ContainsKey("hidden"));
+
+        layer.Close();
+
+        Assert.Equal(1, closes);
+
+        // Remove takes the layer off the page.
+        layer.Remove();
+
+        Assert.True(root.Removed);
+    }
+}

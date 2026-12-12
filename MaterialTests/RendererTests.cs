@@ -176,30 +176,17 @@ public sealed class RendererTests
     }
 
     [Fact]
-    public void AHandlerThatAsksForAPaintDuringAPaintGetsOneMore()
+    public void APaintAskedForDuringAPaintIsDropped()
     {
-        // A control runs a page handler from its parameter step, which is inside
-        // the paint, so the page's tree for that pass is already built. The
-        // renderer must paint once more, or the page shows the value it had
-        // before the handler ran.
-        var page = new RepaintHost();
-
-        MountPage(page);
-
-        Assert.Equal(2, page.Paints);
-        Assert.Equal(1, page.Closed);
-    }
-
-    [Fact]
-    public void AHandlerThatAlwaysAsksForAPaintStopsAfterTwoMore()
-    {
-        // The extra paint is capped, so a page that always changes cannot paint
-        // for ever.
+        // A handler of a parameter change runs inside the paint, and the page's
+        // tree for that pass is already built. The renderer drops the request, so
+        // a page never paints from within a paint. A control that must show such
+        // a change runs its handler after the paint, as the overlay does.
         var page = new AlwaysRepaintHost();
 
         MountPage(page);
 
-        Assert.Equal(3, page.Paints);
+        Assert.Equal(1, page.Paints);
     }
 
     /// <summary>
@@ -414,25 +401,6 @@ public sealed class RendererTests
         }
     }
 
-    /// <summary>A page whose child asks for a paint once, from its parameter step.</summary>
-    private sealed class RepaintHost : ComponentBase
-    {
-        public int Paints { get; private set; }
-
-        public int Closed { get; private set; }
-
-        public void ClosedOnce() => Closed++;
-
-        protected override void BuildRenderTree(RenderTreeBuilder builder)
-        {
-            Paints++;
-
-            builder.OpenComponent<RepaintChild>(0);
-            builder.AddComponentParameter(1, "OnClose", EventCallback.Factory.Create(this, ClosedOnce));
-            builder.CloseComponent();
-        }
-    }
-
     /// <summary>A page whose child asks for a paint on every parameter step.</summary>
     private sealed class AlwaysRepaintHost : ComponentBase
     {
@@ -445,26 +413,6 @@ public sealed class RendererTests
             builder.OpenComponent<AlwaysRepaintChild>(0);
             builder.CloseComponent();
         }
-    }
-
-    /// <summary>A control that runs the page's handler once, then asks for a paint.</summary>
-    private sealed class RepaintChild : ComponentBase
-    {
-        [Parameter]
-        public EventCallback OnClose { get; set; }
-
-        private bool _asked;
-
-        protected override void OnParametersSet()
-        {
-            if (_asked) return;
-
-            _asked = true;
-            _ = OnClose.InvokeAsync();
-            StateHasChanged();
-        }
-
-        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, "child");
     }
 
     /// <summary>A control that asks for a paint on every parameter step.</summary>

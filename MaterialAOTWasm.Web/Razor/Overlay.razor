@@ -69,14 +69,17 @@
         if (Open == _wasOpen) return;
         _wasOpen = Open;
 
-        // The control gets its parameters before a render, and a render cannot
-        // wait, so the page's handler runs as this step ends. The page paints
-        // again after it, so the change the handler made shows at once.
-        if (!Open)
-        {
-            _ = OnClose.InvokeAsync();
-            StateHasChanged();
-        }
+        // The close of the page runs after this paint, so the page is drawn when
+        // its handler runs, and the paint that handler asks for is not a nested
+        // one.
+        if (!Open) Dom.After(Closed);
+    }
+
+    /// <summary>Runs the page's close handler, then paints the page it changed.</summary>
+    private void Closed()
+    {
+        _ = OnClose.InvokeAsync();
+        StateHasChanged();
     }
 
     /// <summary>

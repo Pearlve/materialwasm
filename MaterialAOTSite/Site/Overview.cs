@@ -48,7 +48,7 @@ internal static class Overview
         copy.Add(actions);
 
         var stats = Dom.Div("md-hero__stats");
-        stats.Add(Stat("98", "Material controls"));
+        stats.Add(Stat("107", "Material controls"));
         stats.Add(Stat("2", "Color schemes"));
         stats.Add(Stat("5", "Accent palettes"));
         stats.Add(Stat("0", "JS frameworks"));
