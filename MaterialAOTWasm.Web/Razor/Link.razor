@@ -1,5 +1,5 @@
 @* A text link, with the colour and the underline of Material 3. *@
-<a class="@Css" href="@Href" target="@LinkTarget" rel="@Rel"
+<a class="@Css" href="@(Disabled ? null : Href)" target="@LinkTarget" rel="@Rel"
    aria-disabled="@(Disabled ? "true" : null)" @attributes="Attributes">
     @if (ChildContent is not null)
     {
