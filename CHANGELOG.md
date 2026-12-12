@@ -52,6 +52,15 @@ that returns the control, and its handler gets the value it needs.
   one time for each instance, as Blazor does. A control that sets itself up
   there, as `PageGate` does with its listener and its call to `AuthApi.Me`, now
   works.
+- `NavigationDrawer` reports `OnToggle` in both paths, with `true` when the drawer
+  expands and `false` when it collapses. The C# drawer also has `IsOpen`.
+  `.razor` reports each change of `Open`, because the page holds that value.
+- The sign-in card takes controls of the page in both paths: `Extras` in C# and
+  `Extra` in `.razor`, under the two fields and above the button. The C#
+  `PageGate` gives the card it shows as `Card`, and a `.razor` page passes
+  `Extra` on the card itself, so a second way in needs no screen of its own.
+  The two demo sites no longer ask a guest to sign in, and each shows the card
+  with an extra control as a specimen.
 
 ## 0.3.1
 

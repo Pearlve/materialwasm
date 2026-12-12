@@ -3,9 +3,9 @@
    library, and the theme switch calls the same MaterialTheme the C# page uses.
    The theme names are written in full: `Icons` here is the page's own.
 
-   The gate holds the whole site back until a person signs in, and a 401 from
-   the API brings the sign-in card back. *@
-<PageGate Note="Try ada@example.com with any password.">
+   The demo shows every control at once, so it asks for no sign-in. A real app
+   holds the site back with `<PageGate>` and puts the sign-in card, or a screen
+   of its own, in front of it. *@
 <div class="md-site">
     <TopAppBar Title="MaterialWasm" OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
         <Leading>
@@ -105,7 +105,6 @@
 
     <SiteFooter />
 </div>
-</PageGate>
 
 @code {
     private bool _drawer;

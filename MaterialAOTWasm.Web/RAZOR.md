@@ -238,6 +238,10 @@ every rule here keeps the page tidy, and does not guard the API.
   card, and `Login` is a sign-in screen of your own. The gate asks `AuthApi.Me`
   when it appears, so a cookie that is still live opens it after a reload, and a
   401 or a 403 brings the card back.
+- The sign-in card takes controls of the page: `<SignInCard Extra="…">` puts
+  them under the two fields and above the button. A gate shows that card as it
+  is, so a page puts its extra controls on the card. A second way in, such as a
+  passkey or a company single sign-on, needs no screen of its own.
 
 ```razor
 <PageGate Note="Use your work email.">
@@ -266,3 +270,6 @@ no dead listener behind.
 - `Tooltip`: `Placement` is `"top"`, `"bottom"`, `"start"` or `"end"`, `Arrow`
   puts a small arrow against the content, `Delay` is the wait in milliseconds
   before the tip shows, and `Disabled` keeps the tip away.
+- `NavigationDrawer`: `Open` shows the drawer and its scrim over the page, and
+  `OnToggle` runs with the new state when `Open` changes, so one page can keep
+  the drawer, the app bar and the rest of the shell in step.

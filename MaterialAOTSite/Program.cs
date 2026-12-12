@@ -57,13 +57,10 @@ public static unsafe class App
         site.Add(main);
         site.Add(Chrome.Footer());
 
-        // The gate shows the page only to a person who signed in. The demo
-        // answers the sign-in in the page, so ada@example.com opens it.
-        var gate = new PageGate().Note("Try ada@example.com with any password.");
-        gate.Add(site);
-        gate.Check();
-
-        Dom.Mount("#app", gate.Root);
+        // The demo shows every control at once, so it asks for no sign-in. A real
+        // app holds the page back with `new PageGate().Add(site)`, and the demo
+        // answers that API in the page.
+        Dom.Mount("#app", site);
 
         // The bar and the drawer paint first. The sections arrive one per tick,
         // so the page is usable before the last section exists.

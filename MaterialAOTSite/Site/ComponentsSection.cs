@@ -431,6 +431,11 @@ internal static class ComponentsSection
         // The page answers the sign-in itself, as Program.cs sets it.
         var signIn = new SignInCard("Sign in", "Sign in").Note("ada@example.com, with any password.");
 
+        // Your own controls go in the slot under the fields, so a second way in
+        // needs no screen of its own. A whole screen of your own goes in
+        // PageGate.Login.
+        signIn.Extras.Add(new Button("Use a passkey", ButtonVariant.Outlined, () => Aot.Log("passkey")).Root);
+
         var admin = new Card(CardVariant.Filled)
             .Title("The admin panel")
             .Body("Only a person with the Admin role sees this card.")

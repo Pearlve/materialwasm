@@ -10,6 +10,7 @@
 }
 
 @code {
+    /// <summary>True while the drawer is open and its scrim shows.</summary>
     [Parameter] public bool Open { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -17,6 +18,9 @@
 
     /// <summary>Runs when the scrim is pressed.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClose { get; set; }
+
+    /// <summary>Runs when the drawer opens or closes, with the new state.</summary>
+    [Parameter] public EventCallback<bool> OnToggle { get; set; }
 
     [Parameter] public RenderFragment? Header { get; set; }
 
@@ -27,7 +31,26 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    // The state of the last paint. The page holds Open, so the drawer reports
+    // each change it sees, and a paint that keeps the value reports nothing.
+    private bool? _was;
+
     private string Css => (Open ? "md-drawer md-drawer--open" : "md-drawer") + MaterialControl.SizeCss(Size);
 
     private string AriaHidden => Open ? "false" : "true";
+
+    protected override void OnParametersSet()
+    {
+        if (_was is { } was && was != Open && OnToggle.HasDelegate)
+        {
+            var now = Open;
+
+            // The paint that shows the change is the one that runs now, so the
+            // handler waits for it: a page that changes more of the shell from
+            // its handler sees that change in the next paint.
+            Dom.After(() => OnToggle.InvokeAsync(now));
+        }
+
+        _was = Open;
+    }
 }

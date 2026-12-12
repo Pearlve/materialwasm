@@ -24,6 +24,12 @@ public sealed class PageGate
     /// <summary>True when a person signed in, so the page shows.</summary>
     public bool Open { get; private set; }
 
+    /// <summary>
+    /// The card a guest sees, so the page puts its own controls in
+    /// <see cref="SignInCard.Extras"/> without building a whole screen.
+    /// </summary>
+    public SignInCard Card => _card;
+
     public PageGate()
     {
         Root = Dom.Div("md-pagegate");

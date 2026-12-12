@@ -152,7 +152,11 @@
     <h3>Sign in</h3>
     <p class="md-text">Try <strong>ada@example.com</strong> with any password. The demo answers in the page, and a real app sets the address of its API.</p>
     <SignInCard Title="Sign in" Action="Sign in" Note="ada@example.com, with any password."
-                OnSignIn="SignedIn" OnError="Failed" />
+                OnSignIn="SignedIn" OnError="Failed">
+        <Extra>
+            <Button Label="Use a passkey" Variant="outlined" OnClick="Passkey" />
+        </Extra>
+    </SignInCard>
 
     <AuthorizeView Roles="Admin">
         <ChildContent>
@@ -262,6 +266,9 @@
 
     /// <summary>The card reports what the API said when it said no.</summary>
     private void Failed(string text) => _authNote = text;
+
+    /// <summary>A control of the page, in the slot under the fields of the card.</summary>
+    private void Passkey(MouseEventArgs args) => _authNote = "A passkey would open the session here.";
 
     private void SignOut()
     {

@@ -25,6 +25,11 @@
         </div>
     </label>
 
+    @if (Extra is not null)
+    {
+        <div class="md-signin__extras">@Extra</div>
+    }
+
     <button type="button" class="md-button md-button--filled md-signin__submit"
             disabled="@_busy" aria-busy="@(_busy ? "true" : null)" @onclick="Submit">@Action</button>
 
@@ -48,6 +53,12 @@
 
     /// <summary>A line under the name, for a hint.</summary>
     [Parameter] public string Note { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Controls of your own, such as a second way in or a link for a forgotten
+    /// password. They sit under the two fields and above the button.
+    /// </summary>
+    [Parameter] public RenderFragment? Extra { get; set; }
 
     /// <summary>Runs with the person when the API lets them in.</summary>
     [Parameter] public EventCallback<User> OnSignIn { get; set; }

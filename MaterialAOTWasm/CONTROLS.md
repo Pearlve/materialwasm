@@ -2079,7 +2079,9 @@ page.Add(drawer.Root);
 
 Members: `AddSection(string)`, `AddItem(string icon, string label, string targetId, bool active)`,
 `AddExternalItem(string icon, string label, string href)`, `Open()`, `Close()`,
-`Toggle()`, `RemoveScrim()`, `Header`, `Items`, `Footer`. The drawer puts a mobile
+`Toggle()`, `RemoveScrim()`, `Header`, `Items`, `Footer`. `OnToggle(Action<bool>)` runs
+with the new state when the drawer opens or closes, and `IsOpen` reads that state.
+The drawer puts a mobile
 scrim on the page body. `RemoveScrim` takes it off and frees its handler, for a
 page that builds the drawer again.
 
@@ -2355,12 +2357,16 @@ AuthApi.Me(user => Aot.Log("signed in as " + user.Name));
   `Policy("admin.only")`, `Refresh`, `Allowed`, `Remove`.
 - `SignInCard` is the form: `OnSignIn(Action<User>)`, `OnError(Action<string>)`,
   `Email(text)`, `EmailInput`, `PasswordInput`, `Submit`, `Clear`, `Error`,
-  `Busy`. It asks for both fields first, and says what the API said.
+  `Busy`, `Extras`. It asks for both fields first, and says what the API said.
+- `Extras` is a slot for controls of the page: it sits under the two fields and
+  above the button. A page adds a second way in, a link for a forgotten
+  password, or any control of its own there, and the slot takes no room while it
+  is empty.
 - `PageGate` holds a whole page back: `Add(node)` is the page, `Note(text)` is a
-  hint on the card, `Login(node)` is a sign-in screen of your own, `Open` says
-  whether the page shows, `Check()` asks the API who the person is, and `Remove`
-  takes the gate away. A guest sees a `SignInCard`, and a 401 or a 403 from the
-  API brings it back.
+  hint on the card, `Login(node)` is a sign-in screen of your own, `Card` is the
+  card a guest sees, `Open` says whether the page shows, `Check()` asks the API
+  who the person is, and `Remove` takes the gate away. A guest sees a
+  `SignInCard`, and a 401 or a 403 from the API brings it back.
 
 ```csharp
 var view = new AuthorizeView().Roles("Admin").Add(adminCard).NotAuthorized(guestCard);
@@ -2377,6 +2383,18 @@ gate.Add(page);
 gate.Check();          // a cookie that is still live opens the gate
 Dom.Mount("#app", gate.Root);
 ```
+
+A page adds its own controls to the card the gate shows, so a second way in needs
+no screen of its own:
+
+```csharp
+var gate = new PageGate().Note("Use your work email.");
+gate.Card.Extras.Add(new Button("Use a passkey", ButtonVariant.Outlined, Passkey).Root);
+gate.Add(page);
+```
+
+`PageGate.Login(view)` takes a whole screen instead, for a page that wants the
+fields, the marks and the links its own way.
 
 `PageGate.Check()` asks `AuthApi.Me`, and a 401 signs the person out, so the
 gate shows the card again. A page that makes its own calls passes each answer to

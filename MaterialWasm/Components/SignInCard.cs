@@ -24,6 +24,13 @@ public sealed class SignInCard
 
     public DomNode Root { get; }
 
+    /// <summary>
+    /// A slot for controls of your own, such as a second way in or a link for a
+    /// forgotten password. It sits under the two fields and above the button,
+    /// and it takes no room while it holds nothing.
+    /// </summary>
+    public DomNode Extras { get; }
+
     /// <summary>The last text the card showed as an error, or null.</summary>
     public string? Error { get; private set; }
 
@@ -50,6 +57,9 @@ public sealed class SignInCard
 
         Root.Add(Field("Email", "email", "username", out _email));
         Root.Add(Field("Password", "password", "current-password", out _password));
+
+        Extras = Dom.Div("md-signin__extras");
+        Root.Add(Extras);
 
         _submit = Dom.Create("button", "md-button md-button--filled md-signin__submit", action);
         _submit.SetAttr("type", "button");

@@ -278,6 +278,23 @@ public sealed class AuthTests
     }
 
     [Fact]
+    public void TheSignInCardTakesExtraControlsOfThePage()
+    {
+        var gate = new PageGate().Add(Dom.Div("md-page"));
+        var passkey = new Button("Use a passkey", ButtonVariant.Outlined, () => { });
+
+        gate.Card.Extras.Add(passkey.Root);
+
+        // The page adds a second way in to the card a guest sees, so it needs no
+        // screen of its own. The card stays the same, and the extra sits in its
+        // own slot under the two fields.
+        Assert.Same(passkey.Root.Handle, Element(gate.Card.Extras).Children[0]);
+        Assert.Contains(Element(gate.Root).Children, child => child.HasClass("md-signin"));
+
+        gate.Remove();
+    }
+
+    [Fact]
     public void ARefusedAnswerEndsTheSessionAndAGoodOneKeepsIt()
     {
         Session.SignIn(new User("Ada", "u1", new[] { "Admin" }));
