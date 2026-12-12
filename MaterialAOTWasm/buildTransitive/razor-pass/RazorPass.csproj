@@ -33,6 +33,10 @@
     <CompilerGeneratedFilesOutputPath>$(MaterialRazorOutput)</CompilerGeneratedFilesOutputPath>
     <BaseOutputPath>$(MaterialRazorWork)\bin\</BaseOutputPath>
     <BaseIntermediateOutputPath>$(MaterialRazorWork)\obj\</BaseIntermediateOutputPath>
+    <!-- NuGet still writes some files to obj\ in this folder, because the work
+         folder above is set after MSBuild reads it. Those files are not source,
+         and a copy step that lists them fails when they change. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

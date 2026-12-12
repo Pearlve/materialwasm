@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# The controls as one package, then a site that uses that package.
+# The site whose controls come from a package. It is a new app from the
+# mataotdll template, with the page that names every control, so the template and
+# this site cannot drift apart.
 set -e
 
 ROOT="H:/Github/netwasm"
@@ -11,7 +13,7 @@ BASE_VERSION=$($DOTNET msbuild "$ROOT/MaterialAOTWasm.Controls/MaterialAOTWasm.C
 # a new version never gets an old DLL, and nothing in the cache is deleted.
 VERSION="$BASE_VERSION-local.$(date +%s)$RANDOM"
 
-rm -rf "$SPIKE/feed" "$SPIKE/App/out" "$SPIKE/App/obj" "$SPIKE/App/bin"
+rm -rf "$SPIKE/feed" "$SPIKE/App"
 mkdir -p "$SPIKE/feed"
 
 # The pack reads its release notes from a section of the changelog that carries
@@ -19,18 +21,55 @@ mkdir -p "$SPIKE/feed"
 NOTES="$SPIKE/changelog.local.md"
 printf '## %s\n\nA local test build of the controls package.\n' "$VERSION" > "$NOTES"
 
-# 1. The package: every control as one DLL, plus the copy the pass reads.
+# Every package of this repo that the app takes, at one version of this run.
+# A version of its own keeps the cache of this machine out of it, so the pass and
+# the controls are always the ones this tree makes now.
 echo "pack: the controls ($VERSION)"
-$DOTNET pack "$ROOT/MaterialAOTWasm.Controls/MaterialAOTWasm.Controls.csproj" -c Release --nologo -v:q \
+for project in MaterialAOTWasm.Base/MaterialAOTWasm.Base.csproj \
+               MaterialAOTWasm.Web/MaterialAOTWasm.Web.csproj \
+               MaterialAOTWasm.Controls/MaterialAOTWasm.Controls.csproj; do
+  $DOTNET pack "$ROOT/$project" -c Release --nologo -v:q \
+    -o "$SPIKE/feed" \
+    -p:Version="$VERSION" \
+    -p:ChangeLogFile="$NOTES"
+done
+
+echo "pack: the template"
+$DOTNET pack "$ROOT/MaterialAOTWasm.Templates/MaterialAOTWasm.Templates.csproj" -c Release --nologo -v:q \
   -o "$SPIKE/feed" \
   -p:Version="$VERSION" \
   -p:ChangeLogFile="$NOTES"
 
-# 2. The site. Nothing here is special to the DLL: the app adds the package and
-#    publishes, and the package points the pass at its real-types copy.
-echo "publish: the site"
-$DOTNET publish "$SPIKE/App/RazorDllApp.csproj" -c Release --nologo -v:q \
-  -p:MaterialControlsVersion="$VERSION" \
-  -o "$SPIKE/App/out"
+# A version of this run also keeps the template folder of this machine clear of
+# an older copy of the same file.
+TEMPLATE="$SPIKE/feed/MaterialAOTWasm.Templates.$VERSION.nupkg"
 
-ls -l "$SPIKE/App/out/razordll.wasm"
+# The template is installed from a folder of its own, and the uninstall at the
+# end names that same folder. So this run removes the copy it made, and a copy
+# of this template that you installed yourself stays as it is.
+THIS_TEMPLATE="$SPIKE/template/content/templates/mataotdll"
+# The whole package is unpacked, because a pattern over `*` skips the hidden
+# .template.config folder.
+rm -rf "$SPIKE/template"
+unzip -q "$TEMPLATE" -d "$SPIKE/template"
+
+$DOTNET new install "$THIS_TEMPLATE" > /dev/null
+trap '$DOTNET new uninstall "$THIS_TEMPLATE" > /dev/null 2>&1 || true' EXIT
+
+echo "new: the app"
+$DOTNET new mataotdll -n RazorDllApp -o "$SPIKE/App" > /dev/null
+
+# The page that names every control. A build then proves that all of them link
+# from the DLL, not only the ones a small page shows.
+cp "$SPIKE/all-controls.razor" "$SPIKE/App/App.razor"
+
+# The package of this run comes from the feed beside it.
+sed -i "s|<clear />|<clear />\n    <add key=\"local\" value=\"$(cygpath -m "$SPIKE/feed")\" />|" "$SPIKE/App/nuget.config"
+sed -i "s|Version=\"$BASE_VERSION\"|Version=\"$VERSION\"|g" "$SPIKE/App/RazorDllApp.csproj"
+
+# The publish the template gives, with the emscripten values.
+echo "publish: the site"
+cd "$SPIKE/App"
+bash publish.sh
+
+ls -l "$SPIKE/App/out/RazorDllApp.wasm"

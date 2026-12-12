@@ -1,3 +1,4 @@
+App/
 out/
 bin/
 obj/
@@ -7,3 +8,4 @@ work/
 feed/
 packages/
 changelog.local.md
+template/
