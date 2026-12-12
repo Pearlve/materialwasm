@@ -1,12 +1,15 @@
 # MaterialAOTWasm app templates
 
-Two templates, one module each:
+Three templates, one module each:
 
 - `dotnet new mataot` makes a Material 3 page in C#. The page uses the
   [MaterialAOTWasm](https://www.nuget.org/packages/MaterialAOTWasm) package.
 - `dotnet new mataotrazor` makes a `.razor` page. The page uses the
   [MaterialAOTWasm.Web](https://www.nuget.org/packages/MaterialAOTWasm.Web)
   control library, so the controls are `.razor` files you own.
+- `dotnet new mataotdll` makes a `.razor` page too, but the controls come from
+  the `MaterialAOTWasm.Controls` package as one DLL. The project holds no
+  control file.
 
 Both compile with NativeAOT-LLVM and publish to one `.wasm` file.
 
@@ -18,7 +21,8 @@ dotnet new mataot -n MyApp
 cd MyApp
 ```
 
-For the `.razor` page, use `dotnet new mataotrazor -n MyApp` instead.
+For the `.razor` page, use `dotnet new mataotrazor -n MyApp` instead. For the
+page whose controls come from a DLL, use `dotnet new mataotdll -n MyApp`.
 
 ## Build and open it
 
@@ -46,8 +50,10 @@ reads, and runs `dotnet publish -o out`. A failed publish exits non-zero.
   `material.css` copied into the publish folder. The `.razor` template names
   `MaterialAotRazorApp.csproj`, and it sets `MaterialRazorLibrary`, so the
   control library adds its `.razor` files to the build.
-- `App.razor` (`.razor` template only): the page. It names the controls, and
-  `_Imports.razor` gives it their namespace.
+- `App.razor` (`.razor` templates only): the page. It names the controls, and
+  `_Imports.razor` gives it their namespace. The `mataotdll` project adds
+  `MaterialAOTWasm.Controls` instead of `MaterialAOTWasm.Web`, and leaves out
+  `MaterialRazorLibrary`, so no control file enters its build.
 - `Program.cs`: `Main` hands the page a pointer to `Start`, a
   `[UnmanagedCallersOnly]` method that builds the page.
 - `index.html`: the page shell. It sets `Module.onMaterialStart`, so C# starts

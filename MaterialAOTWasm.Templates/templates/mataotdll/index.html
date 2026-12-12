@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="violet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaterialAotRazorApp</title>
+  <meta name="description" content="A Material Design 3 page written in .razor, with the controls from a package DLL, compiled ahead of time to WebAssembly.">
+  <meta name="theme-color" content="#fef7ff">
+  <link rel="stylesheet" href="./material.css">
+</head>
+<body style="margin: 0;">
+  <div id="app"></div>
+  <noscript>This page is rendered by a WebAssembly module compiled from C#. Enable JavaScript to view it.</noscript>
+  <script>
+    // The mode of this page: "development" or "production". Env.Mode reads it.
+    // A server can also set values before the module starts:
+    //   window.MaterialEnv = { MODE: "production", API_URL: "https://..." };
+    window.MaterialMode = "development";
+  </script>
+  <!-- appsettings.json, then appsettings.<Mode>.json, then the page values.
+       The result lands in window.MaterialEnv, which Env reads. -->
+  <script src="./settings.js"></script>
+  <script>
+    var Module = {
+      // C# calls this from Main, once, when start is ready. The settings load
+      // first, so Env has every value when the first component asks for one.
+      onMaterialStart: function (start) {
+        window.MaterialSettings.ready.then(start, start);
+      },
+      print: function (text) {
+        console.log("[out] " + text);
+      },
+      printErr: function (text) {
+        console.error(text);
+      }
+    };
+  </script>
+  <script src="./MaterialAotRazorApp.js"></script>
+</body>
+</html>

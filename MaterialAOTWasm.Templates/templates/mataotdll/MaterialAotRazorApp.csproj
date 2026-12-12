@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A new project is outside this repo, so it sets the version itself.
+         A .razor project builds with C# 15. The target framework stays
+         net10.0, because the AOT compiler is net10.0. -->
+    <LangVersion>15.0</LangVersion>
+    <AssemblyName>MaterialAotRazorApp</AssemblyName>
+    <RootNamespace>MaterialAotRazorApp</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The behavior, and every control as one DLL. The page is a .razor file, so
+       the Razor pass turns it into C#, and the compiler puts all of it in one
+       module. The controls package gives the pass the control types, and the app
+       holds no control .razor file. -->
+  <ItemGroup>
+    <PackageReference Include="MaterialAOTWasm.Base" Version="0.3.0" />
+    <PackageReference Include="MaterialAOTWasm.Controls" Version="0.3.0" />
+  </ItemGroup>
+
+  <!-- NativeAOT-LLVM needs two packages of its own: the compiler, and the
+       compiler's native tools for the machine that builds. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
+                      Condition="$([MSBuild]::IsOSPlatform('windows'))" />
+    <PackageReference Include="runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
+                      Condition="$([MSBuild]::IsOSPlatform('linux'))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="index.html;settings.js;appsettings*.json" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

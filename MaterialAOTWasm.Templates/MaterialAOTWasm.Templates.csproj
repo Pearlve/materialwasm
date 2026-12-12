@@ -4,7 +4,7 @@
     <PackageType>Template</PackageType>
     <PackageId>MaterialAOTWasm.Templates</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>Project templates for a MaterialAOTWasm app: dotnet new mataot makes a C# page, and dotnet new mataotrazor makes a .razor page that uses the MaterialAOTWasm.Web control library. Both publish to one WebAssembly module.</Description>
+    <Description>Project templates for a MaterialAOTWasm app: dotnet new mataot makes a C# page, dotnet new mataotrazor makes a .razor page that uses the MaterialAOTWasm.Web control library, and dotnet new mataotdll makes a .razor page whose controls come from the MaterialAOTWasm.Controls package. Each publishes to one WebAssembly module.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
@@ -22,6 +22,11 @@
 
   <ItemGroup>
     <Content Include="templates\**\*" Exclude="templates\**\bin\**;templates\**\obj\**" />
+    <!-- The DLL template keeps only the files that differ from the .razor
+         template. These come from that folder, so the repo holds one copy of
+         each file and the two cannot drift. -->
+    <Content Include="templates\mataotrazor\appsettings.json;templates\mataotrazor\appsettings.*.json;templates\mataotrazor\nuget.config;templates\mataotrazor\publish.sh;templates\mataotrazor\serve.py;templates\mataotrazor\settings.js"
+             Pack="true" PackagePath="content\templates\mataotdll\" />
     <None Include="README.md" Pack="true" PackagePath="\" />
     <Compile Remove="templates\**\*.cs" />
   </ItemGroup>

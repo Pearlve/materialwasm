@@ -289,9 +289,9 @@ same controls:
   file of the package puts that path in `MaterialRazorRefs`, so the app's own
   pass reads the page together with the control types.
 
-A plain app adds the two packages and uses a control. It takes
-`MaterialAOTWasm.Controls` in place of `MaterialAOTWasm.Web`: the controls come
-from the DLL, not from source files.
+A plain app adds the two packages and uses a control. It adds
+`MaterialAOTWasm.Controls` and leaves out `MaterialAOTWasm.Web`: the controls
+come from the DLL, not from source files.
 
 ```xml
 <ItemGroup>
@@ -309,6 +309,9 @@ from the DLL, not from source files.
 Then `dotnet publish` makes one `.wasm` module. The app adds no reference to a
 DLL and runs no script. The props file of the package points the pass at its own
 copy of the control types.
+
+`dotnet new mataotdll -n MyApp` makes such an app, with a page that uses a
+field, a label and two buttons.
 
 `spike/razor-dll/` is a test site for that path. `spike/razor-dll/build.sh` packs
 the controls into a local feed, then publishes the app, which has one
