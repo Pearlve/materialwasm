@@ -9,8 +9,8 @@
     ".NETCoreApp,Version=v10.0/browser-wasm": {
       "RazorDllApp/0.3.0": {
         "dependencies": {
-          "MaterialAOTWasm.Base": "0.3.0-local.179707569312260",
-          "MaterialAOTWasm.Controls": "0.3.0-local.179707569312260",
+          "MaterialAOTWasm.Base": "0.3.0-local.179707899728664",
+          "MaterialAOTWasm.Controls": "0.3.0-local.179707899728664",
           "runtimepack.Microsoft.NETCore.App.Runtime.Mono.browser-wasm": "10.0.15"
         },
         "runtime": {
@@ -885,9 +885,9 @@
           }
         }
       },
-      "MaterialAOTWasm.Base/0.3.0-local.179707569312260": {
+      "MaterialAOTWasm.Base/0.3.0-local.179707899728664": {
         "dependencies": {
-          "MaterialAOTWasm.Web": "0.3.0-local.179707569312260"
+          "MaterialAOTWasm.Web": "0.3.0-local.179707899728664"
         },
         "runtime": {
           "lib/net10.0/MaterialAOTWasm.Base.dll": {
@@ -897,7 +897,7 @@
           }
         }
       },
-      "MaterialAOTWasm.Controls/0.3.0-local.179707569312260": {
+      "MaterialAOTWasm.Controls/0.3.0-local.179707899728664": {
         "runtime": {
           "lib/net10.0/MaterialRazorControls.dll": {
             "assemblyVersion": "0.3.0.0",
@@ -906,7 +906,7 @@
           }
         }
       },
-      "MaterialAOTWasm.Web/0.3.0-local.179707569312260": {
+      "MaterialAOTWasm.Web/0.3.0-local.179707899728664": {
         "runtime": {
           "lib/net10.0/Microsoft.AspNetCore.Components.Web.dll": {
             "assemblyVersion": "0.3.0.0",
@@ -928,26 +928,26 @@
       "serviceable": false,
       "sha512": ""
     },
-    "MaterialAOTWasm.Base/0.3.0-local.179707569312260": {
+    "MaterialAOTWasm.Base/0.3.0-local.179707899728664": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-/OSqhzTzIhW+rMsutrf6yFx3qOgaFMUQOnfeqyIOk+kkFRjjymL9xFybmPaEO0x1ufrdtuSPUkqA0rCJWZJvfA==",
-      "path": "materialaotwasm.base/0.3.0-local.179707569312260",
-      "hashPath": "materialaotwasm.base.0.3.0-local.179707569312260.nupkg.sha512"
+      "sha512": "sha512-S83N5hkXK+ZlHneAEPfTG5cIm1Zg8Wbez6+CU7ufJAVIZqjc+utDa7ntU05GQIqJJXo1jteFt88doS7DYreTUA==",
+      "path": "materialaotwasm.base/0.3.0-local.179707899728664",
+      "hashPath": "materialaotwasm.base.0.3.0-local.179707899728664.nupkg.sha512"
     },
-    "MaterialAOTWasm.Controls/0.3.0-local.179707569312260": {
+    "MaterialAOTWasm.Controls/0.3.0-local.179707899728664": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-Pg5Xuj06l3UOZWIZgORcAJbMrLePlVw/ujIzToqDMd9VklMh37FqF8ReuMtaUjQBMssGHV9BwVx33JAW1gsKpw==",
-      "path": "materialaotwasm.controls/0.3.0-local.179707569312260",
-      "hashPath": "materialaotwasm.controls.0.3.0-local.179707569312260.nupkg.sha512"
+      "sha512": "sha512-iLSRS7aBERjBfekT5a7cJyYoi3K9sgO3EjP1Gex9pa367F5In/RRnSrLTMZ7o0zCge/ErRaQ3ljTf7FT0qz3gQ==",
+      "path": "materialaotwasm.controls/0.3.0-local.179707899728664",
+      "hashPath": "materialaotwasm.controls.0.3.0-local.179707899728664.nupkg.sha512"
     },
-    "MaterialAOTWasm.Web/0.3.0-local.179707569312260": {
+    "MaterialAOTWasm.Web/0.3.0-local.179707899728664": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-ln0rHh3D1uXDUkdRkFKmdHftFaOXJ2SYBTKejPlvlOoRY8zqKHXKsjlSkmET9sYahUZUjRkNbucmuC7A5pB05g==",
-      "path": "materialaotwasm.web/0.3.0-local.179707569312260",
-      "hashPath": "materialaotwasm.web.0.3.0-local.179707569312260.nupkg.sha512"
+      "sha512": "sha512-Sf5KHY0b8GcyP3v3xOwycE2xFhyf59/hbunfyFqW+qSY/6ZruZEgUH3cydgsMolrd9nHe7FSDrdfK2/A59y4cA==",
+      "path": "materialaotwasm.web/0.3.0-local.179707899728664",
+      "hashPath": "materialaotwasm.web.0.3.0-local.179707899728664.nupkg.sha512"
     }
   },
   "runtimes": {
