@@ -6138,8 +6138,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 768511;
-var ___stop_em_js = Module['___stop_em_js'] = 771530;
+var ___start_em_js = Module['___start_em_js'] = 776679;
+var ___stop_em_js = Module['___stop_em_js'] = 779698;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

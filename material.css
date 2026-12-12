@@ -3582,6 +3582,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   place-items: center;
   z-index: 150;
 }
+/* A closed layer takes no room and no clicks, whatever the page holds. */
+.md-overlay[hidden] { display: none; }
 .md-overlay__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
 .md-overlay--light .md-overlay__backdrop { background: rgba(0, 0, 0, 0.2); }
 .md-overlay__content {
