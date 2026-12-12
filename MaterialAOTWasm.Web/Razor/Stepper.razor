@@ -1,5 +1,5 @@
 @* A Material 3 stepper, as markup you own. The behavior stays in the package. *@
-<ol class="md-stepper@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
+<ol class="@Css" @attributes="Attributes">
     @for (var i = 0; i < Steps.Count; i++)
     {
         var index = i;
@@ -22,14 +22,40 @@
     /// <summary>Runs when the user picks a step, with its number.</summary>
     [Parameter] public EventCallback<int> StepChanged { get; set; }
 
+    /// <summary>True keeps the user from a step past the next one, as a form does.</summary>
+    [Parameter] public bool Linear { get; set; }
+
+    /// <summary>True puts each label under its marker.</summary>
+    [Parameter] public bool AlternativeLabel { get; set; }
+
+    /// <summary>The step that broke, which shows a "!" mark. -1 shows none.</summary>
+    [Parameter] public int ErrorStep { get; set; } = -1;
+
+    /// <summary>True keeps the user from every step.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private string Css
+    {
+        get
+        {
+            var css = "md-stepper";
+            if (AlternativeLabel) css += " md-stepper--alternative";
+            if (Disabled) css += " md-stepper--disabled";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
+
     private bool IsDone(int index) => index < Active;
+
+    private bool IsBroken(int index) => index == ErrorStep;
 
     private void Pick(int index)
     {
-        if (index == Active) return;
+        if (Disabled || index == Active) return;
+        if (Linear && index > Active + 1) return;
         StepChanged.InvokeAsync(index);
     }
 
@@ -42,9 +68,10 @@
     {
         var css = "md-stepper__item";
         if (IsDone(index)) css += " md-stepper__item--done";
+        if (IsBroken(index)) css += " md-stepper__item--error";
         if (index == Active) css += " md-stepper__item--active";
         return css;
     }
 
-    private string MarkerFor(int index) => IsDone(index) ? "✓" : (index + 1).ToString();
+    private string MarkerFor(int index) => IsBroken(index) ? "!" : IsDone(index) ? "✓" : (index + 1).ToString();
 }

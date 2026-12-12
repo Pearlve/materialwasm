@@ -3342,3 +3342,174 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-table-wrap.md-size--small td { padding: 8px 12px; font-size: 0.8125rem; }
 .md-table-wrap.md-size--large th,
 .md-table-wrap.md-size--large td { padding: 16px 20px; font-size: 0.95rem; }
+
+/* The text a search matched, marked as the result shows it. */
+.md-highlight mark {
+  background: var(--md-tertiary-container);
+  color: var(--md-on-tertiary-container);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* A picture with a shape, so the layout keeps still while it loads. */
+.md-image {
+  display: block;
+  max-width: 100%;
+  object-fit: cover;
+}
+.md-image--none { border-radius: 0; }
+.md-image--small { border-radius: var(--md-shape-sm); }
+.md-image--normal { border-radius: var(--md-shape-md); }
+.md-image--large { border-radius: var(--md-shape-lg); }
+.md-image--circle { border-radius: 50%; }
+.md-image--contain { object-fit: contain; }
+
+/* A row of avatars that overlap, as a list of people shows. */
+.md-avatar-group {
+  display: inline-flex;
+  align-items: center;
+}
+.md-avatar-group > .md-avatar { box-shadow: 0 0 0 2px var(--md-surface); }
+.md-avatar-group > .md-avatar + .md-avatar { margin-left: -10px; }
+.md-avatar-group .md-avatar--more {
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+}
+
+/* A bar of actions across the top of a panel or a page. */
+.md-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+}
+.md-toolbar__start,
+.md-toolbar__end { display: flex; align-items: center; gap: 4px; flex: none; }
+.md-toolbar__body {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The filter row of a data grid, and the cell it edits. */
+.md-datagrid__filter { padding: 8px 12px; }
+.md-datagrid__filter-input {
+  width: 100%;
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid var(--md-outline);
+  border-radius: var(--md-shape-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.md-datagrid__edit {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--md-primary);
+  border-radius: 4px;
+  background: var(--md-surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* A file picker with a file over it. */
+.md-upload--dragging {
+  border-color: var(--md-primary);
+  background: var(--md-primary-container);
+}
+
+/* Alert variants and the two quiet sizes. */
+.md-alert--dense { padding: 6px 10px; gap: 8px; }
+.md-alert--square { border-radius: 0; }
+.md-alert.md-alert--outlined { background: transparent; }
+.md-alert--outlined.md-alert--info { border-color: var(--md-outline); }
+.md-alert--outlined.md-alert--success { border-color: var(--md-success); }
+.md-alert--outlined.md-alert--warning { border-color: var(--md-warning); }
+.md-alert--outlined.md-alert--error { border-color: var(--md-error); }
+.md-alert--filled { border-color: transparent; color: #fff; }
+.md-alert--filled .md-alert__icon,
+.md-alert--filled .md-alert__message { color: inherit; }
+.md-alert--filled.md-alert--info { background: var(--md-primary); }
+.md-alert--filled.md-alert--success { background: var(--md-success); }
+.md-alert--filled.md-alert--warning { background: var(--md-warning); }
+.md-alert--filled.md-alert--error { background: var(--md-error); }
+
+/* The tip of a tooltip, on the other sides and with an arrow. */
+.md-tooltip--bottom::after { top: calc(100% + 8px); bottom: auto; }
+.md-tooltip--start::after {
+  left: auto;
+  right: calc(100% + 8px);
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%) translateX(4px);
+}
+.md-tooltip--start:hover::after { transform: translateY(-50%); }
+.md-tooltip--end::after {
+  left: calc(100% + 8px);
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%) translateX(-4px);
+}
+.md-tooltip--end:hover::after { transform: translateY(-50%); }
+.md-tooltip--delay::after { transition-delay: var(--md-tooltip-delay, 0ms); }
+.md-tooltip--arrow::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  border: 6px solid transparent;
+  border-top-color: var(--md-inverse-surface);
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+  transition-delay: var(--md-tooltip-delay, 0ms);
+}
+.md-tooltip--arrow:hover::before { opacity: 1; }
+
+/* A stepper with the labels under the markers, and a step that broke. */
+.md-stepper--alternative { gap: 20px; }
+.md-stepper--alternative .md-stepper__item {
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  text-align: center;
+}
+.md-stepper--alternative .md-stepper__item--active { background: none; color: var(--md-primary); }
+.md-stepper__item--error .md-stepper__marker { background: var(--md-error); color: var(--md-on-error); }
+.md-stepper--disabled { opacity: 0.6; pointer-events: none; }
+
+/* Tree rows: the one the user picked, a quiet row, a note at the end, and a
+   dense tree. */
+.md-tree__end { margin-left: auto; color: var(--md-on-surface-variant); font-size: 0.78rem; }
+.md-tree__item--selected > .md-tree__row {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+.md-tree__item--disabled > .md-tree__row { opacity: 0.5; cursor: default; }
+.md-tree__item--disabled > .md-tree__row:hover { background: none; }
+.md-tree--dense .md-tree__row { padding: 2px 6px; }
+
+/* The two ends of a span of dates. */
+.md-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.md-range__dash { color: var(--md-on-surface-variant); }
+.md-range__support {
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--md-on-surface-variant);
+}
+.md-range__support--error { color: var(--md-error); }
+.md-range .md-field { flex: 1 1 160px; }

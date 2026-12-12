@@ -67,7 +67,39 @@
     </div>
 
     <h3>Data grid</h3>
-    <DataGrid Headers="Headers" Rows="Rows" PageSize="3" PageSizes="PageSizes" SelectedRow="Picked" OnSelect="GridRowPicked" OnPage="PageChanged" />
+    <DataGrid Headers="Headers" Rows="Rows" PageSize="3" PageSizes="PageSizes" SelectedRow="Picked" OnSelect="GridRowPicked" OnPage="PageChanged"
+              Filterable="true" Editable="true" OnFilter="GridFiltered" OnCellClick="GridCellClicked" OnCellEdit="GridCellEdited" />
+    <p class="site-note">@_gridNote</p>
+
+    <h3>Tool bar</h3>
+    <ToolBar Label="Project actions">
+        <StartContent>
+            <span class="md-icon">@Icons.List</span>
+        </StartContent>
+        <ChildContent>
+            <span class="md-text">api-1 · eu-west-1</span>
+        </ChildContent>
+        <EndContent>
+            <button type="button" class="md-button md-button--text" @onclick="GridRowPickedZero">Refresh</button>
+        </EndContent>
+    </ToolBar>
+
+    <h3>Highlighter</h3>
+    <p class="md-text"><Highlighter Text="The Material 3 design system" Term="design" /></p>
+
+    <h3>Image</h3>
+    <Image Src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='96'%3E%3Crect width='160' height='96' fill='%236750a4'/%3E%3C/svg%3E"
+           Alt="A purple block" Width="160px" Height="96px" Radius="large" />
+
+    <h3>Element</h3>
+    <Element Class="md-pill" Href="#data">A box that is a link</Element>
+
+    <h3>Avatar group</h3>
+    <AvatarGroup Count="12" Max="3">
+        <Avatar Initials="AL" />
+        <Avatar Initials="BK" />
+        <Avatar Initials="CD" />
+    </AvatarGroup>
 
     <h3>Virtual list</h3>
     <VirtualList Count="200" Height="240px" RowHeight="44">
@@ -77,12 +109,12 @@
     </VirtualList>
 
     <h3>Tree</h3>
-    <TreeView>
-        <TreeItem Label="src" Icon="Icons.Folder" Open="true">
-            <TreeItem Label="Program.cs" Icon="Icons.List" />
-            <TreeItem Label="Site.razor" Icon="Icons.List" />
+    <TreeView Dense="true">
+        <TreeItem Label="src" Icon="Icons.Folder" Open="true" EndText="3">
+            <TreeItem Label="Program.cs" Icon="Icons.List" Selected="true" />
+            <TreeItem Label="Site.razor" Icon="Icons.List" EndText="edited" />
         </TreeItem>
-        <TreeItem Label="wwwroot" Icon="Icons.Folder">
+        <TreeItem Label="wwwroot" Icon="Icons.Folder" Disabled="true">
             <TreeItem Label="material.css" Icon="Icons.List" />
         </TreeItem>
     </TreeView>
@@ -155,6 +187,30 @@
     private void SelectionChanged(IReadOnlyList<int> rows) => Selected = rows;
 
     private void GridRowPicked(int row) => Picked = row;
+
+    private void GridRowPickedZero() => Picked = -1;
+
+    private string _gridNote = "Click a cell, filter the rows, or edit a cell with a double click.";
+
+    private void GridCellClicked(DataGrid.CellClickEventArgs e) =>
+        _gridNote = "Cell " + e.Header + " of row " + (e.Row + 1).ToString() + ": " + e.Value;
+
+    private void GridFiltered(DataGrid.FilterEventArgs e) =>
+        _gridNote = (e.Query.Length == 0 ? "No filter" : "Filter \"" + e.Query + "\"") + " keeps " + e.Count.ToString() + " rows.";
+
+    /// <summary>The grid reports the row it shows, so the page finds its own row by the same values.</summary>
+    private void GridCellEdited(DataGrid.CellEditEventArgs e)
+    {
+        for (var i = 0; i < Rows.Length; i++)
+        {
+            if (!ReferenceEquals(Rows[i], e.Values)) continue;
+
+            Rows[i][e.Column] = e.NewValue;
+            break;
+        }
+
+        _gridNote = "Edited " + e.Header + ": \"" + e.Value + "\" became \"" + e.NewValue + "\".";
+    }
 
     private void PageChanged(int page) => Console.WriteLine("[data] page " + page.ToString());
 

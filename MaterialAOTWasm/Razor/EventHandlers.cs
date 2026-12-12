@@ -110,4 +110,12 @@ namespace Microsoft.AspNetCore.Components.Web
 
         public double DeltaY { get; set; }
     }
+
+    /// <summary>
+    /// A file that comes over a box or lands on it. The browser keeps the files,
+    /// so the handler reads them from the input, and the event carries no data.
+    /// </summary>
+    public class DragEventArgs : EventArgs
+    {
+    }
 }

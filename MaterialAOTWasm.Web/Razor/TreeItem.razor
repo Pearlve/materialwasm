@@ -10,6 +10,10 @@
             <span class="md-icon">@Icon</span>
         }
         <span class="md-tree__label">@Label</span>
+        @if (!string.IsNullOrEmpty(EndText))
+        {
+            <span class="md-tree__end">@EndText</span>
+        }
     </button>
     <ul class="md-tree__group" role="group">@ChildContent</ul>
 </li>
@@ -37,6 +41,15 @@
     /// <summary>Runs on a double click of this row, as the C# row does.</summary>
     [Parameter] public EventCallback OnActivate { get; set; }
 
+    /// <summary>True marks the row as the one the user picked.</summary>
+    [Parameter] public bool Selected { get; set; }
+
+    /// <summary>True keeps the row from opening.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>A short note at the end of the row, such as a count.</summary>
+    [Parameter] public string? EndText { get; set; }
+
     /// <summary>Rows of your own, for children, and other content below the row.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -56,7 +69,17 @@
         _started = true;
     }
 
-    private string Css => "md-tree__item" + (IsOpen ? " md-tree__item--open" : string.Empty) + MaterialControl.SizeCss(Size);
+    private string Css
+    {
+        get
+        {
+            var css = "md-tree__item";
+            if (IsOpen) css += " md-tree__item--open";
+            if (Selected) css += " md-tree__item--selected";
+            if (Disabled) css += " md-tree__item--disabled";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
 
     private void Activated()
     {
@@ -65,6 +88,8 @@
 
     private void RowClicked()
     {
+        if (Disabled) return;
+
         _open = !IsOpen;
         OnToggle.InvokeAsync(_open);
         OnSelect.InvokeAsync(default!);

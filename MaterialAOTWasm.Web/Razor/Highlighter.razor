@@ -1,0 +1,88 @@
+@* The text with each part that matches the term marked, as a search result shows it. *@
+<span class="md-highlight" @attributes="Attributes">
+    @foreach (var part in _parts)
+    {
+        if (part.Marked)
+        {
+            <mark>@part.Text</mark>
+        }
+        else
+        {
+            @part.Text
+        }
+    }
+</span>
+
+@code {
+    /// <summary>The text to show.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>The word to mark. An empty term marks nothing.</summary>
+    [Parameter] public string? Term { get; set; }
+
+    /// <summary>True marks only the letters of the same case.</summary>
+    [Parameter] public bool CaseSensitive { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private readonly List<Part> _parts = new();
+
+    private string _text = string.Empty;
+    private string _term = string.Empty;
+    private bool _caseSensitive;
+
+    protected override void OnParametersSet()
+    {
+        var text = Text ?? string.Empty;
+        var term = Term ?? string.Empty;
+        if (text == _text && term == _term && CaseSensitive == _caseSensitive) return;
+
+        _text = text;
+        _term = term;
+        _caseSensitive = CaseSensitive;
+        Split();
+    }
+
+    /// <summary>Cuts the text into the parts that match and the parts that do not.</summary>
+    private void Split()
+    {
+        _parts.Clear();
+
+        if (_text.Length == 0) return;
+        if (_term.Length == 0)
+        {
+            _parts.Add(new Part(_text, false));
+            return;
+        }
+
+        var comparison = _caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var at = 0;
+
+        while (at < _text.Length)
+        {
+            var found = _text.IndexOf(_term, at, comparison);
+            if (found < 0) break;
+
+            if (found > at) _parts.Add(new Part(_text.Substring(at, found - at), false));
+            _parts.Add(new Part(_text.Substring(found, _term.Length), true));
+            at = found + _term.Length;
+        }
+
+        if (at < _text.Length) _parts.Add(new Part(_text.Substring(at), false));
+    }
+
+    /// <summary>One run of the text, marked or not.</summary>
+    public sealed class Part
+    {
+        public Part(string text, bool marked)
+        {
+            Text = text;
+            Marked = marked;
+        }
+
+        public string Text { get; }
+
+        public bool Marked { get; }
+    }
+}

@@ -128,10 +128,73 @@ members follow the C# controls of the package:
 - Menu, context menu, popover, dialog, side sheet and bottom sheet: `OnOpen`
   and `OnClose`, beside `Open` and `OpenChanged`. A click on a `DialogAction`
   of a dialog closes it.
-- Data grid: `OnPageSize` and `OnRowDoubleClick`, beside `OnSort`, `OnPage`,
-  `OnSearch`, `OnSelect`, `OnRowClick` and `OnDetailsToggle`.
+- Data grid: `OnCellClick` with the row, the column and the value, `OnCellEdit`
+  with `Editable`, and `OnFilter` with `Filterable`, beside `OnPageSize`,
+  `OnRowDoubleClick`, `OnSort`, `OnPage`, `OnSearch`, `OnSelect`, `OnRowClick`
+  and `OnDetailsToggle`. A double click on a cell opens an input, and Enter or
+  a move away reports the new text. The filter row keeps the rows that hold the
+  text, and `OnFilter` reports that text and the count.
+- File picker: `OnDragEnter`, `OnDragLeave` and `OnDrop`. The box shows a file
+  that is over it, and the script says yes to the drag, so the drop lands there.
 - Table: `OnRowDoubleClick`, beside `OnSort`, `OnSelectionChanged`,
   `OnRowClick` and `OnDetailsToggle`. A tree item adds `OnActivate`.
 - Wizard: `OnBack`, `OnCancel` and `StepChanged`. The stepper has
   `StepChanged`.
 - Snackbar: `OnDismiss`; alert: `OnClick` and `CloseIconClicked`.
+
+## Display controls
+
+Five controls show content that the page hands in:
+
+```razor
+<Highlighter Text="The Material 3 design system" Term="design" />
+<Image Src="cover.png" Alt="A cover" Width="160px" Radius="large" />
+<Element Class="md-pill" Href="#data">A box that is a link</Element>
+<AvatarGroup Count="12" Max="3">
+    <Avatar Initials="AL" />
+    <Avatar Initials="BK" />
+</AvatarGroup>
+<ToolBar Label="Actions">
+    <EndContent><Button Label="Refresh" /></EndContent>
+</ToolBar>
+```
+
+- `Highlighter` marks each part of `Text` that matches `Term`, and
+  `CaseSensitive` matches the letters of the same case.
+- `Image` takes a `Src`, an `Alt`, a `Width` and a `Height` in any CSS length,
+  a `Fit` of `"cover"` or `"contain"`, a `Radius` of `"none"`, `"small"`,
+  `"normal"`, `"large"` or `"circle"`, and a `Loading` of `"lazy"` or `"eager"`.
+- `Element` is a box for `ChildContent`, and a link when it has an `Href`.
+- `AvatarGroup` overlaps the avatars you put inside. `Max` is the number to
+  show, and `Count` is the whole number, so the last avatar says `+N`.
+- `ToolBar` puts `StartContent`, `ChildContent` and `EndContent` on one bar.
+
+`DateRangePicker` takes two dates for one span, and the picker of each end
+stops at the date of the other:
+
+```razor
+<DateRangePicker From="@_from" To="@_to" FromChanged="FromPicked" ToChanged="ToPicked"
+                 OnChange="RangePicked" Supporting="Two dates, in order."
+                 Error="@(_from > _to ? "The last date comes before the first." : null)" />
+```
+
+`OnChange` runs when both ends are set and the first is not later than the last,
+with `Range.From`, `Range.To` and `Range.Days`. `Min`, `Max`, `Required`,
+`Disabled`, `FromLabel`, `ToLabel`, `Error` and `Supporting` work as they do on
+the other fields. The page keeps the two dates through `FromChanged` and
+`ToChanged`, as it keeps a `DatePicker` value.
+
+## More of each control
+
+- `Stepper`: `Linear` keeps the user from a step past the next one,
+  `AlternativeLabel` puts each label under its marker, `ErrorStep` marks the
+  step that broke, and `Disabled` keeps the user from every step.
+- `TreeView` and `TreeItem`: `Dense` makes the rows shorter, `Selected` marks the
+  row the user picked, `Disabled` keeps a row from opening, and `EndText` puts a
+  short note at the end of the row.
+- `Alert`: `Variant` is `"text"`, `"filled"` or `"outlined"`, `Dense` and
+  `Square` change the shape, and `ShowCloseIcon` shows the close icon even when
+  the page takes no handler.
+- `Tooltip`: `Placement` is `"top"`, `"bottom"`, `"start"` or `"end"`, `Arrow`
+  puts a small arrow against the content, `Delay` is the wait in milliseconds
+  before the tip shows, and `Disabled` keeps the tip away.

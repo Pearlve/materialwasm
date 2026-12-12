@@ -759,6 +759,22 @@ mergeInto(LibraryManager.library, {
     }
   },
 
+  /// A page says yes to a file over a box that carries data-drop, so the drop
+  /// lands there and the browser does not open the file itself.
+  $dropTargets: function () {
+    function target(event) {
+      return event.target.closest && event.target.closest('[data-drop="true"]');
+    }
+
+    document.addEventListener("dragover", function (event) {
+      if (target(event)) event.preventDefault();
+    }, true);
+
+    document.addEventListener("drop", function (event) {
+      if (target(event)) event.preventDefault();
+    }, true);
+  },
+
   // Gives dom.js's list engine a row maker, so a list the page makes costs only
   // the rows in view.
   dom_virtualList__deps: ["$domGet", "$virtualList"],
@@ -768,7 +784,7 @@ mergeInto(LibraryManager.library, {
     virtualList().register(items, count, hint, callback, id);
   },
 
-  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys", "$tabKeys", "$paletteKeys", "$virtualList", "$outsideClose", "$modalDialogs"],
+  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys", "$tabKeys", "$paletteKeys", "$virtualList", "$outsideClose", "$modalDialogs", "$dropTargets"],
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
@@ -779,6 +795,7 @@ mergeInto(LibraryManager.library, {
     paletteKeys();
     outsideClose();
     modalDialogs();
+    dropTargets();
     virtualList();
     if (typeof Module["onMaterialStart"] === "function") {
       Module["onMaterialStart"](call);

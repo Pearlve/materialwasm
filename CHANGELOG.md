@@ -70,6 +70,14 @@ app references one package and not two.
   does.
 - A dialog of either path runs its close handler on Escape even when the browser
   holds back the close event: the script sends the close itself.
+- The `.razor` data grid takes a filter row, a click on a cell and an edited
+  cell, and the file picker takes a file that the user drags onto it.
+- The `.razor` library adds `Highlighter`, `Image`, `Element`, `AvatarGroup`,
+  `ToolBar` and `DateRangePicker`.
+- The `.razor` stepper takes `Linear`, `AlternativeLabel`, `ErrorStep` and
+  `Disabled`; the tree takes `Dense`, `Selected`, `Disabled` and `EndText`; the
+  alert takes `Variant`, `Dense`, `Square` and `ShowCloseIcon`; the tooltip takes
+  `Placement`, `Arrow`, `Delay` and `Disabled`.
 - A handler with no argument works on an event that carries one, as the click of
   a clear button does.
 - Every package names the MIT license.

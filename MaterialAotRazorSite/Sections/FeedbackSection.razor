@@ -8,6 +8,9 @@
     <Stack Gap="16px">
         <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" Icon="Icons.Info" />
         <Alert Title="Saved" Message="Your changes are on the server." Severity="success" Icon="Icons.Check" />
+        <Alert Title="Outlined" Message="A quieter edge for a second message." Severity="warning" Variant="outlined" Icon="Icons.Info" />
+        <Alert Title="Filled" Message="A loud message that stops the user." Severity="error" Variant="filled" Icon="Icons.Info" ShowCloseIcon="true" />
+        <Alert Title="Dense" Message="One line of text, close to the content." Severity="info" Dense="true" Square="true" Icon="Icons.Info" />
 
         <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success" Icon="Icons.Check">
             <Actions>
@@ -21,8 +24,14 @@
             <Badge Text="3">
                 <Button Variant="text" OnClick="InboxClicked">Inbox</Button>
             </Badge>
-            <Tooltip Text="Delete the draft">
+            <Tooltip Text="Delete the draft" Arrow="true">
                 <Button Variant="text" OnClick="HoverClicked">Hover me</Button>
+            </Tooltip>
+            <Tooltip Text="Below the button" Placement="bottom">
+                <Button Variant="text" OnClick="HoverClicked">Below</Button>
+            </Tooltip>
+            <Tooltip Text="It waits 400 ms" Delay="400">
+                <Button Variant="text" OnClick="HoverClicked">Slow tip</Button>
             </Tooltip>
             <span class="site-value">@_lastAction</span>
         </Stack>

@@ -1,0 +1,122 @@
+@*
+    Two date fields for one span of time, as markup you own. The C# control draws
+    a calendar for each end; this one uses the browser's own date input, and the
+    picker of each end stops at the date of the other.
+*@
+<div class="@Css" @attributes="Attributes">
+    <label class="md-field md-field--outlined md-field--fixed-label">
+        <div class="md-field__body">
+            <input class="md-field__input" type="date" value="@FromText" min="@MinText" max="@ToText"
+                   required="@Required" disabled="@Disabled" @onchange="FromInput" />
+            <span class="md-field__label">@FromLabel</span>
+        </div>
+    </label>
+    <span class="md-range__dash">–</span>
+    <label class="md-field md-field--outlined md-field--fixed-label">
+        <div class="md-field__body">
+            <input class="md-field__input" type="date" value="@ToText" min="@FromText" max="@MaxText"
+                   required="@Required" disabled="@Disabled" @onchange="ToInput" />
+            <span class="md-field__label">@ToLabel</span>
+        </div>
+    </label>
+    @if (Shown.Length > 0)
+    {
+        <span class="md-range__support@(string.IsNullOrEmpty(Error) ? string.Empty : " md-range__support--error")">@Shown</span>
+    }
+</div>
+
+@code {
+    /// <summary>The first date of the span.</summary>
+    [Parameter] public DateTime? From { get; set; }
+
+    /// <summary>The last date of the span.</summary>
+    [Parameter] public DateTime? To { get; set; }
+
+    [Parameter] public EventCallback<DateTime?> FromChanged { get; set; }
+
+    [Parameter] public EventCallback<DateTime?> ToChanged { get; set; }
+
+    /// <summary>Runs when both ends are set and the first is not later than the last.</summary>
+    [Parameter] public EventCallback<Range> OnChange { get; set; }
+
+    [Parameter] public DateTime? Min { get; set; }
+
+    [Parameter] public DateTime? Max { get; set; }
+
+    /// <summary>A broken span, which shows in the red support line.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>A hint under the fields, which the error replaces.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public bool Required { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter] public string FromLabel { get; set; } = "From";
+
+    [Parameter] public string ToLabel { get; set; } = "To";
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css =>
+        "md-range" + (NotBefore() ? " md-range--reversed" : string.Empty) + MaterialControl.SizeCss(Size);
+
+    private string? FromText => From?.ToString("yyyy-MM-dd");
+
+    private string? ToText => To?.ToString("yyyy-MM-dd");
+
+    private string? MinText => Min?.ToString("yyyy-MM-dd");
+
+    private string? MaxText => Max?.ToString("yyyy-MM-dd");
+
+    private string Shown => string.IsNullOrEmpty(Error) ? Supporting ?? string.Empty : Error!;
+
+    /// <summary>True when the last date comes before the first one.</summary>
+    private bool NotBefore() => From.HasValue && To.HasValue && To.Value < From.Value;
+
+    private async Task FromInput(ChangeEventArgs args)
+    {
+        var date = Parse(args.Value?.ToString());
+        From = date;
+        await FromChanged.InvokeAsync(date);
+        await Report();
+    }
+
+    private async Task ToInput(ChangeEventArgs args)
+    {
+        var date = Parse(args.Value?.ToString());
+        To = date;
+        await ToChanged.InvokeAsync(date);
+        await Report();
+    }
+
+    /// <summary>Reports the span, and only when it holds: both ends, in order.</summary>
+    private async Task Report()
+    {
+        if (!From.HasValue || !To.HasValue || NotBefore()) return;
+
+        await OnChange.InvokeAsync(new Range { From = From.Value, To = To.Value });
+    }
+
+    private static DateTime? Parse(string? text) =>
+        DateTime.TryParse(text, out var date) ? date.Date : null;
+
+    /// <summary>The span the page hears when both ends are set and in order.</summary>
+    public sealed class Range
+    {
+        public DateTime From { get; set; }
+
+        public DateTime To { get; set; }
+
+        /// <summary>The number of days from the first date to the last, both counted.</summary>
+        public int Days => (To.Date - From.Date).Days + 1;
+    }
+}

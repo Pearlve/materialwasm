@@ -4,6 +4,12 @@
     ShownRows();
 }
 <div class="md-table-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
+    @if (Filterable)
+    {
+        <div class="md-datagrid__filter">
+            <input class="md-datagrid__filter-input" type="text" placeholder="@FilterPlaceholder" aria-label="@FilterPlaceholder" value="@_filterText" @oninput="FilterTyped" />
+        </div>
+    }
     <table class="@ElementCss" style="@RowStyle">
         <thead>
             <tr>
@@ -30,9 +36,19 @@
                             <button type="button" class="@ExpandCss(slot)" aria-expanded="@(OpenRow == Start + slot ? "true" : "false")" aria-label="@(OpenRow == Start + slot ? "Hide row details" : "Show row details")" @onclick="(e) => ToggleDetails(slot)">@(ChevronIcon ?? new MarkupString("›"))</button>
                         </td>
                     }
-                    @foreach (var value in values)
+                    @for (var c = 0; c < values.Count; c++)
                     {
-                        <td>@value</td>
+                        var column = c;
+                        <td class="@CellCss(slot, column)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
+                            @if (Editing(slot, column))
+                            {
+                                <input class="md-datagrid__edit" type="text" aria-label="Edit the cell" value="@_editText" @onchange="EditText" @onkeydown="EditKey" @onblur="CommitEdit" />
+                            }
+                            else
+                            {
+                                @(values[column])
+                            }
+                        </td>
                     }
                 </tr>
                 @if (Details is not null && OpenRow == Start + slot)
@@ -118,6 +134,23 @@
     /// <summary>An icon you pass in for a closed detail row: <c>ChevronIcon="@((MarkupString)Icons.Svg("chevron_right"))"</c>.</summary>
     [Parameter] public MarkupString? ChevronIcon { get; set; }
 
+    /// <summary>Shows a filter row above the table, and reports each change with <c>OnFilter</c>.</summary>
+    [Parameter] public bool Filterable { get; set; }
+
+    [Parameter] public string FilterPlaceholder { get; set; } = "Filter the rows";
+
+    /// <summary>Runs with the filter text and the number of rows it keeps.</summary>
+    [Parameter] public EventCallback<FilterEventArgs> OnFilter { get; set; }
+
+    /// <summary>Runs when a cell is clicked, with the row, the column and the value.</summary>
+    [Parameter] public EventCallback<CellClickEventArgs> OnCellClick { get; set; }
+
+    /// <summary>A double click on a cell turns its text into an input. Enter or a move away saves it.</summary>
+    [Parameter] public bool Editable { get; set; }
+
+    /// <summary>Runs when the user saves an edited cell, with the old and the new value.</summary>
+    [Parameter] public EventCallback<CellEditEventArgs> OnCellEdit { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -127,6 +160,25 @@
     private int _page;
     private string _query = string.Empty;
     private string _sizeText = string.Empty;
+    private string _filterText = string.Empty;
+    private string _queryAtStart = string.Empty;
+    private int _editRow = -1;
+    private int _editColumn = -1;
+    private string _editText = string.Empty;
+
+    /// <summary>
+    /// Takes the filter text of the page as the one that keeps the rows, so a
+    /// new value shows at once. The filter row of the grid uses the same field.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        var query = (Query ?? string.Empty).Trim();
+        if (query == _queryAtStart) return;
+
+        _queryAtStart = query;
+        _query = query;
+        if (Filterable) _filterText = query;
+    }
 
     private int PageCount
     {
@@ -208,7 +260,7 @@
     private void ShownRows()
     {
         _shown.Clear();
-        var query = (Query ?? string.Empty).Trim();
+        var query = _query.Trim();
 
         foreach (var row in Rows)
         {
@@ -276,6 +328,95 @@
     private string ExpandCss(int slot) =>
         OpenRow == Start + slot ? "md-table__expand md-table__expand--open" : "md-table__expand";
 
+    private void FilterTyped(ChangeEventArgs args)
+    {
+        _filterText = args.Value?.ToString() ?? string.Empty;
+        _query = _filterText.Trim();
+        _page = 1;
+        ShownRows();
+        _ = OnFilter.InvokeAsync(new FilterEventArgs { Query = _query, Count = _shown.Count });
+    }
+
+    private bool Editing(int slot, int column) => Editable && _editRow == Start + slot && _editColumn == column;
+
+    private string CellCss(int slot, int column) =>
+        Editing(slot, column) ? "md-table__cell md-table__cell--editing" : "md-table__cell";
+
+    private void CellClicked(int slot, int column)
+    {
+        var row = Start + slot;
+        if (row < 0 || row >= _shown.Count) return;
+
+        var values = _shown[row];
+        _ = OnCellClick.InvokeAsync(new CellClickEventArgs
+        {
+            Row = row,
+            Column = column,
+            Header = column < Headers.Count ? Headers[column] : string.Empty,
+            Value = column < values.Count && values[column] is not null ? values[column] : string.Empty,
+            Values = values,
+        });
+    }
+
+    private void CellDoubleClicked(int slot, int column)
+    {
+        if (!Editable) return;
+
+        var row = Start + slot;
+        if (row < 0 || row >= _shown.Count) return;
+
+        var values = _shown[row];
+        if (column >= values.Count) return;
+
+        _editRow = row;
+        _editColumn = column;
+        _editText = values[column] ?? string.Empty;
+    }
+
+    private void EditText(ChangeEventArgs args) => _editText = args.Value?.ToString() ?? string.Empty;
+
+    private void EditKey(KeyboardEventArgs args)
+    {
+        if (args is null) return;
+
+        if (args.Key == "Enter") CommitEdit();
+        else if (args.Key == "Escape") ClearEdit();
+    }
+
+    /// <summary>Saves the cell the user edits, when its text changed.</summary>
+    private void CommitEdit()
+    {
+        if (_editRow < 0) return;
+
+        var row = _editRow;
+        var column = _editColumn;
+        var value = _editText;
+        ClearEdit();
+
+        if (row < 0 || row >= _shown.Count) return;
+
+        var values = _shown[row];
+        var old = column < values.Count && values[column] is not null ? values[column] : string.Empty;
+        if (old == value) return;
+
+        _ = OnCellEdit.InvokeAsync(new CellEditEventArgs
+        {
+            Row = row,
+            Column = column,
+            Header = column < Headers.Count ? Headers[column] : string.Empty,
+            Value = old,
+            NewValue = value,
+            Values = values,
+        });
+    }
+
+    private void ClearEdit()
+    {
+        _editRow = -1;
+        _editColumn = -1;
+        _editText = string.Empty;
+    }
+
     public void NextPage()
     {
         if (CurrentPage >= PageCount) return;
@@ -294,6 +435,7 @@
     public void Search(string text)
     {
         _query = (text ?? string.Empty).Trim();
+        if (Filterable) _filterText = _query;
         _page = 1;
         OnSearch.InvokeAsync(_query);
     }
@@ -329,5 +471,45 @@
     private void ToggleDetails(int slot)
     {
         OnDetailsToggle.InvokeAsync(OpenRow == Start + slot ? -1 : Start + slot);
+    }
+
+    /// <summary>The cell a click landed on.</summary>
+    public sealed class CellClickEventArgs
+    {
+        public int Row { get; set; }
+
+        public int Column { get; set; }
+
+        public string Header { get; set; } = string.Empty;
+
+        public string Value { get; set; } = string.Empty;
+
+        /// <summary>The whole row the cell is in, as the page passed it.</summary>
+        public IReadOnlyList<string> Values { get; set; } = Array.Empty<string>();
+    }
+
+    /// <summary>The cell the user edited, with its old and its new text.</summary>
+    public sealed class CellEditEventArgs
+    {
+        public int Row { get; set; }
+
+        public int Column { get; set; }
+
+        public string Header { get; set; } = string.Empty;
+
+        public string Value { get; set; } = string.Empty;
+
+        public string NewValue { get; set; } = string.Empty;
+
+        /// <summary>The whole row the cell is in, as the page passed it.</summary>
+        public IReadOnlyList<string> Values { get; set; } = Array.Empty<string>();
+    }
+
+    /// <summary>The filter text and the number of rows it keeps.</summary>
+    public sealed class FilterEventArgs
+    {
+        public string Query { get; set; } = string.Empty;
+
+        public int Count { get; set; }
     }
 }

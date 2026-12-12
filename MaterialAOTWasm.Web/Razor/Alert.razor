@@ -8,7 +8,7 @@
         <strong class="md-alert__title">@Title</strong>
         <span class="md-alert__message">@Message</span>
     </div>
-    @if (CloseIconClicked.HasDelegate)
+    @if (Closeable)
     {
         <button type="button" class="md-icon-button" style="margin-left: auto"
                 aria-label="Close" @onclick="CloseClicked">
@@ -31,10 +31,22 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>"text", "filled" or "outlined".</summary>
+    [Parameter] public string Variant { get; set; } = "text";
+
+    /// <summary>True takes the padding down a step.</summary>
+    [Parameter] public bool Dense { get; set; }
+
+    /// <summary>True takes the round corners off.</summary>
+    [Parameter] public bool Square { get; set; }
+
+    /// <summary>True shows the close icon, even when the page takes no handler.</summary>
+    [Parameter] public bool ShowCloseIcon { get; set; }
+
     /// <summary>Runs when the user clicks the alert.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
-    /// <summary>The close icon shows only when this has a handler.</summary>
+    /// <summary>Runs on a click of the close icon.</summary>
     [Parameter] public EventCallback CloseIconClicked { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
@@ -44,6 +56,18 @@
 
     private Task CloseClicked(MouseEventArgs args) => CloseIconClicked.InvokeAsync();
 
-    private string Css =>
-        "md-alert md-alert--" + (Severity is "success" or "warning" or "error" ? Severity : "info") + MaterialControl.SizeCss(Size);
+    /// <summary>The close icon shows when the page takes a handler, or when it asks for it.</summary>
+    private bool Closeable => ShowCloseIcon || CloseIconClicked.HasDelegate;
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-alert md-alert--" + (Severity is "success" or "warning" or "error" ? Severity : "info");
+            if (Variant is "filled" or "outlined") css += " md-alert--" + Variant;
+            if (Dense) css += " md-alert--dense";
+            if (Square) css += " md-alert--square";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
 }

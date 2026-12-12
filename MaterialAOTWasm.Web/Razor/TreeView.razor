@@ -8,10 +8,21 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>True makes every row shorter, so more of the tree shows.</summary>
+    [Parameter] public bool Dense { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => (string.IsNullOrEmpty(Class) ? "md-tree" : "md-tree " + Class) + MaterialControl.SizeCss(Size);
+    private string Css
+    {
+        get
+        {
+            var css = string.IsNullOrEmpty(Class) ? "md-tree" : "md-tree " + Class;
+            if (Dense) css += " md-tree--dense";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
 }

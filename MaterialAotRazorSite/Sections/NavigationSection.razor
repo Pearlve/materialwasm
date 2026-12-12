@@ -55,6 +55,9 @@
         <div>
             <h3>Stepper</h3>
             <Stepper Steps="@StepLabels" Active="1" />
+            <Stepper Steps="@StepLabels" Active="1" AlternativeLabel="true" ErrorStep="2" />
+            <Stepper Steps="@StepLabels" Active="@_step" Linear="true" StepChanged="StepPicked" />
+            <p class="site-note">Linear step: @(_step + 1)</p>
         </div>
 
         <div>
@@ -116,6 +119,10 @@
     };
 
     private static readonly IReadOnlyList<string> StepLabels = new List<string> { "Account", "Address", "Pay" };
+
+    private int _step = 1;
+
+    private void StepPicked(int step) => _step = step;
 
     private static readonly IReadOnlyList<TableOfContents.TableOfContentsItem> TocItems = new List<TableOfContents.TableOfContentsItem>
     {

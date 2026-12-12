@@ -51,12 +51,20 @@
             <TagInput Label="Labels" Initial="Labels" AddIcon="Icons.Add" ValuesChanged="LabelsChanged" />
         </GridItem>
 
+        <GridItem Span="12">
+            <DateRangePicker From="@_from" To="@_to" FromChanged="FromPicked" ToChanged="ToPicked"
+                             OnChange="RangePicked" Supporting="Two dates, in order."
+                             Error="@(_from > _to ? "The last date comes before the first." : null)" />
+            <p class="site-note">@_rangeNote</p>
+        </GridItem>
+
         <GridItem Span="6">
             <ColorField Label="Accent" Value="@Color" ValueChanged="ColorChanged" />
         </GridItem>
         <GridItem Span="6">
             <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder" Names="@FileName"
-                       OnChange="FileChanged" />
+                       OnChange="FileChanged" OnDragEnter="FileDraggedIn" OnDragLeave="FileDraggedOut" OnDrop="FileDropped" />
+            <p class="site-note">@_dragNote</p>
         </GridItem>
 
         <GridItem Span="6">
@@ -133,6 +141,25 @@
     private void ColorChanged(string value) => Color = value;
 
     private void FileChanged(ChangeEventArgs args) => FileName = args.Value?.ToString() ?? string.Empty;
+
+    private DateTime? _from = new DateTime(2026, 12, 1);
+    private DateTime? _to = new DateTime(2026, 12, 12);
+    private string _rangeNote = "12 days: 1 Dec to 12 Dec.";
+
+    private void FromPicked(DateTime? date) => _from = date;
+
+    private void ToPicked(DateTime? date) => _to = date;
+
+    private void RangePicked(DateRangePicker.Range range) =>
+        _rangeNote = range.Days.ToString() + " days: " + range.From.ToString("d MMM") + " to " + range.To.ToString("d MMM") + ".";
+
+    private string _dragNote = "A file can be dragged onto the box.";
+
+    private void FileDraggedIn() => _dragNote = "A file is over the box.";
+
+    private void FileDraggedOut() => _dragNote = "The file left the box.";
+
+    private void FileDropped() => _dragNote = "The file was dropped on the box.";
 
     private void ReplicasChanged(int value) => Replicas = value;
 

@@ -1,5 +1,5 @@
 @* A tip on hover and on focus, as markup you own. *@
-<span class="md-tooltip@(MaterialControl.SizeCss(Size))" data-tooltip="@Text" @attributes="Attributes">@ChildContent</span>
+<span class="@Css" data-tooltip="@(Disabled ? null : Text)" style="@Style" @attributes="Attributes">@ChildContent</span>
 
 @code {
     [Parameter] public string Text { get; set; } = string.Empty;
@@ -9,6 +9,33 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>"top", "bottom", "start" or "end": where the tip sits.</summary>
+    [Parameter] public string Placement { get; set; } = "top";
+
+    /// <summary>True puts a small arrow between the tip and the content.</summary>
+    [Parameter] public bool Arrow { get; set; }
+
+    /// <summary>How long the pointer rests before the tip shows, in milliseconds.</summary>
+    [Parameter] public int Delay { get; set; }
+
+    /// <summary>True keeps the tip away.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-tooltip";
+            if (Placement is "bottom" or "start" or "end") css += " md-tooltip--" + Placement;
+            if (Arrow) css += " md-tooltip--arrow";
+            if (Delay > 0) css += " md-tooltip--delay";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
+
+    /// <summary>The wait goes to the stylesheet, which holds it for the tip.</summary>
+    private string Style => Delay > 0 ? "--md-tooltip-delay: " + Delay.ToString() + "ms" : string.Empty;
 }
