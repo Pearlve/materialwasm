@@ -256,6 +256,22 @@ markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
 the event names run from `onclick` to `onwheel`, and a key or a change handler
 receives the key or the field text.
 
+A control that wraps a `<details>` row can read the new state from the toggle
+event. The handler takes the plain event argument, and the state is in it:
+
+```csharp
+private void Toggled(EventArgs args)
+{
+    var open = args is ToggleEventArgs toggle ? toggle.Open : !Current;
+    _open = open;
+    OpenChanged.InvokeAsync(open);
+}
+```
+
+`Accordion` returns `OpenChanged` and `ExpansionCard` returns `ExpandedChanged`
+this way. No control has to guess the state from the old value, and no control
+fires the event a second time.
+
 The package also carries what a `.razor` control needs: the Razor pass, the
 `MaterialAOTWasm.Razor.targets` file that runs it, `dom.js`, `material.css`, and
 the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
