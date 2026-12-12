@@ -3255,3 +3255,90 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 .md-stat.md-size--small .md-stat__value { font-size: 20px; }
 .md-stat.md-size--large .md-stat__value { font-size: 40px; }
+
+/* The bars, the panels and the rows: the same height, padding and text change. */
+.md-app-bar.md-size--small { height: 48px; }
+.md-app-bar.md-size--large { height: 72px; }
+.md-app-bar.md-size--small .md-app-bar__title-text { font-size: 0.95rem; }
+.md-app-bar.md-size--large .md-app-bar__title-text { font-size: 1.3rem; }
+
+.md-banner.md-size--small { padding: 10px 12px; }
+.md-banner.md-size--large { padding: 22px 24px; }
+.md-banner.md-size--small .md-banner__title { font-size: 0.9rem; }
+.md-banner.md-size--large .md-banner__title { font-size: 1.2rem; }
+
+.md-breadcrumbs.md-size--small .md-breadcrumbs__link,
+.md-breadcrumbs.md-size--small .md-breadcrumbs__current { font-size: 0.72rem; }
+.md-breadcrumbs.md-size--large .md-breadcrumbs__link,
+.md-breadcrumbs.md-size--large .md-breadcrumbs__current { font-size: 1.05rem; }
+
+.md-snackbar.md-size--small { min-height: 40px; padding: 8px 14px; }
+.md-snackbar.md-size--large { min-height: 64px; padding: 18px 22px; }
+
+.md-empty.md-size--small { padding: 20px 16px; }
+.md-empty.md-size--large { padding: 48px 32px; }
+.md-empty.md-size--small .md-empty__title { font-size: 0.85rem; }
+.md-empty.md-size--large .md-empty__title { font-size: 1.4rem; }
+
+.md-expansion.md-size--small .md-expansion__summary { padding: 10px 2px; }
+.md-expansion.md-size--large .md-expansion__summary { padding: 24px 2px; }
+.md-expansion.md-size--small .md-expansion__title { font-size: 0.92rem; }
+.md-expansion.md-size--large .md-expansion__title { font-size: 1.25rem; }
+
+.md-menu.md-size--small .md-menu__item { min-height: 32px; padding: 4px 12px; font-size: 0.85rem; }
+.md-menu.md-size--large .md-menu__item { min-height: 48px; padding: 12px 20px; font-size: 1rem; }
+
+.md-stepper.md-size--small .md-stepper__marker { width: 18px; height: 18px; font-size: 0.7rem; }
+.md-stepper.md-size--large .md-stepper__marker { width: 34px; height: 34px; font-size: 1rem; }
+.md-stepper.md-size--small .md-stepper__label { font-size: 0.82rem; }
+.md-stepper.md-size--large .md-stepper__label { font-size: 1rem; }
+
+.md-timeline.md-size--small .md-timeline__title { font-size: 0.9rem; }
+.md-timeline.md-size--large .md-timeline__title { font-size: 1.2rem; }
+.md-timeline.md-size--small .md-timeline__text { font-size: 0.8rem; }
+.md-timeline.md-size--large .md-timeline__text { font-size: 0.95rem; }
+.md-timeline.md-size--small .md-timeline__marker { width: 10px; height: 10px; }
+.md-timeline.md-size--large .md-timeline__marker { width: 16px; height: 16px; }
+
+.md-toc.md-size--small .md-toc__link { padding: 3px 0; font-size: 0.8rem; }
+.md-toc.md-size--large .md-toc__link { padding: 10px 0; font-size: 1rem; }
+
+.md-bottom-nav.md-size--small .md-bottom-nav__item { height: 52px; font-size: 0.78rem; }
+.md-bottom-nav.md-size--large .md-bottom-nav__item { height: 80px; font-size: 1rem; }
+
+.md-rail.md-size--small { width: 64px; }
+.md-rail.md-size--large { width: 96px; }
+.md-rail.md-size--small .md-rail__item { min-height: 40px; }
+.md-rail.md-size--small .md-rail__label { font-size: 0.58rem; }
+.md-rail.md-size--large .md-rail__item { min-height: 60px; }
+.md-rail.md-size--large .md-rail__label { font-size: 0.85rem; }
+
+.md-drawer.md-size--small .md-drawer__items .md-nav-item { min-height: 38px; font-size: 0.85rem; }
+.md-drawer.md-size--large .md-drawer__items .md-nav-item { min-height: 56px; font-size: 1rem; }
+
+.md-wizard.md-size--small .md-wizard__body { padding: 12px; }
+.md-wizard.md-size--large .md-wizard__body { padding: 28px; }
+
+.md-tooltip.md-size--small { padding: 4px 8px; font-size: 0.75rem; }
+.md-tooltip.md-size--large { padding: 10px 14px; font-size: 0.95rem; }
+
+.md-side-sheet.md-size--small .md-side-sheet__body { padding: 12px 14px; }
+.md-side-sheet.md-size--large .md-side-sheet__body { padding: 24px 28px; }
+
+.md-sheet.md-size--small .md-sheet__body { padding: 10px 14px; }
+.md-sheet.md-size--large .md-sheet__body { padding: 24px 28px; }
+
+.md-combo.md-size--small .md-combo__item { padding: 4px 10px; font-size: 0.85rem; }
+.md-combo.md-size--large .md-combo__item { padding: 12px 18px; font-size: 1rem; }
+
+.md-slider-field.md-size--small .md-slider-field__label,
+.md-slider-field.md-size--small .md-slider-field__value { font-size: 0.78rem; }
+.md-slider-field.md-size--large .md-slider-field__label,
+.md-slider-field.md-size--large .md-slider-field__value { font-size: 1rem; }
+
+/* The table rule above names the table itself, but the page puts the size on the
+   wrapper, so the cells take the size from the wrapper here. */
+.md-table-wrap.md-size--small th,
+.md-table-wrap.md-size--small td { padding: 8px 12px; font-size: 0.8125rem; }
+.md-table-wrap.md-size--large th,
+.md-table-wrap.md-size--large td { padding: 16px 20px; font-size: 0.95rem; }
