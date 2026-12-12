@@ -38,8 +38,9 @@
     private void Toggled(EventArgs args)
     {
         // The event carries the state the row has now, so no guess is needed.
-        var open = args is ToggleEventArgs toggle ? toggle.Open : !Current;
-        _open = open;
-        OpenChanged.InvokeAsync(open);
+        // The cast is direct on purpose: a broken event must stop here, not
+        // leave the row and the page guessing at each other.
+        _open = ((ToggleEventArgs)args).Open;
+        OpenChanged.InvokeAsync(_open.Value);
     }
 }

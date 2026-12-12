@@ -262,9 +262,8 @@ event. The handler takes the plain event argument, and the state is in it:
 ```csharp
 private void Toggled(EventArgs args)
 {
-    var open = args is ToggleEventArgs toggle ? toggle.Open : !Current;
-    _open = open;
-    OpenChanged.InvokeAsync(open);
+    _open = ((ToggleEventArgs)args).Open;
+    OpenChanged.InvokeAsync(_open.Value);
 }
 ```
 
@@ -277,6 +276,20 @@ The package also carries what a `.razor` control needs: the Razor pass, the
 the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
 plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
 no build step in the project file.
+
+`spike/razor-dll/` is a test site that takes the same controls as a DLL instead
+of as source files. `spike/razor-dll/build.sh` makes it:
+
+1. The Razor pass turns every control file into C#.
+2. That C# compiles into `MaterialRazorControls.dll` against the MaterialWasm
+   types, which is the DLL the page links.
+3. The same C# compiles a second time against the real Blazor types, as
+   `MaterialRazorControls.Real.dll`. The pass reads the page with this copy, so
+   a page can name a control that lives in a DLL.
+4. The page compiles and publishes one `.wasm` module.
+
+The test page names every control, so a build proves that all of them link from
+a DLL, not only the ones the page shows with a handler.
 
 `MaterialAotRazorSite/` is a site built only from those files. It takes all 93
 controls from the `MaterialAOTWasm.Web` library, not from copies: the project

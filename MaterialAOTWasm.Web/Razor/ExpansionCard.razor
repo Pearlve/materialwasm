@@ -36,8 +36,9 @@
     private void Toggled(EventArgs args)
     {
         // The event carries the state the card has now, so no guess is needed.
-        var open = args is ToggleEventArgs toggle ? toggle.Open : !Current;
-        _open = open;
-        ExpandedChanged.InvokeAsync(open);
+        // The cast is direct on purpose: a broken event must stop here, not
+        // leave the card and the page guessing at each other.
+        _open = ((ToggleEventArgs)args).Open;
+        ExpandedChanged.InvokeAsync(_open.Value);
     }
 }
