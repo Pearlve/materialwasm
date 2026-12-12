@@ -10,7 +10,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>MaterialRazorControls.Real</AssemblyName>
     <RootNamespace>MaterialRazorControls</RootNamespace>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

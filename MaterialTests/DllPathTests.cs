@@ -1,7 +1,10 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 
 namespace MaterialTests;
 
@@ -154,17 +157,8 @@ public sealed class DllPathTests
         try
         {
             var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj")))!;
-            var baseProject = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj");
-            var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
-            Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
+            var package = PackControls(repoRoot, feed);
 
-            // The package holds the controls as a DLL and the copy the pass reads.
-            var packed = Run(repoRoot, "pack",
-                Path.Combine("MaterialAOTWasm.Controls", "MaterialAOTWasm.Controls.csproj"),
-                "-c", "Release", "-o", feed);
-            Assert.True(packed.Code == 0, "The pack failed:\n" + packed.Output);
-
-            var package = Assert.Single(Directory.GetFiles(feed, "MaterialAOTWasm.Controls.*.nupkg"));
             var name = Path.GetFileNameWithoutExtension(package);
             var version = name[(name.LastIndexOf('.') + 1)..];
 
@@ -221,6 +215,63 @@ public sealed class DllPathTests
         {
             try { Directory.Delete(root, true); } catch (IOException) { }
         }
+    }
+
+    [Fact]
+    public void ThePackageHoldsTheControlsInBothTypeWorlds()
+    {
+        // The page links the copy built against the MaterialWasm types, and the
+        // pass reads the copy built against the real ASP.NET Core types. A swap
+        // of the two would look the same in a file name, so the references in
+        // each DLL say which one it is.
+        var root = Path.Combine(Path.GetTempPath(), "material-package-" + Guid.NewGuid().ToString("N"));
+        var feed = Path.Combine(root, "feed");
+        Directory.CreateDirectory(feed);
+
+        try
+        {
+            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj")))!;
+            var package = PackControls(repoRoot, feed);
+
+            using var zip = ZipFile.OpenRead(package);
+            var lib = References(zip, "lib/net10.0/MaterialRazorControls.dll");
+            var tools = References(zip, "tools/net10.0/MaterialRazorControls.Real.dll");
+
+            // The MaterialWasm types live in the base package, and the real
+            // types live in the ASP.NET Core framework, which has no such DLL.
+            Assert.Contains("MaterialAOTWasm.Base", lib);
+            Assert.DoesNotContain("MaterialAOTWasm.Base", tools);
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
+    /// <summary>Packs the controls into a feed and returns the package path.</summary>
+    private static string PackControls(string repoRoot, string feed)
+    {
+        var packed = Run(repoRoot, "pack",
+            Path.Combine("MaterialAOTWasm.Controls", "MaterialAOTWasm.Controls.csproj"),
+            "-c", "Release", "-o", feed);
+        Assert.True(packed.Code == 0, "The pack failed:\n" + packed.Output);
+
+        return Assert.Single(Directory.GetFiles(feed, "MaterialAOTWasm.Controls.*.nupkg"));
+    }
+
+    /// <summary>Lists the assemblies a DLL in a package references.</summary>
+    private static string[] References(ZipArchive zip, string path)
+    {
+        var entry = zip.GetEntry(path) ?? throw new FileNotFoundException("The package has no " + path);
+        using var stream = new MemoryStream();
+        using (var content = entry.Open()) content.CopyTo(stream);
+        stream.Position = 0;
+
+        using var pe = new PEReader(stream);
+        var reader = pe.GetMetadataReader();
+        return reader.AssemblyReferences
+            .Select(handle => reader.GetString(reader.GetAssemblyReference(handle).Name))
+            .ToArray();
     }
 
     /// <summary>Runs dotnet in a folder and returns the exit code and the output.</summary>
