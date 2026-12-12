@@ -3528,6 +3528,16 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
+  
+  function _dom_onOpen(handle, namePtr, callback, id) {
+      var element = domGet(handle);
+      if (!element) return 0;
+      return domAddSub(element, UTF8ToString(namePtr), function () {
+        wasmTable.get(callback)(id, element.open ? 1 : 0);
+      });
+    }
+
+  
   function _dom_onSubmit(handle, callback, id) {
       var element = domGet(handle);
       if (!element) return 0;
@@ -5369,6 +5379,8 @@ var wasmImports = {
   /** @export */
   dom_onKey: _dom_onKey,
   /** @export */
+  dom_onOpen: _dom_onOpen,
+  /** @export */
   dom_onSubmit: _dom_onSubmit,
   /** @export */
   dom_onValue: _dom_onValue,
@@ -5418,8 +5430,8 @@ var _emscripten_builtin_memalign = (a0, a1) => (_emscripten_builtin_memalign = w
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 327111;
-var ___stop_em_js = Module['___stop_em_js'] = 330130;
+var ___start_em_js = Module['___start_em_js'] = 327471;
+var ___stop_em_js = Module['___stop_em_js'] = 330490;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
