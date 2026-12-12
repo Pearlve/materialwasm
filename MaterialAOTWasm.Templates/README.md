@@ -1,6 +1,6 @@
 # MaterialAOTWasm app templates
 
-Four templates, one module each:
+Three templates in this package, one module each:
 
 - `dotnet new mataot` makes a Material 3 page in C#. The page uses the
   [MaterialAOTWasm](https://www.nuget.org/packages/MaterialAOTWasm) package,
@@ -8,12 +8,10 @@ Four templates, one module each:
 - `dotnet new mataotrazor` makes a `.razor` page. The page uses the
   [MaterialAOTWasm.Web](https://www.nuget.org/packages/MaterialAOTWasm.Web)
   control library, so the controls are `.razor` files you own.
-- `dotnet new mataotdll` makes a `.razor` page too, but the controls come from
-  the `MaterialAOTWasm.Controls` package as one DLL. The project holds no
-  control file.
-- `dotnet new matcontrols` makes the same app as `mataotdll`. It comes in its own
-  package, `MaterialAOTWasm.Controls.Template`, so an app that wants only the DLL
-  installs only the DLL and this template.
+
+The DLL path has its own package and its own template: `dotnet new matcontrols`,
+from `MaterialAOTWasm.Controls.Template`. Its controls come from
+`MaterialAOTWasm.Controls` as one DLL, and the project holds no control file.
 
 Each compiles with NativeAOT-LLVM and publishes to one `.wasm` file.
 
@@ -26,8 +24,7 @@ cd MyApp
 ```
 
 For the `.razor` page, use `dotnet new mataotrazor -n MyApp` instead. For the
-page whose controls come from a DLL, use `dotnet new mataotdll -n MyApp`. For the
-same page from its own package:
+page whose controls come from a DLL:
 
 ```bash
 dotnet new install MaterialAOTWasm.Controls.Template
@@ -61,10 +58,10 @@ reads, and runs `dotnet publish -o out`. A failed publish exits non-zero.
   `MaterialAotRazorApp.csproj`, and it sets `MaterialRazorLibrary`, so the
   control library adds its `.razor` files to the build.
 - `App.razor` (`.razor` templates only): the page. It names the controls, and
-  `_Imports.razor` gives it their namespace. The `mataotdll` and `matcontrols`
-  projects add `MaterialAOTWasm.Controls` instead of `MaterialAOTWasm.Web`, and
-  leave out `MaterialRazorLibrary`, so no control file enters their build. They
-  also add nothing else: that one package brings the runtime and the build steps.
+  `_Imports.razor` gives it their namespace. The `matcontrols` project adds
+  `MaterialAOTWasm.Controls` instead of `MaterialAOTWasm.Web`, and leaves out
+  `MaterialRazorLibrary`, so no control file enters its build. It also adds
+  nothing else: that one package brings the runtime and the build steps.
 - `Program.cs`: `Main` hands the page a pointer to `Start`, a
   `[UnmanagedCallersOnly]` method that builds the page.
 - `index.html`: the page shell. It sets `Module.onMaterialStart`, so C# starts

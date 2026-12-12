@@ -267,6 +267,87 @@ public sealed class DllPathTests
         return Assert.Single(Directory.GetFiles(feed, "MaterialAOTWasm.Controls.*.nupkg"));
     }
 
+    [Fact]
+    public void AProjectWithBothPathsStopsTheBuild()
+    {
+        // The two paths carry the same types, so a project that takes both must
+        // stop with the message that names the choice, and not fail later on a
+        // type that is declared twice.
+        var root = Path.Combine(Path.GetTempPath(), "material-one-path-" + Guid.NewGuid().ToString("N"));
+        var feed = Path.Combine(root, "feed");
+        var app = Path.Combine(root, "App");
+        Directory.CreateDirectory(feed);
+        Directory.CreateDirectory(app);
+
+        try
+        {
+            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj")))!;
+            var csharpPackage = Pack(repoRoot, feed, "MaterialAOTWasm", Path.Combine("MaterialAOTWasm", "MaterialAOTWasm.csproj"));
+            PackControls(repoRoot, feed);
+            var webPackage = FindPackage(feed, "MaterialAOTWasm.Web");
+
+            File.WriteAllText(Path.Combine(app, "nuget.config"), $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <configuration>
+                  <packageSources>
+                    <clear />
+                    <add key="one" value="{feed}" />
+                  </packageSources>
+                </configuration>
+                """);
+
+            File.WriteAllText(Path.Combine(app, "App.csproj"), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <OutputType>Library</OutputType>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="MaterialAOTWasm" Version="{VersionOf(csharpPackage, "MaterialAOTWasm")}" />
+                    <PackageReference Include="MaterialAOTWasm.Web" Version="{VersionOf(webPackage, "MaterialAOTWasm.Web")}" />
+                  </ItemGroup>
+                </Project>
+                """);
+
+            var built = Run(app, "build", "App.csproj", "-c", "Release",
+                "-p:RestorePackagesPath=" + Path.Combine(root, "packages"));
+
+            Assert.False(built.Code == 0, "The build took both paths:\n" + built.Output);
+            Assert.Contains("Take one path", built.Output);
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
+    /// <summary>Packs one project into a feed and returns the package path.</summary>
+    private static string Pack(string repoRoot, string feed, string id, string project)
+    {
+        var packed = Run(repoRoot, "pack", project, "-c", "Release", "-o", feed);
+        Assert.True(packed.Code == 0, "The pack of " + id + " failed:\n" + packed.Output);
+
+        return FindPackage(feed, id);
+    }
+
+    /// <summary>Finds the package of one id in a feed. Another id with the same start does not match.</summary>
+    private static string FindPackage(string feed, string id)
+    {
+        var prefix = id + ".";
+
+        return Assert.Single(Directory.GetFiles(feed, id + "*.nupkg")
+            .Where(file =>
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                return name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                    && name[prefix.Length..].All(character => char.IsDigit(character) || character == '.');
+            }));
+    }
+
+    /// <summary>The version of a package file, taken from its name.</summary>
+    private static string VersionOf(string package, string id) =>
+        Path.GetFileNameWithoutExtension(package)[(id.Length + 1)..];
+
     /// <summary>Lists the assemblies a DLL in a package references.</summary>
     private static string[] References(ZipArchive zip, string path)
     {

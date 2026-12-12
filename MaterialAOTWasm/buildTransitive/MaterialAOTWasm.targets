@@ -16,9 +16,6 @@
     <OptimizationPreference Condition="'$(OptimizationPreference)' == ''">Size</OptimizationPreference>
     <EmccExtraArgs Condition="'$(EmccExtraArgs)' == ''">-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
     <StackTraceSupport Condition="'$(StackTraceSupport)' == ''">false</StackTraceSupport>
-    <!-- emcc makes the module, so the wasm SDK's own publish step must not run:
-         it has no managed assemblies to bundle. -->
-    <DisableAutoWasmPublishApp Condition="'$(DisableAutoWasmPublishApp)' != 'false'">true</DisableAutoWasmPublishApp>
     <!-- Debug info is the largest part of a wasm module: 4.9 MB with it, 0.9 MB
          without it. Set MaterialAOTWasmDebugInfo to true to keep it. -->
     <DebugType Condition="'$(DebugType)' == 'portable' and '$(MaterialAOTWasmDebugInfo)' != 'true'">none</DebugType>

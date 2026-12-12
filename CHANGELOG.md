@@ -38,11 +38,12 @@ app references one package and not two.
   names, the DOM layer, the theme, the stylesheet and the build steps.
   `dotnet new mataotrazor` references it alone.
 - `MaterialAOTWasm.Controls` carries the same runtime and every control as one
-  DLL, and depends on `MaterialAOTWasm.Web`. `dotnet new mataotdll` references
-  it alone.
-- `MaterialAOTWasm.Controls.Template` is a new package. `dotnet new matcontrols`
-  makes a project that uses the controls package alone, and its publish output
-  is one `.wasm` file with no `_framework` folder.
+  DLL, and depends on `MaterialAOTWasm.Web`.
+- `MaterialAOTWasm.Controls.Template` is a new package, and it owns the DLL path.
+  `dotnet new matcontrols` makes a project that uses the controls package alone,
+  and its publish output is one `.wasm` file with no `_framework` folder.
+- `mataotdll` is gone: `matcontrols` makes the same app, in the package of the
+  path it uses.
 - `MaterialAOTWasm.Base` is no longer a package. Its content is in
   `MaterialAOTWasm.Web`.
 - `MaterialAOTWasm` is the C# path alone: it holds no `.razor` file and no Razor

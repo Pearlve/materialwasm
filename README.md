@@ -104,7 +104,7 @@ The library ships as packages. Each path takes one reference:
 - `MaterialAOTWasm.Web` — the `.razor` controls as source, with the runtime they
   call, the stylesheet and the build steps. `dotnet new mataotrazor` uses it.
 - `MaterialAOTWasm.Controls` — the same controls as one DLL, with the same
-  runtime. `dotnet new mataotdll` uses it.
+  runtime. `dotnet new matcontrols` uses it.
 - `MaterialAOTWasm.Controls.Template` — `dotnet new matcontrols`, a project that
   uses the controls package alone and publishes one `.wasm`.
 - `MaterialAOTWasm.Cli` — the `material` tool, which copies a control into a
@@ -320,9 +320,9 @@ Then `dotnet publish` makes one `.wasm` module. The app adds no reference to a
 DLL and runs no script. The props file of the package points the pass at its own
 copy of the control types.
 
-`dotnet new mataotdll -n MyApp` makes such an app, with a page that uses a
-field, a label and two buttons. `dotnet new matcontrols -n MyApp` makes the same
-app from the `MaterialAOTWasm.Controls.Template` package.
+`dotnet new matcontrols -n MyApp` makes such an app, from the
+`MaterialAOTWasm.Controls.Template` package. Its page uses a field, a label and
+two buttons.
 
 `spike/razor-dll/` is a test site for that path. `spike/razor-dll/build.sh` packs
 the controls into a local feed, then publishes the app, which has one
