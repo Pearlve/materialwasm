@@ -60,6 +60,16 @@ app references one package and not two.
   `@using MaterialWasm`.
 - The `.razor` templates show the mode, the app name and the API address from
   `appsettings.json` and the file of the mode, so a new app starts with them.
+- The `.razor` controls carry the events of the C# controls: keys, a clear
+  button, the wait before a search, the open state of a select and its several
+  values, the error text of a toggle, the open and close of a picker, a menu and
+  a dialog, the page size and a double click on a row, a tree item's activate,
+  the wizard's back and cancel, the stepper's step and the snackbar's dismiss.
+- A `.razor` dialog closes on Escape, on a click behind it and on a click of any
+  footer action, and it hides when the page turns `Open` off, as the C# dialog
+  does.
+- A handler with no argument works on an event that carries one, as the click of
+  a clear button does.
 - Every package names the MIT license.
 
 ## 0.3.0

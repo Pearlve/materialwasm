@@ -1,5 +1,5 @@
 @* A row of colour buttons with one chosen, as markup you own. *@
-<div class="md-color-field@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
+<div class="@Css" @attributes="Attributes">
     <span class="md-color-field__label">@Label</span>
     <div class="md-colors">
         @foreach (var color in Palette)
@@ -9,6 +9,14 @@
                     style="@("background:" + color)" @onclick="e => Pick(color)"></button>
         }
     </div>
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-field__support">@Error</span>
+    }
 </div>
 
 @code {
@@ -31,8 +39,36 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string? _lastError;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-color-field" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-field--error";
+            return css;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(_lastError, Error, StringComparison.Ordinal)) return;
+        _lastError = Error;
+        if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
+    }
 
     private string[] Palette => Colors ?? Defaults;
 

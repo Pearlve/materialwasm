@@ -1,7 +1,12 @@
 @* A Material 3 multiline field, as markup you own. The behavior stays in the package. *@
 <label class="@Css">
     <div class="md-field__body">
-        <textarea class="md-field__input" rows="@Rows" placeholder=" " disabled="@Disabled" @bind="Text" @attributes="Attributes"></textarea>
+        <textarea class="md-field__input" rows="@Rows" placeholder=" " disabled="@Disabled" @bind="Text"
+                  @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes"></textarea>
+        @if (ShowClearButton)
+        {
+            <button class="md-icon md-icon-button md-icon-button--small md-field__clear" type="button" aria-label="Clear" @onclick="Clear">×</button>
+        }
         <span class="md-field__label">@Label</span>
     </div>
     @if (Supporting is not null)
@@ -16,6 +21,8 @@
 
 @code {
     private string _value = string.Empty;
+
+    private int _inputTicket;
 
     [Parameter] public string Label { get; set; } = string.Empty;
 
@@ -42,6 +49,21 @@
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
 
+    /// <summary>Runs on every key press.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
+
+    /// <summary>Runs on every key release.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyUp { get; set; }
+
+    /// <summary>Shows a small button that empties the field.</summary>
+    [Parameter] public bool ShowClearButton { get; set; }
+
+    /// <summary>Runs when the clear button empties the field.</summary>
+    [Parameter] public EventCallback OnClearButtonClick { get; set; }
+
+    /// <summary>Milliseconds to wait after a keystroke before the value reaches the page. 0 raises at once.</summary>
+    [Parameter] public int DebounceInterval { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -57,9 +79,36 @@
         {
             if (_value == value) return;
             _value = value;
-            _ = ValueChanged.InvokeAsync(value);
+
+            if (DebounceInterval <= 0)
+            {
+                _ = ValueChanged.InvokeAsync(value);
+                return;
+            }
+
+            var ticket = ++_inputTicket;
+            Dom.After(DebounceInterval, () => _ = RaiseLater(ticket));
         }
     }
+
+    /// <summary>A delayed value reaches the page only when no later keystroke came.</summary>
+    private async Task RaiseLater(int ticket)
+    {
+        if (ticket != _inputTicket) return;
+        await ValueChanged.InvokeAsync(_value);
+    }
+
+    private void Clear()
+    {
+        _inputTicket++;
+        _value = string.Empty;
+        _ = ValueChanged.InvokeAsync(string.Empty);
+        _ = OnClearButtonClick.InvokeAsync();
+    }
+
+    private Task KeyDown(KeyboardEventArgs args) => OnKeyDown.InvokeAsync(args);
+
+    private Task KeyUp(KeyboardEventArgs args) => OnKeyUp.InvokeAsync(args);
 
     private string Css
     {

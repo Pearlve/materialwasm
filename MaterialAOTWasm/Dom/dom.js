@@ -694,22 +694,31 @@ mergeInto(LibraryManager.library, {
       // Only a dialog of the markup has data-open. A C# dialog keeps its own
       // open and close calls.
       if (!dialog.hasAttribute("data-open")) { dialog.__mdQuiet = false; return; }
-      // The close ran a moment ago; the page has not heard it yet, so the old
-      // data-open is not a reason to open the dialog again.
-      if (dialog.__mdQuiet) return;
-      if (wanted(dialog) && !dialog.open) {
-        try { dialog.showModal(); }
-        catch (error) { dialog.setAttribute("open", ""); }
+      if (!wanted(dialog)) {
+        // The page agrees the dialog is closed, so the next open is free. The
+        // page turns its flag off on a footer action and on Escape, so the
+        // dialog hides both ways.
+        dialog.__mdQuiet = false;
+        if (dialog.open) dialog.close();
         return;
       }
-      if (!wanted(dialog) && dialog.open) dialog.close();
+      // The close ran a moment ago; the page has not answered it yet, so the old
+      // data-open is not a reason to show the dialog again.
+      if (dialog.__mdQuiet) return;
+      if (!dialog.open) {
+        try { dialog.showModal(); }
+        catch (error) { dialog.setAttribute("open", ""); }
+      }
     }
 
     // The native close event tells the control, so the page hides the dialog.
+    // A browser can hold that event back or drop it, so the control gets one
+    // here, at once, and its Open flag goes back to false.
     function tell(dialog) {
       if (!dialog.open) return;
       dialog.__mdQuiet = true;
       dialog.close();
+      dialog.dispatchEvent(new Event("close"));
     }
 
     // A pointer outside the open dialog landed on the backdrop, which the browser

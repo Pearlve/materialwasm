@@ -12,6 +12,12 @@
 
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>Runs when the menu opens.</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>Runs when the menu closes.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
@@ -21,11 +27,27 @@
     private string Css =>
         (Open ? "md-menu md-menu--context md-menu--open" : "md-menu md-menu--context") + MaterialControl.SizeCss(Size);
 
+    private bool _wasOpen;
+
+    /// <summary>The page sets Open, so a change of it is the open or the close.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Open == _wasOpen) return;
+        _wasOpen = Open;
+
+        // The control gets its parameters before a render, and a render cannot
+        // wait, so the page's handler runs as this step ends.
+        var callback = Open ? OnOpen : OnClose;
+        _ = callback.InvokeAsync();
+    }
+
     /// <summary>A click outside the menu or Escape closes it.</summary>
     private async Task Closed(EventArgs args)
     {
         if (!Open) return;
+        _wasOpen = false;
         Open = false;
         await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
     }
 }

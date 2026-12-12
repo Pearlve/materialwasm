@@ -1,5 +1,5 @@
 @* A modal dialog, as markup you own. The behavior stays in the package. *@
-<dialog class="md-dialog@(MaterialControl.SizeCss(Size))" data-open="@Open" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
+<dialog class="md-dialog@(MaterialControl.SizeCss(Size))" data-open="@(Open ? "true" : "false")" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
     <div class="md-dialog__content">
         <h2 class="md-dialog__title">@Title</h2>
         <div class="md-dialog__body">
@@ -8,7 +8,9 @@
     </div>
     @if (Actions is not null)
     {
-        <div class="md-dialog__actions">
+        @* A footer button runs its own handler first, then the click bubbles to
+           this row, which closes the dialog as the C# control does. *@
+        <div class="md-dialog__actions" @onclick="ActionsClicked">
             @Actions
         </div>
     }
@@ -26,6 +28,12 @@
     /// <summary>Reports the new state when an action closes the dialog.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>Runs when the dialog opens.</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>Runs when the dialog closes.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>The footer buttons: one <c>DialogAction</c> for each.</summary>
@@ -34,8 +42,33 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    /// <summary>Closes the dialog, as a footer action does.</summary>
-    public Task Close() => OpenChanged.InvokeAsync(false);
+    private bool _wasOpen;
+
+    /// <summary>The page sets Open, so a change of it is the open or the close.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Open == _wasOpen) return;
+        _wasOpen = Open;
+
+        // The control gets its parameters before a render, and a render cannot
+        // wait, so the page's handler runs as this step ends.
+        var callback = Open ? OnOpen : OnClose;
+        _ = callback.InvokeAsync();
+    }
+
+    /// <summary>Closes the dialog, as a footer action does. It runs once.</summary>
+    public async Task Close()
+    {
+        // The page closed the dialog already, so this close has nothing to say.
+        if (!Open && !_wasOpen) return;
+
+        _wasOpen = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+
+    /// <summary>A click on any footer button closes the dialog.</summary>
+    private async Task ActionsClicked(MouseEventArgs args) => await Close();
 
     /// <summary>Escape closes the dialog through the same callback as a footer action.</summary>
     private async Task KeyDown(KeyboardEventArgs args)
@@ -48,6 +81,6 @@
     {
         if (!Open) return;
         Open = false;
-        await OpenChanged.InvokeAsync(false);
+        await Close();
     }
 }

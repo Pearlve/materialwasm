@@ -6,7 +6,7 @@
             {
                 <span class="md-icon md-field__leading">@LeadingIcon</span>
             }
-            <input class="md-field__input" placeholder=" " autocomplete="off" disabled="@Disabled" @bind="Query" @onclick="e => Open()" />
+            <input class="md-field__input" placeholder=" " autocomplete="off" disabled="@Disabled" @bind="Query" @onclick="e => ShowOptions()" />
             <span class="md-field__label">@Label</span>
         </div>
         @if (Error is not null)
@@ -47,6 +47,7 @@
     private readonly List<string> _picked = new();
     private string _query = string.Empty;
     private bool _open;
+    private bool? _givenOpen;
 
     [Parameter] public string Label { get; set; } = string.Empty;
 
@@ -67,6 +68,12 @@
 
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
+    /// <summary>True while the options are open. Bind it with <c>@bind-Open</c>.</summary>
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Runs when the options open and when they close, with the new state.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
 
@@ -78,7 +85,18 @@
 
     private IReadOnlyList<string> _shown => _open ? _matched : Array.Empty<string>();
 
-    protected override void OnParametersSet() => Rebuild();
+    protected override void OnParametersSet()
+    {
+        // A value the page gives again is news; the same one means the page has
+        // not answered yet, so the control keeps the state the user made.
+        if (_givenOpen != Open)
+        {
+            _givenOpen = Open;
+            _open = Open;
+        }
+
+        Rebuild();
+    }
 
     private string Css => "md-combo" + (_open ? " md-combo--open" : string.Empty) + MaterialControl.SizeCss(Size);
 
@@ -89,7 +107,7 @@
         {
             if (_query == value) return;
             _query = value ?? string.Empty;
-            _open = true;
+            SetOpen(true);
             Rebuild();
         }
     }
@@ -108,10 +126,17 @@
         }
     }
 
-    private void Open() => _open = true;
+    private void ShowOptions() => SetOpen(true);
 
     /// <summary>A click outside the field or Escape closes the options.</summary>
-    private void CloseMenu(EventArgs args) => _open = false;
+    private void CloseMenu(EventArgs args) => SetOpen(false);
+
+    private void SetOpen(bool open)
+    {
+        if (_open == open) return;
+        _open = open;
+        _ = OpenChanged.InvokeAsync(open);
+    }
 
     private void Choose(string option)
     {
@@ -128,7 +153,7 @@
         }
 
         _query = option;
-        _open = false;
+        SetOpen(false);
         _ = ValueChanged.InvokeAsync(option);
     }
 

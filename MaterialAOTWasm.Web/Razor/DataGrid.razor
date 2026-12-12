@@ -23,7 +23,7 @@
             {
                 var slot = i - Start;
                 var values = _shown[i];
-                <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" @onclick="(e) => RowClicked(slot)">
+                <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" @onclick="(e) => RowClicked(slot)" @ondblclick="(e) => RowDoubleClicked(slot)">
                     @if (Details is not null)
                     {
                         <td class="md-table__expand-cell">
@@ -49,7 +49,7 @@
         <span class="md-datagrid__count">@CountText</span>
         <div class="md-datagrid__size">
             <span class="md-datagrid__size-label">Rows</span>
-            <select class="md-datagrid__size-select" aria-label="Rows per page" @bind="_sizeText">
+            <select class="md-datagrid__size-select" aria-label="Rows per page" value="@_sizeText" @onchange="SizeChanged">
                 @foreach (var size in SizeChoices)
                 {
                     <option value="@size.ToString()">@(size == 0 ? "All" : size.ToString())</option>
@@ -102,6 +102,12 @@
     [Parameter] public EventCallback<int> OnSelect { get; set; }
 
     [Parameter] public EventCallback<int> OnDetailsToggle { get; set; }
+
+    /// <summary>Runs when the user picks another number of rows per page. 0 shows every row.</summary>
+    [Parameter] public EventCallback<int> OnPageSize { get; set; }
+
+    /// <summary>Runs on a double click of a row, with the values of that row, as the C# grid does.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnRowDoubleClick { get; set; }
 
     /// <summary>A click on a heading sorts by that column, and a second click turns it round.</summary>
     [Parameter] public bool Sortable { get; set; } = true;
@@ -296,6 +302,28 @@
     {
         OnSelect.InvokeAsync(Start + slot);
         OnRowClick.InvokeAsync(Start + slot);
+    }
+
+    private void RowDoubleClicked(int slot)
+    {
+        var row = Start + slot;
+        if (row < 0 || row >= _shown.Count) return;
+        OnRowDoubleClick.InvokeAsync(_shown[row]);
+    }
+
+    private void SizeChanged(ChangeEventArgs args)
+    {
+        var text = args.Value?.ToString() ?? string.Empty;
+        if (text == _sizeText) return;
+        _sizeText = text;
+        SizePicked();
+    }
+
+    private void SizePicked()
+    {
+        if (!int.TryParse(_sizeText, out var size) || size == PageSize) return;
+        _page = 1;
+        OnPageSize.InvokeAsync(size);
     }
 
     private void ToggleDetails(int slot)

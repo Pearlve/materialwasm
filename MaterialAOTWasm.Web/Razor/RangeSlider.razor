@@ -1,5 +1,5 @@
 @* Two sliders for a low and a high value, as markup you own. *@
-<div class="md-range@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
+<div class="@Css" @attributes="Attributes">
     <div class="md-slider-field">
         <div class="md-slider-field__head">
             <span class="md-slider-field__label">@(Label + " low")</span>
@@ -15,11 +15,21 @@
         </div>
         <input class="md-slider" type="range" min="@Min" max="@Max" @bind="HighText" />
     </div>
+
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-field__support">@Error</span>
+    }
 </div>
 
 @code {
     private int _low;
     private int _high;
+    private string? _lastError;
 
     [Parameter] public string Label { get; set; } = string.Empty;
 
@@ -39,6 +49,13 @@
     /// <summary>Runs on every move, with the two values.</summary>
     [Parameter] public EventCallback<(int Low, int High)> ValueChanged { get; set; }
 
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -52,6 +69,24 @@
             var swap = _low;
             _low = _high;
             _high = swap;
+        }
+
+        if (!string.Equals(_lastError, Error, StringComparison.Ordinal))
+        {
+            _lastError = Error;
+            if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
+        }
+    }
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-range" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-field--error";
+            return css;
         }
     }
 

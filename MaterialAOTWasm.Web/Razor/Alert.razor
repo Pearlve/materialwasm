@@ -1,5 +1,5 @@
 @* A Material 3 alert, as markup you own. The behavior stays in the package. *@
-<div class="@Css" @attributes="Attributes">
+<div class="@Css" @onclick="Clicked" @attributes="Attributes">
     @if (Icon is not null)
     {
         <span class="md-icon md-alert__icon">@Icon</span>
@@ -8,6 +8,13 @@
         <strong class="md-alert__title">@Title</strong>
         <span class="md-alert__message">@Message</span>
     </div>
+    @if (CloseIconClicked.HasDelegate)
+    {
+        <button type="button" class="md-icon-button" style="margin-left: auto"
+                aria-label="Close" @onclick="CloseClicked">
+            <span class="md-icon">✕</span>
+        </button>
+    }
 </div>
 
 @code {
@@ -24,8 +31,18 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Runs when the user clicks the alert.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    /// <summary>The close icon shows only when this has a handler.</summary>
+    [Parameter] public EventCallback CloseIconClicked { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private Task Clicked(MouseEventArgs args) => OnClick.InvokeAsync(args);
+
+    private Task CloseClicked(MouseEventArgs args) => CloseIconClicked.InvokeAsync();
 
     private string Css =>
         "md-alert md-alert--" + (Severity is "success" or "warning" or "error" ? Severity : "info") + MaterialControl.SizeCss(Size);

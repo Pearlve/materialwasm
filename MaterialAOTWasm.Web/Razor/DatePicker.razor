@@ -7,7 +7,8 @@
 <label class="@Css" @attributes="Attributes">
     <div class="md-field__body">
         <input class="md-field__input" type="date" placeholder=" " value="@ValueText" min="@MinText" max="@MaxText"
-               required="@Required" disabled="@Disabled" @oninput="OnInputAsync" @onchange="OnInputAsync" />
+               required="@Required" disabled="@Disabled" @oninput="OnInputAsync" @onchange="OnInputAsync"
+               @onfocus="OpenedAsync" @onblur="ClosedAsync" />
         <span class="md-field__label">@Label</span>
     </div>
     @if (Value is null)
@@ -25,6 +26,12 @@
     [Parameter] public DateTime? Value { get; set; }
 
     [Parameter] public EventCallback<DateTime> ValueChanged { get; set; }
+
+    /// <summary>Runs when the browser opens its date panel, which is the focus of the field.</summary>
+    [Parameter] public EventCallback PickerOpened { get; set; }
+
+    /// <summary>Runs when the date panel closes: the field loses the focus, or a date is picked.</summary>
+    [Parameter] public EventCallback PickerClosed { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
@@ -50,6 +57,10 @@
 
     private string? MaxText => Max?.ToString("yyyy-MM-dd");
 
+    private async Task OpenedAsync(FocusEventArgs args) => await PickerOpened.InvokeAsync();
+
+    private async Task ClosedAsync(FocusEventArgs args) => await PickerClosed.InvokeAsync();
+
     private async Task OnInputAsync(ChangeEventArgs e)
     {
         var text = e.Value?.ToString();
@@ -58,5 +69,7 @@
             Value = date.Date;
             await ValueChanged.InvokeAsync(date.Date);
         }
+
+        await PickerClosed.InvokeAsync();
     }
 }

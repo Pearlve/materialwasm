@@ -27,6 +27,9 @@
 
     [Parameter] public EventCallback<MouseEventArgs> OnAction { get; set; }
 
+    /// <summary>Runs when the message leaves the page, by the action or by the time-out.</summary>
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -43,6 +46,7 @@
         {
             _timing = false;
             await OpenChanged.InvokeAsync(false);
+            await OnDismiss.InvokeAsync();
             StateHasChanged();
         });
     }
@@ -51,5 +55,6 @@
     {
         await OnAction.InvokeAsync(args);
         await OpenChanged.InvokeAsync(false);
+        await OnDismiss.InvokeAsync();
     }
 }

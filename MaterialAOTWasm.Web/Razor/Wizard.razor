@@ -46,6 +46,12 @@
     /// <summary>Runs on Next when the last page is already shown.</summary>
     [Parameter] public EventCallback Finished { get; set; }
 
+    /// <summary>Runs after Back moves to the page before.</summary>
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>Runs after <see cref="Cancel"/>. Call Cancel when the user backs out.</summary>
+    [Parameter] public EventCallback OnCancel { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -71,6 +77,13 @@
     {
         if (StepNow == 0) return;
         GoTo(StepNow - 1);
+        OnBack.InvokeAsync();
+    }
+
+    /// <summary>Takes the wizard off the flow. The page calls it, or its own button.</summary>
+    public void Cancel()
+    {
+        OnCancel.InvokeAsync();
     }
 
     private void Next()

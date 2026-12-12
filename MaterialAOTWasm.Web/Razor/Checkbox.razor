@@ -3,7 +3,11 @@
     <input class="md-check__input" type="checkbox" checked="@Value" required="@Required" disabled="@Disabled" @onchange="OnChangedAsync" />
     <span class="md-check__box"></span>
     <span class="md-check__label">@Label</span>
-    @if (Error is not null)
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
     {
         <span class="md-check__error">@Error</span>
     }
@@ -23,7 +27,12 @@
 
     [Parameter] public bool Disabled { get; set; }
 
+    [Parameter] public string? Supporting { get; set; }
+
     [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
@@ -37,10 +46,21 @@
         {
             var css = "md-check";
             if (Required) css += " md-check--required";
-            if (Error is not null) css += " md-check--error";
+            if (HasError) css += " md-check--error md-field--error";
             css += MaterialControl.SizeCss(Size);
             return css;
         }
+    }
+
+    private string? _lastError;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(_lastError, Error, StringComparison.Ordinal)) return;
+        _lastError = Error;
+        if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
     }
 
     private async Task OnChangedAsync(ChangeEventArgs e)

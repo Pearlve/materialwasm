@@ -9,9 +9,14 @@
                 <span class="md-otp__gap">–</span>
             }
             <input class="md-otp__cell" type="text" inputmode="numeric" autocomplete="@(i == 0 ? "one-time-code" : "off")"
-                   aria-label="@(Label + " digit " + (i + 1))" @bind="_cells[i].Text" />
+                   aria-label="@(Label + " digit " + (i + 1))" @bind="_cells[i].Text"
+                   @onkeydown="KeyDown" @onkeyup="KeyUp" />
         }
     </div>
+    @if (ShowClearButton)
+    {
+        <button class="md-icon md-icon-button md-icon-button--small md-otp__clear" type="button" aria-label="Clear" @onclick="Clear">×</button>
+    }
     @if (Message is not null)
     {
         <span class="md-otp__support">@Message</span>
@@ -20,6 +25,8 @@
 
 @code {
     private readonly List<Cell> _cells = new();
+
+    private int _inputTicket;
 
     [Parameter] public string Label { get; set; } = "Verification code";
 
@@ -40,6 +47,21 @@
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
+
+    /// <summary>Runs on every key press.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
+
+    /// <summary>Runs on every key release.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyUp { get; set; }
+
+    /// <summary>Shows a small button that empties the boxes.</summary>
+    [Parameter] public bool ShowClearButton { get; set; }
+
+    /// <summary>Runs when the clear button empties the boxes.</summary>
+    [Parameter] public EventCallback OnClearButtonClick { get; set; }
+
+    /// <summary>Milliseconds to wait after a keystroke before the code reaches the page. 0 raises at once.</summary>
+    [Parameter] public int DebounceInterval { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
@@ -75,7 +97,36 @@
         return text;
     }
 
-    private void Typed() => _ = ValueChanged.InvokeAsync(Code());
+    private void Typed()
+    {
+        if (DebounceInterval <= 0)
+        {
+            _ = ValueChanged.InvokeAsync(Code());
+            return;
+        }
+
+        var ticket = ++_inputTicket;
+        Dom.After(DebounceInterval, () => _ = RaiseLater(ticket));
+    }
+
+    /// <summary>A delayed code reaches the page only when no later keystroke came.</summary>
+    private async Task RaiseLater(int ticket)
+    {
+        if (ticket != _inputTicket) return;
+        await ValueChanged.InvokeAsync(Code());
+    }
+
+    private void Clear()
+    {
+        _inputTicket++;
+        for (var i = 0; i < _cells.Count; i++) _cells[i].Reset();
+        _ = ValueChanged.InvokeAsync(string.Empty);
+        _ = OnClearButtonClick.InvokeAsync();
+    }
+
+    private Task KeyDown(KeyboardEventArgs args) => OnKeyDown.InvokeAsync(args);
+
+    private Task KeyUp(KeyboardEventArgs args) => OnKeyUp.InvokeAsync(args);
 
     /// <summary>One box. Its setter tells the field, so the code reaches the page.</summary>
     private sealed class Cell
@@ -102,5 +153,8 @@
                 _owner.Typed();
             }
         }
+
+        /// <summary>Empties the box without telling the field, for a clear of every box.</summary>
+        public void Reset() => _text = string.Empty;
     }
 }

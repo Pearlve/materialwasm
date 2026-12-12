@@ -1,5 +1,5 @@
 @* A row of stars that records a score, as markup you own. *@
-<div class="md-rating@(MaterialControl.SizeCss(Size))" role="radiogroup" aria-label="@Label" @attributes="Attributes">
+<div class="@Css" role="radiogroup" aria-label="@Label" @attributes="Attributes">
     @for (var score = Max; score >= 1; score--)
     {
         var current = score;
@@ -10,6 +10,14 @@
                 <span class="md-icon">@StarIcon</span>
             }
         </button>
+    }
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-field__support">@Error</span>
     }
 </div>
 
@@ -31,8 +39,36 @@
     /// <summary>An icon you pass in: <c>StarIcon="@((MarkupString)Icons.Svg("star"))"</c>.</summary>
     [Parameter] public MarkupString? StarIcon { get; set; }
 
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string? _lastError;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-rating" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-field--error";
+            return css;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(_lastError, Error, StringComparison.Ordinal)) return;
+        _lastError = Error;
+        if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
+    }
 
     private string StarCss(int score) => score <= Value ? "md-rating__star md-rating__star--on" : "md-rating__star";
 

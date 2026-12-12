@@ -6,7 +6,11 @@
             <span class="md-icon md-field__leading">@LeadingIcon</span>
         }
         <input class="md-field__input" type="@Type" placeholder=" " value="@Value" required="@Required" disabled="@Disabled"
-               @oninput="Input" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @attributes="Attributes" />
+               @oninput="Input" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes" />
+        @if (ShowClearButton)
+        {
+            <button class="md-icon md-icon-button md-icon-button--small md-field__clear" type="button" aria-label="Clear" @onclick="Clear">×</button>
+        }
         <span class="md-field__label">@Label</span>
     </div>
     @if (Supporting is not null)
@@ -60,15 +64,56 @@
     /// <summary>Runs when the user presses Enter in the field.</summary>
     [Parameter] public EventCallback<KeyboardEventArgs> OnEnter { get; set; }
 
+    /// <summary>Runs on every key press, after <c>OnEnter</c> has its turn.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyDown { get; set; }
+
+    /// <summary>Runs on every key release.</summary>
+    [Parameter] public EventCallback<KeyboardEventArgs> OnKeyUp { get; set; }
+
+    /// <summary>Shows a small button that empties the field.</summary>
+    [Parameter] public bool ShowClearButton { get; set; }
+
+    /// <summary>Runs when the clear button empties the field.</summary>
+    [Parameter] public EventCallback OnClearButtonClick { get; set; }
+
+    /// <summary>Milliseconds to wait after a keystroke before the value reaches the page. 0 raises at once.</summary>
+    [Parameter] public int DebounceInterval { get; set; }
+
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private int _inputTicket;
+
     private async Task Input(ChangeEventArgs args)
     {
         Value = args.Value?.ToString() ?? string.Empty;
+
+        if (DebounceInterval <= 0)
+        {
+            if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(Value);
+            await OnInput.InvokeAsync(args);
+            return;
+        }
+
+        var ticket = ++_inputTicket;
+        Dom.After(DebounceInterval, () => _ = RaiseLater(args, ticket));
+    }
+
+    /// <summary>A delayed input raises the values only when no later input came.</summary>
+    private async Task RaiseLater(ChangeEventArgs args, int ticket)
+    {
+        if (ticket != _inputTicket) return;
         if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(Value);
         await OnInput.InvokeAsync(args);
+    }
+
+    private void Clear()
+    {
+        _inputTicket++;
+        Value = string.Empty;
+        _ = ValueChanged.InvokeAsync(string.Empty);
+        _ = OnClearButtonClick.InvokeAsync();
     }
 
     private Task Focus(FocusEventArgs args) => OnFocus.InvokeAsync(args);
@@ -77,8 +122,11 @@
 
     private async Task KeyDown(KeyboardEventArgs args)
     {
+        await OnKeyDown.InvokeAsync(args);
         if (args.Key == "Enter") await OnEnter.InvokeAsync(args);
     }
+
+    private Task KeyUp(KeyboardEventArgs args) => OnKeyUp.InvokeAsync(args);
 
     private string Css
     {

@@ -262,6 +262,16 @@ namespace Microsoft.AspNetCore.Components
 
         public EventCallback<T> Create<T>(object receiver, Func<T, Task> callback) => new(receiver, callback);
 
+        /// <summary>
+        /// A handler that takes no argument, on an event that carries one. A
+        /// clear button's Click method is written that way.
+        /// </summary>
+        public EventCallback<T> Create<T>(object receiver, Action callback) =>
+            new(receiver, (Action<T>)(_ => callback()));
+
+        public EventCallback<T> Create<T>(object receiver, Func<Task> callback) =>
+            new(receiver, (Func<T, Task>)(_ => callback()));
+
         // A component that passes one of its own EventCallback parameters straight
         // to an element makes this call, as it does in Blazor.
         public EventCallback Create(object receiver, EventCallback callback) => callback;

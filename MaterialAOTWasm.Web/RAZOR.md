@@ -109,3 +109,29 @@ alone. The Razor pass reads the calls from a stub, and the app compiles them
 against the real `Env`, so the page reads the files at run time. `CONTROLS.md`
 lists every member: `Mode`, `IsDevelopment`, `IsProduction`, `Get`, `GetBool`,
 `GetInt`, `Require` and `Choose`.
+
+## Events
+
+A control reports what the user did with an `EventCallback` parameter, and the
+members follow the C# controls of the package:
+
+- Fields: `OnKeyDown`, `OnKeyUp`, `OnClearButtonClick` with `ShowClearButton`,
+  and `DebounceInterval`, the wait before `ValueChanged` runs. 0 raises at
+  once, and the newest keystroke is the one that runs. `TextField` also takes
+  `OnInput`, which runs with the same wait.
+- Select and autocomplete: `Open` and `OpenChanged`; the select adds `Multiple`
+  with `SelectedValues` and `SelectedValuesChanged`.
+- Check, switch, radio group, slider, range slider, rating and colour field:
+  `Error`, `Supporting` and `ErrorChanged`, so a form shows a broken value the
+  same way on every input.
+- Date and time pickers: `PickerOpened` and `PickerClosed`.
+- Menu, context menu, popover, dialog, side sheet and bottom sheet: `OnOpen`
+  and `OnClose`, beside `Open` and `OpenChanged`. A click on a `DialogAction`
+  of a dialog closes it.
+- Data grid: `OnPageSize` and `OnRowDoubleClick`, beside `OnSort`, `OnPage`,
+  `OnSearch`, `OnSelect`, `OnRowClick` and `OnDetailsToggle`.
+- Table: `OnRowDoubleClick`, beside `OnSort`, `OnSelectionChanged`,
+  `OnRowClick` and `OnDetailsToggle`. A tree item adds `OnActivate`.
+- Wizard: `OnBack`, `OnCancel` and `StepChanged`. The stepper has
+  `StepChanged`.
+- Snackbar: `OnDismiss`; alert: `OnClick` and `CloseIconClicked`.

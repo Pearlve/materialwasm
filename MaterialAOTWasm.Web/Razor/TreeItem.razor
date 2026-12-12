@@ -1,6 +1,6 @@
 @* A Material 3 tree row, as markup you own. The behavior stays in the package. *@
 <li class="@Css">
-    <button type="button" class="md-tree__row" aria-expanded="@(IsOpen ? "true" : "false")" @attributes="Attributes" @onclick="(e) => RowClicked()">
+    <button type="button" class="md-tree__row" aria-expanded="@(IsOpen ? "true" : "false")" @attributes="Attributes" @onclick="(e) => RowClicked()" @ondblclick="(e) => Activated()">
         @if (ChildContent is not null)
         {
             <span class="md-tree__caret">@CaretIcon</span>
@@ -34,6 +34,9 @@
     /// <summary>Runs on every click of this row.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnSelect { get; set; }
 
+    /// <summary>Runs on a double click of this row, as the C# row does.</summary>
+    [Parameter] public EventCallback OnActivate { get; set; }
+
     /// <summary>Rows of your own, for children, and other content below the row.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -54,6 +57,11 @@
     }
 
     private string Css => "md-tree__item" + (IsOpen ? " md-tree__item--open" : string.Empty) + MaterialControl.SizeCss(Size);
+
+    private void Activated()
+    {
+        OnActivate.InvokeAsync();
+    }
 
     private void RowClicked()
     {

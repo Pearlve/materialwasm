@@ -3,7 +3,7 @@
     @for (var i = 0; i < Steps.Count; i++)
     {
         var index = i;
-        <li class="@CssFor(index)">
+        <li class="@CssFor(index)" role="button" tabindex="0" aria-current="@(index == Active ? "step" : null)" @onclick="e => Pick(index)" @onkeydown="e => KeyDown(index, e)">
             <span class="md-stepper__marker">@MarkerFor(index)</span>
             <span class="md-stepper__label">@Steps[index]</span>
         </li>
@@ -19,10 +19,24 @@
     /// <summary>The step shown now, counted from 0.</summary>
     [Parameter] public int Active { get; set; }
 
+    /// <summary>Runs when the user picks a step, with its number.</summary>
+    [Parameter] public EventCallback<int> StepChanged { get; set; }
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private bool IsDone(int index) => index < Active;
+
+    private void Pick(int index)
+    {
+        if (index == Active) return;
+        StepChanged.InvokeAsync(index);
+    }
+
+    private void KeyDown(int index, KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" || args.Key == " ") Pick(index);
+    }
 
     private string CssFor(int index)
     {
