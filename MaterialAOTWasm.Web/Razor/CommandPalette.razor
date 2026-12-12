@@ -5,7 +5,7 @@
 *@
 @if (Open)
 {
-    <dialog class="md-palette" open="@Open" aria-label="@Placeholder" @onkeydown="KeyDown" @attributes="Attributes">
+    <dialog class="md-palette@(MaterialControl.SizeCss(Size))" open="@Open" aria-label="@Placeholder" @onkeydown="KeyDown" @attributes="Attributes">
         <div class="md-palette__box">
             <label class="md-field md-field--outlined md-field--leading">
                 <div class="md-field__body">
@@ -48,6 +48,9 @@
 
     /// <summary>An icon you pass in for the search field.</summary>
     [Parameter] public MarkupString? SearchIcon { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

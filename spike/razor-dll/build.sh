@@ -40,9 +40,12 @@ trap 'dotnet new uninstall "$TPL" > /dev/null 2>&1 || true' EXIT
 echo "new: the app"
 dotnet new mataotdll -n RazorDllApp -o "$SPIKE/App" > /dev/null
 
-# The page that names every control. A build then proves that all of them link
-# from the DLL, not only the ones a small page shows.
-cp "$SPIKE/all-controls.razor" "$SPIKE/App/App.razor"
+# The same page the razor site shows: the app bar, the drawer, the hero, a
+# section for each family of controls and the footer. A build then proves that
+# every control links from the DLL.
+cp "$ROOT/MaterialAotRazorSite/Site.razor" "$SPIKE/App/App.razor"
+cp -r "$ROOT/MaterialAotRazorSite/Sections" "$SPIKE/App/Sections"
+echo '@using RazorDllApp.Sections' >> "$SPIKE/App/_Imports.razor"
 
 # The app takes the package of this run from the feed beside it.
 sed -i "s|<clear />|<clear />\n    <add key=\"local\" value=\"$(cygpath -m "$SPIKE/feed")\" />|" "$SPIKE/App/nuget.config"

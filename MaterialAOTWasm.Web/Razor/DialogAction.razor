@@ -4,6 +4,9 @@
 @code {
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>True for the filled button, false for the text button.</summary>
     [Parameter] public bool Primary { get; set; }
 
@@ -13,7 +16,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Primary ? "md-button md-button--filled" : "md-button md-button--text";
+    private string Css => (Primary ? "md-button md-button--filled" : "md-button md-button--text") + MaterialControl.SizeCss(Size);
 
     private Task Clicked(MouseEventArgs args) => OnClick.InvokeAsync(args);
 }

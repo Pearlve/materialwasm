@@ -2,7 +2,7 @@
 
    The browser opens and closes the details element itself, and reports the state
    it has now as a toggle event, which the card passes on as ExpandedChanged. *@
-<details class="md-card md-card--outlined md-expansion" open="@Current" @ontoggle="Toggled" @attributes="Attributes">
+<details class="md-card md-card--outlined md-expansion@(MaterialControl.SizeCss(Size))" open="@Current" @ontoggle="Toggled" @attributes="Attributes">
     <summary class="md-expansion__summary">
         <span class="md-expansion__title">@Title</span>
         @if (Icon is not null)
@@ -15,6 +15,9 @@
 
 @code {
     [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("expand_more"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }

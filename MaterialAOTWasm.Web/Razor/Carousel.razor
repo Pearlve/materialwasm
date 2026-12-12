@@ -1,5 +1,5 @@
 @* A Material 3 carousel, as markup you own. The behavior stays in the package. *@
-<div class="md-carousel" @attributes="Attributes">
+<div class="md-carousel@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-carousel__viewport">
         @for (var i = 0; i < Slides.Count; i++)
         {
@@ -45,6 +45,9 @@
     [Parameter] public MarkupString? PreviousIcon { get; set; }
 
     [Parameter] public MarkupString? NextIcon { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

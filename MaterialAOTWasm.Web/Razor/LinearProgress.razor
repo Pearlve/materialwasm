@@ -12,10 +12,13 @@
 
     [Parameter] public string? Label { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Indeterminate ? "md-progress md-progress--indeterminate" : "md-progress";
+    private string Css => (Indeterminate ? "md-progress md-progress--indeterminate" : "md-progress") + MaterialControl.SizeCss(Size);
 
     private int Clamped => Value < 0 ? 0 : Value > 100 ? 100 : Value;
 

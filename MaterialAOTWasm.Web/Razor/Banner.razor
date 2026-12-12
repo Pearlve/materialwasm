@@ -27,10 +27,14 @@
     /// <summary>The buttons on the right, such as a text action and a dismiss.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-banner md-banner--" + (Severity is "success" or "warning" or "error" ? Severity : "info");
+    private string Css =>
+        "md-banner md-banner--" + (Severity is "success" or "warning" or "error" ? Severity : "info") + MaterialControl.SizeCss(Size);
 
     private string Role => Severity == "error" ? "alert" : "status";
 }

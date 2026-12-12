@@ -1,8 +1,11 @@
 @* A circular progress indicator, as markup you own. *@
-<div class="md-spinner" role="progressbar" aria-label="@Label" @attributes="Attributes"></div>
+<div class="md-spinner@(MaterialControl.SizeCss(Size))" role="progressbar" aria-label="@Label" @attributes="Attributes"></div>
 
 @code {
     [Parameter] public string Label { get; set; } = "Loading";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

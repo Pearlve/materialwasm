@@ -5,6 +5,9 @@
     /// <summary>"text", "circle" or "rect".</summary>
     [Parameter] public string Shape { get; set; } = "text";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public string? Width { get; set; }
 
     [Parameter] public string? Height { get; set; }
@@ -12,7 +15,8 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-skeleton md-skeleton--" + (Shape is "circle" or "rect" ? Shape : "text");
+    private string Css =>
+        "md-skeleton md-skeleton--" + (Shape is "circle" or "rect" ? Shape : "text") + MaterialControl.SizeCss(Size);
 
     private string? Style
     {

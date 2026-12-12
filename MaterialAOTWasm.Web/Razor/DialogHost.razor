@@ -1,6 +1,6 @@
 @* The dialog service. Put one host on the page, and call DialogHost.Show from any
    handler. The next paint shows the dialog, so the page holds no flag of its own. *@
-<Dialog Title="@_title" Open="@_open" OpenChanged="Changed">
+<Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="Size">
     <ChildContent>
         @_body
     </ChildContent>
@@ -16,6 +16,9 @@
     private string _body = string.Empty;
     private string _action = "Close";
     private bool _open;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Shows a dialog with a title, one line of text and one button.</summary>
     public static void Show(string title, string body, string action = "Close")

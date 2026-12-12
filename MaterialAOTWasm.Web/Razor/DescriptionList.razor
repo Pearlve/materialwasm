@@ -1,5 +1,5 @@
 @* A Material 3 description list, as markup you own. The behavior stays in the package. *@
-<dl class="md-desc" @attributes="Attributes">
+<dl class="md-desc@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @foreach (var item in Items)
     {
         <dt class="md-desc__term">@item.Term</dt>
@@ -13,6 +13,9 @@
     public sealed record DescriptionItem(string Term, string? Value = null);
 
     [Parameter] public IReadOnlyList<DescriptionItem> Items { get; set; } = Array.Empty<DescriptionItem>();
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>More pairs of your own markup: <c>&lt;dt&gt;</c> and <c>&lt;dd&gt;</c>.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

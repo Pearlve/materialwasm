@@ -1,5 +1,5 @@
 @* A Material 3 virtual list, as markup you own. The behavior stays in the package. *@
-<div class="md-vlist" style="@Style" role="list" @attributes="Attributes">
+<div class="md-vlist@(MaterialControl.SizeCss(Size))" style="@Style" role="list" @attributes="Attributes">
     <div class="md-vlist__items">
         @for (var i = 0; i < Count; i++)
         {
@@ -20,6 +20,9 @@
 
 @code {
     [Parameter] public int Count { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public string Height { get; set; } = "360px";
 

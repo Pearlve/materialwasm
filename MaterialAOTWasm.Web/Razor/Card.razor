@@ -45,8 +45,12 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-card md-card--" + (Variant is "filled" or "outlined" ? Variant : "elevated");
+    private string Css =>
+        "md-card md-card--" + (Variant is "filled" or "outlined" ? Variant : "elevated") + MaterialControl.SizeCss(Size);
 }

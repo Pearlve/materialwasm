@@ -19,8 +19,14 @@
 
     [Parameter] public EventCallback<TimeSpan> ValueChanged { get; set; }
 
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
     /// <summary>The step in seconds: 60 for whole minutes.</summary>
     [Parameter] public int Step { get; set; } = 60;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public bool Required { get; set; }
 
@@ -29,7 +35,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-field md-field--outlined md-field--fixed-label" + (Required ? " md-field--required" : string.Empty);
+    private string Css => "md-field md-field--outlined md-field--fixed-label" + (Required ? " md-field--required" : string.Empty) + MaterialControl.SizeCss(Size);
 
     private string ValueText => Value.Hours.ToString("00") + ":" + Value.Minutes.ToString("00");
 

@@ -16,11 +16,17 @@
 
     [Parameter] public EventCallback<bool> ValueChanged { get; set; }
 
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
     [Parameter] public bool Required { get; set; }
 
     [Parameter] public bool Disabled { get; set; }
 
     [Parameter] public string? Error { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
@@ -32,6 +38,7 @@
             var css = "md-check";
             if (Required) css += " md-check--required";
             if (Error is not null) css += " md-check--error";
+            css += MaterialControl.SizeCss(Size);
             return css;
         }
     }

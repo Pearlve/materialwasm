@@ -1,10 +1,13 @@
 @* A form that sends only when the page says the fields are good. *@
-<form class="md-form" @onsubmit="Submit" @attributes="Attributes">
+<form class="md-form@(MaterialControl.SizeCss(Size))" @onsubmit="Submit" @attributes="Attributes">
     @ChildContent
 </form>
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs on a submit. The page checks its fields, then sends.</summary>
     [Parameter] public EventCallback OnSubmit { get; set; }

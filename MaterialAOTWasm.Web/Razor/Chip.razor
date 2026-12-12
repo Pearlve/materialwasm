@@ -40,10 +40,14 @@
 
     [Parameter] public EventCallback OnRemove { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Selected ? "md-chip md-chip--selected" : "md-chip";
+    private string Css =>
+        (Selected ? "md-chip md-chip--selected" : "md-chip") + MaterialControl.SizeCss(Size);
 
     private string? Pressed => Filter ? (Selected ? "true" : "false") : null;
 

@@ -5,10 +5,13 @@
     /// <summary>Extra classes for the tree, as the C# control takes them.</summary>
     [Parameter] public string Class { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => string.IsNullOrEmpty(Class) ? "md-tree" : "md-tree " + Class;
+    private string Css => (string.IsNullOrEmpty(Class) ? "md-tree" : "md-tree " + Class) + MaterialControl.SizeCss(Size);
 }

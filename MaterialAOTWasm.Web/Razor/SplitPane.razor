@@ -1,5 +1,5 @@
 @* Two panes side by side with a divider, as markup you own. The behavior stays in the package. Under 900px the panes stack, and the divider is fixed. *@
-<div class="md-split-pane" style="--md-split-start:@Share%" @attributes="Attributes">
+<div class="md-split-pane@(MaterialControl.SizeCss(Size))" style="--md-split-start:@Share%" @attributes="Attributes">
     <div class="md-split-pane__start">@Start</div>
     <div class="md-split-pane__end">@End</div>
 </div>
@@ -7,6 +7,9 @@
 @code {
     /// <summary>The share of the width that the first pane takes, from 0 to 1.</summary>
     [Parameter] public double Ratio { get; set; } = 0.5;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public RenderFragment? Start { get; set; }
 

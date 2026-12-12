@@ -1,5 +1,5 @@
 @* A connected set of buttons where exactly one is selected, as markup you own. *@
-<div class="md-segmented" role="tablist" @attributes="Attributes">
+<div class="md-segmented@(MaterialControl.SizeCss(Size))" role="tablist" @attributes="Attributes">
     @for (var i = 0; i < Labels.Count; i++)
     {
         var index = i;
@@ -15,6 +15,9 @@
 
 @code {
     [Parameter] public IReadOnlyList<string> Labels { get; set; } = Array.Empty<string>();
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public int Selected { get; set; }
 

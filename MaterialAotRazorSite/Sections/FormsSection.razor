@@ -1,5 +1,6 @@
 @* A whole form: fields, a choice, a switch and one button. The page holds the
    values and the errors, and the form sends only when every rule passes. *@
+@using System.ComponentModel.DataAnnotations
 <Section Id="forms">
     <Container>
         <p class="md-eyebrow">08 · Forms</p>
@@ -31,11 +32,58 @@
 
         <p class="site-note">@_result</p>
 
+        <p class="md-eyebrow" style="margin-top: 32px">09 · Rules from the model</p>
+        <h3>Model binding and rules</h3>
+        <p>
+            The fields bind to one model with <code>@@bind-Value</code>, and the rules are lambdas
+            that give the message of a broken value. A data annotation such as
+            <code>RequiredAttribute</code> goes in the same place, through
+            <code>Annotations</code>. An ahead-of-time build drops type metadata, so the page
+            gives the rules to the form instead of putting them on the model.
+        </p>
+
+        <DataForm Rules="Rules" OnSubmit="Send" style="margin-top: 20px">
+            <div class="md-form-grid">
+                <TextField Label="Account email" Type="email" @bind-Value="_account.Email"
+                           Error="@EmailError" />
+                <NumberField Label="Seats" Min="1" Max="50" @bind-Value="_account.Seats"
+                             Supporting="@SeatsError" />
+            </div>
+
+            <div class="md-row">
+                <Button Label="Create account" Type="submit" Icon="Icons.Check" />
+                <Button Label="Small button" Size="small" OnClick="Nothing" />
+                <Button Label="Large button" Size="large" OnClick="Nothing" />
+            </div>
+        </DataForm>
+
+        <ValidationMessage Rules="Rules" Css="site-note" />
+        <p class="site-note">@_sent</p>
+
     </Container>
 </Section>
 
 @code {
     private static readonly string[] Plans = { "Starter", "Team", "Business" };
+
+    private readonly AccountModel _account = new();
+
+    private MaterialControl.RuleSet? _rulesValue;
+
+    /// <summary>
+    /// The rules of the model form: one lambda for each rule of the page's own.
+    /// A data annotation goes in the same place, through <c>Annotations</c>.
+    /// </summary>
+    private MaterialControl.RuleSet Rules => _rulesValue ??= new MaterialControl.RuleSet()
+        .Field("Email", () => _account.Email,
+            value => string.IsNullOrWhiteSpace(value as string) ? "An email is required." : null,
+            value => (value as string)?.EndsWith("@pearlve.dev", StringComparison.OrdinalIgnoreCase) == true
+                ? null
+                : "Use a pearlve.dev email.")
+        .Field("Seats", () => _account.Seats,
+            value => value is double seats && seats >= 1 && seats <= 50 ? null : "Seats must be 1 to 50.");
+
+    private string _sent = "Nothing sent by the model form yet.";
 
     private string _name = string.Empty;
     private string _email = string.Empty;
@@ -79,6 +127,40 @@
 
         _result = "Created " + _plan + " for " + _name + " with " + (int)_seats + " seats. Notes: "
             + (_news ? "on" : "off") + ".";
+    }
+
+    private string? EmailError => Rules.Message("Email");
+
+    private string? SeatsError => Rules.Message("Seats");
+
+    private void Send()
+    {
+        _sent = "Sent for " + _account.Email + " with " + (int)_account.Seats + " seats.";
+    }
+
+    private void Nothing(MouseEventArgs args)
+    {
+    }
+
+    /// <summary>The model the fields bind to. Its attributes are the rules.</summary>
+    private sealed class AccountModel
+    {
+        [Required(ErrorMessage = "An email is required.")]
+        [EmailAddress(ErrorMessage = "This is not an email address.")]
+        [OwnDomain]
+        public string Email { get; set; } = "dev@example.com";
+
+        [Range(1, 50, ErrorMessage = "Seats must be 1 to 50.")]
+        public double Seats { get; set; } = 3;
+    }
+
+    /// <summary>A rule of this page's own: the email must be at the project domain.</summary>
+    private sealed class OwnDomainAttribute : ValidationAttribute
+    {
+        protected override ValidationResult? IsValid(object? value, ValidationContext context) =>
+            value is string text && text.EndsWith("@pearlve.dev", StringComparison.OrdinalIgnoreCase)
+                ? ValidationResult.Success
+                : new ValidationResult("Use a pearlve.dev email.");
     }
 
     private void Reset(MouseEventArgs args)

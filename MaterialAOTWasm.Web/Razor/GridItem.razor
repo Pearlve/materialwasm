@@ -16,6 +16,9 @@
     /// <summary>Makes the cell take more than one row.</summary>
     [Parameter] public int? RowSpan { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
@@ -28,7 +31,7 @@
             // The span class is what the stylesheet reads to make the cell span.
             var css = "md-grid__item md-grid__item--span";
             if (From is not null && FromSpan > 0) css += " md-grid__item--from-" + Name(From);
-            return css;
+            return css + MaterialControl.SizeCss(Size);
         }
     }
 

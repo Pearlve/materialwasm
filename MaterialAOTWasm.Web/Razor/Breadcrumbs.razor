@@ -1,5 +1,5 @@
 @* A Material 3 breadcrumb trail, as markup you own. The behavior stays in the package. *@
-<nav class="md-breadcrumbs" aria-label="@Label" @attributes="Attributes">
+<nav class="md-breadcrumbs@(MaterialControl.SizeCss(Size))" aria-label="@Label" @attributes="Attributes">
     <ol class="md-breadcrumbs__list">
         @for (var i = 0; i < Labels.Count; i++)
         {
@@ -32,6 +32,9 @@
     [Parameter] public MarkupString? Separator { get; set; }
 
     [Parameter] public string Label { get; set; } = "Breadcrumb";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

@@ -1,5 +1,5 @@
 @* A Material 3 stat, as markup you own. The behavior stays in the package. *@
-<div class="md-stat" @attributes="Attributes">
+<div class="md-stat@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <span class="md-stat__label">@Label</span>
     <span class="md-stat__value">@Value</span>
     @if (Trend is not null)
@@ -10,6 +10,9 @@
 
 @code {
     [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public string Value { get; set; } = string.Empty;
 

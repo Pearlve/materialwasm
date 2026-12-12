@@ -1,5 +1,5 @@
 @* A Material 3 bottom navigation bar, as markup you own. The behavior stays in the package. *@
-<nav class="md-bottom-nav" aria-label="@Label" @attributes="Attributes">
+<nav class="md-bottom-nav@(MaterialControl.SizeCss(Size))" aria-label="@Label" @attributes="Attributes">
     @if (Items is not null)
     {
         @foreach (var item in Items)
@@ -25,6 +25,9 @@
     [Parameter] public IReadOnlyList<NavigationBarItem>? Items { get; set; }
 
     [Parameter] public string Label { get; set; } = "Bottom navigation";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs when a destination is chosen, with its target id.</summary>
     [Parameter] public EventCallback<string> OnSelect { get; set; }

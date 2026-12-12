@@ -1,5 +1,5 @@
 @* A Material 3 pagination bar, as markup you own. The behavior stays in the package. *@
-<nav class="md-pagination" aria-label="Pagination" @attributes="Attributes">
+<nav class="md-pagination@(MaterialControl.SizeCss(Size))" aria-label="Pagination" @attributes="Attributes">
     <button class="md-icon-button" type="button" aria-label="Previous page"
             aria-disabled="@(Current <= 1 ? "true" : "false")" @onclick="e => Previous()">
         @if (PreviousIcon is not null)
@@ -28,6 +28,9 @@
 
 @code {
     [Parameter] public int Pages { get; set; } = 1;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>The page shown now, counted from 1.</summary>
     [Parameter] public int Current { get; set; } = 1;

@@ -17,6 +17,9 @@
 @code {
     [Parameter] public string Title { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>"end" or "start". A start sheet opens at the leading edge.</summary>
     [Parameter] public string Side { get; set; } = "end";
 
@@ -32,7 +35,8 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Side == "start" ? "md-side-sheet md-side-sheet--start" : "md-side-sheet";
+    private string Css =>
+        (Side == "start" ? "md-side-sheet md-side-sheet--start" : "md-side-sheet") + MaterialControl.SizeCss(Size);
 
     /// <summary>Closes the sheet, as a footer action does.</summary>
     public Task Close() => OpenChanged.InvokeAsync(false);

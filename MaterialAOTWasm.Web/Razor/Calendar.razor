@@ -1,5 +1,5 @@
 @* A Material 3 calendar, as markup you own. The behavior stays in the package. *@
-<div class="md-calendar" @attributes="Attributes">
+<div class="md-calendar@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-calendar__head">
         <button type="button" class="md-icon-button md-calendar__nav md-calendar__nav--previous" aria-label="Previous month" @onclick="(e) => Move(-1)">@(PreviousIcon ?? new MarkupString("‹"))</button>
         <span class="md-calendar__title">@Title</span>
@@ -47,6 +47,9 @@
     [Parameter] public MarkupString? PreviousIcon { get; set; }
 
     [Parameter] public MarkupString? NextIcon { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

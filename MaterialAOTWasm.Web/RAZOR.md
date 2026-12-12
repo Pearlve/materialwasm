@@ -1,0 +1,84 @@
+# The `.razor` controls: size, binding and rules
+
+A short reference for the three things every control of this package carries. The
+control files are in `Razor/`, and an app compiles them with the Razor pass.
+
+## Size
+
+Every control takes one size name:
+
+```razor
+<Button Label="Save" Size="small" />
+<Card Size="large">...</Card>
+```
+
+`Size` is `"small"`, `"normal"` or `"large"`. The control puts `md-size--small` or
+`md-size--large` on its root, and `material.css` gives those classes a height, a
+padding and a text size. `"normal"` puts no class on the root, and the control
+keeps the size it has by default. `DataGrid` keeps `PageSize` for its rows, so
+`Size` is free for its look.
+
+A control with a size rule of its own, such as the field, the table or the list,
+keeps it. Those rules name the control and the size class together, so they win
+over the general rule and no text is scaled twice.
+
+## Binding
+
+A control that holds a value takes three parameters:
+
+| Parameter | What it is |
+|---|---|
+| `Value` | The value the control shows. |
+| `ValueChanged` | `EventCallback<T>`, which runs with the new value. |
+| `ValueExpression` | The property the value binds to. `@bind-Value` gives it. |
+
+So a page binds a field to a property of a model:
+
+```razor
+<TextField Label="Email" @bind-Value="_account.Email" />
+<NumberField Label="Seats" @bind-Value="_account.Seats" />
+<Switch Label="Release notes" @bind-Value="_account.Notes" />
+```
+
+The binder turns the text of the field into the type of the value, so a switch, a
+number and an enum bind as well as text.
+
+## Rules
+
+`MaterialControl.RuleSet` holds the rules of a form, one set for each field. The
+form checks the rules before it runs its submit.
+
+```razor
+<DataForm Rules="Rules" OnSubmit="Send">
+    <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
+    <Button Label="Send" Type="submit" />
+</DataForm>
+<ValidationMessage Rules="Rules" />
+```
+
+```csharp
+private readonly MaterialControl.RuleSet Rules = new MaterialControl.RuleSet()
+    .Field("Email", () => _account.Email,
+        value => string.IsNullOrWhiteSpace(value as string) ? "An email is required." : null,
+        value => (value as string)?.EndsWith("@pearlve.dev") == true ? null : "Use a pearlve.dev email.");
+```
+
+A rule is a lambda: it gives the message of a broken value, or `null` when the
+value is good. A data annotation goes in the same place, through `Annotations`:
+
+```csharp
+    .Annotations("Email", () => _account.Email, new RequiredAttribute(), new EmailAddressAttribute())
+```
+
+`OnInvalid` runs when a rule breaks, and `ValidationMessage` with no `Name` shows
+every message, which is a summary.
+
+### Two things to know
+
+1. **An ahead-of-time build has no type metadata.** Reflection over a model type
+   returns no properties in the browser. So a page gives the rules to the form,
+   and the attributes cannot sit on the model and be read at run time.
+2. **The data annotations cost wasm bytes.** `Annotations` brings in
+   `ValidationAttribute`, `ValidationContext` and `ValidationResult`. In the site
+   that was about 438 KB for one annotated field. Rules as lambdas cost almost
+   nothing. Use `Annotations` when its rules pay for themselves.

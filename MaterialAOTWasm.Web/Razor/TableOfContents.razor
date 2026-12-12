@@ -1,7 +1,7 @@
 @* A page contents list, as markup you own. The behavior stays in the package.
 
    The page tells the list which section it holds, in the Active property. *@
-<nav class="md-toc" aria-label="@Title" @attributes="Attributes">
+<nav class="md-toc@(MaterialControl.SizeCss(Size))" aria-label="@Title" @attributes="Attributes">
     <span class="md-toc__title">@Title</span>
     <ul class="md-toc__list">
         @if (Items is not null)
@@ -23,6 +23,9 @@
     public sealed record TableOfContentsItem(string Label, string TargetId, bool Active = false);
 
     [Parameter] public string Title { get; set; } = "On this page";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public IReadOnlyList<TableOfContentsItem>? Items { get; set; }
 

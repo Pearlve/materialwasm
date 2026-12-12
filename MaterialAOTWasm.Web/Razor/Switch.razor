@@ -12,12 +12,18 @@
 
     [Parameter] public EventCallback<bool> ValueChanged { get; set; }
 
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-switch";
+    private string Css => "md-switch" + MaterialControl.SizeCss(Size);
 
     private async Task OnChangedAsync(ChangeEventArgs e)
     {

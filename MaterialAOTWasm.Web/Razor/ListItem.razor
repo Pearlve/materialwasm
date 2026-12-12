@@ -1,19 +1,22 @@
 @* A Material 3 list row, as markup you own. The behavior stays in the package. *@
 @if (OnClick.HasDelegate)
 {
-    <button type="button" class="md-list-item" @attributes="Attributes" @onclick="OnClick">
+    <button type="button" class="md-list-item@(MaterialControl.SizeCss(Size))" @attributes="Attributes" @onclick="OnClick">
         @Body
     </button>
 }
 else
 {
-    <div class="md-list-item" @attributes="Attributes">
+    <div class="md-list-item@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
         @Body
     </div>
 }
 
 @code {
     [Parameter] public string Headline { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public string? Supporting { get; set; }
 

@@ -1,5 +1,5 @@
 @* A Material 3 timeline, as markup you own. The behavior stays in the package. *@
-<ol class="md-timeline" @attributes="Attributes">
+<ol class="md-timeline@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @foreach (var item in Items)
     {
         <li class="@ItemCss(item)">
@@ -35,6 +35,9 @@
     public sealed record TimelineItem(string Title, string? Time = null, string? Body = null, MarkupString? Icon = null, bool Done = false);
 
     [Parameter] public IReadOnlyList<TimelineItem> Items { get; set; } = Array.Empty<TimelineItem>();
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

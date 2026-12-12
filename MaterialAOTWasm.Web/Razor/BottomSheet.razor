@@ -1,5 +1,5 @@
 @* A modal sheet that slides up from the bottom edge, as markup you own. *@
-<dialog class="md-sheet" open="@Open" aria-label="@Title" @attributes="Attributes">
+<dialog class="md-sheet@(MaterialControl.SizeCss(Size))" open="@Open" aria-label="@Title" @attributes="Attributes">
     <div class="md-sheet__handle"></div>
     <div class="md-sheet__content">
         <h2 class="md-sheet__title">@Title</h2>
@@ -26,6 +26,9 @@
 
     /// <summary>The footer buttons: one <c>DialogAction</c> for each.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

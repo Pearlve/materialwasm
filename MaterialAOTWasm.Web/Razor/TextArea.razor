@@ -21,6 +21,9 @@
 
     [Parameter] public int Rows { get; set; } = 4;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>"outlined" or "filled".</summary>
     [Parameter] public string Variant { get; set; } = "outlined";
 
@@ -35,6 +38,9 @@
     [Parameter] public bool Disabled { get; set; }
 
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
@@ -60,6 +66,7 @@
         get
         {
             var css = "md-field md-field--textarea " + (Variant == "filled" ? "md-field--filled" : "md-field--outlined");
+            css += MaterialControl.SizeCss(Size);
             if (Required) css += " md-field--required";
             if (Error is not null) css += " md-field--error";
             return css;

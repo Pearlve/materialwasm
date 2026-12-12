@@ -2,7 +2,7 @@
 
    The browser opens and closes the details element itself, and reports the state
    it has now as a toggle event, which the row passes on as OpenChanged. *@
-<details class="md-accordion" open="@Current" @ontoggle="Toggled" @attributes="Attributes">
+<details class="md-accordion@(MaterialControl.SizeCss(Size))" open="@Current" @ontoggle="Toggled" @attributes="Attributes">
     <summary class="md-accordion__summary">
         <span class="md-accordion__title">@Title</span>
         @if (Icon is not null)
@@ -27,6 +27,9 @@
     [Parameter] public MarkupString? Icon { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

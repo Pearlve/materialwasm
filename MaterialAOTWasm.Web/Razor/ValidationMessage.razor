@@ -1,0 +1,48 @@
+@* The message of the rule a field breaks, as markup you own. With no Name it
+   shows every message of the form, which is a summary. *@
+@if (Texts.Count == 1)
+{
+    <span class="@Css">@Texts[0]</span>
+}
+else if (Texts.Count > 1)
+{
+    <ul class="@Css">
+        @foreach (var text in Texts)
+        {
+            <li>@text</li>
+        }
+    </ul>
+}
+
+@code {
+    private readonly List<string> _texts = new();
+
+    /// <summary>The rules the form runs, which keep the messages.</summary>
+    [Parameter] public MaterialControl.RuleSet? Rules { get; set; }
+
+    /// <summary>The model property the message belongs to. Empty shows them all.</summary>
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    /// <summary>An extra class for the message line.</summary>
+    [Parameter] public string Css { get; set; } = "md-field__support md-field__support--error";
+
+    private List<string> Texts
+    {
+        get
+        {
+            _texts.Clear();
+            if (Rules is null) return _texts;
+
+            if (string.IsNullOrEmpty(Name))
+            {
+                foreach (var message in Rules.All()) _texts.Add(message);
+            }
+            else if (Rules.Message(Name) is { } one)
+            {
+                _texts.Add(one);
+            }
+
+            return _texts;
+        }
+    }
+}

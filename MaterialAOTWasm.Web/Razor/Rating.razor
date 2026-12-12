@@ -1,5 +1,5 @@
 @* A row of stars that records a score, as markup you own. *@
-<div class="md-rating" role="radiogroup" aria-label="@Label" @attributes="Attributes">
+<div class="md-rating@(MaterialControl.SizeCss(Size))" role="radiogroup" aria-label="@Label" @attributes="Attributes">
     @for (var score = Max; score >= 1; score--)
     {
         var current = score;
@@ -16,9 +16,15 @@
 @code {
     [Parameter] public string Label { get; set; } = "Rating";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public int Value { get; set; }
 
     [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
 
     [Parameter] public int Max { get; set; } = 5;
 

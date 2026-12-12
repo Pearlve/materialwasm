@@ -1,5 +1,5 @@
 @* A number with a minus button, a field and a plus button, as markup you own. *@
-<div class="md-number" @attributes="Attributes">
+<div class="md-number@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <button class="md-icon-button" type="button" aria-label="Decrease" @onclick="e => Decrease()">
         @if (MinusIcon is not null)
         {
@@ -31,6 +31,9 @@
 
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public double Min { get; set; }
 
     [Parameter] public double Max { get; set; } = 100;
@@ -48,6 +51,9 @@
     [Parameter] public MarkupString? PlusIcon { get; set; }
 
     [Parameter] public EventCallback<double> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

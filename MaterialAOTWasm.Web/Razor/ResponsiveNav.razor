@@ -1,6 +1,6 @@
 @* One list of links, a rail on a wide page and a bottom bar on a narrow one, as
    markup you own. The switch is CSS, so there is no resize handler. *@
-<div class="md-responsive-nav" @attributes="Attributes">
+<div class="md-responsive-nav@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-show--above-medium">
         <nav class="md-rail" aria-label="@Label">
             <div class="md-rail__header"></div>
@@ -54,6 +54,9 @@
     [Parameter] public IReadOnlyList<ResponsiveNavItem>? Items { get; set; }
 
     [Parameter] public string Label { get; set; } = "Navigation";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs when a destination is chosen, with its target id.</summary>
     [Parameter] public EventCallback<string> OnSelect { get; set; }

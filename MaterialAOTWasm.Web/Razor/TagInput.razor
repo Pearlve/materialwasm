@@ -1,5 +1,5 @@
 @* A field that turns what you type into a chip, as markup you own. *@
-<div class="md-tags" @attributes="Attributes">
+<div class="md-tags@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <label class="@Css">
         <div class="md-field__body">
             <input class="md-field__input" placeholder=" " @bind="Draft" @onkeydown="KeyDown" />
@@ -37,6 +37,9 @@
 
     /// <summary>A maximum of 0 means no limit.</summary>
     [Parameter] public int Max { get; set; } = 8;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public string[]? Initial { get; set; }
 

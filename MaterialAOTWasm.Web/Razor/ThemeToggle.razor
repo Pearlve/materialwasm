@@ -1,11 +1,14 @@
 @* A theme switch, as markup you own. The behavior stays in the package. *@
-<button class="md-icon-button" type="button" aria-label="@Label" title="@Label" @onclick="Toggle" @attributes="Attributes">
+<button class="md-icon-button@(MaterialControl.SizeCss(Size))" type="button" aria-label="@Label" title="@Label" @onclick="Toggle" @attributes="Attributes">
     <span class="md-icon">@Icon</span>
 </button>
 
 @code {
     /// <summary>"light" or "dark".</summary>
     [Parameter] public string Mode { get; set; } = "light";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>An icon you pass in: the button shows it as the target theme.</summary>
     [Parameter] public MarkupString? Icon { get; set; }

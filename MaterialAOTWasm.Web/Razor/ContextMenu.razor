@@ -12,10 +12,14 @@
 
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Open ? "md-menu md-menu--context md-menu--open" : "md-menu md-menu--context";
+    private string Css =>
+        (Open ? "md-menu md-menu--context md-menu--open" : "md-menu md-menu--context") + MaterialControl.SizeCss(Size);
 
     /// <summary>A click outside the menu or Escape closes it.</summary>
     private async Task Closed(EventArgs args)

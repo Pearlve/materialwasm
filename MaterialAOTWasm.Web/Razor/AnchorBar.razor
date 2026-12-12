@@ -1,5 +1,5 @@
 @* A sticky row of anchors, as markup you own. The behavior stays in the package. *@
-<nav class="md-anchorbar" aria-label="@Label" @attributes="Attributes">
+<nav class="md-anchorbar@(MaterialControl.SizeCss(Size))" aria-label="@Label" @attributes="Attributes">
     @if (Items is not null)
     {
         @foreach (var item in Items)
@@ -16,6 +16,9 @@
     [Parameter] public IReadOnlyList<AnchorBarItem>? Items { get; set; }
 
     [Parameter] public string Label { get; set; } = "On this page";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

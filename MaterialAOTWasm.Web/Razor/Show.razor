@@ -7,6 +7,9 @@
     /// <summary>"above" shows the content at the breakpoint and wider; "below" shows it under the breakpoint.</summary>
     [Parameter] public string Mode { get; set; } = "above";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>"small", "medium" or "large".</summary>
     [Parameter] public string Breakpoint { get; set; } = "medium";
 
@@ -17,5 +20,6 @@
 
     private string Css =>
         "md-show--" + (Mode == "below" ? "below-" : "above-") +
-        (Breakpoint is "small" or "large" ? Breakpoint : "medium");
+        (Breakpoint is "small" or "large" ? Breakpoint : "medium") +
+        MaterialControl.SizeCss(Size);
 }

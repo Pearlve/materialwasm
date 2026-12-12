@@ -1,5 +1,5 @@
 @* Two or more equal columns that fold to one on a narrow page, as markup you own. The behavior stays in the package. *@
-<div class="md-columns" style="--md-columns:@Count; gap:@Gap" @attributes="Attributes">
+<div class="md-columns@(MaterialControl.SizeCss(Size))" style="--md-columns:@Count; gap:@Gap" @attributes="Attributes">
     @ChildContent
 </div>
 
@@ -9,6 +9,9 @@
     [Parameter] public string Gap { get; set; } = "16px";
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

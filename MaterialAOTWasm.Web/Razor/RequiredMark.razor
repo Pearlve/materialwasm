@@ -1,5 +1,5 @@
 @* The star that marks a label as required, with a word for screen readers. *@
-<span class="md-required@(Required ? string.Empty : " md-required--off")" @attributes="Attributes">
+<span class="@Css" @attributes="Attributes">
     <span class="md-required__star">*</span>
     <span class="md-required__text"> required</span>
 </span>
@@ -7,6 +7,11 @@
 @code {
     [Parameter] public bool Required { get; set; } = true;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => "md-required" + (Required ? string.Empty : " md-required--off") + MaterialControl.SizeCss(Size);
 }

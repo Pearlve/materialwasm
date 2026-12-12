@@ -1,5 +1,5 @@
 @* A Material 3 tab bar with its panels, as markup you own. The behavior stays in the package. *@
-<div class="md-tabs" @attributes="Attributes">
+<div class="md-tabs@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-tabs__bar" role="tablist">
         @for (var i = 0; i < Labels.Count; i++)
         {
@@ -31,6 +31,9 @@
     [Parameter] public IReadOnlyList<RenderFragment> Panels { get; set; } = new List<RenderFragment>();
 
     [Parameter] public int SelectedIndex { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs after a tab is chosen, with its index.</summary>
     [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }

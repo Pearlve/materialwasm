@@ -1,5 +1,5 @@
 @* A Material 3 table, as markup you own. The behavior stays in the package. *@
-<div class="md-table-wrap" @attributes="Attributes">
+<div class="md-table-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <table class="@ElementCss" style="@RowStyle">
         <thead>
             <tr>
@@ -70,6 +70,9 @@
     [Parameter] public IReadOnlyList<string> Headers { get; set; } = Array.Empty<string>();
 
     [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Turns every header into a button that sorts the rows.</summary>
     [Parameter] public bool Sortable { get; set; }

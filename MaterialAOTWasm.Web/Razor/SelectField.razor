@@ -28,6 +28,9 @@
 
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public string[] Options { get; set; } = Array.Empty<string>();
 
     [Parameter] public string? Selected { get; set; }
@@ -70,6 +73,7 @@
         get
         {
             var css = "md-field md-field--select " + (Variant == "filled" ? "md-field--filled" : "md-field--outlined");
+            css += MaterialControl.SizeCss(Size);
             if (!string.IsNullOrEmpty(_selected)) css += " md-field--filled-label";
             if (Required) css += " md-field--required";
             if (Error is not null) css += " md-field--error";

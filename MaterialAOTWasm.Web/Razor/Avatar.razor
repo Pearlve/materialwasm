@@ -1,5 +1,5 @@
 @* A circular initials or icon avatar, as markup you own. *@
-<span class="md-avatar" @attributes="Attributes">
+<span class="md-avatar@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @if (Icon is not null)
     {
         @Icon
@@ -15,6 +15,9 @@
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("person"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

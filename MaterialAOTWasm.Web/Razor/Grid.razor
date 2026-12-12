@@ -9,6 +9,9 @@
 
     [Parameter] public string Gap { get; set; } = "16px";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>Fixes the grid to a number of equal rows.</summary>
     [Parameter] public int? Rows { get; set; }
 
@@ -20,7 +23,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Rows is not null ? "md-grid md-grid--rows" : "md-grid";
+    private string Css => (Rows is not null ? "md-grid md-grid--rows" : "md-grid") + MaterialControl.SizeCss(Size);
 
     private string Style
     {

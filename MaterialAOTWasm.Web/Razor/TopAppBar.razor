@@ -1,5 +1,5 @@
 @* A Material 3 top app bar, as markup you own. The behavior stays in the package. *@
-<header class="md-app-bar" @attributes="Attributes">
+<header class="md-app-bar@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-app-bar__leading">
         @if (OnMenu.HasDelegate)
         {
@@ -21,6 +21,9 @@
 
 @code {
     [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs when the menu button is pressed.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnMenu { get; set; }

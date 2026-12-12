@@ -1,5 +1,5 @@
 @* A group of radio buttons, as markup you own. The behavior stays in the package. *@
-<div class="md-radio-group" role="radiogroup" @attributes="Attributes">
+<div class="md-radio-group@(MaterialControl.SizeCss(Size))" role="radiogroup" @attributes="Attributes">
     @foreach (var option in Options)
     {
         <label class="md-radio">
@@ -13,11 +13,17 @@
 @code {
     [Parameter] public string Name { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public IReadOnlyList<string> Options { get; set; } = Array.Empty<string>();
 
     [Parameter] public string? Value { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

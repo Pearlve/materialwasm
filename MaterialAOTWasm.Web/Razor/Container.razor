@@ -9,8 +9,12 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => string.IsNullOrEmpty(ClassName) ? "md-container" : "md-container " + ClassName;
+    private string Css =>
+        (string.IsNullOrEmpty(ClassName) ? "md-container" : "md-container " + ClassName) + MaterialControl.SizeCss(Size);
 }

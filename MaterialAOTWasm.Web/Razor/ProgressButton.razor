@@ -7,6 +7,9 @@
 @code {
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>"filled", "tonal", "outlined", "text" or "elevated".</summary>
     [Parameter] public string Variant { get; set; } = "filled";
 
@@ -27,6 +30,7 @@
         {
             var variant = Variant is "tonal" or "outlined" or "text" or "elevated" ? Variant : "filled";
             var css = "md-button md-button--" + variant + " md-progress-button";
+            css += MaterialControl.SizeCss(Size);
             if (Busy || _running) css += " md-progress-button--busy";
             return css;
         }

@@ -21,6 +21,9 @@
     /// <summary>Fixes the height, for a shell that sits inside a card.</summary>
     [Parameter] public bool Demo { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -31,6 +34,7 @@
             var css = "md-shell";
             if (Flush) css += " md-shell--flush";
             if (Demo) css += " md-shell--demo";
+            css += MaterialControl.SizeCss(Size);
             return css;
         }
     }

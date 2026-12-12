@@ -1,5 +1,5 @@
 @* A modal dialog, as markup you own. The behavior stays in the package. *@
-<dialog class="md-dialog" data-open="@Open" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
+<dialog class="md-dialog@(MaterialControl.SizeCss(Size))" data-open="@Open" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
     <div class="md-dialog__content">
         <h2 class="md-dialog__title">@Title</h2>
         <div class="md-dialog__body">
@@ -16,6 +16,9 @@
 
 @code {
     [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>True while the dialog shows. The flag opens the native dialog element.</summary>
     [Parameter] public bool Open { get; set; }

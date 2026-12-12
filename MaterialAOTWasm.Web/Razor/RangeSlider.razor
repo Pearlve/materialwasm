@@ -1,5 +1,5 @@
 @* Two sliders for a low and a high value, as markup you own. *@
-<div class="md-range" @attributes="Attributes">
+<div class="md-range@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-slider-field">
         <div class="md-slider-field__head">
             <span class="md-slider-field__label">@(Label + " low")</span>
@@ -22,6 +22,9 @@
     private int _high;
 
     [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public int Min { get; set; }
 

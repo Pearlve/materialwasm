@@ -6,7 +6,7 @@
             <span class="md-icon md-field__leading">@LeadingIcon</span>
         }
         <input class="md-field__input" type="@Type" placeholder=" " value="@Value" required="@Required" disabled="@Disabled"
-               @oninput="OnInput" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @attributes="Attributes" />
+               @oninput="Input" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @attributes="Attributes" />
         <span class="md-field__label">@Label</span>
     </div>
     @if (Supporting is not null)
@@ -23,6 +23,9 @@
     [Parameter] public string Label { get; set; } = string.Empty;
 
     [Parameter] public string Type { get; set; } = "text";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>"outlined" or "filled".</summary>
     [Parameter] public string Variant { get; set; } = "outlined";
@@ -42,6 +45,12 @@
 
     [Parameter] public EventCallback<ChangeEventArgs> OnInput { get; set; }
 
+    /// <summary>The value as text, so a page can write @bind-Value on this field.</summary>
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
     /// <summary>Runs when the field takes the focus.</summary>
     [Parameter] public EventCallback<FocusEventArgs> OnFocus { get; set; }
 
@@ -54,6 +63,13 @@
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private async Task Input(ChangeEventArgs args)
+    {
+        Value = args.Value?.ToString() ?? string.Empty;
+        if (ValueChanged.HasDelegate) await ValueChanged.InvokeAsync(Value);
+        await OnInput.InvokeAsync(args);
+    }
 
     private Task Focus(FocusEventArgs args) => OnFocus.InvokeAsync(args);
 
@@ -69,6 +85,7 @@
         get
         {
             var css = "md-field " + (Variant == "filled" ? "md-field--filled" : "md-field--outlined");
+            css += MaterialControl.SizeCss(Size);
             if (LeadingIcon is not null) css += " md-field--leading";
             if (Required) css += " md-field--required";
             if (Error is not null) css += " md-field--error";

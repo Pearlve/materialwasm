@@ -1,5 +1,5 @@
 @* A menu that opens beside its trigger, as markup you own. *@
-<div class="md-menu-anchor" @attributes="Attributes">
+<div class="md-menu-anchor@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @Trigger
     <div class="@MenuCss" role="menu" data-place="panel" @onclose="Closed">
         @ChildContent
@@ -15,6 +15,9 @@
 
     /// <summary>True while the menu shows.</summary>
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 

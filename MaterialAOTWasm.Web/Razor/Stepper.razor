@@ -1,5 +1,5 @@
 @* A Material 3 stepper, as markup you own. The behavior stays in the package. *@
-<ol class="md-stepper" @attributes="Attributes">
+<ol class="md-stepper@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @for (var i = 0; i < Steps.Count; i++)
     {
         var index = i;
@@ -12,6 +12,9 @@
 
 @code {
     [Parameter] public IReadOnlyList<string> Steps { get; set; } = new List<string>();
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>The step shown now, counted from 0.</summary>
     [Parameter] public int Active { get; set; }

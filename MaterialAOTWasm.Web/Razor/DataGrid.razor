@@ -3,7 +3,7 @@
 @{
     ShownRows();
 }
-<div class="md-table-wrap" @attributes="Attributes">
+<div class="md-table-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <table class="@ElementCss" style="@RowStyle">
         <thead>
             <tr>
@@ -19,7 +19,7 @@
             </tr>
         </thead>
         <tbody>
-            @for (var i = Start; i < Start + Size && i < _shown.Count; i++)
+            @for (var i = Start; i < Start + RowsPerPage && i < _shown.Count; i++)
             {
                 var slot = i - Start;
                 var values = _shown[i];
@@ -67,6 +67,9 @@
     [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
 
     /// <summary>0 shows every row on one page.</summary>
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public int PageSize { get; set; } = 10;
 
     /// <summary>The numbers of rows per page the select offers. 0 is "All".</summary>
@@ -123,7 +126,7 @@
     {
         get
         {
-            var size = Size;
+            var size = RowsPerPage;
             if (_shown.Count == 0) return 1;
             return (_shown.Count + size - 1) / size;
         }
@@ -140,7 +143,7 @@
     }
 
     /// <summary>The rows per page: the number the user picked, or the value the page passed.</summary>
-    private int Size
+    private int RowsPerPage
     {
         get
         {
@@ -149,7 +152,7 @@
         }
     }
 
-    private int Start => (CurrentPage - 1) * Size;
+    private int Start => (CurrentPage - 1) * RowsPerPage;
 
     private IReadOnlyList<int> SizeChoices
     {
@@ -189,7 +192,7 @@
         {
             if (_shown.Count == 0) return "No rows";
 
-            var end = Start + Size;
+            var end = Start + RowsPerPage;
             if (end > _shown.Count) end = _shown.Count;
             return (Start + 1).ToString() + "–" + end.ToString() + " of " + _shown.Count.ToString() + " rows";
         }

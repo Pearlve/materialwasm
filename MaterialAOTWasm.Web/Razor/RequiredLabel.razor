@@ -2,7 +2,7 @@
     A label with the required star, for a control that makes no label of its own,
     such as a segmented control or a group of chips.
 *@
-<span class="md-required-label" @attributes="Attributes">
+<span class="md-required-label@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @Text
     <span class="md-required@(Required ? string.Empty : " md-required--off")">
         <span class="md-required__star">*</span>
@@ -12,6 +12,9 @@
 
 @code {
     [Parameter] public string Text { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public bool Required { get; set; } = true;
 

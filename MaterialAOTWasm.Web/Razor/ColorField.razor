@@ -1,5 +1,5 @@
 @* A row of colour buttons with one chosen, as markup you own. *@
-<div class="md-color-field" @attributes="Attributes">
+<div class="md-color-field@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <span class="md-color-field__label">@Label</span>
     <div class="md-colors">
         @foreach (var color in Palette)
@@ -24,6 +24,12 @@
     [Parameter] public string[]? Colors { get; set; }
 
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

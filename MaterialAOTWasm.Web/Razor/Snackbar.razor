@@ -11,6 +11,9 @@
 @code {
     [Parameter] public string Message { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public string? ActionLabel { get; set; }
 
     /// <summary>True while the message shows; the page adds the open class.</summary>
@@ -29,7 +32,7 @@
 
     private bool _timing;
 
-    private string Css => Open ? "md-snackbar md-snackbar--open" : "md-snackbar";
+    private string Css => (Open ? "md-snackbar md-snackbar--open" : "md-snackbar") + MaterialControl.SizeCss(Size);
 
     /// <summary>Hides the message by itself, as the C# control does.</summary>
     protected override void OnParametersSet()

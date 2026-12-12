@@ -32,7 +32,24 @@ public sealed class SiteTests
     public void TheHeroCountMatchesTheControls()
     {
         var root = Root();
-        var count = Directory.GetFiles(Path.Combine(root, "MaterialAOTWasm.Web", "Razor"), "*.razor").Length - 1;
+
+        // The two files the library holds that are not a control: the names every
+        // page imports, and the parts the controls share, such as their size class
+        // and the rules of a data annotation form.
+        var shared = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "_Imports",
+            "MaterialControl",
+            "DataForm",
+            "ValidationMessage",
+        };
+
+        var count = 0;
+        foreach (var file in Directory.GetFiles(Path.Combine(root, "MaterialAOTWasm.Web", "Razor"), "*.razor"))
+        {
+            if (!shared.Contains(Path.GetFileNameWithoutExtension(file))) count++;
+        }
+
         var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
         var match = Regex.Match(info, @"ControlCount\s*=\s*(\d+)");
 

@@ -1,8 +1,11 @@
 @* A wrapping row of chips, as markup you own. *@
-<div class="md-chip-set" @attributes="Attributes">@ChildContent</div>
+<div class="md-chip-set@(MaterialControl.SizeCss(Size))" @attributes="Attributes">@ChildContent</div>
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

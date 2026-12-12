@@ -1,5 +1,5 @@
 @* A Material 3 bottom app bar, as markup you own. The behavior stays in the package. *@
-<nav class="md-bottom-app-bar" aria-label="Bottom actions" @attributes="Attributes">
+<nav class="md-bottom-app-bar@(MaterialControl.SizeCss(Size))" aria-label="Bottom actions" @attributes="Attributes">
     <div class="md-bottom-app-bar__actions">@Actions</div>
     @if (Fab is not null)
     {
@@ -12,6 +12,9 @@
 
     /// <summary>A floating action button for the bar.</summary>
     [Parameter] public RenderFragment? Fab { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

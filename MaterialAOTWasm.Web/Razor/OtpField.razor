@@ -23,6 +23,9 @@
 
     [Parameter] public string Label { get; set; } = "Verification code";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public int Length { get; set; } = 6;
 
     /// <summary>The code to show first, as "123456".</summary>
@@ -34,6 +37,9 @@
     [Parameter] public bool Error { get; set; }
 
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
@@ -48,7 +54,7 @@
         if (Value is not null) Fill(Value);
     }
 
-    private string Css => "md-otp" + (Error ? " md-otp--error" : string.Empty);
+    private string Css => "md-otp" + (Error ? " md-otp--error" : string.Empty) + MaterialControl.SizeCss(Size);
 
     private void Fill(string value)
     {

@@ -210,13 +210,48 @@ namespace Microsoft.AspNetCore.Components
         }
     }
 
+    /// <summary>
+    /// Turns the text of a field into the type a value binds to, so @bind-Value
+    /// works for a number or a switch and not only for text.
+    /// </summary>
+    public static class TextValues
+    {
+        public static bool TryFrom<T>(string? text, out T value)
+        {
+            value = default!;
+            var raw = text ?? string.Empty;
+
+            if (typeof(T) == typeof(string))
+            {
+                value = (T)(object)raw;
+                return true;
+            }
+
+            if (typeof(T) == typeof(bool))
+            {
+                value = (T)(object)(raw is "true" or "on" or "1");
+                return true;
+            }
+
+            if (!MaterialWasm.Numbers.TryNumber(raw, out var number)) return false;
+
+            if (typeof(T) == typeof(int)) { value = (T)(object)(int)number; return true; }
+            if (typeof(T) == typeof(long)) { value = (T)(object)(long)number; return true; }
+            if (typeof(T) == typeof(double)) { value = (T)(object)number; return true; }
+            if (typeof(T) == typeof(float)) { value = (T)(object)(float)number; return true; }
+            if (typeof(T).IsEnum) { value = (T)Enum.ToObject(typeof(T), (int)number); return true; }
+
+            return false;
+        }
+    }
+
     public sealed class EventCallbackFactory
     {
         /// <summary>What @bind makes: a callback that writes the field text into the value.</summary>
         public EventCallback CreateBinder<T>(object receiver, Action<T> setter, T existingValue) =>
             new(text =>
             {
-                if (text is T value) setter(value);
+                if (TextValues.TryFrom(text, out T value)) setter(value);
             });
 
         public EventCallback Create(object receiver, Action callback) => new(receiver, callback);
@@ -248,7 +283,7 @@ namespace Microsoft.AspNetCore.Components
         public static EventCallback CreateBinder<T>(this EventCallbackFactory factory, object receiver, Action<T> setter, T existingValue) =>
             new(text =>
             {
-                if (text is T value) setter(value);
+                if (TextValues.TryFrom(text, out T value)) setter(value);
             });
 
         public static EventCallback CreateBinder<T>(this EventCallbackFactory factory, object receiver, Action<T> setter, T existingValue, CultureInfo? culture) =>
@@ -522,6 +557,13 @@ namespace Microsoft.AspNetCore.Components.CompilerServices
     public static class RuntimeHelpers
     {
         public static T TypeCheck<T>(T value) => value;
+
+        /// <summary>
+        /// What @bind-Value on a component calls: the page's setter as the event
+        /// callback of the value, so a field binds to a property of a model.
+        /// </summary>
+        public static EventCallback<T> CreateInferredEventCallback<T>(object receiver, Action<T> callback, T value) =>
+            new(receiver, callback);
 
         public static void SetKey(object? obj, object? key)
         {

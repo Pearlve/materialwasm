@@ -1,6 +1,6 @@
 @* The theme of a part of the page: a scheme and an accent. The tokens are CSS
    variables, so a provider scopes them to its own part of the page. *@
-<div class="md-theme" data-theme="@Mode" data-accent="@Accent" @attributes="Attributes">
+<div class="md-theme@(MaterialControl.SizeCss(Size))" data-theme="@Mode" data-accent="@Accent" @attributes="Attributes">
     @ChildContent
 </div>
 
@@ -10,6 +10,9 @@
 
     /// <summary>"violet", "blue", "green", "orange" or "rose".</summary>
     [Parameter] public string Accent { get; set; } = "violet";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

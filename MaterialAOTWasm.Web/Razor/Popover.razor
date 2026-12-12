@@ -4,7 +4,7 @@
     This one keeps the same classes and takes the open state as a parameter; your
     page sets it from the anchor click.
 *@
-<div class="md-popover-anchor" @onclick="OpenAsync" @attributes="Attributes">
+<div class="md-popover-anchor@(MaterialControl.SizeCss(Size))" @onclick="OpenAsync" @attributes="Attributes">
     @Anchor
     @if (Open)
     {
@@ -15,6 +15,9 @@
 </div>
 
 @code {
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public RenderFragment? Anchor { get; set; }
 
     [Parameter] public RenderFragment? Panel { get; set; }

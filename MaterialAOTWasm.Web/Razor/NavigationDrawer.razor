@@ -12,6 +12,9 @@
 @code {
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>Runs when the scrim is pressed.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClose { get; set; }
 
@@ -24,7 +27,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Open ? "md-drawer md-drawer--open" : "md-drawer";
+    private string Css => (Open ? "md-drawer md-drawer--open" : "md-drawer") + MaterialControl.SizeCss(Size);
 
     private string AriaHidden => Open ? "false" : "true";
 }

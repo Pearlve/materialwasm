@@ -1,5 +1,5 @@
 @* Steps, one page at a time, as markup you own. The behavior stays in the package. *@
-<div class="md-wizard" @attributes="Attributes">
+<div class="md-wizard@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-wizard__steps">
         <ol class="md-stepper">
             @for (var i = 0; i < Titles.Count; i++)
@@ -36,6 +36,9 @@
 
     /// <summary>The page shown now, counted from 0.</summary>
     [Parameter] public int Step { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs after the wizard moves to another page, with the page number.</summary>
     [Parameter] public EventCallback<int> StepChanged { get; set; }

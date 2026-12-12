@@ -1,5 +1,5 @@
 @* A rounded search field, as markup you own. The behavior stays in the package. *@
-<div class="md-search" role="search" @attributes="Attributes">
+<div class="md-search@(MaterialControl.SizeCss(Size))" role="search" @attributes="Attributes">
     @if (Icon is not null)
     {
         <span class="md-icon md-search__icon">@Icon</span>
@@ -19,6 +19,9 @@
 
     [Parameter] public string Placeholder { get; set; } = "Search";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter] public string? Value { get; set; }
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("search"))"</c>.</summary>
@@ -28,6 +31,9 @@
     [Parameter] public MarkupString? ClearIcon { get; set; }
 
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

@@ -1,5 +1,5 @@
 @* A count badge over a child, as markup you own. *@
-<span class="md-badge-wrap" @attributes="Attributes">
+<span class="md-badge-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @ChildContent
     <span class="md-badge">@Text</span>
 </span>
@@ -8,6 +8,9 @@
     [Parameter] public string Text { get; set; } = string.Empty;
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }

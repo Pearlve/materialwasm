@@ -1,6 +1,6 @@
 @* An icon button that copies text, as markup you own. The behavior stays in the package. *@
 @using MaterialWasm
-<button class="md-icon-button md-icon-button--small md-copy" type="button" aria-label="@Label" title="@Label" @onclick="e => Copy()" @attributes="Attributes">
+<button class="md-icon-button md-icon-button--small md-copy@(MaterialControl.SizeCss(Size))" type="button" aria-label="@Label" title="@Label" @onclick="e => Copy()" @attributes="Attributes">
     @if (Icon is not null)
     {
         <span class="md-icon">@Icon</span>
@@ -17,6 +17,9 @@
     private bool _flip;
 
     [Parameter] public string Label { get; set; } = "Copy";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>The text the button puts on the clipboard.</summary>
     [Parameter] public string Text { get; set; } = string.Empty;

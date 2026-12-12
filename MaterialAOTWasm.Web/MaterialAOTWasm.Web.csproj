@@ -34,6 +34,7 @@
        the Razor pass; buildTransitive/MaterialAOTWasm.Web.props adds them. -->
   <ItemGroup>
     <None Update="Razor\*.razor" Pack="true" PackagePath="Razor\" />
+    <None Update="RAZOR.md" Pack="true" PackagePath="" />
     <None Update="buildTransitive\MaterialAOTWasm.Web.props" Pack="true" PackagePath="buildTransitive\" />
   </ItemGroup>
 

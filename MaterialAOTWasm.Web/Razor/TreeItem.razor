@@ -25,6 +25,9 @@
 
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>Runs when the row opens or closes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OnToggle { get; set; }
 
@@ -50,7 +53,7 @@
         _started = true;
     }
 
-    private string Css => "md-tree__item" + (IsOpen ? " md-tree__item--open" : string.Empty);
+    private string Css => "md-tree__item" + (IsOpen ? " md-tree__item--open" : string.Empty) + MaterialControl.SizeCss(Size);
 
     private void RowClicked()
     {

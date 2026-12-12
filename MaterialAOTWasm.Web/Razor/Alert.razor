@@ -21,8 +21,12 @@
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("info"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-alert md-alert--" + (Severity is "success" or "warning" or "error" ? Severity : "info");
+    private string Css =>
+        "md-alert md-alert--" + (Severity is "success" or "warning" or "error" ? Severity : "info") + MaterialControl.SizeCss(Size);
 }
