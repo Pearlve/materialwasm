@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- The two DLLs come from one project, so each needs its own obj folder:
+       a restore with the real Blazor types must not reach the shim build. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' == 'true'">$(MSBuildThisFileDirectory)obj/real/</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' != 'true'">$(MSBuildThisFileDirectory)obj/shim/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)..'))" />
+
+</Project>

@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A test site for the controls as a DLL. The page C# in gen/ comes from the
+    Razor pass; the controls come from MaterialRazorControls.dll, so the app holds
+    no control .razor file.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>razordll</AssemblyName>
+    <RootNamespace>RazorDllApp</RootNamespace>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The page is compiled by build.sh, so the app skips the Razor pass, and
+         the .razor files in the work folder are not compiled again here. -->
+    <MaterialRazorPass>false</MaterialRazorPass>
+    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="gen/**/*.g.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
+    <Reference Include="MaterialRazorControls">
+      <HintPath>..\Lib\bin\shim\MaterialRazorControls.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <MaterialAOTWasmDomJs>..\..\..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
+    <MaterialAOTWasmCss>..\..\..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
+  </PropertyGroup>
+  <Import Project="..\..\..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
+  <Import Project="..\..\..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
+
+  <ItemGroup>
+    <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(MaterialAOTWasmCss)" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+  </ItemGroup>
+
+</Project>

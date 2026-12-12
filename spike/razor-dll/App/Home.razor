@@ -1,0 +1,37 @@
+@using System
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using MaterialRazorControls.Components.Material
+
+<div class="md-stack" style="gap: 16px; max-width: 640px; padding: 24px">
+    <h1>Controls from a DLL</h1>
+    <p class="md-text">This page names the controls in MaterialRazorControls.dll. No control .razor file is in the app.</p>
+
+    <div class="md-row" style="gap: 8px">
+        <Button OnClick="FilledClicked">Filled</Button>
+        <Button Variant="outlined" OnClick="OutlinedClicked">Outlined</Button>
+    </div>
+
+    <Switch Label="Auto-deploy" Value="@AutoDeploy" ValueChanged="AutoDeployChanged" />
+
+    <p class="md-text">Clicks: @Clicks. Auto-deploy: @(AutoDeploy ? "on" : "off").</p>
+</div>
+
+@code {
+    private int Clicks;
+    private bool AutoDeploy;
+
+    private void FilledClicked(MouseEventArgs args)
+    {
+        Clicks++;
+        Console.WriteLine("[page] filled clicked " + Clicks);
+    }
+
+    private void OutlinedClicked(MouseEventArgs args) => Clicks++;
+
+    private void AutoDeployChanged(bool value)
+    {
+        AutoDeploy = value;
+        Console.WriteLine("[page] auto-deploy " + (value ? "on" : "off"));
+    }
+}
