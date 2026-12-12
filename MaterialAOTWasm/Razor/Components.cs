@@ -54,9 +54,15 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>True for a handler of KeyboardEventArgs, which wants the key.</summary>
         bool WantsKey { get; }
 
+        /// <summary>True for a handler of a plain event argument, which a toggle
+        /// gives the open state as.</summary>
+        bool WantsOpen { get; }
+
         void FireText(string? text);
 
         void FireKey(string? key);
+
+        void FireOpen(bool open);
     }
 
     /// <summary>
@@ -117,9 +123,15 @@ namespace Microsoft.AspNetCore.Components
 
         public bool WantsKey => false;
 
+        public bool WantsOpen => false;
+
         public void FireText(string? text) => _binder?.Invoke(text);
 
         public void FireKey(string? key)
+        {
+        }
+
+        public void FireOpen(bool open)
         {
         }
 
@@ -144,6 +156,13 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>A key handler reads the key that was pressed.</summary>
         public bool WantsKey => typeof(T) == typeof(Web.KeyboardEventArgs);
 
+        /// <summary>
+        /// A handler of EventArgs can carry the open state of a toggle. The
+        /// renderer binds this only for a toggle event, so the other EventArgs
+        /// handlers keep their own path.
+        /// </summary>
+        public bool WantsOpen => typeof(T) == typeof(EventArgs);
+
         public void FireText(string? text)
         {
             if (typeof(T) != typeof(ChangeEventArgs)) return;
@@ -154,6 +173,12 @@ namespace Microsoft.AspNetCore.Components
         {
             if (typeof(T) != typeof(Web.KeyboardEventArgs)) return;
             InvokeAsync((T)(object)new Web.KeyboardEventArgs { Key = key ?? string.Empty });
+        }
+
+        public void FireOpen(bool open)
+        {
+            if (typeof(T) != typeof(EventArgs)) return;
+            InvokeAsync((T)(object)new ToggleEventArgs { Open = open });
         }
 
         private readonly object? _callback;

@@ -41,6 +41,15 @@ namespace Microsoft.AspNetCore.Components
     {
         public object? Value { get; set; }
     }
+
+    /// <summary>
+    /// The toggle event of a details element. The browser has changed the element
+    /// already, so the event carries the state it has now.
+    /// </summary>
+    public class ToggleEventArgs : EventArgs
+    {
+        public bool Open { get; set; }
+    }
 }
 
 namespace Microsoft.AspNetCore.Components.Web

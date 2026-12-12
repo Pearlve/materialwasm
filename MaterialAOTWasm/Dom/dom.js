@@ -982,6 +982,17 @@ mergeInto(LibraryManager.library, {
     });
   },
 
+  // A details element changes its own open state, so the handler gets that state
+  // after the change, the way a click handler gets the event.
+  dom_onOpen__deps: ["$domGet", "$domAddSub"],
+  dom_onOpen: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function () {
+      wasmTable.get(callback)(id, element.open ? 1 : 0);
+    });
+  },
+
   dom_onEnter__deps: ["$domGet", "$domAddSub"],
   dom_onEnter: function (handle, callback, id) {
     var element = domGet(handle);

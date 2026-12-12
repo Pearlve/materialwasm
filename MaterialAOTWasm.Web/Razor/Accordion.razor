@@ -1,10 +1,8 @@
 @* A Material 3 accordion row, as markup you own. The behavior stays in the package.
 
-   The browser opens and closes the details element itself. It reports the change
-   as a toggle event, and only onclick, oninput and onchange are declared, so the
-   row does not hear it. A page that needs the new state passes Open and sets it
-   from its own click handler. *@
-<details class="md-accordion" open="@Open" @attributes="Attributes">
+   The browser opens and closes the details element itself, and reports the state
+   it has now as a toggle event, which the row passes on as OpenChanged. *@
+<details class="md-accordion" open="@Current" @ontoggle="Toggled" @attributes="Attributes">
     <summary class="md-accordion__summary">
         <span class="md-accordion__title">@Title</span>
         @if (Icon is not null)
@@ -22,6 +20,9 @@
 
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>Runs after the row opens or closes, with the new state.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("expand_more"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
@@ -29,4 +30,16 @@
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool? _open;
+
+    private bool Current => _open ?? Open;
+
+    private void Toggled(EventArgs args)
+    {
+        // The event carries the state the row has now, so no guess is needed.
+        var open = args is ToggleEventArgs toggle ? toggle.Open : !Current;
+        _open = open;
+        OpenChanged.InvokeAsync(open);
+    }
 }

@@ -6,9 +6,10 @@
 @switch (Name)
 {
     case "Accordion":
-        <Accordion Title="Shipping" Open="true">
+        <Accordion Title="Shipping" Open="@_accordionOpen" OpenChanged="AccordionChanged">
             <p class="md-text">Ships in two working days.</p>
         </Accordion>
+        <p class="site-note">@(_accordionOpen ? "open" : "closed")</p>
         break;
 
     case "Alert":
@@ -212,9 +213,10 @@
         break;
 
     case "Expansion card":
-        <ExpansionCard Title="What is inside" Icon="Icons.ExpandMore" Expanded="true">
+        <ExpansionCard Title="What is inside" Icon="Icons.ExpandMore" Expanded="@_expansionOpen" ExpandedChanged="ExpansionChanged">
             <p class="md-text">Any markup you put here shows when the card opens.</p>
         </ExpansionCard>
+        <p class="site-note">@(_expansionOpen ? "open" : "closed")</p>
         break;
 
     case "Floating action button":
@@ -1109,6 +1111,14 @@
     private void SplitClicked(MouseEventArgs args) => _splitText = "Deploy pressed.";
 
     private void SplitPicked(string label) => _splitText = label + " picked.";
+
+    // Accordion and expansion card.
+    private bool _accordionOpen = true;
+    private bool _expansionOpen = true;
+
+    private void AccordionChanged(bool value) => _accordionOpen = value;
+
+    private void ExpansionChanged(bool value) => _expansionOpen = value;
 
     // Switch.
     private bool _switch;

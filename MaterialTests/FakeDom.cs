@@ -216,6 +216,9 @@ internal static class DomBackend
     internal static Subscription OnChecked(object element, string eventName, Action<bool> handler) =>
         Listen(Live(element).CheckedChanges, handler);
 
+    internal static Subscription OnOpen(object element, string eventName, Action<bool> handler) =>
+        Listen(Live(element).CheckedChanges, handler);
+
     internal static Subscription OnEnter(object element, Action handler) => None();
 
     internal static Subscription OnSubmit(object form, Action handler) => None();

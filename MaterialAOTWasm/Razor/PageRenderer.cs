@@ -225,6 +225,12 @@ public sealed class PageRenderer
         {
             Dom.OnKey(slot.Dom.Handle, key => Key(callback, key));
         }
+        else if (eventName == "toggle" && callback.WantsOpen)
+        {
+            // A details element changes itself, so the event carries the state
+            // the element has now, and the handler needs no guess.
+            Dom.OnOpen(slot.Dom.Handle, eventName, open => Opened(callback, open));
+        }
         else if (eventName == "submit")
         {
             // A form's submit must not reload the page, so it takes the submit path.
@@ -257,6 +263,12 @@ public sealed class PageRenderer
     private void Key(IEventCallback callback, string key)
     {
         callback.FireKey(key);
+        Paint();
+    }
+
+    private void Opened(IEventCallback callback, bool open)
+    {
+        callback.FireOpen(open);
         Paint();
     }
 

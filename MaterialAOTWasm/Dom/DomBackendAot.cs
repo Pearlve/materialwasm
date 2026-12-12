@@ -274,6 +274,23 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    /// <summary>A details element reports its own open state, so the handler takes it.</summary>
+    public static Subscription OnOpen(object element, string eventName, Action<bool> handler)
+    {
+        var id = Callbacks.Add(handler);
+        var a = Utf8(eventName);
+        try
+        {
+            var listener = DomOnOpen(H(element), a, &InvokeChecked, id);
+            return new Subscription(() =>
+            {
+                DomOff(listener);
+                Callbacks.Remove(id);
+            });
+        }
+        finally { NativeMemory.Free(a); }
+    }
+
     public static Subscription OnEnter(object element, Action handler)
     {
         var id = Callbacks.Add(handler);
@@ -515,6 +532,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_on")] private static extern int DomOn(int element, byte* eventName, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onValue")] private static extern int DomOnValue(int element, byte* eventName, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onChecked")] private static extern int DomOnChecked(int element, byte* eventName, delegate* unmanaged<int, int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onOpen")] private static extern int DomOnOpen(int element, byte* eventName, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onEnter")] private static extern int DomOnEnter(int element, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);

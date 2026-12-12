@@ -43,6 +43,8 @@
     <Compile Include="Theme.cs" />
     <!-- The timer a page may set, so a page can wait for a job. -->
     <Compile Include="Dom.cs" />
+    <!-- The arguments of a details toggle, which the .razor rows name. -->
+    <Compile Include="ToggleEventArgs.cs" />
     <!--
       The app's .razor files, copied beside this file with their folders. The
       folder is kept, so a file's namespace follows its place in the app, and a

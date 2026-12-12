@@ -289,6 +289,9 @@ public static class Dom
     public static Subscription OnChecked(object element, string eventName, Action<bool> handler) =>
         DomBackend.OnChecked(element, eventName, handler);
 
+    public static Subscription OnOpen(object element, string eventName, Action<bool> handler) =>
+        DomBackend.OnOpen(element, eventName, handler);
+
     public static Subscription OnEnter(object element, Action handler) =>
         DomBackend.OnEnter(element, handler);
 
