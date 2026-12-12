@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The same controls as MaterialAOTWasm.Controls, built against the real
+    ASP.NET Core types. The Razor pass reads this copy, so a page can name a
+    control that lives in a DLL. Nothing of it ships to the browser: the package
+    carries it under tools/.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>MaterialRazorControls.Real</AssemblyName>
+    <RootNamespace>MaterialRazorControls</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The stubs the pass gives a page: two controls call Dom, and two take
+         the arguments of a details toggle. -->
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Dom.cs" />
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
+  </ItemGroup>
+
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
+
+  <ItemGroup>
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\*.razor" TargetPath="Components\Material\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

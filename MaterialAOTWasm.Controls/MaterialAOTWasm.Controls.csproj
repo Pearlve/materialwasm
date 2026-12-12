@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Every .razor control as one DLL. An app adds this package and the base
+    package, then names the controls: the controls are not compiled in the app.
+
+    The DLL in lib/ is built against the MaterialWasm types, so the page links
+    it. A second copy in tools/ is built against the real ASP.NET Core types,
+    because that is the world the Razor pass reads a page in. This project builds
+    that copy through MaterialAOTWasm.Controls.Real.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>MaterialRazorControls</AssemblyName>
+    <RootNamespace>MaterialRazorControls</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+    <PackageId>MaterialAOTWasm.Controls</PackageId>
+    <Description>Every .razor control of MaterialWasm as one DLL, for an ahead-of-time WebAssembly app. Add MaterialAOTWasm.Base too.</Description>
+    <PackageTags>material;wasm;aot;razor</PackageTags>
+    <_MaterialControlsRealDll>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Controls.Real\bin\Release\net10.0\MaterialRazorControls.Real.dll</_MaterialControlsRealDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The app brings the base package, so this one has no dependency on it. -->
+    <ProjectReference Include="..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" PrivateAssets="all" />
+    <None Include="buildTransitive\MaterialAOTWasm.Controls.props" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="$(_MaterialControlsRealDll)" Pack="true" PackagePath="tools\net10.0\" />
+  </ItemGroup>
+
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
+
+  <!-- The controls keep their folder, so they land in MaterialRazorControls.Components.Material. -->
+  <ItemGroup>
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\*.razor" TargetPath="Components\Material\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The real-types copy is a pack input, so it is made before the package. -->
+  <Target Name="MaterialControlsRealDll" BeforeTargets="GenerateNuspec">
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Controls.Real\MaterialAOTWasm.Controls.Real.csproj&quot; -c Release --nologo -v:q" />
+  </Target>
+
+</Project>

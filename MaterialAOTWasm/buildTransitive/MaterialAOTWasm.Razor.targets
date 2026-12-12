@@ -37,7 +37,10 @@
   <ItemGroup Condition="'$(MaterialRazorPass)' != 'false'">
     <MaterialRazorFile Include="$(MSBuildProjectDirectory)\**\*.razor"
                        Exclude="$(MSBuildProjectDirectory)\obj\**;$(MSBuildProjectDirectory)\bin\**;$(MSBuildProjectDirectory)\$(IntermediateOutputPath)**" />
-    <_MaterialPassFile Include="$(MaterialRazorPassDir)**\*" />
+    <!-- A folder a build left in the pass carries no source, and copying it while
+         another build writes to it fails. -->
+    <_MaterialPassFile Include="$(MaterialRazorPassDir)**\*"
+                       Exclude="$(MaterialRazorPassDir)obj\**;$(MaterialRazorPassDir)bin\**;$(MaterialRazorPassDir)work\**" />
   </ItemGroup>
 
   <!--

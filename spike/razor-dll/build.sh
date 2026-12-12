@@ -1,40 +1,36 @@
 #!/usr/bin/env bash
-# The controls as a DLL, then a site that uses that DLL and publishes one wasm.
+# The controls as one package, then a site that uses that package.
 set -e
 
 ROOT="H:/Github/netwasm"
 SPIKE="$ROOT/spike/razor-dll"
-PASS="$SPIKE/Lib/pass"
 DOTNET=dotnet
+BASE_VERSION=$($DOTNET msbuild "$ROOT/MaterialAOTWasm.Controls/MaterialAOTWasm.Controls.csproj" -getProperty:Version -nologo)
 
-rm -rf "$PASS" "$SPIKE/Lib/gen" "$SPIKE/Lib/bin" "$SPIKE/Lib/obj" \
-       "$SPIKE/App/out" "$SPIKE/App/obj" "$SPIKE/App/bin"
+# A version of this run. The package cache keeps one entry for each version, so
+# a new version never gets an old DLL, and nothing in the cache is deleted.
+VERSION="$BASE_VERSION-local.$(date +%s)$RANDOM"
 
-# 1. The control files, through the Razor pass: .razor to C#.
-mkdir -p "$PASS/Components/Material"
-cp -r "$ROOT/MaterialAOTWasm/buildTransitive/razor-pass/." "$PASS/"
-# Every control, so the DLL holds the same set the library holds as source.
-cp "$ROOT/MaterialAOTWasm.Web/Razor/"*.razor "$PASS/Components/Material/"
-# The controls count on the app's imports, so the library brings its own.
-cp "$SPIKE/Lib/_Imports.razor" "$PASS/_Imports.razor"
+rm -rf "$SPIKE/feed" "$SPIKE/App/out" "$SPIKE/App/obj" "$SPIKE/App/bin"
+mkdir -p "$SPIKE/feed"
 
-echo "pass: controls"
-$DOTNET build "$PASS/RazorPass.csproj" -c Release --nologo -v:q \
-  -p:MaterialRazorWork="$SPIKE/Lib/work" \
-  -p:MaterialRazorOutput="$SPIKE/Lib/gen" \
-  -p:MaterialRazorRootNamespace=MaterialRazorControls
+# The pack reads its release notes from a section of the changelog that carries
+# the version. A test build has a version of its own, so it gets notes of its own.
+NOTES="$SPIKE/changelog.local.md"
+printf '## %s\n\nA local test build of the controls package.\n' "$VERSION" > "$NOTES"
 
-# 2. The DLL, made twice from the same C#.
-echo "dll: real Blazor, for the pass that reads the page"
-$DOTNET build "$SPIKE/Lib/MaterialRazorControls.csproj" -c Release --nologo -v:q -p:RealBlazor=true
+# 1. The package: every control as one DLL, plus the copy the pass reads.
+echo "pack: the controls ($VERSION)"
+$DOTNET pack "$ROOT/MaterialAOTWasm.Controls/MaterialAOTWasm.Controls.csproj" -c Release --nologo -v:q \
+  -o "$SPIKE/feed" \
+  -p:Version="$VERSION" \
+  -p:ChangeLogFile="$NOTES"
 
-echo "dll: MaterialWasm types, for the app and the wasm"
-$DOTNET build "$SPIKE/Lib/MaterialRazorControls.csproj" -c Release --nologo -v:q
-
-# 3. The site, as one wasm file. The app's own pass runs here, and it reads the
-#    control DLL through MaterialRazorRefs, so no step of this script is a
-#    special case of the pass.
+# 2. The site. Nothing here is special to the DLL: the app adds the package and
+#    publishes, and the package points the pass at its real-types copy.
 echo "publish: the site"
-$DOTNET publish "$SPIKE/App/RazorDllApp.csproj" -c Release --nologo -v:q -o "$SPIKE/App/out"
+$DOTNET publish "$SPIKE/App/RazorDllApp.csproj" -c Release --nologo -v:q \
+  -p:MaterialControlsVersion="$VERSION" \
+  -o "$SPIKE/App/out"
 
 ls -l "$SPIKE/App/out/razordll.wasm"

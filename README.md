@@ -277,22 +277,31 @@ the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
 plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
 no build step in the project file.
 
-`spike/razor-dll/` is a test site that takes the same controls as a DLL instead
-of as source files. `spike/razor-dll/build.sh` makes it:
+The controls also ship as one package, `MaterialAOTWasm.Controls`. An app adds
+that package and `MaterialAOTWasm.Base`, and takes every control from the DLL:
+the app holds no control `.razor` file. The package carries two builds of the
+same controls:
 
-1. The Razor pass turns every control file into C#.
-2. That C# compiles into `MaterialRazorControls.dll` against the MaterialWasm
-   types, which is the DLL the page links.
-3. The same C# compiles a second time against the real Blazor types, as
-   `MaterialRazorControls.Real.dll`.
-4. `dotnet publish` builds the page. The app names the real DLL in
-   `MaterialRazorRefs`, so the app's own pass reads the page and the control
-   types, and no step of the script touches the pass.
+- `lib/net10.0/MaterialRazorControls.dll` is built against the MaterialWasm
+  types. It is the DLL the page links.
+- `tools/net10.0/MaterialRazorControls.Real.dll` is built against the real
+  Blazor types, with the stubs a page gets (`Dom`, `ToggleEventArgs`). The props
+  file of the package puts that path in `MaterialRazorRefs`, so the app's own
+  pass reads the page together with the control types.
 
-The test page names every control, so a build proves that all of them link from
-a DLL, not only the ones the page shows with a handler. The test
-`DllPathTests.APageNamesAControlFromADll` makes a control DLL, an app and its
-page in a scratch folder, then builds them with plain `dotnet build`.
+An app's build has no special step for this: `dotnet publish` packs nothing and
+runs the pass.
+
+`spike/razor-dll/` is a test site for that path. `spike/razor-dll/build.sh` packs
+the controls into a local feed, then publishes the app, which has one
+`PackageReference` and no reference of its own. The test page names every
+control, so a build proves that all of them link from a DLL, not only the ones
+the page shows with a handler.
+
+The test `DllPathTests.AControlPackageGivesTheDlls` packs the package into a
+scratch feed and builds a scratch app from it with plain `dotnet build`. The
+test `DllPathTests.APageNamesAControlFromADll` makes a small control DLL and an
+app by hand, to check the references themselves.
 
 `MaterialAotRazorSite/` is a site built only from those files. It takes all 93
 controls from the `MaterialAOTWasm.Web` library, not from copies: the project

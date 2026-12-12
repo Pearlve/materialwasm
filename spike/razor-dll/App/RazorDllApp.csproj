@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    A test site for the controls as a DLL. The page C# in gen/ comes from the
-    Razor pass; the controls come from MaterialRazorControls.dll, so the app holds
-    no control .razor file.
+    A test site for the controls as a DLL. The controls come from the
+    MaterialAOTWasm.Controls package, so the app holds no control .razor file and
+    adds no reference of its own: the package points the pass at its copy built
+    with the real ASP.NET Core types.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -13,10 +14,11 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <!-- The app's own page goes through the Razor pass, and the pass reads the
-         control DLL through MaterialRazorRefs. -->
+    <!-- The app's own page goes through the Razor pass, and the package gives
+         the pass the control types. -->
     <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
-    <MaterialRazorRefs>$(MSBuildProjectDirectory)\..\Lib\bin\real\MaterialRazorControls.Real.dll</MaterialRazorRefs>
+    <!-- build.sh packs a version of this run and names it here. -->
+    <MaterialControlsVersion Condition="'$(MaterialControlsVersion)' == ''">$(Version)</MaterialControlsVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,10 +26,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="MaterialAOTWasm.Controls" Version="$(MaterialControlsVersion)" />
     <ProjectReference Include="..\..\..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
-    <Reference Include="MaterialRazorControls">
-      <HintPath>..\Lib\bin\shim\MaterialRazorControls.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
   <PropertyGroup>

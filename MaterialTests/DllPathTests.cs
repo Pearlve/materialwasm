@@ -142,6 +142,87 @@ public sealed class DllPathTests
         }
     }
 
+    [Fact]
+    public void AControlPackageGivesTheDlls()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "material-controls-" + Guid.NewGuid().ToString("N"));
+        var feed = Path.Combine(root, "feed");
+        var app = Path.Combine(root, "App");
+        Directory.CreateDirectory(feed);
+        Directory.CreateDirectory(app);
+
+        try
+        {
+            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj")))!;
+            var baseProject = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj");
+            var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
+            Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
+
+            // The package holds the controls as a DLL and the copy the pass reads.
+            var packed = Run(repoRoot, "pack",
+                Path.Combine("MaterialAOTWasm.Controls", "MaterialAOTWasm.Controls.csproj"),
+                "-c", "Release", "-o", feed);
+            Assert.True(packed.Code == 0, "The pack failed:\n" + packed.Output);
+
+            var package = Assert.Single(Directory.GetFiles(feed, "MaterialAOTWasm.Controls.*.nupkg"));
+            var name = Path.GetFileNameWithoutExtension(package);
+            var version = name[(name.LastIndexOf('.') + 1)..];
+
+            var bin = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net10.0");
+            var targets = Path.Combine(repoRoot, "MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
+
+            File.WriteAllText(Path.Combine(app, "nuget.config"), $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <configuration>
+                  <packageSources>
+                    <clear />
+                    <add key="controls" value="{feed}" />
+                  </packageSources>
+                </configuration>
+                """);
+
+            File.WriteAllText(Path.Combine(app, "App.csproj"), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <OutputType>Library</OutputType>
+                    <AssemblyName>PackageApp</AssemblyName>
+                    <RootNamespace>PackageApp</RootNamespace>
+                    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="MaterialAOTWasm.Controls" Version="{version}" />
+                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{Path.Combine(bin, "MaterialAOTWasm.Base.dll")}</HintPath></Reference>
+                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{Path.Combine(bin, "Microsoft.AspNetCore.Components.Web.dll")}</HintPath></Reference>
+                  </ItemGroup>
+                  <Import Project="{targets}" />
+                </Project>
+                """);
+
+            File.WriteAllText(Path.Combine(app, "Home.razor"), """
+                @using MaterialRazorControls.Components.Material
+
+                <div class="md-page">
+                    <Button Label="Save" />
+                </div>
+                """);
+
+            // The app names the controls and adds no reference of its own: the
+            // package points the pass at its real-types copy.
+            var built = Run(app, "build", "App.csproj", "-c", "Release",
+                "-p:RestorePackagesPath=" + Path.Combine(root, "packages"));
+            Assert.True(built.Code == 0, "The app build failed:\n" + built.Output);
+
+            var generated = Directory.GetFiles(app, "Home_razor.g.cs", SearchOption.AllDirectories);
+            Assert.NotEmpty(generated);
+            Assert.Contains("MaterialRazorControls.Components.Material.Button", File.ReadAllText(generated[0]));
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
     /// <summary>Runs dotnet in a folder and returns the exit code and the output.</summary>
     private static (int Code, string Output) Run(string folder, params string[] args)
     {

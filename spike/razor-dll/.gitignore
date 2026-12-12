@@ -4,3 +4,6 @@ obj/
 gen/
 pass/
 work/
+feed/
+packages/
+changelog.local.md
