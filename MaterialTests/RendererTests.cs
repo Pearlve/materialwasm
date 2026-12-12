@@ -77,12 +77,10 @@ public sealed class RendererTests
         // A .razor row writes @ontoggle="Toggled". The renderer binds that event
         // and hands the handler the state the details element has now, so the
         // control reads the new state and never guesses it.
-        DomBackend.Created.Clear();
         var page = new ToggleHost();
+        var made = MountPage(page);
 
-        new PageRenderer(page).Mount("#app");
-
-        var details = DomBackend.Created.Find(item => item.Tag == "details");
+        var details = made.Find(item => item.Tag == "details");
         Assert.NotNull(details);
 
         details!.Toggle(true);
@@ -169,14 +167,51 @@ public sealed class RendererTests
         // A browser drops a select's value when the options are not there yet, so
         // the renderer sets the value again after the options. Without that step
         // the page shows the first option, not the chosen one.
-        DomBackend.Created.Clear();
+        var made = MountPage(new SelectHost());
 
-        new PageRenderer(new SelectHost()).Mount("#app");
-
-        var select = DomBackend.Created.Find(item => item.Tag == "select");
+        var select = made.Find(item => item.Tag == "select");
         Assert.NotNull(select);
         Assert.Equal(2, select!.Children.Count);
         Assert.Equal("Team", select.Value);
+    }
+
+    [Fact]
+    public void AHandlerThatAsksForAPaintDuringAPaintGetsOneMore()
+    {
+        // A control runs a page handler from its parameter step, which is inside
+        // the paint, so the page's tree for that pass is already built. The
+        // renderer must paint once more, or the page shows the value it had
+        // before the handler ran.
+        var page = new RepaintHost();
+
+        MountPage(page);
+
+        Assert.Equal(2, page.Paints);
+        Assert.Equal(1, page.Closed);
+    }
+
+    [Fact]
+    public void AHandlerThatAlwaysAsksForAPaintStopsAfterTwoMore()
+    {
+        // The extra paint is capped, so a page that always changes cannot paint
+        // for ever.
+        var page = new AlwaysRepaintHost();
+
+        MountPage(page);
+
+        Assert.Equal(3, page.Paints);
+    }
+
+    /// <summary>
+    /// Mounts a page and gives back the elements it made. The list of made
+    /// elements belongs to this test, so a test that runs beside another one
+    /// sees only its own.
+    /// </summary>
+    private static List<FakeElement> MountPage(ComponentBase page)
+    {
+        DomBackend.Created.Clear();
+        new PageRenderer(page).Mount("#app");
+        return new List<FakeElement>(DomBackend.Created);
     }
 
     [Fact]
@@ -377,6 +412,67 @@ public sealed class RendererTests
             builder.AddComponentParameter(3, "data-kind", "primary");
             builder.CloseComponent();
         }
+    }
+
+    /// <summary>A page whose child asks for a paint once, from its parameter step.</summary>
+    private sealed class RepaintHost : ComponentBase
+    {
+        public int Paints { get; private set; }
+
+        public int Closed { get; private set; }
+
+        public void ClosedOnce() => Closed++;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            Paints++;
+
+            builder.OpenComponent<RepaintChild>(0);
+            builder.AddComponentParameter(1, "OnClose", EventCallback.Factory.Create(this, ClosedOnce));
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page whose child asks for a paint on every parameter step.</summary>
+    private sealed class AlwaysRepaintHost : ComponentBase
+    {
+        public int Paints { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            Paints++;
+
+            builder.OpenComponent<AlwaysRepaintChild>(0);
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A control that runs the page's handler once, then asks for a paint.</summary>
+    private sealed class RepaintChild : ComponentBase
+    {
+        [Parameter]
+        public EventCallback OnClose { get; set; }
+
+        private bool _asked;
+
+        protected override void OnParametersSet()
+        {
+            if (_asked) return;
+
+            _asked = true;
+            _ = OnClose.InvokeAsync();
+            StateHasChanged();
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, "child");
+    }
+
+    /// <summary>A control that asks for a paint on every parameter step.</summary>
+    private sealed class AlwaysRepaintChild : ComponentBase
+    {
+        protected override void OnParametersSet() => StateHasChanged();
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, "child");
     }
 
     /// <summary>A page with a parameter name that the control does not have.</summary>

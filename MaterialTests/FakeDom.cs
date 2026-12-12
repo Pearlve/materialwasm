@@ -102,8 +102,15 @@ internal static class DomBackend
 
     private static Subscription None() => new(() => { });
 
-    /// <summary>Every element the page made, so a test can look one up by its tag.</summary>
-    internal static readonly List<FakeElement> Created = new();
+    /// <summary>
+    /// Every element the page made, so a test can look one up by its tag. The
+    /// list belongs to the thread of the test: two test classes run side by side,
+    /// and one shared list made a count of one test wrong at random.
+    /// </summary>
+    [ThreadStatic]
+    private static List<FakeElement>? _created;
+
+    internal static List<FakeElement> Created => _created ??= new List<FakeElement>();
 
     internal static object Create(string tag, string className)
     {
