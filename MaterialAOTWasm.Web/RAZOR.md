@@ -82,3 +82,30 @@ every message, which is a summary.
    `ValidationAttribute`, `ValidationContext` and `ValidationResult`. In the site
    that was about 438 KB for one annotated field. Rules as lambdas cost almost
    nothing. Use `Annotations` when its rules pay for themselves.
+
+## Settings
+
+A `.razor` page reads the values of its deployment with `Env`, as a C# page does.
+The templates ship three files beside `index.html`:
+
+```text
+appsettings.json             the values for every mode
+appsettings.Development.json the values for development
+appsettings.Production.json  the values for production
+```
+
+`settings.js` loads `appsettings.json`, then the file of the mode, and puts the
+result in `window.MaterialEnv`. The page starts after the files load, so every
+value is there at the first render. A value the page sets itself wins over both
+files.
+
+```razor
+<p class="md-body">Mode: @Env.Mode</p>
+<p class="md-body">API: @Env.Get("API_URL", "http://localhost:5000")</p>
+```
+
+`_Imports.razor` gives the page `@using MaterialWasm`, so the page names `Env`
+alone. The Razor pass reads the calls from a stub, and the app compiles them
+against the real `Env`, so the page reads the files at run time. `CONTROLS.md`
+lists every member: `Mode`, `IsDevelopment`, `IsProduction`, `Get`, `GetBool`,
+`GetInt`, `Require` and `Choose`.

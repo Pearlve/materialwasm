@@ -15,6 +15,15 @@
             <Button Label="Clear" Variant="outlined" OnClick="Clear" />
         </div>
     </Stack>
+
+    @* The values below come from appsettings.json, then from
+       appsettings.<Mode>.json, then from the page. Change them in those files,
+       not in this one. *@
+    <Stack Gap="4px">
+        <p class="md-body">Mode: @Env.Mode</p>
+        <p class="md-body">API: @Env.Get("API_URL", "no value")</p>
+        <p class="md-body">App: @Env.Get("APP_NAME", "no name")</p>
+    </Stack>
 </Container>
 
 @code {

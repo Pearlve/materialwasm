@@ -16,11 +16,29 @@
     <OptimizationPreference Condition="'$(OptimizationPreference)' == ''">Size</OptimizationPreference>
     <EmccExtraArgs Condition="'$(EmccExtraArgs)' == ''">-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
     <StackTraceSupport Condition="'$(StackTraceSupport)' == ''">false</StackTraceSupport>
-    <!-- Debug info is the largest part of a wasm module: 4.9 MB with it, 0.9 MB
-         without it. Set MaterialAOTWasmDebugInfo to true to keep it. -->
-    <DebugType Condition="'$(DebugType)' == 'portable' and '$(MaterialAOTWasmDebugInfo)' != 'true'">none</DebugType>
-    <DebugSymbols Condition="'$(MaterialAOTWasmDebugInfo)' != 'true'">false</DebugSymbols>
   </PropertyGroup>
+
+  <!--
+    Debug info is the largest part of a wasm module: 5 MB with it, 0.8 MB
+    without it. Set MaterialAOTWasmDebugInfo to true to keep it.
+
+    The AOT compiler works out its own setting (NativeDebugSymbols) when its
+    targets are imported, and NuGet imports that package before this one. So a
+    property here is read too late, and this target turns the setting off just
+    before the compile steps read it.
+
+    A project that builds no module is not changed: the test below is the same
+    one the group above uses.
+  -->
+  <Target Name="MaterialAOTWasmNoDebugInfo"
+          BeforeTargets="IlcCompile;WriteIlcRspFileForCompilation;CompileWasmObjects;LinkNative"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmDebugInfo)' != 'true'">
+    <PropertyGroup>
+      <NativeDebugSymbols>false</NativeDebugSymbols>
+      <DebugType>none</DebugType>
+      <DebugSymbols>false</DebugSymbols>
+    </PropertyGroup>
+  </Target>
 
   <!--
     The link step runs emcc, and emcc reads four values from the environment that

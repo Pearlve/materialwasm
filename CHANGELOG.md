@@ -53,6 +53,13 @@ app references one package and not two.
   carry a library.
 - The Web package keeps `Razor/Button.razor` at the top of that folder and its
   props at the top of `buildTransitive`, so the Razor pass finds the controls.
+- The package turns debug info off in a target, for a `browser-wasm` build only,
+  so a plain library that references it keeps its own debug info.
+- A `.razor` page reads `Env` as a C# page does. The Razor pass has a stub of it,
+  so `Env.Get("API_URL")` compiles, and `_Imports.razor` gives the page
+  `@using MaterialWasm`.
+- The `.razor` templates show the mode, the app name and the API address from
+  `appsettings.json` and the file of the mode, so a new app starts with them.
 - Every package names the MIT license.
 
 ## 0.3.0

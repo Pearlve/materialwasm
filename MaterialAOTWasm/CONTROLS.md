@@ -2125,6 +2125,11 @@ as `Env.Choose("http://localhost:5000", "https://api.example.com")`. Values
 arrive as text: `GetBool` reads `true`, `1`, `yes` and `on`, and `GetInt` parses
 the text.
 
+A `.razor` page reads the same members. Its `_Imports.razor` needs
+`@using MaterialWasm`, which the templates already have, and the Razor pass
+finds the calls through a stub beside it. So a page writes
+`@Env.Get("API_URL", "http://localhost:5000")`.
+
 `window.MaterialEnv` is data from the page, so the app cannot hide a secret in
 it. Keep keys out of the page, and call your server when a value must stay
 private.

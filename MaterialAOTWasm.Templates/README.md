@@ -1,6 +1,6 @@
 # MaterialAOTWasm app templates
 
-Three templates in this package, one module each:
+Two templates in this package, one module each:
 
 - `dotnet new mataot` makes a Material 3 page in C#. The page uses the
   [MaterialAOTWasm](https://www.nuget.org/packages/MaterialAOTWasm) package,
@@ -66,6 +66,13 @@ reads, and runs `dotnet publish -o out`. A failed publish exits non-zero.
   `[UnmanagedCallersOnly]` method that builds the page.
 - `index.html`: the page shell. It sets `Module.onMaterialStart`, so C# starts
   when the module is ready.
+- `appsettings.json`, `appsettings.Development.json` and
+  `appsettings.Production.json`: the values of the page, one file for each mode.
+  `settings.js` loads them before the page starts, and the page reads them with
+  `Env.Get("API_URL")`. The page of the `.razor` templates shows the mode, the
+  app name and the API address, so a new app starts with them. A local host
+  counts as development, and `MATERIAL_ENV=production bash publish.sh` makes a
+  production build.
 - `publish.sh`: the publish, with the emscripten values.
 - `serve.py`: a static server that sends `application/wasm`.
 - `nuget.config`: adds the feed that holds the NativeAOT-LLVM release
