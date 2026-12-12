@@ -736,7 +736,13 @@ mergeInto(LibraryManager.library, {
 
     document.addEventListener("cancel", function (event) {
       var dialog = event.target;
-      if (!dialog || dialog.tagName !== "DIALOG" || !dialog.hasAttribute("data-open")) return;
+      if (!dialog || dialog.tagName !== "DIALOG") return;
+      if (!dialog.hasAttribute("data-open")) {
+        // A C# dialog closes itself, and the browser holds back the close event,
+        // so the control gets one here, before the dialog goes.
+        dialog.dispatchEvent(new Event("close"));
+        return;
+      }
       event.preventDefault();
       if (wanted(dialog)) tell(dialog);
       else dialog.close();

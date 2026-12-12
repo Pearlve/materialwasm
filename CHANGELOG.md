@@ -68,6 +68,8 @@ app references one package and not two.
 - A `.razor` dialog closes on Escape, on a click behind it and on a click of any
   footer action, and it hides when the page turns `Open` off, as the C# dialog
   does.
+- A dialog of either path runs its close handler on Escape even when the browser
+  holds back the close event: the script sends the close itself.
 - A handler with no argument works on an event that carries one, as the click of
   a clear button does.
 - Every package names the MIT license.
