@@ -4378,22 +4378,31 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         // Only a dialog of the markup has data-open. A C# dialog keeps its own
         // open and close calls.
         if (!dialog.hasAttribute("data-open")) { dialog.__mdQuiet = false; return; }
-        // The close ran a moment ago; the page has not heard it yet, so the old
-        // data-open is not a reason to open the dialog again.
-        if (dialog.__mdQuiet) return;
-        if (wanted(dialog) && !dialog.open) {
-          try { dialog.showModal(); }
-          catch (error) { dialog.setAttribute("open", ""); }
+        if (!wanted(dialog)) {
+          // The page agrees the dialog is closed, so the next open is free. The
+          // page turns its flag off on a footer action and on Escape, so the
+          // dialog hides both ways.
+          dialog.__mdQuiet = false;
+          if (dialog.open) dialog.close();
           return;
         }
-        if (!wanted(dialog) && dialog.open) dialog.close();
+        // The close ran a moment ago; the page has not answered it yet, so the old
+        // data-open is not a reason to show the dialog again.
+        if (dialog.__mdQuiet) return;
+        if (!dialog.open) {
+          try { dialog.showModal(); }
+          catch (error) { dialog.setAttribute("open", ""); }
+        }
       }
   
       // The native close event tells the control, so the page hides the dialog.
+      // A browser can hold that event back or drop it, so the control gets one
+      // here, at once, and its Open flag goes back to false.
       function tell(dialog) {
         if (!dialog.open) return;
         dialog.__mdQuiet = true;
         dialog.close();
+        dialog.dispatchEvent(new Event("close"));
       }
   
       // A pointer outside the open dialog landed on the backdrop, which the browser
@@ -4411,7 +4420,13 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   
       document.addEventListener("cancel", function (event) {
         var dialog = event.target;
-        if (!dialog || dialog.tagName !== "DIALOG" || !dialog.hasAttribute("data-open")) return;
+        if (!dialog || dialog.tagName !== "DIALOG") return;
+        if (!dialog.hasAttribute("data-open")) {
+          // A C# dialog closes itself, and the browser holds back the close event,
+          // so the control gets one here, before the dialog goes.
+          dialog.dispatchEvent(new Event("close"));
+          return;
+        }
         event.preventDefault();
         if (wanted(dialog)) tell(dialog);
         else dialog.close();
@@ -4427,6 +4442,20 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         new MutationObserver(all).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-open", "open"] });
       }
     }
+  
+  function dropTargets() {
+      function target(event) {
+        return event.target.closest && event.target.closest('[data-drop="true"]');
+      }
+  
+      document.addEventListener("dragover", function (event) {
+        if (target(event)) event.preventDefault();
+      }, true);
+  
+      document.addEventListener("drop", function (event) {
+        if (target(event)) event.preventDefault();
+      }, true);
+    }
   function _dom_set_start(start) {
       var call = wasmTable.get(start);
       Module["md_start"] = call;
@@ -4437,6 +4466,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       paletteKeys();
       outsideClose();
       modalDialogs();
+      dropTargets();
       virtualList();
       if (typeof Module["onMaterialStart"] === "function") {
         Module["onMaterialStart"](call);
@@ -5694,8 +5724,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1003223;
-var ___stop_em_js = Module['___stop_em_js'] = 1006242;
+var ___start_em_js = Module['___start_em_js'] = 1035023;
+var ___stop_em_js = Module['___stop_em_js'] = 1038042;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
