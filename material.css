@@ -3351,6 +3351,35 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   padding: 0 2px;
 }
 
+/* A card that signs a person in, and the box that shows one part of a page. */
+.md-signin {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  max-width: 380px;
+  border-radius: 16px;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  box-shadow: var(--md-shadow-1);
+}
+.md-signin__title { margin: 0; font-size: 1.15rem; }
+.md-signin__note { margin: 0; color: var(--md-on-surface-variant); font-size: 0.85rem; }
+.md-signin__submit { justify-self: start; }
+.md-signin__busy { color: var(--md-on-surface-variant); font-size: 0.85rem; }
+.md-signin__error { margin: 0; color: var(--md-error); font-size: 0.85rem; }
+.md-authview { display: block; }
+
+/* The gate: the page, or the sign-in card that holds it back. */
+.md-pagegate { display: block; min-height: 100vh; }
+.md-pagegate__login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--md-surface);
+}
+.md-pagegate__login .md-signin { width: min(420px, 100%); }
+
 /* A text link, with the colour and the underline of Material 3. */
 .md-link {
   color: var(--md-primary);

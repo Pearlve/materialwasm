@@ -3778,6 +3778,41 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domWrite(String(value));
     }
 
+  function _dom_fetch(methodPtr, urlPtr, bodyPtr, cookie, tokenPtr, bufferPtr, capacity, id, callbackPtr) {
+      var method = UTF8ToString(methodPtr) || "GET";
+      var url = UTF8ToString(urlPtr);
+      var body = bodyPtr ? UTF8ToString(bodyPtr) : null;
+      var token = tokenPtr ? UTF8ToString(tokenPtr) : "";
+      var reply = wasmTable.get(callbackPtr);
+  
+      var options = { method: method, mode: "cors" };
+      if (cookie) options.credentials = "include";
+  
+      var headers = {};
+      if (body !== null) headers["Content-Type"] = "application/json";
+      if (token) headers["Authorization"] = token;
+      if (Object.keys(headers).length > 0) options.headers = headers;
+      if (body !== null) options.body = body;
+  
+      fetch(url, options)
+        .then(function (response) {
+          return response.text().then(function (text) {
+            return { status: response.status, text: text };
+          });
+        })
+        .then(function (result) {
+          var text = result.text == null ? "" : String(result.text);
+          var size = lengthBytesUTF8(text) + 1;
+          var cut = size > capacity ? 1 : 0;
+          if (cut) size = capacity;
+          stringToUTF8(text, bufferPtr, size);
+          reply(id, result.status, size - 1, cut);
+        })
+        .catch(function () {
+          reply(id, 0, -1, 0);
+        });
+    }
+
   
   function _dom_fileInfo(handle) {
       var input = domGet(handle);
@@ -6021,6 +6056,8 @@ var wasmImports = {
   /** @export */
   dom_envValue: _dom_envValue,
   /** @export */
+  dom_fetch: _dom_fetch,
+  /** @export */
   dom_fileInfo: _dom_fileInfo,
   /** @export */
   dom_focus: _dom_focus,
@@ -6138,8 +6175,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 777183;
-var ___stop_em_js = Module['___stop_em_js'] = 780202;
+var ___start_em_js = Module['___start_em_js'] = 784607;
+var ___stop_em_js = Module['___stop_em_js'] = 787626;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
