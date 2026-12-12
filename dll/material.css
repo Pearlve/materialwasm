@@ -3220,3 +3220,40 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   margin: 0;
   z-index: 140;
 }
+
+/* The size of a control. small and large change the height, the padding and the
+   text of the main controls, so one name sets the size of any of them. A control
+   with a rule of its own, such as the table or the list, keeps it. */
+.md-size--small { font-size: 0.8125rem; }
+.md-size--large { font-size: 1.125rem; }
+
+.md-field.md-size--small .md-field__input { height: 44px; padding: 0 12px; font-size: 0.875rem; }
+.md-field.md-size--large .md-field__input { height: 68px; padding: 0 20px; font-size: 1.125rem; }
+.md-field--textarea.md-size--small .md-field__input { height: auto; min-height: 72px; }
+.md-field--textarea.md-size--large .md-field__input { height: auto; min-height: 160px; }
+
+.md-check.md-size--small .md-check__box { width: 15px; height: 15px; }
+.md-check.md-size--large .md-check__box { width: 24px; height: 24px; }
+
+.md-card.md-size--small .md-card__body { padding: 10px 12px; }
+.md-card.md-size--small .md-card__title { font-size: 0.95rem; }
+.md-card.md-size--large .md-card__body { padding: 22px 24px; }
+.md-card.md-size--large .md-card__title { font-size: 1.35rem; }
+
+.md-accordion.md-size--small .md-accordion__summary { padding: 9px 2px; font-size: 0.85rem; }
+.md-accordion.md-size--large .md-accordion__summary { padding: 22px 2px; font-size: 1.1rem; }
+
+.md-alert.md-size--small { padding: 8px 12px; gap: 8px; }
+.md-alert.md-size--large { padding: 20px; gap: 16px; }
+
+.md-dialog.md-size--small { width: min(360px, calc(100vw - 32px)); }
+.md-dialog.md-size--large { width: min(760px, calc(100vw - 32px)); }
+
+.md-avatar.md-size--small { width: 28px; height: 28px; font-size: 0.7rem; }
+.md-avatar.md-size--large { width: 56px; height: 56px; font-size: 1.1rem; }
+
+.md-badge-wrap.md-size--small .md-badge { min-width: 15px; font-size: 0.6rem; }
+.md-badge-wrap.md-size--large .md-badge { min-width: 24px; font-size: 0.85rem; }
+
+.md-stat.md-size--small .md-stat__value { font-size: 20px; }
+.md-stat.md-size--large .md-stat__value { font-size: 40px; }
