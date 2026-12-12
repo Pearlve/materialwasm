@@ -72,6 +72,27 @@ public sealed class RendererTests
     }
 
     [Fact]
+    public void AToggleHandlerGetsTheOpenStateOfTheRow()
+    {
+        // A .razor row writes @ontoggle="Toggled". The renderer binds that event
+        // and hands the handler the state the details element has now, so the
+        // control reads the new state and never guesses it.
+        DomBackend.Created.Clear();
+        var page = new ToggleHost();
+
+        new PageRenderer(page).Mount("#app");
+
+        var details = DomBackend.Created.Find(item => item.Tag == "details");
+        Assert.NotNull(details);
+
+        details!.Toggle(true);
+        Assert.Equal("open", page.Last);
+
+        details.Toggle(false);
+        Assert.Equal("closed", page.Last);
+    }
+
+    [Fact]
     public void AClickHandlerDoesNotAskForText()
     {
         var callback = EventCallback.Factory.Create(this, () => { });
@@ -171,6 +192,24 @@ public sealed class RendererTests
         Assert.Equal("one", Assert.IsType<TextNode>(p.Children[0]).Text);
         Assert.Equal("br", Assert.IsType<ElementNode>(p.Children[1]).Tag);
         Assert.Equal("two", Assert.IsType<TextNode>(p.Children[2]).Text);
+    }
+
+    /// <summary>A page whose row takes the toggle event, as @ontoggle does.</summary>
+    private sealed class ToggleHost : ComponentBase
+    {
+        public string Last { get; private set; } = "none";
+
+        public void Toggled(EventArgs args)
+        {
+            Last = args is ToggleEventArgs toggle && toggle.Open ? "open" : "closed";
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "details");
+            builder.AddAttribute(1, "ontoggle", EventCallback.Factory.Create<EventArgs>(this, Toggled));
+            builder.CloseElement();
+        }
     }
 
     /// <summary>A control that notes the order of its two steps.</summary>

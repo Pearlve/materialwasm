@@ -44,6 +44,8 @@ internal sealed class FakeElement
 
     public List<Action<bool>> CheckedChanges { get; } = new();
 
+    public List<Action<bool>> OpenChanges { get; } = new();
+
     public bool HasClass(string name) => Classes.Contains(name);
 
     /// <summary>Calls the click handlers, as a user click would.</summary>
@@ -62,6 +64,12 @@ internal sealed class FakeElement
     public void Change(bool value)
     {
         foreach (var handler in CheckedChanges.ToArray()) handler(value);
+    }
+
+    /// <summary>Gives a toggle event a new state, as a click on a summary would.</summary>
+    public void Toggle(bool open)
+    {
+        foreach (var handler in OpenChanges.ToArray()) handler(open);
     }
 }
 
@@ -217,7 +225,7 @@ internal static class DomBackend
         Listen(Live(element).CheckedChanges, handler);
 
     internal static Subscription OnOpen(object element, string eventName, Action<bool> handler) =>
-        Listen(Live(element).CheckedChanges, handler);
+        Listen(Live(element).OpenChanges, handler);
 
     internal static Subscription OnEnter(object element, Action handler) => None();
 
