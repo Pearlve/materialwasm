@@ -3566,6 +3566,30 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       }, ms);
     }
 
+  function _dom_copyText(textPtr) {
+      var text = UTF8ToString(textPtr);
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "true");
+      area.style.position = "fixed";
+      area.style.top = "-1000px";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (error) {
+        ok = false;
+      }
+      area.remove();
+      if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+      }
+      // 1 means the copy happened now. 0 means the caller cannot know yet.
+      return ok ? 1 : 0;
+    }
+
   function domGet(handle) {
       return domState.elements[handle] || null;
     }
@@ -4068,92 +4092,214 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
   
   function virtualList() {
+      var saved = Module["__mdVirtualList"];
+      if (saved) return saved;
+  
       var rowClass = "md-vlist__row";
       var keep = 6;
   
-      function draw(list) {
-        var items = list.querySelector(".md-vlist__items");
-        if (!items || !items.__rows) return;
-        var rows = items.__rows;
-        var step = items.__step;
-        var onpage = items.__onpage;
+      // The top of every row, from the heights that are known. A row that is not
+      // on the page yet counts with the guess, until it is measured once.
+      function offsets(st) {
+        var starts = new Array(st.count);
+        var y = 0;
+        for (var i = 0; i < st.count; i++) {
+          starts[i] = y;
+          y += st.heights[i] || st.hint;
+        }
+        st.starts = starts;
+        st.total = y;
+        st.items.style.height = y + "px";
+      }
   
-        var first = Math.floor(list.scrollTop / step) - keep;
+      // The row that holds this point of the list.
+      function indexAt(st, y) {
+        var lo = 0;
+        var hi = st.count - 1;
+        var found = 0;
+        while (lo <= hi) {
+          var mid = (lo + hi) >> 1;
+          if (st.starts[mid] <= y) { found = mid; lo = mid + 1; }
+          else { hi = mid - 1; }
+        }
+        return found;
+      }
+  
+      // The row on the page, made now when the page has a row maker.
+      function element(st, k) {
+        if (!st.lazy) return st.rows[k];
+        var known = st.built[k];
+        if (known) return known;
+        // The row maker adds one row to the box, so the new row is the last one.
+        st.make(k);
+        var row = st.items.lastElementChild;
+        if (!row) return null;
+        row.__vindex = k;
+        st.built[k] = row;
+        return row;
+      }
+  
+      function draw(st) {
+        if (!st.count) return;
+        var list = st.list;
+  
+        // A list that is not on the page yet has no heights: draw it when the page
+        // takes it, and not before.
+        if (!list.isConnected) { st.waiting = true; return; }
+        st.waiting = false;
+  
+        var items = st.items;
+        var first = indexAt(st, list.scrollTop) - keep;
         if (first < 0) first = 0;
-        var last = Math.ceil((list.scrollTop + list.clientHeight) / step) + keep;
-        if (last > rows.length) last = rows.length;
+        var last = indexAt(st, list.scrollTop + list.clientHeight) + 1 + keep;
+        if (last > st.count) last = st.count;
   
-        var shown = {};
-        for (var i = onpage.length - 1; i >= 0; i--) {
-          var index = onpage[i];
-          if (index >= first && index < last) { shown[index] = true; continue; }
-          var gone = rows[index];
-          if (gone.parentNode) gone.parentNode.removeChild(gone);
-          onpage.splice(i, 1);
+        var dirty = false;
+        for (var i = st.shown.length - 1; i >= 0; i--) {
+          var goneAt = st.shown[i];
+          if (goneAt >= first && goneAt < last) continue;
+          var gone = st.lazy ? st.built[goneAt] : st.rows[goneAt];
+          if (gone && gone.parentNode) gone.parentNode.removeChild(gone);
+          if (st.lazy) delete st.built[goneAt];
+          st.shown.splice(i, 1);
         }
   
         for (var k = first; k < last; k++) {
-          if (shown[k]) continue;
-          var row = rows[k];
-          // A row in the window is laid out, so it needs no size hint.
+          if (st.shown.indexOf(k) >= 0) continue;
+          var row = element(st, k);
+          if (!row) continue;
           row.style.contentVisibility = "visible";
           row.style.position = "absolute";
           row.style.left = "0";
           row.style.right = "0";
-          row.style.top = k * step + "px";
-          items.appendChild(row);
-          onpage.push(k);
+          row.style.top = (st.starts[k] || 0) + "px";
+          // A screen reader still hears where a row sits in the whole list.
+          row.setAttribute("aria-posinset", String(k + 1));
+          row.setAttribute("aria-setsize", String(st.count));
+  
+          // Keep the reading order of the rows that are on the page.
+          var next = null;
+          for (var c = items.firstElementChild; c; c = c.nextElementSibling) {
+            if (c === row) continue;
+            if (c.__vindex !== undefined && c.__vindex > k) { next = c; break; }
+          }
+          if (next) items.insertBefore(row, next);
+          else if (row.parentNode !== items) items.appendChild(row);
+  
+          // The real height of the row is the step from here down. It is rounded
+          // up, so a height of 44.6 does not let the next row creep up 0.4 px.
+          var h = Math.ceil(row.getBoundingClientRect().height);
+          if (h > 0 && st.heights[k] !== h) { st.heights[k] = h; dirty = true; }
+          st.shown.push(k);
+        }
+  
+        if (dirty) {
+          offsets(st);
+          for (var j = 0; j < st.shown.length; j++) {
+            var index = st.shown[j];
+            var el = st.lazy ? st.built[index] : st.rows[index];
+            if (el) el.style.top = (st.starts[index] || 0) + "px";
+          }
         }
       }
   
+      // A list the page made no row maker for keeps the rows it has in the markup.
       function setup(list) {
         var items = list.querySelector(".md-vlist__items");
-        if (!items || items.__virtual) return;
+        if (!items || items.__vlist) return;
         var rows = Array.prototype.slice.call(items.getElementsByClassName(rowClass));
         if (rows.length < 30) return;
   
-        // The real height of the first rows is the step, so a row of more text
-        // does not sit on the row below it. The size hint of a skipped row is not
-        // its real height, so lay the first rows out before they are measured.
-        var step = 0;
-        var head = rows.length < 4 ? rows.length : 4;
-        for (var i = 0; i < head; i++) {
-          rows[i].style.contentVisibility = "visible";
-          if (rows[i].offsetHeight > step) step = rows[i].offsetHeight;
-        }
-        if (step <= 0) step = 44;
-  
-        items.__virtual = true;
-        items.__rows = rows;
-        items.__step = step;
-        items.__onpage = [];
-        items.style.position = "relative";
-        items.style.height = rows.length * step + "px";
-  
         for (var j = 0; j < rows.length; j++) {
-          // A screen reader still hears where a row sits in the whole list.
+          rows[j].__vindex = j;
           rows[j].setAttribute("aria-posinset", String(j + 1));
           rows[j].setAttribute("aria-setsize", String(rows.length));
-          if (rows[j].parentNode) rows[j].parentNode.removeChild(rows[j]);
         }
   
-        list.addEventListener("scroll", function () { draw(list); });
+        // The guess for a row that is not on the page yet comes from the size hint
+        // the markup sets. The draw measures the rows it puts on the page, so a
+        // guess that is wrong is gone after the first look.
+        var hint = 44;
+        var size = rows[0].style.containIntrinsicSize;
+        if (size) {
+          var parts = size.split(" ");
+          var last = parseFloat(parts[parts.length - 1]);
+          if (last > 0) hint = last;
+        }
+        var st = {
+          list: list,
+          items: items,
+          count: rows.length,
+          hint: hint,
+          heights: new Array(rows.length),
+          rows: rows,
+          shown: [],
+          lazy: false,
+        };
+        items.__vlist = st;
+        items.style.position = "relative";
+        offsets(st);
+  
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i].parentNode) rows[i].parentNode.removeChild(rows[i]);
+        }
+  
         if (typeof MutationObserver !== "undefined") {
           new MutationObserver(function () {
             // Our own window counts as the page rows; any other count is new rows.
-            if (items.getElementsByClassName(rowClass).length !== items.__onpage.length) {
-              items.__virtual = false;
+            if (items.getElementsByClassName(rowClass).length !== st.shown.length) {
+              items.__vlist = null;
               setup(list);
             }
           }).observe(items, { childList: true });
         }
-        draw(list);
+  
+        list.addEventListener("scroll", function () { draw(st); });
+        draw(st);
+      }
+  
+      // Makes a list whose page has a row maker, and draws the first window.
+      function register(items, count, hint, callback, id) {
+        var list = items.parentNode;
+        if (!list || items.__vlist || count <= 0) return;
+        items.style.position = "relative";
+  
+        var call = null;
+        var st = {
+          list: list,
+          items: items,
+          count: count,
+          hint: hint > 0 ? hint : 44,
+          heights: new Array(count),
+          built: {},
+          shown: [],
+          lazy: true,
+          make: function (index) {
+            if (!call) call = wasmTable.get(callback);
+            call(id, index);
+          },
+        };
+        items.__vlist = st;
+        offsets(st);
+        list.addEventListener("scroll", function () { draw(st); });
+        draw(st);
       }
   
       function scan() {
         var lists = document.querySelectorAll(".md-vlist");
-        for (var i = 0; i < lists.length; i++) setup(lists[i]);
+        for (var i = 0; i < lists.length; i++) {
+          var items = lists[i].querySelector(".md-vlist__items");
+          // A list that waited for the page draws now that the page holds it.
+          if (items && items.__vlist) {
+            if (items.__vlist.waiting) draw(items.__vlist);
+            continue;
+          }
+          setup(lists[i]);
+        }
       }
+  
+      var api = { scan: scan, register: register };
+      Module["__mdVirtualList"] = api;
   
       scan();
       if (typeof MutationObserver !== "undefined") {
@@ -4169,6 +4315,104 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
           }
         }).observe(document.body, { childList: true, subtree: true });
       }
+      return api;
+    }
+  
+  function outsideClose() {
+      var open = [".md-menu--open", ".md-popover--open", ".md-combo--open", ".md-speed-dial--open"];
+  
+      // The part of the page that owns the panel: a click inside it is not outside.
+      function boxOf(panel) {
+        return panel.closest(".md-menu-anchor, .md-split, .md-popover-anchor, .md-combo, .md-speed-dial") || panel;
+      }
+  
+      function close(panel) {
+        if (panel.__mdBound) return;
+        panel.classList.remove("md-menu--open");
+        panel.classList.remove("md-popover--open");
+        panel.classList.remove("md-combo--open");
+        panel.classList.remove("md-speed-dial--open");
+        // The control hears close and sets its own open flag to false.
+        panel.dispatchEvent(new CustomEvent("close", { bubbles: true }));
+      }
+  
+      document.addEventListener("pointerdown", function (event) {
+        for (var s = 0; s < open.length; s++) {
+          var list = document.querySelectorAll(open[s]);
+          for (var i = 0; i < list.length; i++) {
+            var panel = list[i];
+            if (boxOf(panel).contains(event.target)) continue;
+            close(panel);
+          }
+        }
+      }, true);
+  
+      document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") return;
+        for (var s = 0; s < open.length; s++) {
+          var list = document.querySelectorAll(open[s]);
+          for (var i = 0; i < list.length; i++) close(list[i]);
+        }
+      });
+    }
+  
+  function modalDialogs() {
+      function wanted(dialog) {
+        return dialog.getAttribute("data-open") === "true";
+      }
+  
+      function settle(dialog) {
+        // Only a dialog of the markup has data-open. A C# dialog keeps its own
+        // open and close calls.
+        if (!dialog.hasAttribute("data-open")) { dialog.__mdQuiet = false; return; }
+        // The close ran a moment ago; the page has not heard it yet, so the old
+        // data-open is not a reason to open the dialog again.
+        if (dialog.__mdQuiet) return;
+        if (wanted(dialog) && !dialog.open) {
+          try { dialog.showModal(); }
+          catch (error) { dialog.setAttribute("open", ""); }
+          return;
+        }
+        if (!wanted(dialog) && dialog.open) dialog.close();
+      }
+  
+      // The native close event tells the control, so the page hides the dialog.
+      function tell(dialog) {
+        if (!dialog.open) return;
+        dialog.__mdQuiet = true;
+        dialog.close();
+      }
+  
+      // A pointer outside the open dialog landed on the backdrop, which the browser
+      // reports as the page behind it.
+      document.addEventListener("pointerdown", function (event) {
+        var list = document.querySelectorAll("dialog.md-dialog[open]");
+        if (list.length === 0) return;
+        var dialog = list[list.length - 1];
+        if (!dialog.hasAttribute("data-open")) return;
+        // The browser reports a click on the backdrop as a click on the dialog box
+        // itself, so only a child of the box is a click inside the dialog.
+        if (event.target !== dialog && dialog.contains(event.target)) return;
+        if (wanted(dialog)) tell(dialog);
+      }, true);
+  
+      document.addEventListener("cancel", function (event) {
+        var dialog = event.target;
+        if (!dialog || dialog.tagName !== "DIALOG" || !dialog.hasAttribute("data-open")) return;
+        event.preventDefault();
+        if (wanted(dialog)) tell(dialog);
+        else dialog.close();
+      }, true);
+  
+      function all() {
+        var list = document.querySelectorAll("dialog.md-dialog");
+        for (var i = 0; i < list.length; i++) settle(list[i]);
+      }
+  
+      all();
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(all).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-open", "open"] });
+      }
     }
   function _dom_set_start(start) {
       var call = wasmTable.get(start);
@@ -4178,6 +4422,8 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       menuKeys();
       tabKeys();
       paletteKeys();
+      outsideClose();
+      modalDialogs();
       virtualList();
       if (typeof Module["onMaterialStart"] === "function") {
         Module["onMaterialStart"](call);
@@ -5362,6 +5608,8 @@ var wasmImports = {
   /** @export */
   dom_after: _dom_after,
   /** @export */
+  dom_copyText: _dom_copyText,
+  /** @export */
   dom_create: _dom_create,
   /** @export */
   dom_init: _dom_init,
@@ -5431,8 +5679,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 986511;
-var ___stop_em_js = Module['___stop_em_js'] = 989530;
+var ___start_em_js = Module['___start_em_js'] = 990319;
+var ___stop_em_js = Module['___stop_em_js'] = 993338;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
