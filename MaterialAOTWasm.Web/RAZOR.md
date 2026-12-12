@@ -150,6 +150,7 @@ Five controls show content that the page hands in:
 <Highlighter Text="The Material 3 design system" Term="design" />
 <Image Src="cover.png" Alt="A cover" Width="160px" Radius="large" />
 <Element Class="md-pill" Href="#data">A box that is a link</Element>
+<Link Href="#data" Text="A text link" />
 <AvatarGroup Count="12" Max="3">
     <Avatar Initials="AL" />
     <Avatar Initials="BK" />
@@ -165,6 +166,9 @@ Five controls show content that the page hands in:
   a `Fit` of `"cover"` or `"contain"`, a `Radius` of `"none"`, `"small"`,
   `"normal"`, `"large"` or `"circle"`, and a `Loading` of `"lazy"` or `"eager"`.
 - `Element` is a box for `ChildContent`, and a link when it has an `Href`.
+- `Link` is a text link. `External` opens it in a new tab and keeps the new page
+  from the old one, `Underline` of `false` draws the line on hover only, and
+  `Disabled` takes the address away.
 - `AvatarGroup` overlaps the avatars you put inside. `Max` is the number to
   show, and `Count` is the whole number, so the last avatar says `+N`.
 - `ToolBar` puts `StartContent`, `ChildContent` and `EndContent` on one bar.

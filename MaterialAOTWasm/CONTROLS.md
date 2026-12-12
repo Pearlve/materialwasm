@@ -1040,6 +1040,26 @@ page.Add(new Element("#data").Class("md-pill").Text("A box that is a link").Root
 Members: `Add(DomNode)`, `Text(string)`, `Target(string)`, `Class(string)`,
 `Remove`.
 
+### Link
+
+A text link, with the colour and the underline of Material 3.
+
+```csharp
+public Link(string text, string href)
+```
+
+```csharp
+page.Add(new Link("Read the guide", "#guide").Root);
+page.Add(new Link("Open the docs", "https://learn.microsoft.com").External().Root);
+page.Add(new Link("Not yet", "#soon").Disabled().Root);
+```
+
+Members: `Text(string)`, `Href(string)`, `Target(string)`, `External(bool)`,
+`Underline(bool)`, `Disabled(bool)`, `Size(ControlSize)`, `Small()`, `Large()`,
+`Remove`, `Root`. `External` opens the link in a new tab and keeps the new page
+from the old one. `Underline(false)` draws the line on hover only. A disabled
+link has no address, so it goes nowhere.
+
 ### AvatarGroup
 
 A row of avatars that overlap, with a count for the people beyond the limit.

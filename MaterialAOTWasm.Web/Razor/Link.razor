@@ -1,0 +1,55 @@
+@* A text link, with the colour and the underline of Material 3. *@
+<a class="@Css" href="@Href" target="@LinkTarget" rel="@Rel"
+   aria-disabled="@(Disabled ? "true" : null)" @attributes="Attributes">
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        @Text
+    }
+</a>
+
+@code {
+    /// <summary>The address of the link.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>The text of the link, when the page passes no content.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"_blank" opens the link in a new tab.</summary>
+    [Parameter] public string? Target { get; set; }
+
+    /// <summary>True opens the link in a new tab, and keeps the new page from the old one.</summary>
+    [Parameter] public bool External { get; set; }
+
+    /// <summary>True draws the line under the text. False draws it on hover only.</summary>
+    [Parameter] public bool Underline { get; set; } = true;
+
+    /// <summary>True keeps the user from the link, and takes its address away.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-link" + MaterialControl.SizeCss(Size);
+            if (!Underline) css += " md-link--plain";
+            if (Disabled) css += " md-link--disabled";
+            return css;
+        }
+    }
+
+    private string? LinkTarget => External ? "_blank" : Target;
+
+    private string? Rel => External ? "noopener noreferrer" : null;
+}

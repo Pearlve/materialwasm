@@ -3351,6 +3351,21 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   padding: 0 2px;
 }
 
+/* A text link, with the colour and the underline of Material 3. */
+.md-link {
+  color: var(--md-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 2px;
+}
+.md-link:hover { text-decoration-thickness: 2px; }
+.md-link:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.md-link--plain { text-decoration: none; }
+.md-link--plain:hover { text-decoration: underline; }
+.md-link--disabled { color: var(--md-on-surface-variant); text-decoration: none; opacity: 0.6; pointer-events: none; }
+.md-link.md-size--small { font-size: 0.82rem; }
+.md-link.md-size--large { font-size: 1.05rem; }
+
 /* A picture with a shape, so the layout keeps still while it loads. */
 .md-image {
   display: block;

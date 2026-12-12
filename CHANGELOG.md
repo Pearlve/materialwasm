@@ -34,6 +34,9 @@ that returns the control, and its handler gets the value it needs.
 - A `.razor` overlay runs the page's close handler after the paint, so the page
   shows the change at once, and the renderer no longer paints from within a
   paint.
+- Both paths have `Link`, a text link with the colour and the underline of
+  Material 3. `External` opens it in a new tab, `Underline` of `false` draws the
+  line on hover only, and `Disabled` takes the address away.
 
 ## 0.3.1
 

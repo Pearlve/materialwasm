@@ -101,6 +101,41 @@ public sealed class ControlParityTests
     }
 
     [Fact]
+    public void ALinkIsATextLink()
+    {
+        var link = Element(new Link("Docs", "#docs").Root);
+
+        Assert.Equal("a", link.Tag);
+        Assert.Equal("#docs", link.Attributes["href"]);
+        Assert.Equal("Docs", link.Text);
+        Assert.True(link.HasClass("md-link"));
+
+        // A link that opens a new tab keeps the new page from the old one.
+        var outside = new Link("Docs", "https://example.com").External();
+        var element = Element(outside.Root);
+
+        Assert.Equal("_blank", element.Attributes["target"]);
+        Assert.Equal("noopener noreferrer", element.Attributes["rel"]);
+
+        // A plain link draws its line on hover only.
+        outside.Underline(false);
+
+        Assert.True(element.HasClass("md-link--plain"));
+
+        // A disabled link has no address, and takes it back when it works again.
+        outside.Disabled();
+
+        Assert.False(element.Attributes.ContainsKey("href"));
+        Assert.True(element.HasClass("md-link--disabled"));
+        Assert.Equal("true", element.Attributes["aria-disabled"]);
+
+        outside.Disabled(false);
+
+        Assert.Equal("https://example.com", element.Attributes["href"]);
+        Assert.False(element.Attributes.ContainsKey("aria-disabled"));
+    }
+
+    [Fact]
     public void AnAvatarGroupCountsThePeopleBeyondTheLimit()
     {
         var group = new AvatarGroup().Max(2).Count(5);

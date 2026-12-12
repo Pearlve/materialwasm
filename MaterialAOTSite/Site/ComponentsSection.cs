@@ -309,7 +309,7 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "widgets",
             "Marks, pictures, charts and layers",
-            "Nine controls that the .razor library had first: a marked search result, a framed picture, a box that can be a link, a row of avatars, a bar of actions, three charts, a colour picker, a date range and an overlay.",
+            "Ten controls that the .razor library had first: a marked search result, a framed picture, a box that can be a link, a text link, a row of avatars, a bar of actions, three charts, a colour picker, a date range and an overlay.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
@@ -328,6 +328,12 @@ internal static class ComponentsSection
         demo.Add(media.Root);
 
         demo.Add(new Element("#components").Class("md-pill").Text("A box that is a link").Root);
+
+        var links = new Cluster("16px");
+        links.Add(new Link("A text link", "#components").Root);
+        links.Add(new Link("A link that opens a new tab", "https://learn.microsoft.com").External().Root);
+        links.Add(new Link("A link that goes nowhere", "#soon").Disabled().Root);
+        demo.Add(links.Root);
 
         var bar = new ToolBar("Project actions");
         bar.AddStart(new IconButton("menu", "Menu").Root);
