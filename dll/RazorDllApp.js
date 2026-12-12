@@ -471,7 +471,7 @@ var isFileURI = (filename) => filename.startsWith('file://');
 // include: runtime_exceptions.js
 // end include: runtime_exceptions.js
 var wasmBinaryFile;
-  wasmBinaryFile = 'razordll.wasm';
+  wasmBinaryFile = 'RazorDllApp.wasm';
   if (!isDataURI(wasmBinaryFile)) {
     wasmBinaryFile = locateFile(wasmBinaryFile);
   }
@@ -3668,6 +3668,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       parent.insertBefore(child, reference ? reference.nextSibling : null);
     }
 
+  function _dom_log(textPtr) {
+      console.log(UTF8ToString(textPtr));
+    }
+
   
   function _dom_mount(selectorPtr, handle) {
       var element = domGet(handle);
@@ -5629,6 +5633,8 @@ var wasmImports = {
   /** @export */
   dom_insertAfter: _dom_insertAfter,
   /** @export */
+  dom_log: _dom_log,
+  /** @export */
   dom_mount: _dom_mount,
   /** @export */
   dom_off: _dom_off,
@@ -5694,8 +5700,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 867447;
-var ___stop_em_js = Module['___stop_em_js'] = 870466;
+var ___start_em_js = Module['___start_em_js'] = 867479;
+var ___stop_em_js = Module['___stop_em_js'] = 870498;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
