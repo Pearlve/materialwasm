@@ -12,6 +12,16 @@
 
     Import this file from the app:
       <Import Project="...\MaterialAOTWasm.Razor.targets" />
+
+    A page may name a control that lives in a DLL. The pass needs a copy of that
+    DLL built with the real ASP.NET Core types, because that is the world the
+    Razor compiler reads:
+
+      <PropertyGroup>
+        <MaterialRazorRefs>lib\\Controls.Real.dll</MaterialRazorRefs>
+      </PropertyGroup>
+
+    Several DLLs go in one value, separated by a semicolon.
   -->
 
   <PropertyGroup Condition="'$(MaterialRazorPass)' != 'false'">
@@ -37,7 +47,7 @@
   <Target Name="MaterialRazorCompile"
           BeforeTargets="CoreCompile"
           Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != ''"
-          Inputs="@(MaterialRazorFile);@(_MaterialPassFile)"
+          Inputs="@(MaterialRazorFile);@(_MaterialPassFile);$(MaterialRazorRefs)"
           Outputs="$(MaterialRazorStamp)">
 
     <!--
@@ -75,6 +85,18 @@
       <_MaterialRazorRootNamespace Condition="'$(RootNamespace)' != ''">$(RootNamespace)</_MaterialRazorRootNamespace>
       <_MaterialRazorRootNamespace Condition="'$(_MaterialRazorRootNamespace)' == ''">$(AssemblyName)</_MaterialRazorRootNamespace>
     </PropertyGroup>
+
+    <!--
+      The DLLs a page names. A command line splits a semicolon into two values,
+      so the paths go in a file beside the pass project instead.
+    -->
+    <ItemGroup Condition="'$(MaterialRazorRefs)' != ''">
+      <_MaterialRazorRefPath Include="$(MaterialRazorRefs)" />
+      <_MaterialRazorRefLine Include="&lt;MaterialRazorRef Include=&quot;%(_MaterialRazorRefPath.FullPath)&quot; /&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Refs.props"
+                      Overwrite="true"
+                      Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorRefLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
 
     <Exec Command="dotnet build &quot;$(MaterialRazorWorkDir)\pass\RazorPass.csproj&quot; -c Release --nologo -v:q -p:MaterialRazorWork=&quot;$(MaterialRazorWorkDir)&quot; -p:MaterialRazorOutput=&quot;$(MaterialRazorOutDir)&quot; -p:MaterialRazorRootNamespace=&quot;$(_MaterialRazorRootNamespace)&quot;" />
 

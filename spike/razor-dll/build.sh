@@ -32,29 +32,9 @@ $DOTNET build "$SPIKE/Lib/MaterialRazorControls.csproj" -c Release --nologo -v:q
 echo "dll: MaterialWasm types, for the app and the wasm"
 $DOTNET build "$SPIKE/Lib/MaterialRazorControls.csproj" -c Release --nologo -v:q
 
-# 3. The page, through the pass, with the real DLL so the pass knows the controls.
-echo "pass: the page"
-mkdir -p "$APASS"
-cp -r "$ROOT/MaterialAOTWasm/buildTransitive/razor-pass/." "$APASS/"
-cp "$SPIKE/App/Home.razor" "$APASS/Home.razor"
-cat > "$APASS/Ref.props" <<EOF
-<Project>
-  <ItemGroup>
-    <Reference Include="MaterialRazorControls.Real">
-      <HintPath>$SPIKE/Lib/bin/real/MaterialRazorControls.Real.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-</Project>
-EOF
-sed -i 's#</Project>#  <Import Project="Ref.props" />\n</Project>#' "$APASS/RazorPass.csproj"
-$DOTNET build "$APASS/RazorPass.csproj" -c Release --nologo -v:q \
-  -p:MaterialRazorWork="$SPIKE/App/work" \
-  -p:MaterialRazorOutput="$SPIKE/App/gen" \
-  -p:MaterialRazorRootNamespace=RazorDllApp
-# The app must hold no .razor file, so its own Razor pass has nothing to do.
-rm -rf "$APASS"
-
-# 4. The site, as one wasm file.
+# 3. The site, as one wasm file. The app's own pass runs here, and it reads the
+#    control DLL through MaterialRazorRefs, so no step of this script is a
+#    special case of the pass.
 echo "publish: the site"
 $DOTNET publish "$SPIKE/App/RazorDllApp.csproj" -c Release --nologo -v:q -o "$SPIKE/App/out"
 

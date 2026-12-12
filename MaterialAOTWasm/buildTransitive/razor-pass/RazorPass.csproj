@@ -6,10 +6,11 @@
     MaterialAOTWasm types. The C# it writes is then compiled by the app with the
     IL compiler. Nothing from this project ships to the browser.
 
-    The app passes three values:
+    The app passes four values:
       MaterialRazorRootNamespace  the app's namespace, which the controls take
       MaterialRazorOutput         where the generated C# goes
       MaterialRazorWork           where this project may put bin and obj
+      MaterialRazorRefs           DLLs a page names, such as a control library
 
     The app also copies its .razor files beside this file, with their folders,
     which is where the files below are read from.
@@ -36,6 +37,21 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+
+  <!--
+    A page may name a control that lives in a DLL. The app writes the paths to
+    Refs.props beside this file, so the compiler here reads the same types the
+    app reads at run time. The file is made by MaterialAOTWasm.Razor.targets.
+  -->
+  <Import Project="Refs.props" Condition="Exists('Refs.props')" />
+
+  <Target Name="MaterialRazorAddRefs" BeforeTargets="ResolveAssemblyReferences" Condition="'@(MaterialRazorRef)' != ''">
+    <ItemGroup>
+      <Reference Include="@(MaterialRazorRef->'%(Filename)')">
+        <HintPath>%(MaterialRazorRef.FullPath)</HintPath>
+      </Reference>
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <Compile Include="Empty.cs" />

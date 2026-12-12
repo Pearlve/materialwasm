@@ -13,15 +13,14 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <!-- The page is compiled by build.sh, so the app skips the Razor pass, and
-         the .razor files in the work folder are not compiled again here. -->
-    <MaterialRazorPass>false</MaterialRazorPass>
+    <!-- The app's own page goes through the Razor pass, and the pass reads the
+         control DLL through MaterialRazorRefs. -->
     <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+    <MaterialRazorRefs>$(MSBuildProjectDirectory)\..\Lib\bin\real\MaterialRazorControls.Real.dll</MaterialRazorRefs>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="Program.cs" />
-    <Compile Include="gen/**/*.g.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -284,12 +284,15 @@ of as source files. `spike/razor-dll/build.sh` makes it:
 2. That C# compiles into `MaterialRazorControls.dll` against the MaterialWasm
    types, which is the DLL the page links.
 3. The same C# compiles a second time against the real Blazor types, as
-   `MaterialRazorControls.Real.dll`. The pass reads the page with this copy, so
-   a page can name a control that lives in a DLL.
-4. The page compiles and publishes one `.wasm` module.
+   `MaterialRazorControls.Real.dll`.
+4. `dotnet publish` builds the page. The app names the real DLL in
+   `MaterialRazorRefs`, so the app's own pass reads the page and the control
+   types, and no step of the script touches the pass.
 
 The test page names every control, so a build proves that all of them link from
-a DLL, not only the ones the page shows with a handler.
+a DLL, not only the ones the page shows with a handler. The test
+`DllPathTests.APageNamesAControlFromADll` makes a control DLL, an app and its
+page in a scratch folder, then builds them with plain `dotnet build`.
 
 `MaterialAotRazorSite/` is a site built only from those files. It takes all 93
 controls from the `MaterialAOTWasm.Web` library, not from copies: the project

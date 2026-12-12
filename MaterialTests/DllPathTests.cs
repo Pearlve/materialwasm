@@ -1,0 +1,179 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+
+namespace MaterialTests;
+
+/// <summary>
+/// A page can name a control that lives in a DLL. The app sets MaterialRazorRefs
+/// to a copy of that DLL built with the real ASP.NET Core types, and a plain
+/// dotnet build makes the page C# without a script or an edit of the pass.
+/// </summary>
+public sealed class DllPathTests
+{
+    [Fact]
+    public void APageNamesAControlFromADll()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "material-dll-" + Guid.NewGuid().ToString("N"));
+        var controls = Path.Combine(root, "Controls");
+        var app = Path.Combine(root, "App");
+        Directory.CreateDirectory(controls);
+        Directory.CreateDirectory(app);
+
+        try
+        {
+            // The types the app has at run time. The test compiles the library
+            // sources itself, so the DLLs come from a build of the base package.
+            var baseProject = RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj");
+            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(baseProject))!;
+            Assert.True(File.Exists(baseProject), "The base project is missing: " + baseProject);
+            var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
+            Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
+
+            var baseDll = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net10.0", "MaterialAOTWasm.Base.dll");
+            var webDll = Path.Combine(Path.GetDirectoryName(baseDll)!, "Microsoft.AspNetCore.Components.Web.dll");
+            Assert.True(File.Exists(baseDll), "The base package is missing: " + baseDll);
+
+            var targets = RepoFile("MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
+
+            File.WriteAllText(Path.Combine(controls, "Directory.Build.props"), """
+                <Project>
+                  <PropertyGroup>
+                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' == 'true'">obj/real/</BaseIntermediateOutputPath>
+                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' != 'true'">obj/shim/</BaseIntermediateOutputPath>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(Path.Combine(controls, "Controls.csproj"), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <Nullable>enable</Nullable>
+                    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+                    <AssemblyName Condition="'$(RealBlazor)' == 'true'">Controls.Real</AssemblyName>
+                    <AssemblyName Condition="'$(RealBlazor)' != 'true'">Controls</AssemblyName>
+                    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+                    <OutputPath Condition="'$(RealBlazor)' == 'true'">bin/real/</OutputPath>
+                    <OutputPath Condition="'$(RealBlazor)' != 'true'">bin/shim/</OutputPath>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Compile Include="Toggle.cs" />
+                  </ItemGroup>
+                  <ItemGroup Condition="'$(RealBlazor)' == 'true'">
+                    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+                  </ItemGroup>
+                  <ItemGroup Condition="'$(RealBlazor)' != 'true'">
+                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
+                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
+                  </ItemGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(Path.Combine(controls, "Toggle.cs"), """
+                using Microsoft.AspNetCore.Components;
+                using Microsoft.AspNetCore.Components.Rendering;
+
+                namespace Controls;
+
+                public class Toggle : ComponentBase
+                {
+                    [Parameter] public string Label { get; set; } = string.Empty;
+
+                    protected override void BuildRenderTree(RenderTreeBuilder builder)
+                    {
+                        builder.OpenElement(0, "button");
+                        builder.AddAttribute(1, "class", "md-button");
+                        builder.AddContent(2, Label);
+                        builder.CloseElement();
+                    }
+                }
+                """);
+
+            File.WriteAllText(Path.Combine(app, "Home.razor"), """
+                @using Controls
+
+                <div class="md-page">
+                    <Toggle Label="from the DLL" />
+                </div>
+                """);
+
+            File.WriteAllText(Path.Combine(app, "RefApp.csproj"), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <OutputType>Library</OutputType>
+                    <AssemblyName>RefApp</AssemblyName>
+                    <RootNamespace>RefApp</RootNamespace>
+                    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+                    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+                    <MaterialRazorRefs>{Path.Combine(controls, "bin", "real", "Controls.Real.dll")}</MaterialRazorRefs>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
+                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
+                    <Reference Include="Controls"><HintPath>{Path.Combine(controls, "bin", "shim", "Controls.dll")}</HintPath></Reference>
+                  </ItemGroup>
+                  <Import Project="{targets}" />
+                </Project>
+                """);
+
+            // The control DLL, twice: the real types the pass reads, and the
+            // types the app has.
+            var real = Run(controls, "build", "Controls.csproj", "-c", "Release", "-p:RealBlazor=true");
+            Assert.True(real.Code == 0, "The real-types build failed:\n" + real.Output);
+
+            var shim = Run(controls, "build", "Controls.csproj", "-c", "Release");
+            Assert.True(shim.Code == 0, "The app-types build failed:\n" + shim.Output);
+
+            // The app: a plain build. The pass reads the page and the DLL, and it
+            // makes the C# the app compiles.
+            var built = Run(app, "build", "RefApp.csproj", "-c", "Release");
+            Assert.True(built.Code == 0, "The app build failed:\n" + built.Output);
+
+            var generated = Directory.GetFiles(app, "Home_razor.g.cs", SearchOption.AllDirectories);
+            Assert.NotEmpty(generated);
+
+            var text = File.ReadAllText(generated[0]);
+            Assert.Contains("Controls.Toggle", text);
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
+    /// <summary>Runs dotnet in a folder and returns the exit code and the output.</summary>
+    private static (int Code, string Output) Run(string folder, params string[] args)
+    {
+        var info = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = folder,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+
+        foreach (var arg in args) info.ArgumentList.Add(arg);
+        info.ArgumentList.Add("-nodeReuse:false");
+        info.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+
+        using var process = Process.Start(info)!;
+        var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        return (process.ExitCode, output);
+    }
+
+    /// <summary>Finds a file of the repository from the test output folder.</summary>
+    private static string RepoFile(params string[] parts)
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(new[] { dir.FullName }.Concat(parts).ToArray());
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        throw new FileNotFoundException(string.Join(Path.DirectorySeparatorChar, parts));
+    }
+}
