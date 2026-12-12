@@ -33,7 +33,10 @@
   <!-- The 93 .razor controls, as the library's source. An app compiles them with
        the Razor pass; buildTransitive/MaterialAOTWasm.Web.props adds them. -->
   <ItemGroup>
-    <None Update="Razor\*.razor" Pack="true" PackagePath="Razor\" />
+    <!-- The name comes after the folder, or NuGet adds the folder of the file
+         again and a package holds Razor\Razor\Button.razor. The props of this
+         package reads Razor\Button.razor, so the two must agree. -->
+    <None Update="Razor\*.razor" Pack="true" PackagePath="Razor\%(Filename)%(Extension)" />
     <None Update="RAZOR.md" Pack="true" PackagePath="" />
     <None Update="buildTransitive\MaterialAOTWasm.Web.props" Pack="true" PackagePath="buildTransitive\" />
   </ItemGroup>

@@ -14,6 +14,10 @@
   <PropertyGroup>
     <Version>0.3.0</Version>
 
+    <!-- Every package carries the license of the repo, so nuget.org takes it.
+         A project may still name its own license, but none needs to. -->
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+
     <!-- The packages read their release notes from CHANGELOG.md. The notes are
          the section whose heading starts with the version above, so a package
          always carries the notes of its own release. -->
