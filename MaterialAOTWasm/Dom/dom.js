@@ -9,6 +9,11 @@ mergeInto(LibraryManager.library, {
     // or listener. A page that makes and removes nodes keeps its tables short.
     freeElements: [],
     freeSubs: [],
+    // The slot of each live listener, by its serial. A stop reads this table,
+    // so an id that a stop already used names nothing and cannot touch the
+    // listener that took its slot.
+    serials: {},
+    nextSerial: 1,
     scratch: 0,
     size: 0,
     // The bytes the last string needed, when it did not fit. C# reads it with
@@ -66,17 +71,23 @@ mergeInto(LibraryManager.library, {
   },
 
   // Keeps one listener in the table, in a slot that a stop gave back when there
-  // is one, so a page that binds and unbinds does not grow the table.
+  // is one, so a page that binds and unbinds does not grow the table. The id it
+  // gives back is a serial and not the slot, so an id that an old subscription
+  // still holds never names a newer listener.
   $domAddEntry__deps: ["$domState"],
   $domAddEntry: function (entry) {
-    var id = domState.freeSubs.pop();
-    if (id === undefined) {
-      id = domState.subs.length;
+    var slot = domState.freeSubs.pop();
+    if (slot === undefined) {
+      slot = domState.subs.length;
       domState.subs.push(entry);
     } else {
-      domState.subs[id] = entry;
+      domState.subs[slot] = entry;
     }
-    return id;
+
+    var serial = domState.nextSerial++;
+    entry.serial = serial;
+    domState.serials[serial] = slot;
+    return serial;
   },
 
   $domAddSub__deps: ["$domAddEntry"],
@@ -836,10 +847,18 @@ mergeInto(LibraryManager.library, {
     domRipple();
   },
 
+  // Stops one listener. The id is the serial that domAddEntry gave, so an id
+  // that a stop already used finds no slot: a second stop of an old
+  // subscription cannot remove the listener that took its place.
   dom_off__deps: ["$domState"],
   dom_off: function (id) {
-    var sub = domState.subs[id];
-    if (!sub) return;
+    var slot = domState.serials[id];
+    if (slot === undefined) return;
+
+    delete domState.serials[id];
+    var sub = domState.subs[slot];
+    if (!sub || sub.serial !== id) return;
+
     sub.element.removeEventListener(sub.name, sub.listener);
     // A menu or a context menu also listens on the document. Leaving those
     // listeners behind would keep the removed menu in memory.
@@ -848,8 +867,8 @@ mergeInto(LibraryManager.library, {
         sub.extra[i][0].removeEventListener(sub.extra[i][1], sub.extra[i][2]);
       }
     }
-    domState.subs[id] = null;
-    domState.freeSubs.push(id);
+    domState.subs[slot] = null;
+    domState.freeSubs.push(slot);
   },
 
   // Lets go of the handles of one element and every element under it, so a
