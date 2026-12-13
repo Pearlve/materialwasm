@@ -217,7 +217,7 @@ passed through `Aot.SetStart` does work.
 
 - Debug info is the largest part of a wasm module. For a `browser-wasm` build,
   the package turns debug info off and sets `StackTraceSupport=false`, so a
-  small page is 0.8 MB instead of 4.9 MB. A library that uses the package keeps
+  small page is 0.8 MB instead of 4.6 MB. A library that uses the package keeps
   its own debug info. To keep debug info in the module, set
   `<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` in your project.
   Set `StackTraceSupport` yourself to keep method names in a stack trace.

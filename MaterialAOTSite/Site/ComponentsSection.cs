@@ -248,7 +248,7 @@ internal static class ComponentsSection
         var details = new DescriptionList()
             .Add("Package", "MaterialAOTWasm 0.1.2")
             .Add("Runtime", "NativeAOT-LLVM, wasm32")
-            .Add("Module", "1.7 MB, one file");
+            .Add("Module", "2.1 MB, one file");
         demo.Add(details.Root);
 
         var calendar = new Calendar(DateTime.Today, day => Ui.Notify("Picked " + day.Day));
