@@ -19,6 +19,10 @@ public sealed class PageRenderer
     private readonly DomNode _host;
     private readonly List<Slot> _slots = new();
 
+    // One list of nodes for each depth of the page. A paint uses them again, so
+    // it makes no list for each element it walks.
+    private readonly List<List<RenderNode>> _scratch = new();
+
     // The page as one list of nodes, with the child components it holds.
     private readonly ComponentTree _tree = new();
 
@@ -64,13 +68,22 @@ public sealed class PageRenderer
         try
         {
             _tree.BeginPaint();
-            Sync(_host, _slots, _tree.Build(_component), string.Empty);
+            Sync(_host, _slots, _tree.Build(_component), string.Empty, 0);
             _tree.EndPaint();
         }
         finally { _painting = false; }
     }
 
-    private void Sync(DomNode parent, List<Slot> old, List<RenderNode> nodes, string path)
+    /// <summary>The list of nodes of one depth, cleared and ready for a paint.</summary>
+    private List<RenderNode> Scratch(int depth)
+    {
+        while (_scratch.Count <= depth) _scratch.Add(new List<RenderNode>());
+        var list = _scratch[depth];
+        list.Clear();
+        return list;
+    }
+
+    private void Sync(DomNode parent, List<Slot> old, List<RenderNode> nodes, string path, int depth)
     {
         for (var i = 0; i < nodes.Count; i++)
         {
@@ -88,7 +101,7 @@ public sealed class PageRenderer
                 else old.Add(slot);
             }
 
-            Fill(slot, node, path + "/" + i);
+            Fill(slot, node, path, i, depth);
         }
 
         // The page has more children than the tree: drop the extra ones.
@@ -124,7 +137,7 @@ public sealed class PageRenderer
         return new Slot { Dom = Dom.Span(string.Empty), IsText = true };
     }
 
-    private void Fill(Slot slot, RenderNode node, string path)
+    private void Fill(Slot slot, RenderNode node, string path, int index, int depth)
     {
         if (node is TextNode text)
         {
@@ -155,11 +168,21 @@ public sealed class PageRenderer
             Dom.SetText(slot.Dom.Handle, string.Empty);
         }
 
-        Sync(slot.Dom, slot.Children, _tree.Flattened(element.Children, path), path);
+        // An element with no children on the page and none in the tree needs no
+        // list and no path.
+        var children = slot.HeldChildren;
+        if (children is null && element.Children.Count == 0) return;
+
+        var here = path + "/" + index;
+        var nodes = Scratch(depth + 1);
+        _tree.Flattened(element.Children, here, nodes);
+        children ??= slot.Children;
+        Sync(slot.Dom, children, nodes, here, depth + 1);
 
         // A select takes its value only after its options exist. The value went in
         // before them, so it goes in again now, or the page shows the first option.
-        if (element.Tag == "select" && slot.Attributes.TryGetValue("value", out var chosen) && chosen is not null)
+        if (element.Tag == "select" && slot.HeldAttributes is not null &&
+            slot.HeldAttributes.TryGetValue("value", out var chosen) && chosen is not null)
         {
             slot.Dom.SetAttr("value", chosen);
         }
@@ -167,13 +190,16 @@ public sealed class PageRenderer
 
     private static void DropChildren(Slot slot)
     {
-        foreach (var child in slot.Children)
+        var children = slot.HeldChildren;
+        if (children is null) return;
+
+        foreach (var child in children)
         {
             Release(child);
             Dom.Remove(child.Dom.Handle);
         }
 
-        slot.Children.Clear();
+        children.Clear();
     }
 
     /// <summary>
@@ -182,18 +208,30 @@ public sealed class PageRenderer
     /// </summary>
     private static void Release(Slot slot)
     {
-        foreach (var child in slot.Children) Release(child);
+        if (slot.HeldChildren is not null)
+        {
+            foreach (var child in slot.HeldChildren) Release(child);
+        }
 
-        foreach (var binding in slot.Bindings.Values) binding.Subscription.Dispose();
-        slot.Bindings.Clear();
-        slot.Events.Clear();
+        if (slot.HeldBindings is not null)
+        {
+            foreach (var binding in slot.HeldBindings.Values) binding.Subscription.Dispose();
+            slot.HeldBindings.Clear();
+        }
+
+        if (slot.HeldEvents is not null) slot.HeldEvents.Clear();
     }
 
+    /// <summary>
+    /// Puts the attributes of the tree on the page, and takes off the ones the
+    /// tree no longer has. It walks the two lists and makes nothing, so a paint
+    /// of a large page costs no memory for its attributes.
+    /// </summary>
     private void SyncAttributes(Slot slot, ElementNode element)
     {
-        var wanted = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var attributes = element.Attributes;
 
-        foreach (var attribute in element.Attributes)
+        foreach (var attribute in attributes)
         {
             if (attribute.Value is IEventCallback callback)
             {
@@ -209,22 +247,54 @@ public sealed class PageRenderer
                 _ => Convert.ToString(attribute.Value, CultureInfo.InvariantCulture),
             };
 
-            if (value is not null) wanted[attribute.Name] = value;
+            if (value is null)
+            {
+                if (slot.HeldAttributes is not null && slot.HeldAttributes.Remove(attribute.Name))
+                {
+                    slot.Dom.RemoveAttr(attribute.Name);
+                }
+
+                continue;
+            }
+
+            if (slot.HeldAttributes is not null &&
+                slot.HeldAttributes.TryGetValue(attribute.Name, out var was) && was == value) continue;
+
+            slot.Dom.SetAttr(attribute.Name, value);
+            slot.Attributes[attribute.Name] = value;
         }
 
-        foreach (var pair in wanted)
+        // A name the element no longer has goes off the page. The scan makes no
+        // list, and the list of names is made only when one must go.
+        var held = slot.HeldAttributes;
+        if (held is null || held.Count == 0) return;
+
+        List<string>? stale = null;
+        foreach (var name in held.Keys)
         {
-            if (slot.Attributes.TryGetValue(pair.Key, out var was) && was == pair.Value) continue;
-            slot.Dom.SetAttr(pair.Key, pair.Value);
-            slot.Attributes[pair.Key] = pair.Value;
+            if (HasValue(attributes, name)) continue;
+            (stale ??= new List<string>()).Add(name);
         }
 
-        foreach (var name in new List<string>(slot.Attributes.Keys))
+        if (stale is null) return;
+
+        foreach (var name in stale)
         {
-            if (wanted.ContainsKey(name)) continue;
             slot.Dom.RemoveAttr(name);
-            slot.Attributes.Remove(name);
+            held.Remove(name);
         }
+    }
+
+    /// <summary>True when the element still carries this name as a plain value.</summary>
+    private static bool HasValue(List<AttributeEntry> attributes, string name)
+    {
+        foreach (var attribute in attributes)
+        {
+            if (attribute.Name != name) continue;
+            return attribute.Value is not IEventCallback;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -304,6 +374,11 @@ public sealed class PageRenderer
     /// <summary>All the text of a run of text children, or null when a child is not text.</summary>
     private static string? TextOf(List<RenderNode> children)
     {
+        // Most elements hold no text, or one run of it, and neither needs a
+        // builder.
+        if (children.Count == 0) return null;
+        if (children.Count == 1 && children[0] is TextNode single) return single.Text;
+
         var text = new StringBuilder();
         var any = false;
 
@@ -330,8 +405,17 @@ public sealed class PageRenderer
     }
 
     /// <summary>What the page holds for one item of the tree.</summary>
+    /// <summary>
+    /// What the page holds for one item of the tree. Most items hold no handler
+    /// and no child, so each map and list is made on its first use.
+    /// </summary>
     private sealed class Slot
     {
+        private Dictionary<string, string?>? _attributes;
+        private Dictionary<string, IEventCallback>? _events;
+        private Dictionary<string, Binding>? _bindings;
+        private List<Slot>? _children;
+
         public DomNode Dom = null!;
 
         public string? Tag;
@@ -340,15 +424,29 @@ public sealed class PageRenderer
 
         public string? Text;
 
-        public Dictionary<string, string?> Attributes { get; } = new(StringComparer.Ordinal);
+        /// <summary>The attributes on the page, made on the first one.</summary>
+        public Dictionary<string, string?> Attributes => _attributes ??= new(StringComparer.Ordinal);
+
+        /// <summary>The attributes on the page, or null when it holds none.</summary>
+        public Dictionary<string, string?>? HeldAttributes => _attributes;
 
         /// <summary>The callback of each event, as the latest paint gave it.</summary>
-        public Dictionary<string, IEventCallback> Events { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, IEventCallback> Events => _events ??= new(StringComparer.Ordinal);
+
+        /// <summary>The callbacks, or null when the page holds none.</summary>
+        public Dictionary<string, IEventCallback>? HeldEvents => _events;
 
         /// <summary>The listener of each event, and the path it took.</summary>
-        public Dictionary<string, Binding> Bindings { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, Binding> Bindings => _bindings ??= new(StringComparer.Ordinal);
 
-        public List<Slot> Children { get; } = new();
+        /// <summary>The listeners, or null when the page holds none.</summary>
+        public Dictionary<string, Binding>? HeldBindings => _bindings;
+
+        /// <summary>The children on the page, made on the first one.</summary>
+        public List<Slot> Children => _children ??= new();
+
+        /// <summary>The children on the page, or null when it holds none.</summary>
+        public List<Slot>? HeldChildren => _children;
     }
 
     /// <summary>How a listener reads its event.</summary>

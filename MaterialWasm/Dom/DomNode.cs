@@ -9,7 +9,11 @@ namespace MaterialWasm;
 /// </summary>
 public sealed class DomNode : IDisposable
 {
-    private readonly List<IDisposable> _subscriptions = new();
+    // Made on the first handler, because most nodes have none. A page of a few
+    // thousand nodes then holds a few hundred lists and not a few thousand.
+    private List<IDisposable>? _subscriptions;
+
+    private List<IDisposable> Subscriptions => _subscriptions ??= new List<IDisposable>();
 
     /// <summary>The element in the page. Its type belongs to the build's back end.</summary>
     public object Handle { get; }
@@ -123,51 +127,51 @@ public sealed class DomNode : IDisposable
     /// </summary>
     internal IDisposable Keep(IDisposable binding)
     {
-        _subscriptions.Add(binding);
+        Subscriptions.Add(binding);
         return binding;
     }
 
     public DomNode On(string eventName, Action handler)
     {
-        _subscriptions.Add(Dom.OnEvent(Handle, eventName, handler));
+        Subscriptions.Add(Dom.OnEvent(Handle, eventName, handler));
         return this;
     }
 
     public DomNode OnValue(string eventName, Action<string> handler)
     {
-        _subscriptions.Add(Dom.OnValue(Handle, eventName, handler));
+        Subscriptions.Add(Dom.OnValue(Handle, eventName, handler));
         return this;
     }
 
     public DomNode OnChecked(string eventName, Action<bool> handler)
     {
-        _subscriptions.Add(Dom.OnChecked(Handle, eventName, handler));
+        Subscriptions.Add(Dom.OnChecked(Handle, eventName, handler));
         return this;
     }
 
     public DomNode OnSubmit(Action handler)
     {
-        _subscriptions.Add(Dom.OnSubmit(Handle, handler));
+        Subscriptions.Add(Dom.OnSubmit(Handle, handler));
         return this;
     }
 
     public DomNode OnEnter(Action handler)
     {
-        _subscriptions.Add(Dom.OnEnter(Handle, handler));
+        Subscriptions.Add(Dom.OnEnter(Handle, handler));
         return this;
     }
 
     /// <summary>Runs a handler with the key name for every keydown event.</summary>
     public DomNode OnKey(Action<string> handler)
     {
-        _subscriptions.Add(Dom.OnKey(Handle, handler));
+        Subscriptions.Add(Dom.OnKey(Handle, handler));
         return this;
     }
 
     /// <summary>Runs a handler when the key with this name is pressed.</summary>
     public DomNode OnKeyDown(string key, Action handler)
     {
-        _subscriptions.Add(Dom.OnKey(Handle, pressed =>
+        Subscriptions.Add(Dom.OnKey(Handle, pressed =>
         {
             if (pressed == key) handler();
         }));
@@ -216,8 +220,14 @@ public sealed class DomNode : IDisposable
 
     public void Dispose()
     {
-        foreach (var subscription in _subscriptions) subscription.Dispose();
-        _subscriptions.Clear();
+        // The field goes first, so a handler that disposes this node again finds
+        // nothing to run.
+        var subscriptions = _subscriptions;
+        if (subscriptions is null) return;
+        _subscriptions = null;
+
+        foreach (var subscription in subscriptions) subscription.Dispose();
+        subscriptions.Clear();
     }
 }
 

@@ -437,7 +437,11 @@ namespace Microsoft.AspNetCore.Components.Rendering
         public string Markup { get; }
     }
 
-    public sealed class AttributeEntry
+    /// <summary>
+    /// One attribute of an element. It is a value, so a paint of a large page
+    /// makes no object for each attribute it walks.
+    /// </summary>
+    public readonly struct AttributeEntry
     {
         public AttributeEntry(string name, object? value)
         {

@@ -25,6 +25,15 @@ public sealed class ComponentTree
     // an ahead-of-time build has no name index for GetProperty(name).
     private static readonly Dictionary<Type, Parameters> Writable = new();
 
+    // The nodes of each block of markup, read once. The markup of a page does not
+    // change between paints, so a paint reads no markup again. A control that
+    // builds markup from data, such as a chart, makes a new string on each paint,
+    // so the table stops at a limit and reads the rest without keeping it.
+    private static readonly Dictionary<string, List<RenderNode>> Parsed = new(StringComparer.Ordinal);
+
+    /// <summary>The most blocks of markup the table keeps.</summary>
+    private const int ParsedLimit = 1024;
+
     /// <summary>
     /// Starts a paint. Every control that the paint renders is marked as used.
     /// A control under an element is rendered while the page is filled, not in
@@ -77,12 +86,11 @@ public sealed class ComponentTree
         for (var i = 0; i < nodes.Count; i++)
         {
             var node = nodes[i];
-            var here = path + "/" + i;
 
             switch (node)
             {
                 case MarkupNode markup:
-                    if (!Blank(markup.Markup)) Flatten(MarkupParser.Parse(markup.Markup), into, here);
+                    if (!Blank(markup.Markup)) Flatten(ParseOnce(markup.Markup), into, path + "/" + i);
                     break;
 
                 case TextNode text:
@@ -90,8 +98,13 @@ public sealed class ComponentTree
                     break;
 
                 case ComponentNode component:
+                {
+                    // Only a control needs its place in the tree, so a plain node
+                    // of the page costs no string.
+                    var here = path + "/" + i;
                     Flatten(Rendered(component, here), into, here);
                     break;
+                }
 
                 default:
                     into.Add(node);
@@ -100,12 +113,27 @@ public sealed class ComponentTree
         }
     }
 
-    /// <summary>The nodes of a run of children, with the path they sit under.</summary>
-    public List<RenderNode> Flattened(List<RenderNode> nodes, string path)
+    /// <summary>The nodes of one block of markup, read on the first paint only.</summary>
+    private static List<RenderNode> ParseOnce(string markup)
     {
-        var list = new List<RenderNode>();
-        Flatten(nodes, list, path);
-        return list;
+        if (Parsed.TryGetValue(markup, out var found)) return found;
+
+        found = MarkupParser.Parse(markup);
+        if (Parsed.Count >= ParsedLimit) return found;
+
+        Parsed[markup] = found;
+        return found;
+    }
+
+    /// <summary>
+    /// The nodes of a run of children, with the path they sit under, written into
+    /// a list the caller gives. The renderer keeps one list for each depth, so a
+    /// paint makes no list for each element.
+    /// </summary>
+    public void Flattened(List<RenderNode> nodes, string path, List<RenderNode> into)
+    {
+        into.Clear();
+        Flatten(nodes, into, path);
     }
 
     /// <summary>Gives the component its parameters and asks it to render.</summary>

@@ -5,6 +5,10 @@ mergeInto(LibraryManager.library, {
   $domState: {
     elements: [null],
     subs: [null],
+    // The slots that a release or a stop gave back, ready for the next element
+    // or listener. A page that makes and removes nodes keeps its tables short.
+    freeElements: [],
+    freeSubs: [],
     scratch: 0,
     size: 0,
     // The bytes the last string needed, when it did not fit. C# reads it with
@@ -18,11 +22,18 @@ mergeInto(LibraryManager.library, {
 
 
 
+  $domPut__deps: ["$domState"],
   $domPut: function (element) {
+    var handle = domState.freeElements.pop();
+    if (handle === undefined) {
+      handle = domState.elements.length;
+      domState.elements.push(element);
+    } else {
+      domState.elements[handle] = element;
+    }
     // The element keeps its own handle, so a release can find its children.
-    element.__mdHandle = domState.elements.length;
-    domState.elements.push(element);
-    return element.__mdHandle;
+    element.__mdHandle = handle;
+    return handle;
   },
 
   // Copies a JS string into the buffer C# gave us and returns its address.
@@ -54,10 +65,24 @@ mergeInto(LibraryManager.library, {
       : "production";
   },
 
+  // Keeps one listener in the table, in a slot that a stop gave back when there
+  // is one, so a page that binds and unbinds does not grow the table.
+  $domAddEntry__deps: ["$domState"],
+  $domAddEntry: function (entry) {
+    var id = domState.freeSubs.pop();
+    if (id === undefined) {
+      id = domState.subs.length;
+      domState.subs.push(entry);
+    } else {
+      domState.subs[id] = entry;
+    }
+    return id;
+  },
+
+  $domAddSub__deps: ["$domAddEntry"],
   $domAddSub: function (element, eventName, listener) {
     element.addEventListener(eventName, listener);
-    domState.subs.push({ element: element, name: eventName, listener: listener });
-    return domState.subs.length - 1;
+    return domAddEntry({ element: element, name: eventName, listener: listener });
   },
 
   // A Material ripple on the interactive surfaces, delegated once per page.
@@ -824,6 +849,7 @@ mergeInto(LibraryManager.library, {
       }
     }
     domState.subs[id] = null;
+    domState.freeSubs.push(id);
   },
 
   // Lets go of the handles of one element and every element under it, so a
@@ -834,10 +860,18 @@ mergeInto(LibraryManager.library, {
     var element = domState.elements[handle];
     if (!element) return;
     domState.elements[handle] = null;
+    domState.freeElements.push(handle);
+    element.__mdHandle = undefined;
     var children = element.getElementsByTagName("*");
     for (var i = 0; i < children.length; i++) {
       var h = children[i].__mdHandle;
-      if (h !== undefined) domState.elements[h] = null;
+      if (h === undefined) continue;
+      // A child that a release already let go has no slot to give back.
+      if (domState.elements[h]) {
+        domState.elements[h] = null;
+        domState.freeElements.push(h);
+      }
+      children[i].__mdHandle = undefined;
     }
   },
 
@@ -1264,7 +1298,7 @@ mergeInto(LibraryManager.library, {
     element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
   },
 
-  dom_bindMenu__deps: ["$domGet"],
+  dom_bindMenu__deps: ["$domGet", "$domAddEntry"],
   dom_bindMenu: function (triggerHandle, menuHandle) {
     var trigger = domGet(triggerHandle);
     var menu = domGet(menuHandle);
@@ -1307,7 +1341,7 @@ mergeInto(LibraryManager.library, {
     trigger.addEventListener("click", onTrigger);
     document.addEventListener("click", onDocument);
     document.addEventListener("keydown", onKey);
-    domState.subs.push({
+    return domAddEntry({
       element: trigger,
       name: "click",
       listener: onTrigger,
@@ -1316,7 +1350,6 @@ mergeInto(LibraryManager.library, {
         [document, "keydown", onKey],
       ],
     });
-    return domState.subs.length - 1;
   },
 
   dom_closeMenu__deps: ["$domGet"],
@@ -1327,7 +1360,7 @@ mergeInto(LibraryManager.library, {
     menu.dispatchEvent(new CustomEvent("md-menu-close"));
   },
 
-  dom_bindContextMenu__deps: ["$domGet"],
+  dom_bindContextMenu__deps: ["$domGet", "$domAddEntry"],
   dom_bindContextMenu: function (targetHandle, menuHandle) {
     var target = domGet(targetHandle);
     var menu = domGet(menuHandle);
@@ -1358,7 +1391,7 @@ mergeInto(LibraryManager.library, {
     target.addEventListener("contextmenu", onOpen);
     document.addEventListener("pointerdown", onOutside);
     document.addEventListener("keydown", onKey);
-    domState.subs.push({
+    return domAddEntry({
       element: target,
       name: "contextmenu",
       listener: onOpen,
@@ -1367,10 +1400,9 @@ mergeInto(LibraryManager.library, {
         [document, "keydown", onKey],
       ],
     });
-    return domState.subs.length - 1;
   },
 
-  dom_bindOutside__deps: ["$domGet"],
+  dom_bindOutside__deps: ["$domGet", "$domAddEntry"],
   dom_bindOutside: function (panelHandle, exceptHandle) {
     var panel = domGet(panelHandle);
     var except = domGet(exceptHandle);
@@ -1383,8 +1415,7 @@ mergeInto(LibraryManager.library, {
     // This panel closes itself, so the markup close leaves it alone.
     panel.__mdBound = true;
     document.addEventListener("pointerdown", listener);
-    domState.subs.push({ element: document, name: "pointerdown", listener: listener });
-    return domState.subs.length - 1;
+    return domAddEntry({ element: document, name: "pointerdown", listener: listener });
   },
 
   dom_sortTable__deps: ["$domGet"],
