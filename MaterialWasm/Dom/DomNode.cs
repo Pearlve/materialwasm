@@ -283,9 +283,10 @@ public static class Dom
     /// <summary>
     /// Lets the page make one row of a long list when the row comes into view.
     /// <paramref name="items"/> is the box the rows go in, and the handler gives
-    /// one row for a row number.
+    /// one row for a row number. Dispose the subscription, or keep it on a node,
+    /// so the handler and its control go when the list leaves the page.
     /// </summary>
-    public static void VirtualList(object items, int count, int hint, Func<int, object> row) =>
+    public static Subscription VirtualList(object items, int count, int hint, Func<int, object> row) =>
         DomBackend.VirtualList(items, count, hint, row);
 
     public static void Detach(object element) => DomBackend.Detach(element);

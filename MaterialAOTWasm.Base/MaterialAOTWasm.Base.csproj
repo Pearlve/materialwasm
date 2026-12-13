@@ -30,6 +30,7 @@
     <Compile Include="..\MaterialAOTWasm\Aot\**\*.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
     <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />
     <Compile Include="..\MaterialWasm\Config\**\*.cs" />

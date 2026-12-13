@@ -34,6 +34,7 @@
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" LinkBase="Theme" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" Link="RowTable.cs" />
     <!-- The component model, the renderer and the tree it builds, so a test can
          paint a page with a child component and no browser. -->
     <Compile Include="..\MaterialAOTWasm\Razor\Components.cs" Link="Razor\Components.cs" />

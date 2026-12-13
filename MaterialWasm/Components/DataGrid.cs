@@ -607,9 +607,10 @@ public sealed class VirtualList
         Root.Add(Items);
 
         // The row count and the guess go to the page now. No row is made here.
+        // The row maker stays with the list, so a removed list lets its control go.
         var hint = rowHeight > 0 ? (int)Math.Round(rowHeight) : 44;
-        Dom.VirtualList(Items.Handle, Count, hint,
-            index => (renderItem is null ? DefaultRow(index) : renderItem(index)).Handle);
+        Root.Keep(Dom.VirtualList(Items.Handle, Count, hint,
+            index => (renderItem is null ? DefaultRow(index) : renderItem(index)).Handle));
     }
 
     private static DomNode DefaultRow(int index) =>

@@ -34,6 +34,7 @@
     <Compile Include="..\MaterialWasm\Reactive\**\*.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
   </ItemGroup>
 
   <!-- No reference to the .razor package. This package is the C# path, and it

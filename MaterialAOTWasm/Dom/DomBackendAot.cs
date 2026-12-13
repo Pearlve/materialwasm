@@ -221,6 +221,10 @@ internal static unsafe class DomBackend
         var handle = H(element);
         DomRemove(handle);
 
+        // A box that leaves the page gives up the row maker of its list, so the
+        // control of a removed long list can go.
+        Rows.ForgetItems(handle);
+
         // The page keeps a slot for every element it makes. Give the slots of
         // this subtree back, so a removed node does not stay in memory.
         DomRelease(handle);
@@ -402,29 +406,33 @@ internal static unsafe class DomBackend
         }
     }
 
-    // The row makers of the long lists, by the id the page calls back with.
-    private static readonly Dictionary<int, (int Items, Func<int, object> Build)> Rows = new();
-    private static int _nextRow;
+    // The row makers of the long lists, by the id the page calls back with. A row
+    // maker goes when its list leaves the page, so the control goes with it.
+    internal static readonly RowTable Rows = new();
 
     /// <summary>
     /// Gives the page a way to make one row of a long list when that row comes
     /// into view. The page asks with the row number, and the row lands in the box.
+    /// Dispose the subscription, or keep it on a node, to let the row maker go
+    /// when the list leaves the page.
     /// </summary>
-    public static void VirtualList(object items, int count, int hint, Func<int, object> build)
+    public static Subscription VirtualList(object items, int count, int hint, Func<int, object> build)
     {
-        var id = ++_nextRow;
         var handle = H(items);
-        Rows[id] = (handle, build);
+        var id = Rows.Add(handle, build);
         DomVirtualList(handle, count, hint, &InvokeRow, id);
+
+        // The page holds the row maker until the list leaves the page.
+        return new Subscription(() => Rows.Forget(id));
     }
 
     [UnmanagedCallersOnly]
     private static void InvokeRow(int id, int index)
     {
-        if (!Rows.TryGetValue(id, out var row)) return;
-        var element = row.Build(index);
+        if (!Rows.TryFind(id, out var items, out var build) || build is null) return;
+        var element = build(index);
         if (element is null) return;
-        DomAppend(row.Items, H(element));
+        DomAppend((int)items, H(element));
     }
 
     public static string GetValue(object element)

@@ -1,5 +1,6 @@
 @* The snackbar service. Put one host on the page, and call SnackbarHost.Show from
    any handler. The next paint shows the message. *@
+@implements IDisposable
 <Snackbar Message="@_message" ActionLabel="@_action" Open="@_open" OpenChanged="Changed" Size="@Size" />
 
 @code {
@@ -30,6 +31,17 @@
 
     /// <summary>The page keeps one host, so the service writes into this one.</summary>
     protected override void OnParametersSet() => _current = this;
+
+    /// <summary>
+    /// A host that leaves the page lets the service go, so a dead host does not
+    /// stay in memory and a later Show writes into no host.
+    /// </summary>
+    public void Dispose()
+    {
+        // A new host may have taken the service already, so only the host that
+        // holds the field clears it.
+        if (ReferenceEquals(_current, this)) _current = null;
+    }
 
     private void Changed(bool open) => _open = open;
 }

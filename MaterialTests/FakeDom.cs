@@ -112,6 +112,15 @@ internal static class DomBackend
 
     internal static List<FakeElement> Created => _created ??= new List<FakeElement>();
 
+    /// <summary>
+    /// The row makers of the long lists. The list belongs to the thread too, so a
+    /// test sees only the row makers it made.
+    /// </summary>
+    [ThreadStatic]
+    private static RowTable? _rows;
+
+    internal static RowTable Rows => _rows ??= new RowTable();
+
     internal static object Create(string tag, string className)
     {
         var element = new FakeElement(tag);
@@ -216,6 +225,9 @@ internal static class DomBackend
         live.Parent?.Children.Remove(live);
         live.Parent = null;
         live.Removed = true;
+
+        // A box that leaves the page gives up the row maker of its list.
+        Rows.ForgetItems(live);
     }
 
     /// <summary>
@@ -346,7 +358,11 @@ internal static class DomBackend
     internal static void ScrollTo(string id) { }
 
     /// <summary>A list with no page makes no row until the page asks for one.</summary>
-    internal static void VirtualList(object items, int count, int hint, System.Func<int, object> row) { }
+    internal static Subscription VirtualList(object items, int count, int hint, System.Func<int, object> row)
+    {
+        var id = Rows.Add(items, row);
+        return new Subscription(() => Rows.Forget(id));
+    }
 
     internal static void ScrollTop() { }
 

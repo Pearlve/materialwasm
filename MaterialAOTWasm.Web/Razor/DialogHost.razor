@@ -1,5 +1,6 @@
 @* The dialog service. Put one host on the page, and call DialogHost.Show from any
    handler. The next paint shows the dialog, so the page holds no flag of its own. *@
+@implements IDisposable
 <Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="Size">
     <ChildContent>
         @_body
@@ -39,6 +40,18 @@
 
     /// <summary>The page keeps one host, so the service writes into this one.</summary>
     protected override void OnParametersSet() => _current = this;
+
+    /// <summary>
+    /// A host that leaves the page lets the service go. Without this the static
+    /// field keeps the host and its tree in memory, and Show writes into a host
+    /// that the page no longer shows.
+    /// </summary>
+    public void Dispose()
+    {
+        // A new host may have taken the service already, so only the host that
+        // holds the field clears it.
+        if (ReferenceEquals(_current, this)) _current = null;
+    }
 
     private void Close(MouseEventArgs args) => _open = false;
 
