@@ -222,6 +222,55 @@ public sealed class RendererTests
     }
 
     [Fact]
+    public void AnElementThatLosesItsClickDropsTheListenerAndTheCallback()
+    {
+        // A control can show @onclick only while it can take a click, as a busy
+        // button does. The fake back end keeps the listener and the callback of an
+        // element in one list, so the list says whether both are still there.
+        MaybeClickHost.Calls = 0;
+        MaybeClickHost.Last = string.Empty;
+
+        var page = new MaybeClickHost();
+        var made = MountPage(page);
+
+        var button = made.Find(item => item.Tag == "button");
+        Assert.NotNull(button);
+        Assert.Single(button!.Clicks);
+
+        // The handler goes, so the listener and its callback go with it.
+        page.Bound = false;
+        PageRenderer.PaintIfMounted();
+
+        Assert.Empty(button.Clicks);
+        button.Click();
+        Assert.Equal(0, MaybeClickHost.Calls);
+
+        // A second paint with no handler adds nothing back.
+        PageRenderer.PaintIfMounted();
+        Assert.Empty(button.Clicks);
+
+        // The handler stays, so one listener holds it, and a new paint adds no
+        // second one to the element.
+        page.Bound = true;
+        PageRenderer.PaintIfMounted();
+        PageRenderer.PaintIfMounted();
+
+        Assert.Single(button.Clicks);
+        button.Click();
+        Assert.Equal(1, MaybeClickHost.Calls);
+
+        // The listener that came back reads the callback of the latest paint, so
+        // the callback of the old paint did not stay beside it.
+        page.Name = "second";
+        PageRenderer.PaintIfMounted();
+        button.Click();
+
+        Assert.Equal(1, button.Clicks.Count);
+        Assert.Equal(2, MaybeClickHost.Calls);
+        Assert.Equal("second", MaybeClickHost.Last);
+    }
+
+    [Fact]
     public void AClickHandlerDoesNotAskForText()
     {
         var callback = EventCallback.Factory.Create(this, () => { });
@@ -498,6 +547,36 @@ public sealed class RendererTests
 
             builder.OpenElement(0, "button");
             builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => Last = name));
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page whose button shows its click handler only while Bound is true.</summary>
+    private sealed class MaybeClickHost : ComponentBase
+    {
+        public static int Calls { get; set; }
+
+        public static string Last { get; set; } = string.Empty;
+
+        public bool Bound { get; set; } = true;
+
+        public string Name { get; set; } = "first";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            var name = Name;
+
+            builder.OpenElement(0, "button");
+
+            if (Bound)
+            {
+                builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () =>
+                {
+                    Calls++;
+                    Last = name;
+                }));
+            }
+
             builder.CloseElement();
         }
     }

@@ -266,6 +266,10 @@ public sealed class PageRenderer
 
         // A name the element no longer has goes off the page. The scan makes no
         // list, and the list of names is made only when one must go.
+        // A handler the tree no longer has goes first: a button often carries no
+        // plain attribute, so this must not wait for one.
+        DropGoneHandlers(slot, attributes);
+
         var held = slot.HeldAttributes;
         if (held is null || held.Count == 0) return;
 
@@ -285,7 +289,6 @@ public sealed class PageRenderer
             }
         }
 
-        DropGoneHandlers(slot, attributes);
     }
 
     /// <summary>
