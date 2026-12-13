@@ -306,7 +306,7 @@ source files.
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="MaterialAOTWasm.Controls" Version="0.3.1" />
+  <PackageReference Include="MaterialAOTWasm.Controls" Version="0.4.0" />
 </ItemGroup>
 ```
 

@@ -7,7 +7,7 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
-## Unreleased
+## 0.4.0
 
 Events that a page could not hear before. Each one is a chainable `On*` call
 that returns the control, and its handler gets the value it needs.
