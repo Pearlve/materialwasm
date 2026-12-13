@@ -91,6 +91,76 @@ public sealed class RendererTests
     }
 
     [Fact]
+    public void AControlThatLeavesThePageIsDisposedAndDropped()
+    {
+        // A gate or a view listens to the session for as long as it lives. When
+        // the page stops rendering it, its clean-up must run once and the tree
+        // must drop it, or the listener stays for the life of the app.
+        Guest.Made = 0;
+        Guest.Disposed = 0;
+
+        var page = new GuestHost();
+        DomBackend.Created.Clear();
+        new PageRenderer(page).Mount("#app");
+
+        Assert.Equal(1, Guest.Made);
+        Assert.Equal(0, Guest.Disposed);
+
+        page.Show = false;
+        PageRenderer.PaintIfMounted();
+
+        Assert.Equal(1, Guest.Disposed);
+
+        // A second paint does not dispose it again.
+        PageRenderer.PaintIfMounted();
+        Assert.Equal(1, Guest.Disposed);
+
+        // A return to the page makes a new instance, not the disposed one.
+        page.Show = true;
+        PageRenderer.PaintIfMounted();
+
+        Assert.Equal(2, Guest.Made);
+        Assert.Equal(1, Guest.Disposed);
+    }
+
+    [Fact]
+    public void AControlAndTheFirstControlItRendersKeepSeparateInstances()
+    {
+        // A shell and the control it renders first can take the same place in
+        // the page. One key for both made each paint start both again, so they
+        // lost their state. The page mounts once and paints twice.
+        Wrapper.Made = 0;
+        Inner.Made = 0;
+
+        DomBackend.Created.Clear();
+        new PageRenderer(new WrapperHost()).Mount("#app");
+        PageRenderer.PaintIfMounted();
+
+        Assert.Equal(1, Wrapper.Made);
+        Assert.Equal(1, Inner.Made);
+    }
+
+    [Fact]
+    public void AClickListenerCallsTheCallbackOfTheLatestPaint()
+    {
+        // A slot stays between paints, so a listener that kept the callback of
+        // the first paint would act on a control that the page no longer shows.
+        var page = new ChangingClickHost();
+        var made = MountPage(page);
+
+        var button = made.Find(item => item.Tag == "button");
+        Assert.NotNull(button);
+
+        page.Name = "second";
+        PageRenderer.PaintIfMounted();
+
+        button!.Click();
+
+        Assert.Equal("second", ChangingClickHost.Last);
+        Assert.Single(button.Clicks);
+    }
+
+    [Fact]
     public void AClickHandlerDoesNotAskForText()
     {
         var callback = EventCallback.Factory.Create(this, () => { });
@@ -233,6 +303,116 @@ public sealed class RendererTests
         Assert.Equal("one", Assert.IsType<TextNode>(p.Children[0]).Text);
         Assert.Equal("br", Assert.IsType<ElementNode>(p.Children[1]).Tag);
         Assert.Equal("two", Assert.IsType<TextNode>(p.Children[2]).Text);
+    }
+
+    /// <summary>A page that shows its guest only while Show is true.</summary>
+    private sealed class GuestHost : ComponentBase
+    {
+        public bool Show { get; set; } = true;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            // A gate or a view sits under an element, as it does in a page. The
+            // page renders it while it fills the element, not in Build.
+            builder.OpenElement(0, "div");
+
+            if (Show)
+            {
+                builder.OpenComponent<Guest>(1);
+                builder.CloseComponent();
+            }
+
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class Guest : ComponentBase, IDisposable
+    {
+        public static int Made { get; set; }
+
+        public static int Disposed { get; set; }
+
+        protected override void OnInitialized() => Made++;
+
+        public void Dispose() => Disposed++;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "span");
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page whose shell renders a wrapper in its first place.</summary>
+    private sealed class WrapperHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Shell>(0);
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A shell whose first rendered control is the wrapper.</summary>
+    private sealed class Shell : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Wrapper>(0);
+            builder.AddAttribute(1, "Child", (RenderFragment)(inner =>
+            {
+                inner.OpenComponent<Inner>(0);
+                inner.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }
+    }
+
+    private sealed class Wrapper : ComponentBase
+    {
+        public static int Made { get; set; }
+
+        [Parameter]
+        public RenderFragment? Child { get; set; }
+
+        protected override void OnInitialized() => Made++;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "section");
+            builder.AddContent(1, Child);
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class Inner : ComponentBase
+    {
+        public static int Made { get; set; }
+
+        protected override void OnInitialized() => Made++;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "span");
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page whose click handler changes between paints.</summary>
+    private sealed class ChangingClickHost : ComponentBase
+    {
+        public static string Last { get; set; } = string.Empty;
+
+        public string Name { get; set; } = "first";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            var name = Name;
+
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create(this, () => Last = name));
+            builder.CloseElement();
+        }
     }
 
     /// <summary>A page whose row takes the toggle event, as @ontoggle does.</summary>

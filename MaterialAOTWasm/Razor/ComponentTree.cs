@@ -17,9 +17,45 @@ public sealed class ComponentTree
     // A child component keeps its instance between builds, so its own state stays.
     private readonly Dictionary<string, ComponentBase> _children = new(StringComparer.Ordinal);
 
+    // The controls the page visited in this paint. A control that no paint uses
+    // has left the page, so its clean-up runs and the page drops it.
+    private readonly HashSet<string> _used = new(StringComparer.Ordinal);
+
     // The parameters of each type, found once. The lookup walks the list because
     // an ahead-of-time build has no name index for GetProperty(name).
     private static readonly Dictionary<Type, Parameters> Writable = new();
+
+    /// <summary>
+    /// Starts a paint. Every control that the paint renders is marked as used.
+    /// A control under an element is rendered while the page is filled, not in
+    /// <see cref="Build"/>, so the mark must last for the whole paint.
+    /// </summary>
+    public void BeginPaint() => _used.Clear();
+
+    /// <summary>
+    /// Ends a paint. A control that the paint did not use has left the page: its
+    /// clean-up runs once and the page drops it, so a listener or a timer of a
+    /// dead control does not stay.
+    /// </summary>
+    public void EndPaint()
+    {
+        if (_used.Count == _children.Count) return;
+
+        List<string>? gone = null;
+        foreach (var pair in _children)
+        {
+            if (_used.Contains(pair.Key)) continue;
+            (gone ??= new List<string>()).Add(pair.Key);
+        }
+
+        if (gone is null) return;
+
+        foreach (var key in gone)
+        {
+            if (!_children.Remove(key, out var instance)) continue;
+            if (instance is IDisposable disposable) disposable.Dispose();
+        }
+    }
 
     /// <summary>Builds the page and gives back the nodes it renders.</summary>
     public List<RenderNode> Build(ComponentBase root)
@@ -75,10 +111,18 @@ public sealed class ComponentTree
     /// <summary>Gives the component its parameters and asks it to render.</summary>
     private IReadOnlyList<RenderNode> Rendered(ComponentNode node, string path)
     {
-        if (!_children.TryGetValue(path, out var instance) || instance.GetType() != node.Type)
+        // The path alone is not enough: a control and the first control it renders
+        // can sit at the same place in the page, so one would overwrite the other
+        // on every paint and both would start again. The type and the sequence of
+        // the node make the key its own, and both stay the same between paints.
+        var key = path + "|" + node.Type.Name + "|" + node.Sequence;
+        _used.Add(key);
+
+        var known = _children.TryGetValue(key, out var instance);
+        if (!known || instance!.GetType() != node.Type)
         {
             instance = node.Create();
-            _children[path] = instance;
+            _children[key] = instance;
         }
 
         var properties = Properties(node);

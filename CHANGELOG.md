@@ -7,6 +7,21 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.2
+
+- The `.razor` renderer runs the clean-up of a control that leaves the page and
+  drops the control. `AuthorizeView` and `PageGate` stop listening to
+  `Session.Changed` when their page removes them, so a dead view or gate does
+  not stay in the tree. A control that comes back is a new instance.
+
+## 0.4.1
+
+- The `.razor` renderer gives an event listener the callback of the latest
+  paint. A listener that kept the callback of the first paint made a reused
+  element, or a new instance of a control, act on a control that the page no
+  longer showed: a table sort, a tab pick and a row click could go to an old
+  control. A slot now lets go of its listeners when the page removes it.
+
 ## 0.4.0
 
 Events that a page could not hear before. Each one is a chainable `On*` call
@@ -68,7 +83,7 @@ One package for each path. The runtime of `MaterialAOTWasm.Base` now travels
 inside `MaterialAOTWasm.Web`, and so inside `MaterialAOTWasm.Controls`, so an
 app references one package and not two.
 
-- `MaterialAOTWasm.Web` carries the 102 `.razor` controls, the event handler
+- `MaterialAOTWasm.Web` carries the `.razor` controls, the event handler
   names, the DOM layer, the theme, the stylesheet and the build steps.
   `dotnet new mataotrazor` references it alone.
 - `MaterialAOTWasm.Controls` carries the same runtime and every control as one
