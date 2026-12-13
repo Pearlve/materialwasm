@@ -218,7 +218,9 @@ Blaizio user does not recognize it.
    package, so the props name them where they are, and the link step looks again
    when it runs, because a file found at evaluation time is not always there. A
    project with only package references published one `pkgrazor.wasm` of
-   822,946 bytes with no `_framework` folder.
+   822,946 bytes with no `_framework` folder. The DLL spike in `spike/razor-dll/`
+   builds the whole page the same way: one module, `RazorDllApp.wasm`, of
+   3,122,587 bytes.
 5. **The tool: done.** `material add button --razor` copies `Button.razor` from
    `MaterialAOTWasm.Web/Razor/`, records its hash in `material.json` like a C# file, and
    tops up `_Imports.razor` beside it with `@using Microsoft.AspNetCore.Components`
@@ -227,11 +229,13 @@ Blaizio user does not recognize it.
    user's edits, for a `.razor` file as for a C# file. A C# file and a `.razor`
    file may carry the same name: without `--razor` the C# file is copied, so
    `material add button` behaves as it did before this step.
-6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 93 files,
-   one for each control that draws markup, on the same `md-*` classes the
-   stylesheet has. The set compiles in one project against `MaterialAOTWasm.Base`,
-   and `material add <name> --razor` copies any of them. The field caret is safe:
-   a paint diffs the slot tree and keeps the node, so the focus and the caret stay.
+6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 115
+   files: 111 controls that draw markup, on the same `md-*` classes the
+   stylesheet has, and the four files they share (`_Imports`,
+   `MaterialControl`, `DataForm` and `ValidationMessage`). The set compiles in
+   one project against `MaterialAOTWasm.Base`, and `material add <name> --razor`
+   copies any of them. The field caret is safe: a paint diffs the slot tree and
+   keeps the node, so the focus and the caret stay.
 
    The rules the whole set follows, because one file must compile alone against
    the stub and the Razor pass must read it with the real ASP.NET types:
@@ -261,12 +265,12 @@ Blaizio user does not recognize it.
    `Confirm.razor`: a dialog with a title, a message and two answers, and Escape
    answers no.
 
-   `MaterialAotRazorSite/` shows the whole set on one page. It takes all 93 files
+   `MaterialAotRazorSite/` shows the whole set on one page. It takes all 115 files
    from the `MaterialAOTWasm.Web` library, which sets `MaterialRazorLibrary` and
    adds them to the Razor pass under `Components/Material`, so the site holds no
    copy. Seven section files use every one of them. It publishes as one module of
-   about 2.6 MB with no `_framework` folder, and the page shows each control with
-   its icon. Two faults came out of
+   3,124,614 bytes (about 3.1 MB) with no `_framework` folder, and the page shows
+   each control with its icon. Two faults came out of
    it. A `MarkupString?` parameter arrived boxed, so `AddContent(int, object?)`
    escaped it and an icon showed as text. And the DOM layer made an `svg` with
    `createElement`, which gives an HTML unknown element that draws nothing. Both
