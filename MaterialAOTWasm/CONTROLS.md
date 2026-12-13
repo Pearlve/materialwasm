@@ -1166,7 +1166,7 @@ public DescriptionList()
 
 ```csharp
 var details = new DescriptionList()
-    .Add("Package", "MaterialAOTWasm 0.1.2")
+    .Add("Package", "MaterialAOTWasm 0.4.2")
     .Add("Runtime", "NativeAOT-LLVM, wasm32");
 page.Add(details.Root);
 ```
@@ -1198,7 +1198,7 @@ public enum CardVariant { Elevated, Filled, Outlined }
 
 ```csharp
 var card = new Card(CardVariant.Outlined)
-    .Title("Release 0.1.2")
+    .Title("Release 0.4.2")
     .Subtitle("Ahead-of-time package")
     .Body("One wasm module, no JavaScript framework.")
     .Actions(new Button("Open", ButtonVariant.Text, () => Aot.Log("open")).Root);
@@ -1288,7 +1288,7 @@ var table = new Table("Name", "Owner", "State");
 var row = table.AddRow("Site", "Pearlve", "Live");
 table.RowDetails(row, new DescriptionList()
     .Add("Built", "Today")
-    .Add("Size", "1.8 MB")
+    .Add("Size", "2.1 MB")
     .Root);
 ```
 
