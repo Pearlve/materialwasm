@@ -124,6 +124,62 @@ public sealed class RendererTests
     }
 
     [Fact]
+    public void AnAuthorizeViewThatLeavesThePageStopsListeningToTheSession()
+    {
+        // The razor view listens to Session.Changed, so a sign-in shows at once.
+        // When the page removes it, its Dispose must stop that listener, or a
+        // dead view hears every sign-in for the life of the app. The test uses
+        // the view of the package, not a stand-in.
+        Assert.Empty(ListeningViews());
+
+        var page = new ViewHost();
+        DomBackend.Created.Clear();
+        new PageRenderer(page).Mount("#app");
+
+        var view = Assert.Single(ListeningViews());
+        Assert.False(view.Allowed);
+
+        // A second paint keeps the one listener, not two.
+        PageRenderer.PaintIfMounted();
+        Assert.Single(ListeningViews());
+
+        page.Show = false;
+        PageRenderer.PaintIfMounted();
+
+        Assert.Empty(ListeningViews());
+
+        // A paint with no view adds no listener.
+        PageRenderer.PaintIfMounted();
+        Assert.Empty(ListeningViews());
+
+        // A return to the page makes a new view, and that one listens.
+        page.Show = true;
+        PageRenderer.PaintIfMounted();
+
+        var again = Assert.Single(ListeningViews());
+        Assert.NotSame(view, again);
+    }
+
+    /// <summary>The AuthorizeView controls that listen to the session now.</summary>
+    private static List<MaterialTests.Razor.AuthorizeView> ListeningViews()
+    {
+        // The event keeps its listeners in one delegate. A view's handler points
+        // at the view, so the list says which views are still on a page.
+        var field = typeof(Session).GetField("Changed",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+
+        var views = new List<MaterialTests.Razor.AuthorizeView>();
+        if (field?.GetValue(null) is not Action handlers) return views;
+
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            if (handler.Target is MaterialTests.Razor.AuthorizeView view) views.Add(view);
+        }
+
+        return views;
+    }
+
+    [Fact]
     public void AControlAndTheFirstControlItRendersKeepSeparateInstances()
     {
         // A shell and the control it renders first can take the same place in
@@ -339,6 +395,32 @@ public sealed class RendererTests
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenElement(0, "span");
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that shows the razor view only while Show is true.</summary>
+    private sealed class ViewHost : ComponentBase
+    {
+        public bool Show { get; set; } = true;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            // The view sits under an element, as it does in a page.
+            builder.OpenElement(0, "div");
+
+            if (Show)
+            {
+                builder.OpenComponent<MaterialTests.Razor.AuthorizeView>(1);
+                builder.AddAttribute(2, "Roles", "Admin");
+                builder.AddAttribute(3, "ChildContent", (RenderFragment)(inner =>
+                {
+                    inner.OpenElement(0, "span");
+                    inner.CloseElement();
+                }));
+                builder.CloseComponent();
+            }
+
             builder.CloseElement();
         }
     }
