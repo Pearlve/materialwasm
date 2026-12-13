@@ -276,12 +276,44 @@ public sealed class PageRenderer
             (stale ??= new List<string>()).Add(name);
         }
 
-        if (stale is null) return;
-
-        foreach (var name in stale)
+        if (stale is not null)
         {
-            slot.Dom.RemoveAttr(name);
-            held.Remove(name);
+            foreach (var name in stale)
+            {
+                slot.Dom.RemoveAttr(name);
+                held.Remove(name);
+            }
+        }
+
+        DropGoneHandlers(slot, attributes);
+    }
+
+    /// <summary>
+    /// Drops the listener and the callback of an event the tree no longer has. A
+    /// control that loses a handler would otherwise keep its listener, and the
+    /// callback would hold the control for the life of the page.
+    /// </summary>
+    private static void DropGoneHandlers(Slot slot, List<AttributeEntry> attributes)
+    {
+        var events = slot.HeldEvents;
+        if (events is null || events.Count == 0) return;
+
+        List<string>? gone = null;
+        foreach (var name in events.Keys)
+        {
+            if (HasHandler(attributes, name)) continue;
+            (gone ??= new List<string>()).Add(name);
+        }
+
+        if (gone is null) return;
+
+        foreach (var name in gone)
+        {
+            events.Remove(name);
+            if (slot.HeldBindings is not null && slot.HeldBindings.Remove(name, out var binding))
+            {
+                binding.Subscription.Dispose();
+            }
         }
     }
 
@@ -292,6 +324,18 @@ public sealed class PageRenderer
         {
             if (attribute.Name != name) continue;
             return attribute.Value is not IEventCallback;
+        }
+
+        return false;
+    }
+
+    /// <summary>True when the element still carries this name as a handler.</summary>
+    private static bool HasHandler(List<AttributeEntry> attributes, string name)
+    {
+        foreach (var attribute in attributes)
+        {
+            if (attribute.Name != name) continue;
+            return attribute.Value is IEventCallback;
         }
 
         return false;

@@ -13,6 +13,10 @@ mergeInto(LibraryManager.library, {
     // so an id that a stop already used names nothing and cannot touch the
     // listener that took its slot.
     serials: {},
+    // The slot of each live element, by its handle. A release deletes the entry,
+    // so a handle that a release already used names nothing and cannot touch the
+    // element that took its slot.
+    elementSlots: {},
     nextSerial: 1,
     scratch: 0,
     size: 0,
@@ -21,23 +25,33 @@ mergeInto(LibraryManager.library, {
     needed: 0,
   },
 
+  // The element of a handle, or null. The handle is a serial, so a handle that
+  // a release already used names no element, even when its slot is in use.
   $domGet: function (handle) {
-    return domState.elements[handle] || null;
+    var slot = domState.elementSlots[handle];
+    return slot === undefined ? null : (domState.elements[slot] || null);
   },
 
 
 
+  // Keeps one element in a slot that a release gave back when there is one, so a
+  // page that makes and removes nodes does not grow the table. The handle it
+  // gives back is a serial and not the slot, so a handle that C# still holds
+  // after a release never names the element that took its place.
   $domPut__deps: ["$domState"],
   $domPut: function (element) {
-    var handle = domState.freeElements.pop();
-    if (handle === undefined) {
-      handle = domState.elements.length;
+    var slot = domState.freeElements.pop();
+    if (slot === undefined) {
+      slot = domState.elements.length;
       domState.elements.push(element);
     } else {
-      domState.elements[handle] = element;
+      domState.elements[slot] = element;
     }
+
+    var handle = domState.nextSerial++;
+    domState.elementSlots[handle] = slot;
     // The element keeps its own handle, so a release can find its children.
-    element.__mdHandle = handle;
+    element.__mdSerial = handle;
     return handle;
   },
 
@@ -872,25 +886,35 @@ mergeInto(LibraryManager.library, {
   },
 
   // Lets go of the handles of one element and every element under it, so a
-  // subtree that leaves the page can be collected. C# never uses a released
-  // handle again.
+  // subtree that leaves the page can be collected. The handle is a serial, so a
+  // handle that a release already used, or that C# calls again by mistake, finds
+  // no element and cannot give back the slot of the element that holds it now.
   dom_release__deps: ["$domState"],
   dom_release: function (handle) {
-    var element = domState.elements[handle];
+    var slot = domState.elementSlots[handle];
+    if (slot === undefined) return;
+
+    delete domState.elementSlots[handle];
+    var element = domState.elements[slot];
     if (!element) return;
-    domState.elements[handle] = null;
-    domState.freeElements.push(handle);
-    element.__mdHandle = undefined;
+
+    domState.elements[slot] = null;
+    domState.freeElements.push(slot);
+    element.__mdSerial = undefined;
+
     var children = element.getElementsByTagName("*");
     for (var i = 0; i < children.length; i++) {
-      var h = children[i].__mdHandle;
+      var h = children[i].__mdSerial;
       if (h === undefined) continue;
-      // A child that a release already let go has no slot to give back.
-      if (domState.elements[h]) {
-        domState.elements[h] = null;
-        domState.freeElements.push(h);
+      var childSlot = domState.elementSlots[h];
+      if (childSlot === undefined) continue;
+      delete domState.elementSlots[h];
+      // A child that a release already let go has no element to give back.
+      if (domState.elements[childSlot]) {
+        domState.elements[childSlot] = null;
+        domState.freeElements.push(childSlot);
       }
-      children[i].__mdHandle = undefined;
+      children[i].__mdSerial = undefined;
     }
   },
 

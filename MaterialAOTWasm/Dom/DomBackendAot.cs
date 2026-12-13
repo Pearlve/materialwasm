@@ -295,21 +295,33 @@ internal static unsafe class DomBackend
     {
         var id = Callbacks.Add(handler);
         var listener = DomOnEnter(H(element), &InvokeAction, id);
-        return new Subscription(() => DomOff(listener));
+        return new Subscription(() =>
+        {
+            DomOff(listener);
+            Callbacks.Remove(id);
+        });
     }
 
     public static Subscription OnSubmit(object form, Action handler)
     {
         var id = Callbacks.Add(handler);
         var listener = DomOnSubmit(H(form), &InvokeAction, id);
-        return new Subscription(() => DomOff(listener));
+        return new Subscription(() =>
+        {
+            DomOff(listener);
+            Callbacks.Remove(id);
+        });
     }
 
     public static Subscription OnKey(object element, Action<string> handler)
     {
         var id = Callbacks.Add(handler);
         var listener = DomOnKey(H(element), &InvokeValue, id);
-        return new Subscription(() => DomOff(listener));
+        return new Subscription(() =>
+        {
+            DomOff(listener);
+            Callbacks.Remove(id);
+        });
     }
 
     public static Subscription After(int ms, Action handler)
