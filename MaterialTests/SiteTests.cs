@@ -107,6 +107,63 @@ public sealed class SiteTests
         }
     }
 
+    [Fact]
+    public void TheRazorGateTakesACardWithTheSlotOfThePage()
+    {
+        // The demo sites show the card on its own, so no page puts a card with the
+        // slot of the page inside a gate. This check builds that pair with the Razor
+        // pass, as an app does, so the gate and the card must fit each other.
+        var root = Root();
+        var folder = Path.Combine(Path.GetTempPath(), "material-razor-gate-" + Guid.NewGuid().ToString("N"));
+        var pass = Path.Combine(root, "MaterialAOTWasm", "buildTransitive", "razor-pass");
+        var razor = Path.Combine(root, "MaterialAOTWasm.Web", "Razor");
+
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            // The pass, without the bin and work folders of another build.
+            foreach (var file in Directory.GetFiles(pass))
+            {
+                File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+            }
+
+            // The two controls and the names every page imports.
+            foreach (var name in new[] { "_Imports.razor", "PageGate.razor", "SignInCard.razor" })
+            {
+                File.Copy(Path.Combine(razor, name), Path.Combine(folder, name));
+            }
+
+            // The page that puts them together, with one control in the slot.
+            File.Copy(
+                Path.Combine(root, "MaterialTests", "Data", "SignInGate.razor"),
+                Path.Combine(folder, "SignInGate.razor"));
+
+            var (code, output) = Run("dotnet", "build RazorPass.csproj -c Release --nologo -v:q", folder);
+
+            Assert.True(code == 0, "A card with the slot of the page must build inside a gate.\n" + output);
+
+            // A name that finds no component falls back to plain markup with this
+            // warning, so the pair must build without it.
+            Assert.DoesNotContain("RZ10012", output, StringComparison.Ordinal);
+
+            // The generated C# gives the gate its Login and the card its Extra, so
+            // the one slot of the card sits inside a gate.
+            var page = Directory.GetFiles(
+                Path.Combine(folder, "work", "gen"), "SignInGate_razor.g.cs", SearchOption.AllDirectories);
+
+            Assert.Single(page);
+
+            var generated = File.ReadAllText(page[0]);
+            Assert.Contains("\"Login\"", generated, StringComparison.Ordinal);
+            Assert.Contains("\"Extra\"", generated, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
     /// <summary>Runs a command and gives its exit code and its output.</summary>
     private static (int Code, string Output) Run(string file, string arguments, string folder)
     {
