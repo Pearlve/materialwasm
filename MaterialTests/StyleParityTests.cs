@@ -81,9 +81,9 @@ public sealed class StyleParityTests
         Collect(CsharpClasses(), used);
 
         // A scan that finds nothing proves nothing: an empty set needs no style,
-        // so the two paths must give names and the stylesheet must give rules.
+        // so the two paths must give names. A stylesheet scan that goes wrong
+        // fails on its own, because then every name is unknown.
         Assert.True(used.Count > 0, "The scan found no md-* class in a control.");
-        Assert.True(styled.Count > 0, "The scan found no md-* rule in material.css.");
 
         var unknown = used.Keys
             .Where(name => !Styled(name, styled))
@@ -118,8 +118,8 @@ public sealed class StyleParityTests
     private static bool Styled(string name, HashSet<string> styled)
     {
         return styled.Contains(name) ||
-               styled.Any(other => other.StartsWith(name + "-", StringComparison.Ordinal) ||
-                                   other.StartsWith(name + "_", StringComparison.Ordinal));
+               styled.Any(other => other.Length > name.Length && other.StartsWith(name, StringComparison.Ordinal) &&
+                                   (other[name.Length] == '-' || other[name.Length] == '_'));
     }
 
     private static void Collect(Dictionary<string, string[]> source, SortedDictionary<string, SortedSet<string>> into)
@@ -169,7 +169,7 @@ public sealed class StyleParityTests
             var name = Path.GetFileName(file);
 
             // bin and obj hold what the build wrote, not a control.
-            if (name.Length == 0 || file.Contains(@"\bin\", StringComparison.OrdinalIgnoreCase) ||
+            if (file.Contains(@"\bin\", StringComparison.OrdinalIgnoreCase) ||
                 file.Contains(@"\obj\", StringComparison.OrdinalIgnoreCase)) continue;
 
             var text = File.ReadAllText(file);
@@ -188,7 +188,7 @@ public sealed class StyleParityTests
                 .Select(match => match.Value)
                 .ToArray();
 
-            found[name] = words.SelectMany(Classes).Distinct(StringComparer.Ordinal).ToArray();
+            found[name] = words.SelectMany(Classes).ToArray();
         }
 
         return found;
@@ -211,7 +211,7 @@ public sealed class StyleParityTests
             names.Add(name);
         }
 
-        return names.Distinct(StringComparer.Ordinal).ToArray();
+        return names.ToArray();
     }
 
     private static string Root()
