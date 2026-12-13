@@ -7,9 +7,9 @@ using System.Text.RegularExpressions;
 namespace MaterialTests;
 
 /// <summary>
-/// README.md tells a new user the version, how many .razor controls there are
-/// and where they live. These tests read the same facts from the source, so a
-/// release or a new control cannot leave the page behind.
+/// README.md and DESIGN.md tell a new user the version, how many .razor
+/// controls there are and where they live. These tests read the same facts from
+/// the source, so a release or a new control cannot leave the pages behind.
 /// </summary>
 public sealed class ReadmeTests
 {
@@ -44,26 +44,63 @@ public sealed class ReadmeTests
     }
 
     [Fact]
-    public void TheReadmeStatesTheControlCount()
+    public void EveryCurrentDocumentStatesTheControlCount()
     {
-        var count = ControlCount();
-        var readme = Readme();
+        // Each sentence of a document that gives the number, and the words that
+        // say which fact it is. A document that drops its sentence fails here
+        // too, because a page with no number cannot fall behind: it cannot tell
+        // a reader how many controls there are.
+        var sentences = new Dictionary<string, string[]>
+        {
+            ["README.md"] = new[]
+            {
+                @"`MaterialAOTWasm\.Web/Razor/` has (\d+)\s+of them",
+                @"takes all (\d+)\s+controls",
+            },
+            ["DESIGN.md"] = new[]
+            {
+                @"`MaterialAOTWasm\.Web/Razor/` holds (\d+) control files",
+            },
+        };
 
-        // The sentence that offers the .razor files, and the sentence that says
-        // the site takes them all.
-        var offered = Regex.Match(readme, @"`MaterialAOTWasm\.Web/Razor/` has (\d+)");
-        var taken = Regex.Match(readme, @"takes all (\d+)\s+controls");
+        var count = ControlCount().ToString();
+        var missing = new List<string>();
+        var wrong = new List<string>();
 
-        Assert.True(offered.Success, "README.md says how many .razor controls the Razor folder has.");
-        Assert.True(taken.Success, "README.md says how many controls the .razor site takes.");
+        foreach (var document in sentences)
+        {
+            var text = File.ReadAllText(Path.Combine(Root(), document.Key));
 
-        Assert.True(
-            offered.Groups[1].Value == count.ToString(),
-            "README.md offers " + offered.Groups[1].Value + " .razor controls, and the folder has " + count + ".");
+            foreach (var sentence in document.Value)
+            {
+                var match = Regex.Match(text, sentence);
 
-        Assert.True(
-            taken.Groups[1].Value == count.ToString(),
-            "README.md gives the site " + taken.Groups[1].Value + " controls, and the folder has " + count + ".");
+                if (!match.Success) missing.Add(document.Key + " / " + sentence);
+                else if (match.Groups[1].Value != count) wrong.Add(document.Key + " says " + match.Groups[1].Value);
+            }
+        }
+
+        Assert.True(missing.Count == 0, "These documents no longer give the number of .razor controls: " +
+            string.Join("; ", missing) + ".");
+        Assert.True(wrong.Count == 0, "The Razor folder has " + count + " controls, and these lines say another " +
+            "number: " + string.Join("; ", wrong) + ".");
+    }
+
+    [Fact]
+    public void TheReadmeHasOneSectionForEachHeading()
+    {
+        // Two sections with one heading, as the two License sections that once
+        // closed the page, put the facts of one subject in two places, and a
+        // reader finds only half of them.
+        var repeated = Regex.Matches(Readme(), @"^## +(.+?)\s*$", RegexOptions.Multiline)
+            .Select(match => match.Groups[1].Value)
+            .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .ToArray();
+
+        Assert.True(repeated.Length == 0,
+            "README.md has more than one section with these headings: " + string.Join(", ", repeated) + ".");
     }
 
     [Fact]

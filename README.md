@@ -15,7 +15,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.4.0  
+**Version:** 0.4.1  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -475,16 +475,11 @@ narrow.
 ## License
 
 MaterialWasm is released under the [MIT License](LICENSE). You may use it,
-change it, and sell it, for commercial work.
+change it and sell it, including for commercial work, provided the copyright
+notice stays.
 
 The build uses NativeAOT-LLVM and no NetWasm code, so it carries no NetWasm
 license terms.
-
-## License
-
-Released under the [MIT License](LICENSE). You may use, modify and redistribute
-the library and demo freely, including commercially, provided the copyright
-notice is retained.
 
 Third-party notice: the inline SVG paths in
 `MaterialWasm/Dom/MaterialIcons.cs` are generated from Google's Material Design
