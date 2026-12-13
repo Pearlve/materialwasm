@@ -340,7 +340,7 @@ controls from the `MaterialAOTWasm.Web` library, not from copies: the project
 sets `<MaterialRazorLibrary>true</MaterialRazorLibrary>`, and
 `MaterialAOTWasm.Web.props` adds the files to the Razor pass under
 `Components/Material`. Seven section files use every one of them. `dotnet
-publish -c Release -o out` makes one module of about 2.6 MB with no `_framework`
+publish -c Release -o out` makes one module of about 3.1 MB with no `_framework`
 folder, and the page shows each control with its icon.
 
 ## Using the library
@@ -459,9 +459,16 @@ narrow.
 ## Verification
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
-  Emscripten pack. The `.razor` control site is one module of 2,595,816 bytes
-  (about 2.5 MB), the C# page is one module of about 1.9 MB, and neither has a
-  `_framework` folder. The stylesheet is 112,868 bytes.
+  Emscripten pack. The `.razor` control site is one module of 3,124,614 bytes
+  (about 3.1 MB), the C# page is one module of 2,099,296 bytes (about 2.1 MB),
+  and neither has a `_framework` folder. The stylesheet is 130,306 bytes (about
+  130 KB).
+- To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
+  `bash MaterialAOTSite/build.sh`, then `wc -c` on
+  `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,
+  `MaterialAOTSite/out/MaterialAOTSite.wasm` and
+  `MaterialAotRazorSite/out/material.css`. The publish copies the stylesheet
+  from `MaterialWasm/wwwroot/material.css`.
 - A headless Chromium test loaded the `.razor` control site over a static
   server: all seven sections and 83 icons are in the rendered DOM, and typing in
   the email field reached the page and painted back.
