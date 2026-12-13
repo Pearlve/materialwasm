@@ -65,9 +65,9 @@ public sealed class SiteTests
         var entries = Regex.Matches(info, "\\(\"([^\"]+)\", \"([a-z_]+)\", \"([a-z0-9-]+)\"\\),");
         var ids = new HashSet<string>();
 
-        // The C# page lists 100 cards: the 98 .razor controls, less the two the
-        // C# page does not have, plus the three it has and the library does not,
-        // plus the async job card that shows a timer.
+        // The C# page lists 100 cards. The library holds 111 .razor controls, and
+        // the page leaves some of them out and adds the helpers it draws itself,
+        // such as the async job card that shows a timer.
         Assert.Equal(100, entries.Count);
         foreach (Match entry in entries)
         {
