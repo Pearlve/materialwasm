@@ -13,6 +13,7 @@ namespace MaterialTests;
 /// instance between paints, and a change handler reads the field text. A
 /// parameter that no property takes must stop the build, not vanish.
 /// </summary>
+[Collection("session")]
 public sealed class RendererTests
 {
     [Fact]
@@ -130,6 +131,10 @@ public sealed class RendererTests
         // When the page removes it, its Dispose must stop that listener, or a
         // dead view hears every sign-in for the life of the app. The test uses
         // the view of the package, not a stand-in.
+        // The session is global, so no other test may leave a person in it.
+        Session.SignOut();
+        Policies.Clear();
+
         Assert.Empty(ListeningViews());
 
         var page = new ViewHost();

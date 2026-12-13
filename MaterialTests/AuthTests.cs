@@ -10,6 +10,7 @@ namespace MaterialTests;
 /// a person in, and the token. The test back end answers the requests of the
 /// page, so a test reads what the page sent and says what the API says.
 /// </summary>
+[Collection("session")]
 public sealed class AuthTests
 {
     public AuthTests()
