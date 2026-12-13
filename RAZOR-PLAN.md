@@ -276,7 +276,7 @@ Blaizio user does not recognize it.
    adds them to the Razor pass under `Components/Material`, so the site holds no
    copy. The page draws 109 of the 111 controls, in eleven section files and in
    `Site.razor`; `PageGate` and `FormRules` have no spot on the page. It
-   publishes as one module of 3,124,614 bytes (about 3.1 MB) with no
+   publishes as one module of 3,126,035 bytes (about 3.1 MB) with no
    `_framework` folder, and the page shows the controls with their icons. Two
    faults came out of it. A `MarkupString?` parameter arrived boxed, so
    `AddContent(int, object?)` escaped it and an icon showed as text. And the
