@@ -246,7 +246,7 @@ internal static class ComponentsSection
         demo.Add(tree.Root);
 
         var details = new DescriptionList()
-            .Add("Package", "MaterialAOTWasm 0.1.2")
+            .Add("Package", "MaterialAOTWasm 0.4.2")
             .Add("Runtime", "NativeAOT-LLVM, wasm32")
             .Add("Module", "2.1 MB, one file");
         demo.Add(details.Root);
