@@ -602,6 +602,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-field--error .md-field__label,
 .md-field--error .md-field__support { color: var(--md-error); }
 .md-field--error .md-field__input:focus + .md-field__label { color: var(--md-error); }
+/* A field that marks only its message, as the .razor controls do. */
+.md-field__support--error { color: var(--md-error); }
 .md-field--filled.md-field--error .md-field__input,
 .md-field--filled.md-field--error .md-field__input:focus { border-bottom-color: var(--md-error); }
 
