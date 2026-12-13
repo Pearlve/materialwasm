@@ -1,0 +1,28 @@
+@* A row of avatars that overlap, with a count for the people beyond the limit. *@
+<div class="md-avatar-group@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
+    @ChildContent
+    @if (Hidden > 0)
+    {
+        <span class="md-avatar md-avatar--more">+@Hidden</span>
+    }
+</div>
+
+@code {
+    /// <summary>The avatars to show, which are the first <c>Max</c> of <c>Count</c>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The whole number of people. 0 counts the avatars you put inside.</summary>
+    [Parameter] public int Count { get; set; }
+
+    /// <summary>The number of avatars to show before the count. 0 shows every one.</summary>
+    [Parameter] public int Max { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    /// <summary>The number of people that the last avatar stands for.</summary>
+    private int Hidden => Max > 0 && Count > Max ? Count - Max : 0;
+}

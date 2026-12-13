@@ -22,23 +22,52 @@ public sealed class PageRenderer
     // The page as one list of nodes, with the child components it holds.
     private readonly ComponentTree _tree = new();
 
+    // The page on screen, so a timer's handler can ask for a paint of its own.
+    private static PageRenderer? _current;
+
+    // True while a paint runs, which stops a control's StateHasChanged from
+    // starting another one.
+    private bool _painting;
+
+
     public PageRenderer(ComponentBase component)
     {
         _component = component;
         _host = Dom.Div();
+        _current = this;
+    }
+
+    /// <summary>
+    /// Paints the page again when a control asks for it outside an event, such
+    /// as from the handler of a timer. An event paints by itself.
+    /// </summary>
+    public static void PaintIfMounted()
+    {
+        if (_current is null || _current._painting) return;
+        _current.Paint();
     }
 
     /// <summary>Puts the page under a selector and paints it once.</summary>
     public void Mount(string selector)
     {
         Dom.Mount(selector, _host);
+
+        // The page itself sets up before its first paint, as a child does.
+        _component.NotifyInitialized();
         Paint();
     }
 
     /// <summary>Builds the tree again and updates the page to match.</summary>
     public void Paint()
     {
-        Sync(_host, _slots, _tree.Build(_component), string.Empty);
+        _painting = true;
+        try
+        {
+            _tree.BeginPaint();
+            Sync(_host, _slots, _tree.Build(_component), string.Empty);
+            _tree.EndPaint();
+        }
+        finally { _painting = false; }
     }
 
     private void Sync(DomNode parent, List<Slot> old, List<RenderNode> nodes, string path)
@@ -66,6 +95,7 @@ public sealed class PageRenderer
         while (old.Count > nodes.Count)
         {
             var last = old[old.Count - 1];
+            Release(last);
             Dom.Remove(last.Dom.Handle);
             old.RemoveAt(old.Count - 1);
         }
@@ -126,16 +156,37 @@ public sealed class PageRenderer
         }
 
         Sync(slot.Dom, slot.Children, _tree.Flattened(element.Children, path), path);
+
+        // A select takes its value only after its options exist. The value went in
+        // before them, so it goes in again now, or the page shows the first option.
+        if (element.Tag == "select" && slot.Attributes.TryGetValue("value", out var chosen) && chosen is not null)
+        {
+            slot.Dom.SetAttr("value", chosen);
+        }
     }
 
     private static void DropChildren(Slot slot)
     {
         foreach (var child in slot.Children)
         {
+            Release(child);
             Dom.Remove(child.Dom.Handle);
         }
 
         slot.Children.Clear();
+    }
+
+    /// <summary>
+    /// Lets the page and the callback table go of a subtree that leaves the
+    /// page, so a removed control does not stay in memory.
+    /// </summary>
+    private static void Release(Slot slot)
+    {
+        foreach (var child in slot.Children) Release(child);
+
+        foreach (var binding in slot.Bindings.Values) binding.Subscription.Dispose();
+        slot.Bindings.Clear();
+        slot.Events.Clear();
     }
 
     private void SyncAttributes(Slot slot, ElementNode element)
@@ -176,55 +227,77 @@ public sealed class PageRenderer
         }
     }
 
+    /// <summary>
+    /// Points the listener of one event at the callback of this paint. The slot
+    /// stays between paints, and a new element, or a new instance of a control,
+    /// can take the slot: a listener that kept the first callback would act on a
+    /// control that the page no longer shows. The listener is made once and
+    /// reads the callback of the slot when it fires.
+    /// </summary>
     private void Bind(Slot slot, string name, IEventCallback callback)
     {
-        if (slot.Listeners.Contains(name)) return;
-        slot.Listeners.Add(name);
+        slot.Events[name] = callback;
 
         // Razor names the attribute "onclick"; the page listens to "click".
         var eventName = name.StartsWith("on", StringComparison.Ordinal) ? name.Substring(2) : name;
 
         // A @bind callback, and a change handler, want the field text; any other
         // callback wants only the event.
-        if (callback.IsTextBinder)
+        var kind = callback.IsTextBinder || callback.WantsText ? HandlerKind.Text
+            : callback.WantsKey ? HandlerKind.Key
+            : eventName == "toggle" && callback.WantsOpen ? HandlerKind.Open
+            : eventName == "submit" ? HandlerKind.Submit
+            : HandlerKind.Click;
+
+        if (slot.Bindings.TryGetValue(name, out var was))
         {
-            Dom.OnValue(slot.Dom.Handle, eventName, text => Binder(callback, text));
+            if (was.Kind == kind) return;
+
+            // The same attribute now takes a different event path, so the old
+            // listener cannot serve it.
+            was.Subscription.Dispose();
         }
-        else if (callback.WantsText)
+
+        Subscription subscription = kind switch
         {
-            Dom.OnValue(slot.Dom.Handle, eventName, text => Text(callback, text));
-        }
-        else if (callback.WantsKey)
-        {
-            Dom.OnKey(slot.Dom.Handle, key => Key(callback, key));
-        }
-        else
-        {
-            Dom.OnEvent(slot.Dom.Handle, eventName, () => Click(callback));
-        }
+            HandlerKind.Text => Dom.OnValue(slot.Dom.Handle, eventName, text => FireText(slot, name, text)),
+            HandlerKind.Key => Dom.OnKey(slot.Dom.Handle, key => FireKey(slot, name, key)),
+            // A details element changes itself, so the event carries the state
+            // the element has now, and the handler needs no guess.
+            HandlerKind.Open => Dom.OnOpen(slot.Dom.Handle, eventName, open => FireOpen(slot, name, open)),
+            // A form's submit must not reload the page, so it takes the submit path.
+            HandlerKind.Submit => Dom.OnSubmit(slot.Dom.Handle, () => FireClick(slot, name)),
+            _ => Dom.OnEvent(slot.Dom.Handle, eventName, () => FireClick(slot, name)),
+        };
+
+        slot.Bindings[name] = new Binding(kind, subscription);
     }
 
-    private void Click(IEventCallback callback)
+    private void FireClick(Slot slot, string name)
     {
+        if (!slot.Events.TryGetValue(name, out var callback)) return;
         callback.Fire();
         Paint();
     }
 
-    private void Binder(IEventCallback callback, string text)
+    private void FireText(Slot slot, string name, string? text)
     {
+        if (!slot.Events.TryGetValue(name, out var callback)) return;
         callback.FireText(text);
         Paint();
     }
 
-    private void Text(IEventCallback callback, string text)
+    private void FireKey(Slot slot, string name, string? key)
     {
-        callback.FireText(text);
-        Paint();
-    }
-
-    private void Key(IEventCallback callback, string key)
-    {
+        if (!slot.Events.TryGetValue(name, out var callback)) return;
         callback.FireKey(key);
+        Paint();
+    }
+
+    private void FireOpen(Slot slot, string name, bool open)
+    {
+        if (!slot.Events.TryGetValue(name, out var callback)) return;
+        callback.FireOpen(open);
         Paint();
     }
 
@@ -269,8 +342,36 @@ public sealed class PageRenderer
 
         public Dictionary<string, string?> Attributes { get; } = new(StringComparer.Ordinal);
 
-        public HashSet<string> Listeners { get; } = new(StringComparer.Ordinal);
+        /// <summary>The callback of each event, as the latest paint gave it.</summary>
+        public Dictionary<string, IEventCallback> Events { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The listener of each event, and the path it took.</summary>
+        public Dictionary<string, Binding> Bindings { get; } = new(StringComparer.Ordinal);
 
         public List<Slot> Children { get; } = new();
+    }
+
+    /// <summary>How a listener reads its event.</summary>
+    private enum HandlerKind
+    {
+        Click,
+        Text,
+        Key,
+        Open,
+        Submit,
+    }
+
+    /// <summary>A listener the page holds, kept so a change can drop it.</summary>
+    private sealed class Binding
+    {
+        public Binding(HandlerKind kind, Subscription subscription)
+        {
+            Kind = kind;
+            Subscription = subscription;
+        }
+
+        public HandlerKind Kind { get; }
+
+        public Subscription Subscription { get; }
     }
 }

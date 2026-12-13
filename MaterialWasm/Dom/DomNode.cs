@@ -270,6 +270,14 @@ public static class Dom
     /// <summary>Runs a handler once, after a delay in milliseconds.</summary>
     public static Subscription After(int ms, Action handler) => DomBackend.After(ms, handler);
 
+    /// <summary>
+    /// Lets the page make one row of a long list when the row comes into view.
+    /// <paramref name="items"/> is the box the rows go in, and the handler gives
+    /// one row for a row number.
+    /// </summary>
+    public static void VirtualList(object items, int count, int hint, Func<int, object> row) =>
+        DomBackend.VirtualList(items, count, hint, row);
+
     public static void Detach(object element) => DomBackend.Detach(element);
 
     public static Subscription OnEvent(object element, string eventName, Action handler) =>
@@ -280,6 +288,9 @@ public static class Dom
 
     public static Subscription OnChecked(object element, string eventName, Action<bool> handler) =>
         DomBackend.OnChecked(element, eventName, handler);
+
+    public static Subscription OnOpen(object element, string eventName, Action<bool> handler) =>
+        DomBackend.OnOpen(element, eventName, handler);
 
     public static Subscription OnEnter(object element, Action handler) =>
         DomBackend.OnEnter(element, handler);
@@ -350,6 +361,16 @@ public static class Dom
     }
 
     public static DomNode Icon(string name, string className = "md-icon") => Icons.Create(name, className);
+
+    /// <summary>
+    /// Starts a request through the browser, and gives the status and the body
+    /// to a handler when the answer arrives. The call does not block the page.
+    /// <c>cookie</c> sends the cookie of the page, and <c>token</c> is the value
+    /// of the <c>Authorization</c> header, or null.
+    /// </summary>
+    public static void Fetch(string method, string url, string? body, bool cookie, string? token,
+                             Action<int, string> done) =>
+        DomBackend.Fetch(method, url, body, cookie, token, done);
 
     /// <summary>Appends a node to a parent matched by selector.</summary>
     public static void Mount(string selector, DomNode node) => DomBackend.Mount(selector, node.Handle);

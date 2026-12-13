@@ -4,6 +4,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MaterialTool;
 
@@ -31,6 +32,13 @@ internal sealed class Manifest
     /// <summary>One hash for each copied file, taken when it was written.</summary>
     public Dictionary<string, string> Files { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// The version the record was written with, kept so the tool can warn when a
+    /// different one wrote it. It is not written back: the record names this tool.
+    /// </summary>
+    [JsonIgnore]
+    public string? RecordedVersion { get; set; }
+
     public static Manifest Load(string root)
     {
         var path = Path.Combine(root, Name);
@@ -42,6 +50,8 @@ internal sealed class Manifest
         manifest.Files = new Dictionary<string, string>(manifest.Files, StringComparer.OrdinalIgnoreCase);
 
         // The tool it runs now owns the sources, so the record names this one.
+        // The version it was written with stays, so a stale binary can say so.
+        manifest.RecordedVersion = loaded?.Version;
         manifest.Version = Tool.Version;
         return manifest;
     }
@@ -54,5 +64,12 @@ internal sealed class Manifest
 
     /// <summary>The hash of one file, so an edit shows as a different value.</summary>
     public static string Hash(string text) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(text)))).ToLowerInvariant();
+
+    /// <summary>
+    /// The text with one kind of line ending. A Windows checkout has CRLF and the
+    /// tool carries LF, so the two must compare as the same file.
+    /// </summary>
+    public static string Normalize(string text) =>
+        text.IndexOf('\r') < 0 ? text : text.Replace("\r\n", "\n").Replace('\r', '\n');
 }

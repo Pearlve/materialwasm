@@ -27,6 +27,7 @@ internal static class ComponentsSection
             GridDemo(),
             NavKitDemo(),
             Step8Demo(),
+            ParitySpecimen(),
             Fields(),
             Pickers(),
             Signals(),
@@ -45,6 +46,7 @@ internal static class ComponentsSection
             BottomAppBars(),
             Overlays(),
             SideSheets(),
+            AuthDemo(),
         };
 
         for (var i = 0; i < cards.Length; i++)
@@ -244,9 +246,9 @@ internal static class ComponentsSection
         demo.Add(tree.Root);
 
         var details = new DescriptionList()
-            .Add("Package", "MaterialAOTWasm 0.1.2")
+            .Add("Package", "MaterialAOTWasm 0.4.2")
             .Add("Runtime", "NativeAOT-LLVM, wasm32")
-            .Add("Module", "1.7 MB, one file");
+            .Add("Module", "2.1 MB, one file");
         demo.Add(details.Root);
 
         var calendar = new Calendar(DateTime.Today, day => Ui.Notify("Picked " + day.Day));
@@ -303,6 +305,65 @@ internal static class ComponentsSection
         return card.Root;
     }
 
+    private static DomNode ParitySpecimen()
+    {
+        var card = Ui.Specimen(
+            "widgets",
+            "Marks, pictures, charts and layers",
+            "Ten controls that the .razor library had first: a marked search result, a framed picture, a box that can be a link, a text link, a row of avatars, a bar of actions, three charts, a colour picker, a date range and an overlay.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        demo.Add(new Highlighter("The Material 3 design system", "design").Root);
+
+        var media = new Cluster("12px");
+        media.Add(new Image(
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='96'%3E%3Crect width='160' height='96' fill='%236750a4'/%3E%3C/svg%3E",
+            "A purple block").Width("160px").Height("96px").Radius("large").Root);
+
+        var group = new AvatarGroup().Max(3).Count(12);
+        group.Add(new Avatar("AL").Root);
+        group.Add(new Avatar("BK").Root);
+        group.Add(new Avatar("CD").Root);
+        media.Add(group.Root);
+        demo.Add(media.Root);
+
+        demo.Add(new Element("#components").Class("md-pill").Text("A box that is a link").Root);
+
+        var links = new Cluster("16px");
+        links.Add(new Link("A text link", "#components").Root);
+        links.Add(new Link("A link that opens a new tab", "https://learn.microsoft.com").External().Root);
+        links.Add(new Link("A link that goes nowhere", "#soon").Disabled().Root);
+        demo.Add(links.Root);
+
+        var bar = new ToolBar("Project actions");
+        bar.AddStart(new IconButton("menu", "Menu").Root);
+        bar.Text("api-1 · eu-west-1");
+        bar.AddEnd(new Button("Refresh", ButtonVariant.Text, () => Ui.Notify("Refreshed.")).Root);
+        demo.Add(bar.Root);
+
+        var charts = new Cluster("12px");
+        charts.Add(new Chart(12, 18, 9, 26, 22, 31, 24).Label("Requests").Root);
+        charts.Add(new Chart(new[] { 2d, 5d, 1d, 0d, 4d, 6d })
+            .Variant("bar").ShowGrid(false).Height(120).Label("Errors").Root);
+        charts.Add(new Chart(7).Variant("area").Color("#6750a4").Label("Memory").Root);
+        demo.Add(charts.Root);
+
+        demo.Add(new ColorPicker("Accent", "#6750a4", value => Ui.Notify("Accent: " + value)).Root);
+
+        demo.Add(new DateRangePicker("From", "To", range => Ui.Notify(range.Days + " days."))
+            .Span(new DateTime(2026, 12, 1), new DateTime(2026, 12, 12))
+            .Supporting("Two dates, in order.")
+            .Root);
+
+        var layer = new Overlay(Dom.Paragraph("md-text", "A layer above the page. A click on the dim closes it."))
+            .ZIndex(180)
+            .OnClose(() => Ui.Notify("The overlay closed."));
+        demo.Add(new Button("Show the overlay", ButtonVariant.Tonal, () => layer.Open()).Root);
+
+        return card.Root;
+    }
+
     private static DomNode InputExtras()
     {
         var card = Ui.Specimen(
@@ -354,6 +415,42 @@ internal static class ComponentsSection
             .Body("The rail hides on a narrow page. This area keeps the full width.")
             .Root);
         demo.Add(shell.Root);
+
+        return card.Root;
+    }
+
+    private static DomNode AuthDemo()
+    {
+        var card = Ui.Specimen(
+            "lock",
+            "Sign in, and the rules that follow",
+            "A session holds the person and the roles, one view shows a part to an Admin and another to a guest, and the card sends the form to the API. The demo answers in the page; a real app sets the address of its API.",
+            wide: true);
+        var demo = Ui.Demo(card, stack: true);
+
+        // The page answers the sign-in itself, as Program.cs sets it.
+        var signIn = new SignInCard("Sign in", "Sign in").Note("ada@example.com, with any password.");
+
+        // Your own controls go in the slot under the fields, so a second way in
+        // needs no screen of its own. A whole screen of your own goes in
+        // PageGate.Login.
+        signIn.Extras.Add(new Button("Use a passkey", ButtonVariant.Outlined, () => Aot.Log("passkey")).Root);
+
+        var admin = new Card(CardVariant.Filled)
+            .Title("The admin panel")
+            .Body("Only a person with the Admin role sees this card.")
+            .Root;
+
+        var guest = new Card(CardVariant.Outlined)
+            .Title("A guest sees this")
+            .Body("Sign in as ada@example.com to swap this card for the other one.")
+            .Root;
+
+        var view = new AuthorizeView().Roles("Admin").Add(admin).NotAuthorized(guest);
+
+        demo.Add(signIn.Root);
+        demo.Add(view.Root);
+        demo.Add(new Button("Sign out", ButtonVariant.Text, () => Session.SignOut()).Root);
 
         return card.Root;
     }

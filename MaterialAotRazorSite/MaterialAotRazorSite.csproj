@@ -2,12 +2,19 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
     <AssemblyName>materialaotrazorsite</AssemblyName>
     <RootNamespace>MaterialRazorSite</RootNamespace>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The 115 .razor files, 111 controls among them, come from
+         MaterialAOTWasm.Web, not from copies. -->
+    <MaterialRazorLibrary>true</MaterialRazorLibrary>
+    <!-- The .razor project builds with C# 15. The target framework stays
+         net10.0, because the AOT compiler is net10.0. -->
+    <LangVersion>15.0</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,14 +23,18 @@
 
   <ItemGroup>
     <!-- The DOM layer, the theme, the start hook, the component model and the
-         renderer. Every control on the site is a copied .razor file. -->
+         renderer. The controls themselves come from the control library. -->
     <ProjectReference Include="..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
+    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
     <MaterialAOTWasmDomJs>..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
     <MaterialAOTWasmCss>..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
   </PropertyGroup>
+  <!-- The control library adds its .razor files to the Razor pass, with the
+       folder the page names them by. A package consumer gets the same file. -->
+  <Import Project="..\MaterialAOTWasm.Web\buildTransitive\MaterialAOTWasm.Web.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
 
@@ -33,8 +44,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The compiler is a release candidate, so it comes from the
+         dotnet-experimental feed that nuget.config beside this file adds. -->
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
   </ItemGroup>
-
 </Project>

@@ -54,9 +54,15 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>True for a handler of KeyboardEventArgs, which wants the key.</summary>
         bool WantsKey { get; }
 
+        /// <summary>True for a handler of a plain event argument, which a toggle
+        /// gives the open state as.</summary>
+        bool WantsOpen { get; }
+
         void FireText(string? text);
 
         void FireKey(string? key);
+
+        void FireOpen(bool open);
     }
 
     /// <summary>
@@ -117,9 +123,15 @@ namespace Microsoft.AspNetCore.Components
 
         public bool WantsKey => false;
 
+        public bool WantsOpen => false;
+
         public void FireText(string? text) => _binder?.Invoke(text);
 
         public void FireKey(string? key)
+        {
+        }
+
+        public void FireOpen(bool open)
         {
         }
 
@@ -144,6 +156,13 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>A key handler reads the key that was pressed.</summary>
         public bool WantsKey => typeof(T) == typeof(Web.KeyboardEventArgs);
 
+        /// <summary>
+        /// A handler of EventArgs can carry the open state of a toggle. The
+        /// renderer binds this only for a toggle event, so the other EventArgs
+        /// handlers keep their own path.
+        /// </summary>
+        public bool WantsOpen => typeof(T) == typeof(EventArgs);
+
         public void FireText(string? text)
         {
             if (typeof(T) != typeof(ChangeEventArgs)) return;
@@ -154,6 +173,12 @@ namespace Microsoft.AspNetCore.Components
         {
             if (typeof(T) != typeof(Web.KeyboardEventArgs)) return;
             InvokeAsync((T)(object)new Web.KeyboardEventArgs { Key = key ?? string.Empty });
+        }
+
+        public void FireOpen(bool open)
+        {
+            if (typeof(T) != typeof(EventArgs)) return;
+            InvokeAsync((T)(object)new ToggleEventArgs { Open = open });
         }
 
         private readonly object? _callback;
@@ -185,13 +210,48 @@ namespace Microsoft.AspNetCore.Components
         }
     }
 
+    /// <summary>
+    /// Turns the text of a field into the type a value binds to, so @bind-Value
+    /// works for a number or a switch and not only for text.
+    /// </summary>
+    public static class TextValues
+    {
+        public static bool TryFrom<T>(string? text, out T value)
+        {
+            value = default!;
+            var raw = text ?? string.Empty;
+
+            if (typeof(T) == typeof(string))
+            {
+                value = (T)(object)raw;
+                return true;
+            }
+
+            if (typeof(T) == typeof(bool))
+            {
+                value = (T)(object)(raw is "true" or "on" or "1");
+                return true;
+            }
+
+            if (!MaterialWasm.Numbers.TryNumber(raw, out var number)) return false;
+
+            if (typeof(T) == typeof(int)) { value = (T)(object)(int)number; return true; }
+            if (typeof(T) == typeof(long)) { value = (T)(object)(long)number; return true; }
+            if (typeof(T) == typeof(double)) { value = (T)(object)number; return true; }
+            if (typeof(T) == typeof(float)) { value = (T)(object)(float)number; return true; }
+            if (typeof(T).IsEnum) { value = (T)Enum.ToObject(typeof(T), (int)number); return true; }
+
+            return false;
+        }
+    }
+
     public sealed class EventCallbackFactory
     {
         /// <summary>What @bind makes: a callback that writes the field text into the value.</summary>
         public EventCallback CreateBinder<T>(object receiver, Action<T> setter, T existingValue) =>
             new(text =>
             {
-                if (text is T value) setter(value);
+                if (TextValues.TryFrom(text, out T value)) setter(value);
             });
 
         public EventCallback Create(object receiver, Action callback) => new(receiver, callback);
@@ -201,6 +261,16 @@ namespace Microsoft.AspNetCore.Components
         public EventCallback<T> Create<T>(object receiver, Action<T> callback) => new(receiver, callback);
 
         public EventCallback<T> Create<T>(object receiver, Func<T, Task> callback) => new(receiver, callback);
+
+        /// <summary>
+        /// A handler that takes no argument, on an event that carries one. A
+        /// clear button's Click method is written that way.
+        /// </summary>
+        public EventCallback<T> Create<T>(object receiver, Action callback) =>
+            new(receiver, (Action<T>)(_ => callback()));
+
+        public EventCallback<T> Create<T>(object receiver, Func<Task> callback) =>
+            new(receiver, (Func<T, Task>)(_ => callback()));
 
         // A component that passes one of its own EventCallback parameters straight
         // to an element makes this call, as it does in Blazor.
@@ -223,7 +293,7 @@ namespace Microsoft.AspNetCore.Components
         public static EventCallback CreateBinder<T>(this EventCallbackFactory factory, object receiver, Action<T> setter, T existingValue) =>
             new(text =>
             {
-                if (text is T value) setter(value);
+                if (TextValues.TryFrom(text, out T value)) setter(value);
             });
 
         public static EventCallback CreateBinder<T>(this EventCallbackFactory factory, object receiver, Action<T> setter, T existingValue, CultureInfo? culture) =>
@@ -252,17 +322,44 @@ namespace Microsoft.AspNetCore.Components
         /// </summary>
         public void Render(Rendering.RenderTreeBuilder builder) => BuildRenderTree(builder);
 
+        /// <summary>
+        /// Paints the page again with the values the control now holds. A handler
+        /// of an event paints by itself, so this call is for a change that comes
+        /// from elsewhere, such as a timer.
+        /// </summary>
         protected void StateHasChanged()
         {
+            MaterialWasm.PageRenderer.PaintIfMounted();
         }
+
+        private bool _initialized;
 
         protected virtual void OnInitialized()
         {
         }
 
+        /// <summary>
+        /// Runs the step a control takes once, when it enters the page. The
+        /// renderer calls it for the page and for every child, and it runs one
+        /// time for each instance, as Blazor has it.
+        /// </summary>
+        internal void NotifyInitialized()
+        {
+            if (_initialized) return;
+            _initialized = true;
+            OnInitialized();
+        }
+
         protected virtual void OnParametersSet()
         {
         }
+
+        /// <summary>
+        /// Runs the step a control takes after it gets its parameters. The renderer
+        /// calls it before each render, as Blazor does, so a control that copies a
+        /// value into its own state shows that value.
+        /// </summary>
+        internal void NotifyParametersSet() => OnParametersSet();
     }
 }
 
@@ -484,6 +581,13 @@ namespace Microsoft.AspNetCore.Components.CompilerServices
     public static class RuntimeHelpers
     {
         public static T TypeCheck<T>(T value) => value;
+
+        /// <summary>
+        /// What @bind-Value on a component calls: the page's setter as the event
+        /// callback of the value, so a field binds to a property of a model.
+        /// </summary>
+        public static EventCallback<T> CreateInferredEventCallback<T>(object receiver, Action<T> callback, T value) =>
+            new(receiver, callback);
 
         public static void SetKey(object? obj, object? key)
         {

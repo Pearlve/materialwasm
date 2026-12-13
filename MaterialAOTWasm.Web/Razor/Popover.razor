@@ -1,0 +1,70 @@
+@*
+    A panel under the node you click, as markup you own. The C# control binds the
+    anchor to the panel through dom.js, so Escape and a click outside close it.
+    This one keeps the same classes and takes the open state as a parameter; your
+    page sets it from the anchor click.
+*@
+<div class="md-popover-anchor@(MaterialControl.SizeCss(Size))" @onclick="OpenAsync" @attributes="Attributes">
+    @Anchor
+    @if (Open)
+    {
+        <div class="md-popover md-menu--open" data-place="panel" @onclose="Closed">
+            @Panel
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter] public RenderFragment? Anchor { get; set; }
+
+    [Parameter] public RenderFragment? Panel { get; set; }
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Runs when the panel opens.</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>Runs when the panel closes.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool _wasOpen;
+
+    /// <summary>The page sets Open, so a change of it is the open or the close.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Open == _wasOpen) return;
+        _wasOpen = Open;
+
+        // The control gets its parameters before a render, and a render cannot
+        // wait, so the page's handler runs as this step ends.
+        var callback = Open ? OnOpen : OnClose;
+        _ = callback.InvokeAsync();
+    }
+
+    private async Task OpenAsync(MouseEventArgs e)
+    {
+        Open = !Open;
+        _wasOpen = Open;
+        await OpenChanged.InvokeAsync(Open);
+        if (Open) await OnOpen.InvokeAsync();
+        else await OnClose.InvokeAsync();
+    }
+
+    /// <summary>A click outside the panel or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!Open) return;
+        _wasOpen = false;
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+}

@@ -1,0 +1,74 @@
+@* A group of radio buttons, as markup you own. The behavior stays in the package. *@
+<div class="@Css" role="radiogroup" @attributes="Attributes">
+    @foreach (var option in Options)
+    {
+        <label class="md-radio">
+            <input class="md-radio__input" type="radio" name="@Name" value="@option" checked="@IsChecked(option)" @onchange="@(e => ChooseAsync(option))" />
+            <span class="md-radio__box"></span>
+            <span class="md-radio__label">@option</span>
+        </label>
+    }
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-field__support">@Error</span>
+    }
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter] public IReadOnlyList<string> Options { get; set; } = Array.Empty<string>();
+
+    [Parameter] public string? Value { get; set; }
+
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
+    [Parameter] public string? Supporting { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string? _lastError;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-radio-group" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-field--error";
+            return css;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(_lastError, Error, StringComparison.Ordinal)) return;
+        _lastError = Error;
+        if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
+    }
+
+    private bool IsChecked(string option) => string.Equals(Value, option, StringComparison.Ordinal);
+
+    private async Task ChooseAsync(string option)
+    {
+        Value = option;
+        await ValueChanged.InvokeAsync(option);
+    }
+}

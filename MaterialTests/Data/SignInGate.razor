@@ -1,0 +1,16 @@
+@* The pair that no demo page shows: a gate, and a card of the page that holds
+   one control in its slot. The test builds this file with the Razor pass, so
+   the slot is proven to fit inside a gate in the .razor path. *@
+<PageGate>
+    <Login>
+        <SignInCard Title="Sign in" Note="ada@example.com, with any password.">
+            <Extra>
+                <button type="button" class="md-button md-button--outlined">Use a passkey</button>
+            </Extra>
+        </SignInCard>
+    </Login>
+
+    <ChildContent>
+        <p class="md-text">The page.</p>
+    </ChildContent>
+</PageGate>

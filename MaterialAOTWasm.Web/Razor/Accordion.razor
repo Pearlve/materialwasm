@@ -1,0 +1,49 @@
+@* A Material 3 accordion row, as markup you own. The behavior stays in the package.
+
+   The browser opens and closes the details element itself, and reports the state
+   it has now as a toggle event, which the row passes on as OpenChanged. *@
+<details class="md-accordion@(MaterialControl.SizeCss(Size))" open="@Current" @ontoggle="Toggled" @attributes="Attributes">
+    <summary class="md-accordion__summary">
+        <span class="md-accordion__title">@Title</span>
+        @if (Icon is not null)
+        {
+            <span class="md-icon md-accordion__icon">@Icon</span>
+        }
+    </summary>
+    <div class="md-accordion__body">
+        @ChildContent
+    </div>
+</details>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public bool Open { get; set; }
+
+    /// <summary>Runs after the row opens or closes, with the new state.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("expand_more"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool? _open;
+
+    private bool Current => _open ?? Open;
+
+    private void Toggled(EventArgs args)
+    {
+        // The event carries the state the row has now, so no guess is needed.
+        // The cast is direct on purpose: a broken event must stop here, not
+        // leave the row and the page guessing at each other.
+        _open = ((ToggleEventArgs)args).Open;
+        OpenChanged.InvokeAsync(_open.Value);
+    }
+}

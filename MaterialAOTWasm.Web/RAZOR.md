@@ -1,0 +1,275 @@
+# The `.razor` controls: size, binding and rules
+
+A short reference for the three things every control of this package carries. The
+control files are in `Razor/`, and an app compiles them with the Razor pass.
+
+## Size
+
+Every control takes one size name:
+
+```razor
+<Button Label="Save" Size="small" />
+<Card Size="large">...</Card>
+```
+
+`Size` is `"small"`, `"normal"` or `"large"`. The control puts `md-size--small` or
+`md-size--large` on its root, and `material.css` gives those classes a height, a
+padding and a text size. `"normal"` puts no class on the root, and the control
+keeps the size it has by default. `DataGrid` keeps `PageSize` for its rows, so
+`Size` is free for its look.
+
+A control with a size rule of its own, such as the field, the table or the list,
+keeps it. Those rules name the control and the size class together, so they win
+over the general rule and no text is scaled twice.
+
+## Binding
+
+A control that holds a value takes three parameters:
+
+| Parameter | What it is |
+|---|---|
+| `Value` | The value the control shows. |
+| `ValueChanged` | `EventCallback<T>`, which runs with the new value. |
+| `ValueExpression` | The property the value binds to. `@bind-Value` gives it. |
+
+So a page binds a field to a property of a model:
+
+```razor
+<TextField Label="Email" @bind-Value="_account.Email" />
+<NumberField Label="Seats" @bind-Value="_account.Seats" />
+<Switch Label="Release notes" @bind-Value="_account.Notes" />
+```
+
+The binder turns the text of the field into the type of the value, so a switch, a
+number and an enum bind as well as text.
+
+## Rules
+
+`MaterialControl.RuleSet` holds the rules of a form, one set for each field. The
+form checks the rules before it runs its submit.
+
+```razor
+<DataForm Rules="Rules" OnSubmit="Send">
+    <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
+    <Button Label="Send" Type="submit" />
+</DataForm>
+<ValidationMessage Rules="Rules" />
+```
+
+```csharp
+private readonly MaterialControl.RuleSet Rules = new MaterialControl.RuleSet()
+    .Field("Email", () => _account.Email,
+        value => string.IsNullOrWhiteSpace(value as string) ? "An email is required." : null,
+        value => (value as string)?.EndsWith("@pearlve.dev") == true ? null : "Use a pearlve.dev email.");
+```
+
+A rule is a lambda: it gives the message of a broken value, or `null` when the
+value is good. A data annotation goes in the same place, through `Annotations`:
+
+```csharp
+    .Annotations("Email", () => _account.Email, new RequiredAttribute(), new EmailAddressAttribute())
+```
+
+`OnInvalid` runs when a rule breaks, and `ValidationMessage` with no `Name` shows
+every message, which is a summary.
+
+### Two things to know
+
+1. **An ahead-of-time build has no type metadata.** Reflection over a model type
+   returns no properties in the browser. So a page gives the rules to the form,
+   and the attributes cannot sit on the model and be read at run time.
+2. **The data annotations cost wasm bytes.** `Annotations` brings in
+   `ValidationAttribute`, `ValidationContext` and `ValidationResult`. In the site
+   that was about 438 KB for one annotated field. Rules as lambdas cost almost
+   nothing. Use `Annotations` when its rules pay for themselves.
+
+## Settings
+
+A `.razor` page reads the values of its deployment with `Env`, as a C# page does.
+The templates ship three files beside `index.html`:
+
+```text
+appsettings.json             the values for every mode
+appsettings.Development.json the values for development
+appsettings.Production.json  the values for production
+```
+
+`settings.js` loads `appsettings.json`, then the file of the mode, and puts the
+result in `window.MaterialEnv`. The page starts after the files load, so every
+value is there at the first render. A value the page sets itself wins over both
+files.
+
+```razor
+<p class="md-body">Mode: @Env.Mode</p>
+<p class="md-body">API: @Env.Get("API_URL", "http://localhost:5000")</p>
+```
+
+`_Imports.razor` gives the page `@using MaterialWasm`, so the page names `Env`
+alone. The Razor pass reads the calls from a stub, and the app compiles them
+against the real `Env`, so the page reads the files at run time. `CONTROLS.md`
+lists every member: `Mode`, `IsDevelopment`, `IsProduction`, `Get`, `GetBool`,
+`GetInt`, `Require` and `Choose`.
+
+## Events
+
+A control reports what the user did with an `EventCallback` parameter, and the
+members follow the C# controls of the package:
+
+- Fields: `OnKeyDown`, `OnKeyUp`, `OnClearButtonClick` with `ShowClearButton`,
+  and `DebounceInterval`, the wait before `ValueChanged` runs. 0 raises at
+  once, and the newest keystroke is the one that runs. `TextField` also takes
+  `OnInput`, which runs with the same wait.
+- Select and autocomplete: `Open` and `OpenChanged`; the select adds `Multiple`
+  with `SelectedValues` and `SelectedValuesChanged`.
+- Check, switch, radio group, slider, range slider, rating and colour field:
+  `Error`, `Supporting` and `ErrorChanged`, so a form shows a broken value the
+  same way on every input.
+- Date and time pickers: `PickerOpened` and `PickerClosed`.
+- Menu, context menu, popover, dialog, side sheet and bottom sheet: `OnOpen`
+  and `OnClose`, beside `Open` and `OpenChanged`. A click on a `DialogAction`
+  of a dialog closes it.
+- Data grid: `OnCellClick` with the row, the column and the value, `OnCellEdit`
+  with `Editable`, and `OnFilter` with `Filterable`, beside `OnPageSize`,
+  `OnRowDoubleClick`, `OnSort`, `OnPage`, `OnSearch`, `OnSelect`, `OnRowClick`
+  and `OnDetailsToggle`. A double click on a cell opens an input, and Enter or
+  a move away reports the new text. The filter row keeps the rows that hold the
+  text, and `OnFilter` reports that text and the count.
+- File picker: `OnDragEnter`, `OnDragLeave` and `OnDrop`. The box shows a file
+  that is over it, and the script says yes to the drag, so the drop lands there.
+- Table: `OnRowDoubleClick`, beside `OnSort`, `OnSelectionChanged`,
+  `OnRowClick` and `OnDetailsToggle`. A tree item adds `OnActivate`.
+- Wizard: `OnBack`, `OnCancel` and `StepChanged`. The stepper has
+  `StepChanged`.
+- Snackbar: `OnDismiss`; alert: `OnClick` and `CloseIconClicked`.
+
+## Display controls
+
+Five controls show content that the page hands in:
+
+```razor
+<Highlighter Text="The Material 3 design system" Term="design" />
+<Image Src="cover.png" Alt="A cover" Width="160px" Radius="large" />
+<Element Class="md-pill" Href="#data">A box that is a link</Element>
+<Link Href="#data" Text="A text link" />
+<AvatarGroup Count="12" Max="3">
+    <Avatar Initials="AL" />
+    <Avatar Initials="BK" />
+</AvatarGroup>
+<ToolBar Label="Actions">
+    <EndContent><Button Label="Refresh" /></EndContent>
+</ToolBar>
+```
+
+- `Highlighter` marks each part of `Text` that matches `Term`, and
+  `CaseSensitive` matches the letters of the same case.
+- `Image` takes a `Src`, an `Alt`, a `Width` and a `Height` in any CSS length,
+  a `Fit` of `"cover"` or `"contain"`, a `Radius` of `"none"`, `"small"`,
+  `"normal"`, `"large"` or `"circle"`, and a `Loading` of `"lazy"` or `"eager"`.
+- `Element` is a box for `ChildContent`, and a link when it has an `Href`.
+- `Link` is a text link. `External` opens it in a new tab and keeps the new page
+  from the old one, `Underline` of `false` draws the line on hover only, and
+  `Disabled` takes the address away.
+- `AvatarGroup` overlaps the avatars you put inside. `Max` is the number to
+  show, and `Count` is the whole number, so the last avatar says `+N`.
+- `ToolBar` puts `StartContent`, `ChildContent` and `EndContent` on one bar.
+- `Chart` draws `Values` as one small picture: `Variant` is `"line"`,
+  `"bar"` or `"area"`, `Height` is the height in pixels, `Label` is the name a
+  reader hears, `Color` sets the line or the bars, and `ShowGrid` draws three
+  faint lines. An empty list draws the baseline alone, and one number draws a
+  dot.
+- `ColorPicker` shows a row of swatches and, with `ShowInput`, a hex field. A
+  click on a swatch reports it, and the field reports `#rgb` or `#rrggbb` on
+  Enter and on a move away. `Colors` sets the swatches, and an empty list offers
+  the six theme colours.
+- `Overlay` puts `ChildContent` above the page. `Placement` is `"center"`,
+  `"top"`, `"bottom"`, `"start"` or `"end"`, `Backdrop` puts a dim behind it
+  and a click on the dim closes the layer, `Light` softens the dim, and
+  `ZIndex` sets the level. The page keeps the open state, through `Open`,
+  `OpenChanged` and `OnClose`.
+
+`DateRangePicker` takes two dates for one span, and the picker of each end
+stops at the date of the other:
+
+```razor
+<DateRangePicker From="@_from" To="@_to" FromChanged="FromPicked" ToChanged="ToPicked"
+                 OnChange="RangePicked" Supporting="Two dates, in order."
+                 Error="@(_from > _to ? "The last date comes before the first." : null)" />
+```
+
+`OnChange` runs when both ends are set and the first is not later than the last,
+with `Range.From`, `Range.To` and `Range.Days`. `Min`, `Max`, `Required`,
+`Disabled`, `FromLabel`, `ToLabel`, `Error` and `Supporting` work as they do on
+the other fields. The page keeps the two dates through `FromChanged` and
+`ToChanged`, as it keeps a `DatePicker` value.
+
+## Sign-in and roles
+
+The API says who the person is. The page only shows what the answer allows, so
+every rule here keeps the page tidy, and does not guard the API.
+
+```razor
+<SignInCard Title="Sign in" Note="Use your work email."
+            OnSignIn="SignedIn" OnError="Failed" />
+
+<AuthorizeView Roles="Admin,Owner" Policy="admin.only">
+    <ChildContent>
+        <div class="md-card md-card--filled">Only an Admin or an Owner sees this.</div>
+    </ChildContent>
+    <NotAuthorized>
+        <div class="md-card md-card--outlined">A guest sees this card.</div>
+    </NotAuthorized>
+</AuthorizeView>
+```
+
+- The address of the API comes from `AuthApi.BaseUrl`, or from `API_URL` in the
+  settings of the page. `AuthApi.UseCookie()` keeps the session in the cookie of
+  the API, and `AuthApi.UseToken()` keeps a token in the page and sends it in the
+  `Authorization` header.
+- `Session` holds the person: `Current`, `IsAuthenticated`, `Roles`, `InRole`,
+  `Fits`, `SignOut`, and the `Changed` event. `AuthorizeView` listens to it, so a
+  sign-in or a sign-out shows at once and no page handler has to run.
+- `Policies.Add("admin.only", user => user.InRole("Admin"))` names a rule, and
+  the page names it with `Policy`.
+- A token is a text of three parts, and the page reads the middle one. The
+  signature is not checked in the page, because the page cannot keep a secret:
+  the API checks it on every call.
+- `PageGate` holds a whole page back, so a signed-out person sees the sign-in
+  card and nothing else. Its `ChildContent` is the page, `Note` is a hint on the
+  card, and `Login` is a sign-in screen of your own. The gate asks `AuthApi.Me`
+  when it appears, so a cookie that is still live opens it after a reload, and a
+  401 or a 403 brings the card back.
+- The sign-in card takes controls of the page: `<SignInCard Extra="…">` puts
+  them under the two fields and above the button. A gate shows that card as it
+  is, so a page puts its extra controls on the card. A second way in, such as a
+  passkey or a company single sign-on, needs no screen of its own.
+
+```razor
+<PageGate Note="Use your work email.">
+    <YourPage />
+</PageGate>
+```
+
+A page passes each answer of its own calls to `AuthApi.Refused(answer)`, so a
+session that ended in the API returns the shell to the card at once.
+
+`AuthorizeView` and `PageGate` both listen to `Session.Changed`, and both stop
+listening when they leave the page, so a page that shows one for a while leaves
+no dead listener behind.
+
+## More of each control
+
+- `Stepper`: `Linear` keeps the user from a step past the next one,
+  `AlternativeLabel` puts each label under its marker, `ErrorStep` marks the
+  step that broke, and `Disabled` keeps the user from every step.
+- `TreeView` and `TreeItem`: `Dense` makes the rows shorter, `Selected` marks the
+  row the user picked, `Disabled` keeps a row from opening, and `EndText` puts a
+  short note at the end of the row.
+- `Alert`: `Variant` is `"text"`, `"filled"` or `"outlined"`, `Dense` and
+  `Square` change the shape, and `ShowCloseIcon` shows the close icon even when
+  the page takes no handler.
+- `Tooltip`: `Placement` is `"top"`, `"bottom"`, `"start"` or `"end"`, `Arrow`
+  puts a small arrow against the content, `Delay` is the wait in milliseconds
+  before the tip shows, and `Disabled` keeps the tip away.
+- `NavigationDrawer`: `Open` shows the drawer and its scrim over the page, and
+  `OnToggle` runs with the new state when `Open` changes, so one page can keep
+  the drawer, the app bar and the rest of the shell in step.

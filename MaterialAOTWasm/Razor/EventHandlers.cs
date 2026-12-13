@@ -41,6 +41,15 @@ namespace Microsoft.AspNetCore.Components
     {
         public object? Value { get; set; }
     }
+
+    /// <summary>
+    /// The toggle event of a details element. The browser has changed the element
+    /// already, so the event carries the state it has now.
+    /// </summary>
+    public class ToggleEventArgs : EventArgs
+    {
+        public bool Open { get; set; }
+    }
 }
 
 namespace Microsoft.AspNetCore.Components.Web
@@ -100,5 +109,13 @@ namespace Microsoft.AspNetCore.Components.Web
         public double DeltaX { get; set; }
 
         public double DeltaY { get; set; }
+    }
+
+    /// <summary>
+    /// A file that comes over a box or lands on it. The browser keeps the files,
+    /// so the handler reads them from the input, and the event carries no data.
+    /// </summary>
+    public class DragEventArgs : EventArgs
+    {
     }
 }

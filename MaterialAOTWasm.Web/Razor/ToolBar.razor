@@ -1,0 +1,32 @@
+@* A bar of actions across the top of a page or a panel. *@
+<div class="md-toolbar@(MaterialControl.SizeCss(Size))" role="toolbar" aria-label="@Label" @attributes="Attributes">
+    @if (StartContent is not null)
+    {
+        <div class="md-toolbar__start">@StartContent</div>
+    }
+    <div class="md-toolbar__body">@ChildContent</div>
+    @if (EndContent is not null)
+    {
+        <div class="md-toolbar__end">@EndContent</div>
+    }
+</div>
+
+@code {
+    /// <summary>The title or the controls in the middle of the bar.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The controls at the start of the bar.</summary>
+    [Parameter] public RenderFragment? StartContent { get; set; }
+
+    /// <summary>The controls at the end of the bar.</summary>
+    [Parameter] public RenderFragment? EndContent { get; set; }
+
+    /// <summary>The name a reader hears for the bar.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

@@ -1,0 +1,41 @@
+<Project>
+
+  <!--
+    The .razor controls travel with this library. An app that sets
+
+      <MaterialRazorLibrary>true</MaterialRazorLibrary>
+
+    gets all of them as its own files, under Components/Material, so the Razor
+    pass compiles them into the app's assembly and a page names them by that
+    namespace. An app that copies one control with the razor flag of `material
+    add` leaves the property out, so only the copied file is compiled.
+  -->
+
+  <!--
+    The runtime and the build steps of the base project travel in this package
+    too, so an app references this package alone. They keep their own names,
+    because NuGet imports only the props and targets named after the package.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.props')" />
+
+  <ItemGroup Condition="'$(MaterialRazorLibrary)' == 'true'">
+    <MaterialRazorFile Include="$(MSBuildThisFileDirectory)..\Razor\*.razor">
+      <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>
+    </MaterialRazorFile>
+  </ItemGroup>
+
+  <!--
+    The controls need the component model in MaterialAOTWasm.Base. Without it the
+    build fails deep in the generated code, so it stops here with a message that
+    names the fix.
+  -->
+  <Target Name="MaterialRazorLibraryNeedsBase"
+          AfterTargets="ResolveReferences"
+          BeforeTargets="CoreCompile"
+          Condition="'$(MaterialRazorLibrary)' == 'true'">
+    <Error Condition="!@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm.Base'))"
+           Text="MaterialRazorLibrary is true, but this app does not reference MaterialAOTWasm.Base. The .razor controls need the component model in that package. Add a reference to MaterialAOTWasm.Base, or remove the MaterialRazorLibrary property." />
+  </Target>
+
+</Project>

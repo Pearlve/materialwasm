@@ -1,0 +1,20 @@
+@* A centered page width container, as markup you own. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css =>
+        (string.IsNullOrEmpty(ClassName) ? "md-container" : "md-container " + ClassName) + MaterialControl.SizeCss(Size);
+}

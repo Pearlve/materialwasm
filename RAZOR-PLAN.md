@@ -211,33 +211,43 @@ Blaizio user does not recognize it.
    `onchange`, because the Razor compiler finds those names only in an assembly
    with that name.
 
-   The packages carry all of it. `MaterialAOTWasm.Base` and `MaterialAOTWasm` pack
-   `buildTransitive/MaterialAOTWasm.Razor.targets` and the `razor-pass/` folder,
-   and `MaterialAOTWasm.Base.props/.targets` sit beside them. Both packages depend
-   on `MaterialAOTWasm.Web`. `dom.js` and `material.css` travel inside the
-   package, so the props name them where they are, and the link step looks again
-   when it runs, because a file found at evaluation time is not always there. A
+   The packages carry all of it. `MaterialAOTWasm.Web` packs
+   `buildTransitive/MaterialAOTWasm.Razor.targets`, the `razor-pass/` folder,
+   `MaterialAOTWasm.Base.props/.targets`, `dom.js`, `material.css` and the
+   runtime of `MaterialAOTWasm.Base`. `MaterialAOTWasm.Base` and
+   `MaterialAOTWasm.Controls` depend on it, and the C# package, `MaterialAOTWasm`,
+   stays apart: it holds no `.razor` file. `dom.js` and `material.css` travel
+   inside the package, so the props name them where they are, and the link step
+   looks again when it runs, because a file found at evaluation time is not
+   always there. A
    project with only package references published one `pkgrazor.wasm` of
-   822,946 bytes with no `_framework` folder.
+   822,946 bytes with no `_framework` folder. The DLL spike in `spike/razor-dll/`
+   builds the whole page the same way: one module, `RazorDllApp.wasm`, of
+   3,122,587 bytes.
 5. **The tool: done.** `material add button --razor` copies `Button.razor` from
-   `MaterialWasm/Razor/`, records its hash in `material.json` like a C# file, and
+   `MaterialAOTWasm.Web/Razor/`, records its hash in `material.json` like a C# file, and
    tops up `_Imports.razor` beside it with `@using Microsoft.AspNetCore.Components`
    and `@using Microsoft.AspNetCore.Components.Web`. A line is only written when
    it is missing, so a second add changes nothing. `material update` keeps the
    user's edits, for a `.razor` file as for a C# file. A C# file and a `.razor`
    file may carry the same name: without `--razor` the C# file is copied, so
    `material add button` behaves as it did before this step.
-6. **All the controls as `.razor`: done.** `MaterialWasm/Razor/` holds 93 files,
-   one for each control that draws markup, on the same `md-*` classes the
-   stylesheet has. The set compiles in one project against `MaterialAOTWasm.Base`,
-   and `material add <name> --razor` copies any of them. The field caret is safe:
-   a paint diffs the slot tree and keeps the node, so the focus and the caret stay.
+6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 115
+   files: 111 controls that draw markup, on the same `md-*` classes the
+   stylesheet has, and the four files they share (`_Imports`,
+   `MaterialControl`, `DataForm` and `ValidationMessage`). The set compiles in
+   one project against `MaterialAOTWasm.Base`, and `material add <name> --razor`
+   copies any of them. The field caret is safe: a paint diffs the slot tree and
+   keeps the node, so the focus and the caret stay.
 
    The rules the whole set follows, because one file must compile alone against
    the stub and the Razor pass must read it with the real ASP.NET types:
 
-   - A `.razor` control names no `MaterialWasm` type. A variant is a string
-     (`"filled"`, `"outlined"`), not an enum.
+   - A `.razor` control names a `MaterialWasm` type only for a call the page may
+     make to the runtime: `Dom` for a timer or the clipboard, `Session`,
+     `Policies` and `AuthApi` for the sign-in, `Env` for a setting and
+     `MaterialTheme` for the theme. The Razor pass stubs all of them. A variant
+     is a string (`"filled"`, `"outlined"`), not an enum.
    - An icon is markup the page passes in: `Icon="@((MarkupString)Icons.Svg("add"))"`.
      So `MarkupString` is part of the component model and the renderer reads it.
    - The event names are `onclick`, `ondblclick`, `oncontextmenu`, `onmousemove`,
@@ -261,14 +271,18 @@ Blaizio user does not recognize it.
    `Confirm.razor`: a dialog with a title, a message and two answers, and Escape
    answers no.
 
-   `MaterialAotRazorSite/` shows the whole set on one page. The tool copied all
-   93 files into `Components/Material/`, and seven section files use every one of
-   them. It publishes as one module of 2,595,625 bytes with no `_framework`
-   folder, and the page shows each control with its icon. Two faults came out of
-   it. A `MarkupString?` parameter arrived boxed, so `AddContent(int, object?)`
-   escaped it and an icon showed as text. And the DOM layer made an `svg` with
-   `createElement`, which gives an HTML unknown element that draws nothing. Both
-   are fixed, and a renderer test holds the first one.
+   `MaterialAotRazorSite/` shows the set on one page. It takes all 115 files
+   from the `MaterialAOTWasm.Web` library, which sets `MaterialRazorLibrary` and
+   adds them to the Razor pass under `Components/Material`, so the site holds no
+   copy. The page draws 109 of the 111 controls, in eleven section files and in
+   `Site.razor`; `PageGate` and `FormRules` have no spot on the page. It
+   publishes as one module of 3,124,614 bytes (about 3.1 MB) with no
+   `_framework` folder, and the page shows the controls with their icons. Two
+   faults came out of it. A `MarkupString?` parameter arrived boxed, so
+   `AddContent(int, object?)` escaped it and an icon showed as text. And the
+   DOM layer made an `svg` with `createElement`, which gives an HTML unknown
+   element that draws nothing. Both are fixed, and a renderer test holds the
+   first one.
 7. **A registry.** `material build` writes per-item JSON from the source tree, so
    `material add` can read names and versions from a URL.
 

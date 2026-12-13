@@ -1,0 +1,11 @@
+App/
+out/
+bin/
+obj/
+gen/
+pass/
+work/
+feed/
+packages/
+changelog.local.md
+template/

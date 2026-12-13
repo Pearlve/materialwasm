@@ -12,8 +12,9 @@
   </PropertyGroup>
 
   <!-- The components and the ahead-of-time back end come from the package
-       project. It sets the build up for browser-wasm: trimmed, no
-       globalization, no debug info, and emcc exports main. -->
+       project. The RuntimeIdentifier above is set here, because a package
+       cannot set it before the first restore. The package adds the rest:
+       trimmed, no globalization, no debug info, and emcc exports main. -->
   <ItemGroup>
     <ProjectReference Include="..\MaterialAOTWasm\MaterialAOTWasm.csproj" />
   </ItemGroup>

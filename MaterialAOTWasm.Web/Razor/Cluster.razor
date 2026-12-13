@@ -1,0 +1,16 @@
+@* A row that wraps: chips, pills and small buttons, as markup you own. The behavior stays in the package. *@
+<div class="md-cluster@(MaterialControl.SizeCss(Size))" style="gap:@Gap" @attributes="Attributes">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public string Gap { get; set; } = "8px";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

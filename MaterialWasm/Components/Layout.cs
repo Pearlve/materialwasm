@@ -104,6 +104,7 @@ public sealed class NavigationDrawer
     private readonly DomNode _scrim;
     private readonly List<DomNode> _items = new();
     private bool _open;
+    private Action<bool>? _toggled;
 
     public DomNode Root { get; }
 
@@ -162,20 +163,32 @@ public sealed class NavigationDrawer
         return item;
     }
 
-    public void Open()
+    /// <summary>True while the drawer is open and its scrim shows.</summary>
+    public bool IsOpen => _open;
+
+    /// <summary>Runs when the drawer opens or closes, with the new state.</summary>
+    public NavigationDrawer OnToggle(Action<bool> handler)
     {
-        _open = true;
-        Root.Class("md-drawer--open");
-        _scrim.Class("md-scrim--open");
-        Root.Aria("hidden", "false");
+        _toggled = handler;
+        return this;
     }
 
-    public void Close()
+    public void Open() => Shown(true);
+
+    public void Close() => Shown(false);
+
+    /// <summary>Expands or collapses the drawer, and reports the change once.</summary>
+    private void Shown(bool open)
     {
-        _open = false;
-        Root.RemoveClass("md-drawer--open");
-        _scrim.RemoveClass("md-scrim--open");
-        Root.Aria("hidden", "true");
+        var changed = _open != open;
+        _open = open;
+        Root.ToggleClass("md-drawer--open", open);
+        _scrim.ToggleClass("md-scrim--open", open);
+        Root.Aria("hidden", open ? "false" : "true");
+
+        // A call that leaves the state as it was is no change, so the page hears
+        // nothing: a handler that opens the drawer again cannot loop.
+        if (changed) _toggled?.Invoke(open);
     }
 
     /// <summary>

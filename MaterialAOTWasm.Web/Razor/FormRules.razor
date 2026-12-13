@@ -1,0 +1,45 @@
+@* The rules a form uses. Each one gives the error text, or null when the value
+   is good. A page calls them in its submit handler and puts the text on a field. *@
+@code {
+    /// <summary>The value must hold something.</summary>
+    public static string? Required(string? value, string label) =>
+        string.IsNullOrWhiteSpace(value) ? label + " is required." : null;
+
+    /// <summary>The value must look like an email: one @, and a dot after it.</summary>
+    public static string? Email(string? value, string label)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        var at = value.IndexOf('@');
+        if (at <= 0 || at != value.LastIndexOf('@')) return label + " needs one @.";
+        if (value.IndexOf(' ') >= 0) return label + " holds a space.";
+
+        var dot = value.IndexOf('.', at);
+        if (dot <= at + 1 || dot == value.Length - 1) return label + " needs a domain.";
+
+        return null;
+    }
+
+    /// <summary>The value must be at least this long.</summary>
+    public static string? MinLength(string? value, int length, string label) =>
+        value is not null && value.Length < length
+            ? label + " needs " + length + " characters or more."
+            : null;
+
+    /// <summary>The value must be a number from low to high.</summary>
+    public static string? Between(double value, double low, double high, string label) =>
+        value < low || value > high
+            ? label + " must be " + low + " to " + high + "."
+            : null;
+
+    /// <summary>The first error of the rules, or null when all of them pass.</summary>
+    public static string? First(params string?[] errors)
+    {
+        foreach (var error in errors)
+        {
+            if (error is not null) return error;
+        }
+
+        return null;
+    }
+}

@@ -1,13 +1,95 @@
-@* The site: one section for each family of controls. Every control on the page
-   is a .razor file that `material add --razor` copied into Components/Material. *@
-<div class="site">
-    <header class="site-head">
-        <h1>MaterialWasm controls, as .razor</h1>
-        <p>Every control on this page is a razor file you own. The behavior stays in the package.</p>
-    </header>
+@* The site: an app bar, a drawer, a hero, one section for each family of
+   controls, and a footer. The controls come from the MaterialAOTWasm.Web
+   library, and the theme switch calls the same MaterialTheme the C# page uses.
+   The theme names are written in full: `Icons` here is the page's own.
 
-    <Container>
-        <Stack Gap="48px">
+   The demo shows every control at once, so it asks for no sign-in. A real app
+   holds the site back with `<PageGate>` and puts the sign-in card, or a screen
+   of its own, in front of it. *@
+<div class="md-site">
+    <TopAppBar Title="MaterialWasm" OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
+        <Leading>
+            <span class="md-logo__mark">@Icons.Grid</span>
+        </Leading>
+        <Nav>
+            <a class="md-app-bar__link" href="#overview">Overview</a>
+            <a class="md-app-bar__link" href="#components">Components</a>
+            <a class="md-app-bar__link" href="#forms">Forms</a>
+            <a class="md-app-bar__link" href="#data">Data</a>
+            <a class="md-app-bar__link" href="#theming">Theming</a>
+        </Nav>
+        <Actions>
+            <a class="md-button md-button--outlined md-button--small" href="https://github.com/Pearlve/materialwasm"
+               target="_blank" rel="noreferrer">
+                <span class="md-icon md-button__icon">@Icons.Link</span>
+                <span class="md-button__label">GitHub</span>
+            </a>
+            <ThemeToggle Mode="@_mode" Icon="@(_mode == "dark" ? Icons.Sun : Icons.Moon)" OnToggle="ToggleTheme" />
+        </Actions>
+    </TopAppBar>
+
+    <NavigationDrawer Open="@_drawer" OnClose="CloseDrawer">
+        <Header>
+            <a class="md-logo md-logo--drawer" href="#overview">
+                <span class="md-logo__mark">@Icons.Grid</span>
+                <span class="md-logo__text">
+                    <span class="md-logo__name">MaterialWasm</span>
+                    <span class="md-logo__tag">C# UI kit</span>
+                </span>
+            </a>
+            <span class="md-pill md-pill--primary">v1.0 · Material 3</span>
+        </Header>
+        <Items>
+            <span class="md-drawer__section">Explore</span>
+            <a class="md-nav-item md-nav-item--active" href="#overview">
+                <span class="md-icon md-nav-item__icon">@Icons.Home</span>
+                <span class="md-nav-item__label">Overview</span>
+            </a>
+            <a class="md-nav-item" href="#components">
+                <span class="md-icon md-nav-item__icon">@Icons.Grid</span>
+                <span class="md-nav-item__label">Components</span>
+            </a>
+            <a class="md-nav-item" href="#forms">
+                <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
+                <span class="md-nav-item__label">Forms</span>
+            </a>
+            <a class="md-nav-item" href="#data">
+                <span class="md-icon md-nav-item__icon">@Icons.List</span>
+                <span class="md-nav-item__label">Data display</span>
+            </a>
+            <a class="md-nav-item" href="#theming">
+                <span class="md-icon md-nav-item__icon">@Icons.Star</span>
+                <span class="md-nav-item__label">Theming</span>
+            </a>
+
+            <span class="md-drawer__section">Controls</span>
+            @foreach (var control in SiteInfo.Controls)
+            {
+                <a class="md-nav-item" href="#control-@control.Id">
+                    <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
+                    <span class="md-nav-item__label">@control.Name</span>
+                </a>
+            }
+
+            <span class="md-drawer__section">Resources</span>
+            <a class="md-nav-item" href="https://github.com/Pearlve/materialwasm" target="_blank" rel="noreferrer">
+                <span class="md-icon md-nav-item__icon">@Icons.Link</span>
+                <span class="md-nav-item__label">MaterialWasm on GitHub</span>
+            </a>
+            <a class="md-nav-item" href="https://www.nuget.org/packages/MaterialAOTWasm" target="_blank" rel="noreferrer">
+                <span class="md-icon md-nav-item__icon">@Icons.Download</span>
+                <span class="md-nav-item__label">MaterialAOTWasm on NuGet</span>
+            </a>
+        </Items>
+        <Footer>
+            <span>Built with NativeAOT-LLVM</span><br />
+            <span>C# → WebAssembly · no JS runtime</span>
+        </Footer>
+    </NavigationDrawer>
+
+    <main class="md-main">
+        <HeroSection />
+        <div id="components">
             <ActionsSection />
             <LayoutSection />
             <InputsSection />
@@ -15,9 +97,27 @@
             <FeedbackSection />
             <DataSection />
             <NavigationSection />
-        </Stack>
-    </Container>
+            <ControlCards />
+        </div>
+        <FormsSection />
+        <ThemingSection />
+    </main>
+
+    <SiteFooter />
 </div>
 
 @code {
+    private bool _drawer;
+    private string _mode = "light";
+
+    private void OpenDrawer(MouseEventArgs args) => _drawer = true;
+
+    private void CloseDrawer(MouseEventArgs args) => _drawer = false;
+
+    /// <summary>The same call the C# page makes, so both pages switch alike.</summary>
+    private void ToggleTheme(MouseEventArgs args)
+    {
+        MaterialWasm.MaterialTheme.ToggleMode();
+        _mode = MaterialWasm.MaterialTheme.Mode == MaterialWasm.ThemeMode.Dark ? "dark" : "light";
+    }
 }

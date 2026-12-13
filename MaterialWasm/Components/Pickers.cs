@@ -303,3 +303,309 @@ public sealed class TimePicker
         _hand.Style("transform", "rotate(" + angle + "deg)");
     }
 }
+
+/// <summary>
+/// Two date fields for one span of time, with the browser's own date input. The
+/// picker of each end stops at the date of the other, and the page hears the span
+/// only when both ends are set and in order.
+/// </summary>
+public sealed class DateRangePicker
+{
+    private const string FieldCss = "md-field md-field--outlined md-field--fixed-label";
+
+    private readonly DomNode _from;
+    private readonly DomNode _to;
+    private readonly DomNode _support;
+    private readonly List<Action<Range>> _changed = new();
+
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+    private DateTime? _min;
+    private DateTime? _max;
+    private string? _error;
+    private string? _supporting;
+    private bool _required;
+    private bool _disabled;
+
+    public DomNode Root { get; }
+
+    /// <summary>The first date of the span, or null.</summary>
+    public DateTime? FirstDate => _fromDate;
+
+    /// <summary>The last date of the span, or null.</summary>
+    public DateTime? LastDate => _toDate;
+
+    /// <summary>The number of days of the span, both ends counted, or 0.</summary>
+    public int Days => _fromDate is null || _toDate is null || Reversed
+        ? 0
+        : (_toDate.Value.Date - _fromDate.Value.Date).Days + 1;
+
+    public DateRangePicker(string fromLabel = "From", string toLabel = "To", Action<Range>? onChange = null)
+    {
+        if (onChange is not null) _changed.Add(onChange);
+
+        Root = Dom.Div("md-range");
+        Root.SetAttr("role", "group").Aria("label", fromLabel + " to " + toLabel);
+
+        Root.Add(Field(fromLabel, out _from));
+        Root.Add(Dom.Span("md-range__dash", "\u2013"));
+        Root.Add(Field(toLabel, out _to));
+
+        // The support line takes the whole row when it shows, so it waits hidden.
+        _support = Dom.Span("md-range__support");
+        _support.SetAttr("hidden", string.Empty);
+        Root.Add(_support);
+
+        _from.OnValue("change", text => Picked(true, text));
+        _to.OnValue("change", text => Picked(false, text));
+
+        Apply();
+    }
+
+    /// <summary>Sets the first date of the span.</summary>
+    public DateRangePicker From(DateTime? date)
+    {
+        _fromDate = date?.Date;
+        Picked();
+        return this;
+    }
+
+    /// <summary>Sets the last date of the span.</summary>
+    public DateRangePicker To(DateTime? date)
+    {
+        _toDate = date?.Date;
+        Picked();
+        return this;
+    }
+
+    /// <summary>Sets both ends at once.</summary>
+    public DateRangePicker Span(DateTime? from, DateTime? to)
+    {
+        _fromDate = from?.Date;
+        _toDate = to?.Date;
+        Picked();
+        return this;
+    }
+
+    /// <summary>The earliest date the pickers offer, or null.</summary>
+    public DateRangePicker Min(DateTime? date)
+    {
+        _min = date?.Date;
+        Apply();
+        return this;
+    }
+
+    /// <summary>The latest date the pickers offer, or null.</summary>
+    public DateRangePicker Max(DateTime? date)
+    {
+        _max = date?.Date;
+        Apply();
+        return this;
+    }
+
+    /// <summary>A broken span, which shows in the red support line.</summary>
+    public DateRangePicker Error(string? message)
+    {
+        _error = message;
+        Apply();
+        return this;
+    }
+
+    /// <summary>A hint under the fields, which the error replaces.</summary>
+    public DateRangePicker Supporting(string? message)
+    {
+        _supporting = message;
+        Apply();
+        return this;
+    }
+
+    public DateRangePicker Required(bool required = true)
+    {
+        _required = required;
+        Apply();
+        return this;
+    }
+
+    public DateRangePicker Disabled(bool disabled = true)
+    {
+        _disabled = disabled;
+        Apply();
+        return this;
+    }
+
+    /// <summary>Runs when both ends are set and the first is not later than the last.</summary>
+    public DateRangePicker OnChange(Action<Range> handler)
+    {
+        _changed.Add(handler);
+        return this;
+    }
+
+    /// <summary>Scales both fields, with small, normal and large.</summary>
+    public DateRangePicker Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    public DateRangePicker Small() => Size(ControlSize.Small);
+
+    public DateRangePicker Large() => Size(ControlSize.Large);
+
+    /// <summary>Frees the two fields and the support line, then takes the span off the page.</summary>
+    public DateRangePicker Remove()
+    {
+        _from.Dispose();
+        _to.Dispose();
+        _support.Dispose();
+        Root.Dispose();
+        Root.Remove();
+        return this;
+    }
+
+    /// <summary>True when the last date comes before the first one.</summary>
+    private bool Reversed => _fromDate is not null && _toDate is not null && _toDate.Value < _fromDate.Value;
+
+    /// <summary>True when the span holds: both ends, in order.</summary>
+    private bool Holds => _fromDate is not null && _toDate is not null && _toDate.Value >= _fromDate.Value;
+
+    /// <summary>One date field: a label with the browser's date input inside.</summary>
+    private static DomNode Field(string label, out DomNode input)
+    {
+        var wrap = Dom.Create("label", FieldCss);
+        var body = Dom.Div("md-field__body");
+
+        input = Dom.Create("input", "md-field__input");
+        input.SetAttr("type", "date");
+        input.Aria("label", label);
+
+        body.Add(input);
+        body.Add(Dom.Span("md-field__label", label));
+        wrap.Add(body);
+        return wrap;
+    }
+
+    /// <summary>A date the user picked in one end of the span.</summary>
+    private void Picked(bool first, string text)
+    {
+        var date = ParseDate(text);
+        if (first) _fromDate = date;
+        else _toDate = date;
+
+        Picked();
+    }
+
+    /// <summary>Puts both ends on the page, then reports the span when it holds.</summary>
+    private void Picked()
+    {
+        Apply();
+        Report();
+    }
+
+    private void Report()
+    {
+        if (!Holds) return;
+
+        var range = new Range { From = _fromDate!.Value, To = _toDate!.Value };
+        var handlers = _changed.ToArray();
+        foreach (var handler in handlers) handler(range);
+    }
+
+    /// <summary>Writes the dates, the bounds, the shape and the support line.</summary>
+    private void Apply()
+    {
+        // A field with no date takes a text of no letters, not a missing value,
+        // because the browser writes the value of an input as a text.
+        _from.Value = Text(_fromDate) ?? string.Empty;
+        _to.Value = Text(_toDate) ?? string.Empty;
+
+        // Each picker stops at the date of the other end, so a span cannot turn
+        // round by the browser's own calendar.
+        _from.SetAttr("min", Text(_min));
+        _from.SetAttr("max", Text(_toDate ?? _max));
+        _to.SetAttr("min", Text(_fromDate ?? _min));
+        _to.SetAttr("max", Text(_max));
+
+        _from.SetAttr("required", _required ? string.Empty : null);
+        _to.SetAttr("required", _required ? string.Empty : null);
+        _from.SetDisabled(_disabled);
+        _to.SetDisabled(_disabled);
+
+        Root.ToggleClass("md-range--reversed", Reversed);
+
+        var broken = !string.IsNullOrEmpty(_error);
+        var shown = broken ? _error : _supporting;
+
+        _support.SetText(shown ?? string.Empty);
+        _support.ToggleClass("md-range__support--error", broken);
+        _support.SetAttr("hidden", string.IsNullOrEmpty(shown) ? string.Empty : null);
+    }
+
+    /// <summary>
+    /// The text of a date input: <c>yyyy-MM-dd</c>, or null. The digits are
+    /// written here and not by a format text, so a culture with another calendar
+    /// or other digits cannot change the text the browser reads.
+    /// </summary>
+    private static string? Text(DateTime? date)
+    {
+        if (date is null) return null;
+
+        var day = date.Value.Date;
+        return Year(day.Year) + "-" + Two(day.Month) + "-" + Two(day.Day);
+    }
+
+    /// <summary>The year as four digits, as a date input reads it.</summary>
+    private static string Year(int value)
+    {
+        var text = Numbers.Digits(value);
+        return text.Length >= 4 ? text : new string('0', 4 - text.Length) + text;
+    }
+
+    /// <summary>A month or a day as two digits, as a date input reads it.</summary>
+    private static string Two(int value) =>
+        value < 10 ? "0" + Numbers.Digits(value) : Numbers.Digits(value);
+
+    /// <summary>
+    /// Reads the text of a date input. The browser writes <c>yyyy-MM-dd</c>, so the
+    /// three numbers come from fixed places, and no culture takes a part.
+    /// </summary>
+    private static DateTime? ParseDate(string? text)
+    {
+        if (text is null || text.Length < 10) return null;
+        if (text[4] != '-' || text[7] != '-') return null;
+
+        var year = Number(text, 0, 4);
+        var month = Number(text, 5, 7);
+        var day = Number(text, 8, 10);
+
+        if (year < 1 || month < 1 || month > 12 || day < 1) return null;
+        if (day > DateTime.DaysInMonth(year, month)) return null;
+
+        return new DateTime(year, month, day);
+    }
+
+    /// <summary>A number from the letters between two places, or -1.</summary>
+    private static int Number(string text, int start, int end)
+    {
+        var value = 0;
+
+        for (var i = start; i < end; i++)
+        {
+            var c = text[i];
+            if (c < '0' || c > '9') return -1;
+            value = value * 10 + (c - '0');
+        }
+
+        return value;
+    }
+
+    /// <summary>The span the page hears when both ends are set and in order.</summary>
+    public sealed class Range
+    {
+        public DateTime From { get; set; }
+
+        public DateTime To { get; set; }
+
+        /// <summary>The number of days from the first date to the last, both counted.</summary>
+        public int Days => (To.Date - From.Date).Days + 1;
+    }
+}

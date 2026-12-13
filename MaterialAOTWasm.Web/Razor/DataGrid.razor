@@ -1,0 +1,515 @@
+@* A Material 3 data grid, as markup you own. The behavior stays in the package. *@
+@* The rows, the filter and the page are values you pass in; the grid reports what the user asks for. *@
+@{
+    ShownRows();
+}
+<div class="md-table-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
+    @if (Filterable)
+    {
+        <div class="md-datagrid__filter">
+            <input class="md-datagrid__filter-input" type="text" placeholder="@FilterPlaceholder" aria-label="@FilterPlaceholder" value="@_filterText" @oninput="FilterTyped" />
+        </div>
+    }
+    <table class="@ElementCss" style="@RowStyle">
+        <thead>
+            <tr>
+                @if (Details is not null)
+                {
+                    <th class="md-table__expand-cell" scope="col" aria-label="Row details"></th>
+                }
+                @for (var c = 0; c < Headers.Count; c++)
+                {
+                    var column = c;
+                    <th scope="col" class="@HeadCss(column)" @onclick="(e) => Sort(column)">@Headers[column]<span class="md-table__arrow">@Arrow(column)</span></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = Start; i < Start + RowsPerPage && i < _shown.Count; i++)
+            {
+                var slot = i - Start;
+                var values = _shown[i];
+                <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" @onclick="(e) => RowClicked(slot)" @ondblclick="(e) => RowDoubleClicked(slot)">
+                    @if (Details is not null)
+                    {
+                        <td class="md-table__expand-cell">
+                            <button type="button" class="@ExpandCss(slot)" aria-expanded="@(OpenRow == Start + slot ? "true" : "false")" aria-label="@(OpenRow == Start + slot ? "Hide row details" : "Show row details")" @onclick="(e) => ToggleDetails(slot)">@(ChevronIcon ?? new MarkupString("›"))</button>
+                        </td>
+                    }
+                    @for (var c = 0; c < values.Count; c++)
+                    {
+                        var column = c;
+                        <td class="@CellCss(slot, column)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
+                            @if (Editing(slot, column))
+                            {
+                                <input class="md-datagrid__edit" type="text" aria-label="Edit the cell" value="@_editText" @onchange="EditText" @onkeydown="EditKey" @onblur="CommitEdit" />
+                            }
+                            else
+                            {
+                                @(values[column])
+                            }
+                        </td>
+                    }
+                </tr>
+                @if (Details is not null && OpenRow == Start + slot)
+                {
+                    <tr class="md-table__details">
+                        <td class="md-table__details-cell" colspan="@(Headers.Count + 1)">@Details(values)</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    <div class="md-datagrid__footer">
+        <span class="md-datagrid__count">@CountText</span>
+        <div class="md-datagrid__size">
+            <span class="md-datagrid__size-label">Rows</span>
+            <select class="md-datagrid__size-select" aria-label="Rows per page" value="@_sizeText" @onchange="SizeChanged">
+                @foreach (var size in SizeChoices)
+                {
+                    <option value="@size.ToString()">@(size == 0 ? "All" : size.ToString())</option>
+                }
+            </select>
+        </div>
+        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage <= 1)" @onclick="(e) => PreviousPage()">Previous</button>
+        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage >= PageCount)" @onclick="(e) => NextPage()">Next</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<string> Headers { get; set; } = Array.Empty<string>();
+
+    [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
+
+    /// <summary>0 shows every row on one page.</summary>
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    [Parameter] public int PageSize { get; set; } = 10;
+
+    /// <summary>The numbers of rows per page the select offers. 0 is "All".</summary>
+    [Parameter] public IReadOnlyList<int>? PageSizes { get; set; }
+
+    /// <summary>The page to show first. It counts from 1.</summary>
+    [Parameter] public int Page { get; set; } = 1;
+
+    /// <summary>The text that keeps a row. Empty shows every row.</summary>
+    [Parameter] public string? Query { get; set; }
+
+    /// <summary>Row heights in pixels. 0 or less keeps the default.</summary>
+    [Parameter] public int RowHeight { get; set; }
+
+    /// <summary>The row that a click selected, or -1.</summary>
+    [Parameter] public int SelectedRow { get; set; } = -1;
+
+    /// <summary>The row whose details are open, as a row number of the whole grid.</summary>
+    [Parameter] public int OpenRow { get; set; } = -1;
+
+    /// <summary>A detail row under a row, with the values of that row.</summary>
+    [Parameter] public RenderFragment<IReadOnlyList<string>>? Details { get; set; }
+
+    [Parameter] public EventCallback<int> OnPage { get; set; }
+
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+
+    [Parameter] public EventCallback<int> OnRowClick { get; set; }
+
+    [Parameter] public EventCallback<int> OnSelect { get; set; }
+
+    [Parameter] public EventCallback<int> OnDetailsToggle { get; set; }
+
+    /// <summary>Runs when the user picks another number of rows per page. 0 shows every row.</summary>
+    [Parameter] public EventCallback<int> OnPageSize { get; set; }
+
+    /// <summary>Runs on a double click of a row, with the values of that row, as the C# grid does.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnRowDoubleClick { get; set; }
+
+    /// <summary>A click on a heading sorts by that column, and a second click turns it round.</summary>
+    [Parameter] public bool Sortable { get; set; } = true;
+
+    /// <summary>Runs with the column the user sorted by.</summary>
+    [Parameter] public EventCallback<int> OnSort { get; set; }
+
+    /// <summary>An icon you pass in for a closed detail row: <c>ChevronIcon="@((MarkupString)Icons.Svg("chevron_right"))"</c>.</summary>
+    [Parameter] public MarkupString? ChevronIcon { get; set; }
+
+    /// <summary>Shows a filter row above the table, and reports each change with <c>OnFilter</c>.</summary>
+    [Parameter] public bool Filterable { get; set; }
+
+    [Parameter] public string FilterPlaceholder { get; set; } = "Filter the rows";
+
+    /// <summary>Runs with the filter text and the number of rows it keeps.</summary>
+    [Parameter] public EventCallback<FilterEventArgs> OnFilter { get; set; }
+
+    /// <summary>Runs when a cell is clicked, with the row, the column and the value.</summary>
+    [Parameter] public EventCallback<CellClickEventArgs> OnCellClick { get; set; }
+
+    /// <summary>A double click on a cell turns its text into an input. Enter or a move away saves it.</summary>
+    [Parameter] public bool Editable { get; set; }
+
+    /// <summary>Runs when the user saves an edited cell, with the old and the new value.</summary>
+    [Parameter] public EventCallback<CellEditEventArgs> OnCellEdit { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private readonly List<IReadOnlyList<string>> _shown = new();
+    private int _sort = -1;
+    private bool _ascending = true;
+    private int _page;
+    private string _query = string.Empty;
+    private string _sizeText = string.Empty;
+    private string _filterText = string.Empty;
+    private string _queryAtStart = string.Empty;
+    private int _editRow = -1;
+    private int _editColumn = -1;
+    private string _editText = string.Empty;
+
+    /// <summary>
+    /// Takes the filter text of the page as the one that keeps the rows, so a
+    /// new value shows at once. The filter row of the grid uses the same field.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        var query = (Query ?? string.Empty).Trim();
+        if (query == _queryAtStart) return;
+
+        _queryAtStart = query;
+        _query = query;
+        if (Filterable) _filterText = query;
+    }
+
+    private int PageCount
+    {
+        get
+        {
+            var size = RowsPerPage;
+            if (_shown.Count == 0) return 1;
+            return (_shown.Count + size - 1) / size;
+        }
+    }
+
+    private int CurrentPage
+    {
+        get
+        {
+            var page = _page > 0 ? _page : Page;
+            if (page < 1) return 1;
+            return page > PageCount ? PageCount : page;
+        }
+    }
+
+    /// <summary>The rows per page: the number the user picked, or the value the page passed.</summary>
+    private int RowsPerPage
+    {
+        get
+        {
+            if (int.TryParse(_sizeText, out var picked) && picked != PageSize) return picked <= 0 ? Math.Max(_shown.Count, 1) : picked;
+            return PageSize <= 0 ? Math.Max(_shown.Count, 1) : PageSize;
+        }
+    }
+
+    private int Start => (CurrentPage - 1) * RowsPerPage;
+
+    private IReadOnlyList<int> SizeChoices
+    {
+        get
+        {
+            var sizes = new List<int>();
+            if (PageSizes is not null)
+            {
+                foreach (var size in PageSizes)
+                {
+                    if (size < 0 || sizes.Contains(size)) continue;
+                    sizes.Add(size);
+                }
+            }
+
+            if (sizes.Count == 0)
+            {
+                sizes.Add(10);
+                sizes.Add(25);
+                sizes.Add(50);
+                sizes.Add(0);
+            }
+
+            if (!sizes.Contains(PageSize)) sizes.Add(PageSize);
+            sizes.Sort();
+            return sizes;
+        }
+    }
+
+    private string ElementCss => Details is null ? "md-table" : "md-table md-datagrid--details";
+
+    private string RowStyle => RowHeight > 0 ? "--md-row-height: " + RowHeight.ToString() + "px" : string.Empty;
+
+    private string CountText
+    {
+        get
+        {
+            if (_shown.Count == 0) return "No rows";
+
+            var end = Start + RowsPerPage;
+            if (end > _shown.Count) end = _shown.Count;
+            return (Start + 1).ToString() + "–" + end.ToString() + " of " + _shown.Count.ToString() + " rows";
+        }
+    }
+
+    /// <summary>Fills the shown rows from the rows and the filter.</summary>
+    private void ShownRows()
+    {
+        _shown.Clear();
+        var query = _query.Trim();
+
+        foreach (var row in Rows)
+        {
+            if (query.Length == 0 || Matches(row, query)) _shown.Add(row);
+        }
+
+        if (_sort >= 0)
+        {
+            _shown.Sort((left, right) =>
+            {
+                var a = _sort < left.Count ? left[_sort] : string.Empty;
+                var b = _sort < right.Count ? right[_sort] : string.Empty;
+                var compare = string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
+                return _ascending ? compare : -compare;
+            });
+        }
+    }
+
+    /// <summary>Sorts by a column, or turns the order round when it is the same one.</summary>
+    private void Sort(int column)
+    {
+        if (!Sortable) return;
+
+        if (_sort == column)
+        {
+            _ascending = !_ascending;
+        }
+        else
+        {
+            _sort = column;
+            _ascending = true;
+        }
+
+        _ = OnSort.InvokeAsync(column);
+    }
+
+    private string HeadCss(int column)
+    {
+        var css = Sortable ? "md-table__head md-table__head--sortable" : "md-table__head";
+        return _sort == column ? css + " md-table__head--sorted" : css;
+    }
+
+    private string Arrow(int column) =>
+        _sort != column ? string.Empty : _ascending ? " ↑" : " ↓";
+
+    private static bool Matches(IReadOnlyList<string> row, string query)
+    {
+        foreach (var cell in row)
+        {
+            if (cell is not null && cell.Contains(query, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    private bool IsSelected(int slot) => Start + slot == SelectedRow;
+
+    private string RowCss(int slot)
+    {
+        var css = "md-table__row";
+        if (IsSelected(slot)) css += " md-table__row--selected";
+        return css;
+    }
+
+    private string ExpandCss(int slot) =>
+        OpenRow == Start + slot ? "md-table__expand md-table__expand--open" : "md-table__expand";
+
+    private void FilterTyped(ChangeEventArgs args)
+    {
+        _filterText = args.Value?.ToString() ?? string.Empty;
+        _query = _filterText.Trim();
+        _page = 1;
+        ShownRows();
+        _ = OnFilter.InvokeAsync(new FilterEventArgs { Query = _query, Count = _shown.Count });
+    }
+
+    private bool Editing(int slot, int column) => Editable && _editRow == Start + slot && _editColumn == column;
+
+    private string CellCss(int slot, int column) =>
+        Editing(slot, column) ? "md-table__cell md-table__cell--editing" : "md-table__cell";
+
+    private void CellClicked(int slot, int column)
+    {
+        var row = Start + slot;
+        if (row < 0 || row >= _shown.Count) return;
+
+        var values = _shown[row];
+        _ = OnCellClick.InvokeAsync(new CellClickEventArgs
+        {
+            Row = row,
+            Column = column,
+            Header = column < Headers.Count ? Headers[column] : string.Empty,
+            Value = column < values.Count && values[column] is not null ? values[column] : string.Empty,
+            Values = values,
+        });
+    }
+
+    private void CellDoubleClicked(int slot, int column)
+    {
+        if (!Editable) return;
+
+        var row = Start + slot;
+        if (row < 0 || row >= _shown.Count) return;
+
+        var values = _shown[row];
+        if (column >= values.Count) return;
+
+        _editRow = row;
+        _editColumn = column;
+        _editText = values[column] ?? string.Empty;
+    }
+
+    private void EditText(ChangeEventArgs args) => _editText = args.Value?.ToString() ?? string.Empty;
+
+    private void EditKey(KeyboardEventArgs args)
+    {
+        if (args is null) return;
+
+        if (args.Key == "Enter") CommitEdit();
+        else if (args.Key == "Escape") ClearEdit();
+    }
+
+    /// <summary>Saves the cell the user edits, when its text changed.</summary>
+    private void CommitEdit()
+    {
+        if (_editRow < 0) return;
+
+        var row = _editRow;
+        var column = _editColumn;
+        var value = _editText;
+        ClearEdit();
+
+        if (row < 0 || row >= _shown.Count) return;
+
+        var values = _shown[row];
+        var old = column < values.Count && values[column] is not null ? values[column] : string.Empty;
+        if (old == value) return;
+
+        _ = OnCellEdit.InvokeAsync(new CellEditEventArgs
+        {
+            Row = row,
+            Column = column,
+            Header = column < Headers.Count ? Headers[column] : string.Empty,
+            Value = old,
+            NewValue = value,
+            Values = values,
+        });
+    }
+
+    private void ClearEdit()
+    {
+        _editRow = -1;
+        _editColumn = -1;
+        _editText = string.Empty;
+    }
+
+    public void NextPage()
+    {
+        if (CurrentPage >= PageCount) return;
+        _page = CurrentPage + 1;
+        OnPage.InvokeAsync(_page);
+    }
+
+    public void PreviousPage()
+    {
+        if (CurrentPage <= 1) return;
+        _page = CurrentPage - 1;
+        OnPage.InvokeAsync(_page);
+    }
+
+    /// <summary>Shows only the rows that hold the text in one cell.</summary>
+    public void Search(string text)
+    {
+        _query = (text ?? string.Empty).Trim();
+        if (Filterable) _filterText = _query;
+        _page = 1;
+        OnSearch.InvokeAsync(_query);
+    }
+
+    private void RowClicked(int slot)
+    {
+        OnSelect.InvokeAsync(Start + slot);
+        OnRowClick.InvokeAsync(Start + slot);
+    }
+
+    private void RowDoubleClicked(int slot)
+    {
+        var row = Start + slot;
+        if (row < 0 || row >= _shown.Count) return;
+        OnRowDoubleClick.InvokeAsync(_shown[row]);
+    }
+
+    private void SizeChanged(ChangeEventArgs args)
+    {
+        var text = args.Value?.ToString() ?? string.Empty;
+        if (text == _sizeText) return;
+        _sizeText = text;
+        SizePicked();
+    }
+
+    private void SizePicked()
+    {
+        if (!int.TryParse(_sizeText, out var size) || size == PageSize) return;
+        _page = 1;
+        OnPageSize.InvokeAsync(size);
+    }
+
+    private void ToggleDetails(int slot)
+    {
+        OnDetailsToggle.InvokeAsync(OpenRow == Start + slot ? -1 : Start + slot);
+    }
+
+    /// <summary>The cell a click landed on.</summary>
+    public sealed class CellClickEventArgs
+    {
+        public int Row { get; set; }
+
+        public int Column { get; set; }
+
+        public string Header { get; set; } = string.Empty;
+
+        public string Value { get; set; } = string.Empty;
+
+        /// <summary>The whole row the cell is in, as the page passed it.</summary>
+        public IReadOnlyList<string> Values { get; set; } = Array.Empty<string>();
+    }
+
+    /// <summary>The cell the user edited, with its old and its new text.</summary>
+    public sealed class CellEditEventArgs
+    {
+        public int Row { get; set; }
+
+        public int Column { get; set; }
+
+        public string Header { get; set; } = string.Empty;
+
+        public string Value { get; set; } = string.Empty;
+
+        public string NewValue { get; set; } = string.Empty;
+
+        /// <summary>The whole row the cell is in, as the page passed it.</summary>
+        public IReadOnlyList<string> Values { get; set; } = Array.Empty<string>();
+    }
+
+    /// <summary>The filter text and the number of rows it keeps.</summary>
+    public sealed class FilterEventArgs
+    {
+        public string Query { get; set; } = string.Empty;
+
+        public int Count { get; set; }
+    }
+}

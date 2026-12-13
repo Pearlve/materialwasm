@@ -914,9 +914,34 @@ page.Add(list.Root);"),
     .Add(pageOne)
     .Add(pageTwo);
 page.Add(wizard.Root);"),
+
+        new Entry("async-job", "sync", "Async job",
+            "A button starts a job with a timer, shows busy, then shows the result.",
+            () => AsyncJob(),
+            @"var note = Dom.Paragraph(""md-text"", ""Nothing started yet."");
+var start = new Button(""Start the job"", ButtonVariant.Filled, () =>
+{
+    note.SetText(""Working..."");
+    Dom.After(1200, () => note.SetText(""The job finished.""));
+});
+page.Add(start.Root);
+page.Add(note);"),
     };
 
     // ---- Small previews that need more than one call ----------------------
+
+    private static DomNode AsyncJob()
+    {
+        var box = Dom.Div("md-stack");
+        var note = Dom.Paragraph("md-text-sm", "Nothing started yet.");
+        box.Add(new Button("Start the job", ButtonVariant.Filled, () =>
+        {
+            note.SetText("Working...");
+            Dom.After(1200, () => note.SetText("The job finished after 1.2 s."));
+        }).Root);
+        box.Add(note);
+        return box;
+    }
 
     private static DomNode TabStrip()
     {

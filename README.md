@@ -15,7 +15,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.2.2  
+**Version:** 0.4.2  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -97,12 +97,21 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 ## Install from NuGet
 
-The library ships as two packages:
+The library ships as packages. Each path takes one reference:
 
-- `MaterialAOTWasm` — the components, the DOM layer, the theme, the icons and
-  the `.razor` support.
-- `MaterialAOTWasm.Base` — the same runtime without the controls, for a project
-  that copies the controls as source.
+- `MaterialAOTWasm` — the components in C#, with the DOM layer, the theme, the
+  icons and the ahead-of-time back end. It holds no `.razor` file.
+- `MaterialAOTWasm.Web` — the `.razor` controls as source, with the runtime they
+  call, the stylesheet and the build steps. `dotnet new mataotrazor` uses it.
+- `MaterialAOTWasm.Controls` — the same controls as one DLL, with the same
+  runtime. `dotnet new matcontrols` uses it.
+- `MaterialAOTWasm.Controls.Template` — `dotnet new matcontrols`, a project that
+  uses the controls package alone and publishes one `.wasm`.
+- `MaterialAOTWasm.Cli` — the `material` tool, which copies a control into a
+  project.
+
+`MaterialAOTWasm.Base` is not a package. Its runtime travels inside
+`MaterialAOTWasm.Web`, and so inside `MaterialAOTWasm.Controls`.
 
 ### The ahead-of-time package
 
@@ -135,13 +144,22 @@ file that the .NET SDK does not set. The package README shows the values.
 
 ## Quick start
 
-Requirements: **.NET SDK 10** and the wasm tools (Emscripten 3.1.56, which the
-build script finds or restores).
+Requirements: **.NET SDK 11** and the wasm tools (Emscripten 3.1.56, which the
+build script finds or restores). The two .razor projects build with C# 15, and
+C# 15 needs SDK 11.
 
 The code builds with **C# 14** and targets `net10.0`. The version is pinned in
 `Directory.Build.props` at the repository root, so every project uses the same
 one. Do not set `LangVersion` to `latest`: that value follows the installed SDK
 and can put C# 15 on an older runtime, which is unsupported.
+
+The **.razor projects** are the exception: `MaterialAOTWasm.Web`, the .razor app
+and the Razor pass that compiles the `.razor` files all set **C# 15**. The pass
+needs the same version as the app, because it compiles the `.razor` files and the
+app compiles the C# the pass writes. Their target framework stays `net10.0`,
+because the AOT compiler is `net10.0`. The output does not change: one `.wasm`
+module, with no framework folder. The C# site and the `mataot` template stay on
+C# 14.
 
 ```bash
 dotnet restore
@@ -192,12 +210,13 @@ standard MIME table all do this.
 
 ### Publishing the packages
 
-The **Publish** workflow packs `MaterialAOTWasm`, `MaterialAOTWasm.Base` and
-`MaterialAOTWasm.Templates` and pushes each one to nuget.org. The key lives in
-a repository secret, so no one needs it in a shell:
+The **Publish** workflow packs `MaterialAOTWasm`, `MaterialAOTWasm.Web`,
+`MaterialAOTWasm.Controls`, `MaterialAOTWasm.Controls.Template`,
+`MaterialAOTWasm.Cli` and `MaterialAOTWasm.Templates`, and pushes each one to
+nuget.org. The key lives in a repository secret, so no one needs it in a shell:
 
 To make a release, change `<Version>` in `Directory.Build.props` and add the
-section with that heading in `CHANGELOG.md`. The three packages read the version
+section with that heading in `CHANGELOG.md`. Every package reads the version
 and the notes from those two places, so they cannot disagree.
 
 ```bash
@@ -229,28 +248,100 @@ dotnet run --project MaterialAOTWasm.Cli -- add button data-grid
 dotnet run --project MaterialAOTWasm.Cli -- update
 ```
 
-A project that copies the controls references `MaterialAOTWasm.Base`, which holds
-the DOM layer, the theme, the icons, the sizes and the signals, with no control.
-Nothing is declared twice. Keep the current `MaterialAOTWasm` for the batteries
-included, and do not reference it next to `Base`.
+`material.json` records the tool version and a hash for each copied file. `add`
+and `update` say `copied`, `replaced`, `unchanged` or `kept` for each file, and a
+copy you changed stays as it is. When the record names another tool version, the
+tool prints a warning: a stale binary carries old sources, so build the tool
+again before you copy.
 
-Every control also ships as a `.razor` file you own: `MaterialWasm/Razor/` has 93
+A project that copies the controls references `MaterialAOTWasm.Web`, which
+carries the DOM layer, the theme, the icons, the sizes and the signals. Its
+`.razor` files stay out of the build unless the project sets
+`MaterialRazorLibrary`, so nothing is declared twice. Do not add
+`MaterialAOTWasm` next to it: the two carry the same types, and the build stops.
+
+Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 111
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
 the event names run from `onclick` to `onwheel`, and a key or a change handler
 receives the key or the field text.
 
-The package also carries what a `.razor` control needs: the Razor pass, the
-`MaterialAOTWasm.Razor.targets` file that runs it, `dom.js`, `material.css`, and
-the dependency on `MaterialAOTWasm.Web`. So `material add button --razor` and a
-plain `dotnet publish` make one `.wasm` module, with no `_framework` folder and
-no build step in the project file.
+A control that wraps a `<details>` row can read the new state from the toggle
+event. The handler takes the plain event argument, and the state is in it:
 
-`MaterialAotRazorSite/` is a site built only from those files. The tool copied
-all 93 controls into `Components/Material/`, and seven section files use every
-one of them. `dotnet publish -c Release -o out` makes one module of about 2.6 MB
-with no `_framework` folder, and the page shows each control with its icon.
+```csharp
+private void Toggled(EventArgs args)
+{
+    _open = ((ToggleEventArgs)args).Open;
+    OpenChanged.InvokeAsync(_open.Value);
+}
+```
+
+`Accordion` returns `OpenChanged` and `ExpansionCard` returns `ExpandedChanged`
+this way. No control has to guess the state from the old value, and no control
+fires the event a second time.
+
+`MaterialAOTWasm.Web` also carries what a `.razor` control needs: the Razor
+pass, the `MaterialAOTWasm.Razor.targets` file that runs it, `dom.js` and
+`material.css`. So `material add button --razor` and a plain `dotnet publish`
+make one `.wasm` module, with no `_framework` folder and no build step in the
+project file.
+
+The controls also ship as one package, `MaterialAOTWasm.Controls`. An app adds
+that package alone: it brings the runtime, the stylesheet and the build steps,
+and every control comes from the DLL, so the app holds no control `.razor` file. The package carries two builds of the
+same controls:
+
+- `lib/net10.0/MaterialRazorControls.dll` is built against the MaterialWasm
+  types. It is the DLL the page links.
+- `tools/net10.0/MaterialRazorControls.Real.dll` is built against the real
+  Blazor types, with the stubs a page gets (`Dom`, `ToggleEventArgs`). The props
+  file of the package puts that path in `MaterialRazorRefs`, so the app's own
+  pass reads the page together with the control types.
+
+A plain app adds one package and uses a control: `MaterialAOTWasm.Controls`. It
+leaves out `MaterialAOTWasm.Web`: the controls come from the DLL, not from
+source files.
+
+```xml
+<ItemGroup>
+  <PackageReference Include="MaterialAOTWasm.Controls" Version="0.4.0" />
+</ItemGroup>
+```
+
+```razor
+@using MaterialRazorControls.Components.Material
+
+<Button Label="Save" Variant="tonal" />
+```
+
+Then `dotnet publish` makes one `.wasm` module. The app adds no reference to a
+DLL and runs no script. The props file of the package points the pass at its own
+copy of the control types.
+
+`dotnet new matcontrols -n MyApp` makes such an app, from the
+`MaterialAOTWasm.Controls.Template` package. Its page uses a field, a label and
+two buttons.
+
+`spike/razor-dll/` is a test site for that path. `spike/razor-dll/build.sh` packs
+the controls into a local feed, then publishes the app, which has one
+`PackageReference` and no reference of its own. The test page names every
+control, so a build proves that all of them link from a DLL, not only the ones
+the page shows with a handler.
+
+The test `DllPathTests.AControlPackageGivesTheDlls` packs the package into a
+scratch feed and builds a scratch app from it with plain `dotnet build`. The
+test `DllPathTests.APageNamesAControlFromADll` makes a small control DLL and an
+app by hand, to check the references themselves.
+
+`MaterialAotRazorSite/` is a site built only from those files. It takes all 111
+controls from the `MaterialAOTWasm.Web` library, not from copies: the project
+sets `<MaterialRazorLibrary>true</MaterialRazorLibrary>`, and
+`MaterialAOTWasm.Web.props` adds the files to the Razor pass under
+`Components/Material`. Seven section files use every one of them. `dotnet
+publish -c Release -o out` makes one module of about 3.1 MB with no `_framework`
+folder, and the page shows each control with its icon.
 
 ## Using the library
 
@@ -329,9 +420,12 @@ MaterialWasm/               Component sources, shared by both packages
   Dom/                      DomNode and the icon set
   Components/               Actions, inputs, selection, layout, navigation,
                             feedback, data display
-  Razor/                    the 93 .razor controls `material add` copies
   Theme/                    MaterialTheme
   wwwroot/material.css      Material 3 tokens and component styles
+MaterialAOTWasm.Web/        The .razor path: the controls as source, with the
+                            runtime they call
+  Razor/                    the 111 .razor controls `material add` copies
+  buildTransitive/          the Razor pass, dom.js and material.css
 MaterialAOTWasm/            Ahead-of-time package (net10.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error
   Dom/                      the NativeAOT-LLVM back end and dom.js
@@ -341,8 +435,8 @@ MaterialAOTSite/            The C# page, built ahead of time
   Site/                     shell, hero, gallery, form, data, theming
   build.sh                  finds emscripten, then publish to out/
   index.html                page shell that calls Module.onMaterialStart
-MaterialAotRazorSite/       The .razor control site
-  Components/Material/      the 93 controls `material add --razor` copied
+MaterialAotRazorSite/       The .razor control site, built from the library
+  SiteInfo.cs               the numbers the page shows
   Sections/                 seven sections that use every control
   Site.razor                the page that puts the sections together
   build.sh                  finds emscripten, then publish to out/
@@ -365,9 +459,16 @@ narrow.
 ## Verification
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
-  Emscripten pack. The `.razor` control site is one module of 2,595,816 bytes
-  (about 2.5 MB), the C# page is one module of about 1.9 MB, and neither has a
-  `_framework` folder. The stylesheet is 112,868 bytes.
+  Emscripten pack. The `.razor` control site is one module of 3,124,614 bytes
+  (about 3.1 MB), the C# page is one module of 2,099,296 bytes (about 2.1 MB),
+  and neither has a `_framework` folder. The stylesheet is 130,306 bytes (about
+  130 KB).
+- To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
+  `bash MaterialAOTSite/build.sh`, then `wc -c` on
+  `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,
+  `MaterialAOTSite/out/MaterialAOTSite.wasm` and
+  `MaterialAotRazorSite/out/material.css`. The publish copies the stylesheet
+  from `MaterialWasm/wwwroot/material.css`.
 - A headless Chromium test loaded the `.razor` control site over a static
   server: all seven sections and 83 icons are in the rendered DOM, and typing in
   the email field reached the page and painted back.
@@ -381,16 +482,11 @@ narrow.
 ## License
 
 MaterialWasm is released under the [MIT License](LICENSE). You may use it,
-change it, and sell it, for commercial work.
+change it and sell it, including for commercial work, provided the copyright
+notice stays.
 
 The build uses NativeAOT-LLVM and no NetWasm code, so it carries no NetWasm
 license terms.
-
-## License
-
-Released under the [MIT License](LICENSE). You may use, modify and redistribute
-the library and demo freely, including commercially, provided the copyright
-notice is retained.
 
 Third-party notice: the inline SVG paths in
 `MaterialWasm/Dom/MaterialIcons.cs` are generated from Google's Material Design

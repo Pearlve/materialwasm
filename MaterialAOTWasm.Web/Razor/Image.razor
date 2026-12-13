@@ -1,0 +1,47 @@
+@* A picture with a shape and a frame, so the layout does not move while it loads. *@
+<img class="@Css" src="@Src" alt="@Alt" loading="@Loading" style="@Style" @attributes="Attributes" />
+
+@code {
+    /// <summary>The address of the picture.</summary>
+    [Parameter] public string? Src { get; set; }
+
+    /// <summary>The text a reader hears, and the text a broken picture shows.</summary>
+    [Parameter] public string Alt { get; set; } = string.Empty;
+
+    /// <summary>Any CSS length, such as <c>100%</c> or <c>160px</c>. Empty keeps the picture's size.</summary>
+    [Parameter] public string? Width { get; set; }
+
+    [Parameter] public string? Height { get; set; }
+
+    /// <summary>"cover" fills the box, and "contain" keeps the whole picture in it.</summary>
+    [Parameter] public string Fit { get; set; } = "cover";
+
+    /// <summary>"none", "small", "normal", "large" or "circle".</summary>
+    [Parameter] public string Radius { get; set; } = "normal";
+
+    /// <summary>"lazy" waits until the picture is near the screen.</summary>
+    [Parameter] public string Loading { get; set; } = "lazy";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-image md-image--" + Radius;
+            return Fit == "contain" ? css + " md-image--contain" : css;
+        }
+    }
+
+    private string Style
+    {
+        get
+        {
+            var style = string.Empty;
+            if (!string.IsNullOrEmpty(Width)) style = "width: " + Width + ";";
+            if (!string.IsNullOrEmpty(Height)) style += "height: " + Height + ";";
+            return style;
+        }
+    }
+}

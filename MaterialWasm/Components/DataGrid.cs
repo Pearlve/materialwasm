@@ -576,6 +576,7 @@ public sealed class DataGrid
 /// A long list in a scroll box. Every row is a node, but the browser skips
 /// layout and paint for the rows off the screen, so a long list stays cheap.
 /// </summary>
+/// <summary>A long list that makes a row when that row comes into view.</summary>
 public sealed class VirtualList
 {
     public DomNode Root { get; }
@@ -584,6 +585,12 @@ public sealed class VirtualList
 
     public int Count { get; }
 
+    /// <summary>
+    /// A list of <paramref name="count"/> rows in a box of <paramref name="height"/>.
+    /// The page makes each row on its first look, so ten thousand rows cost about
+    /// the rows in view. <paramref name="rowHeight"/> is the guess for a row that
+    /// is not on the page yet; a row that is measured keeps its own height.
+    /// </summary>
     public VirtualList(
         int count,
         string height = "360px",
@@ -599,15 +606,14 @@ public sealed class VirtualList
         Items = Dom.Div("md-vlist__items");
         Root.Add(Items);
 
-        var size = "auto " + Numbers.Digits((long)rowHeight) + "px";
-
-        for (var i = 0; i < Count; i++)
-        {
-            var row = Dom.Div("md-vlist__row");
-            row.Role("listitem");
-            row.Style("contain-intrinsic-size", size);
-            row.Add(renderItem is null ? Dom.Span("md-vlist__text", "Row " + Numbers.Digits(i + 1)) : renderItem(i));
-            Items.Add(row);
-        }
+        // The row count and the guess go to the page now. No row is made here.
+        var hint = rowHeight > 0 ? (int)Math.Round(rowHeight) : 44;
+        Dom.VirtualList(Items.Handle, Count, hint,
+            index => (renderItem is null ? DefaultRow(index) : renderItem(index)).Handle);
     }
+
+    private static DomNode DefaultRow(int index) =>
+        Dom.Div("md-vlist__row")
+            .Role("listitem")
+            .Add(Dom.Span("md-vlist__text", "Row " + Numbers.Digits(index + 1)));
 }

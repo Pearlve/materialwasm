@@ -1,0 +1,47 @@
+@* A Material 3 expansion card, as markup you own. The behavior stays in the package.
+
+   The browser opens and closes the details element itself, and reports the state
+   it has now as a toggle event, which the card passes on as ExpandedChanged. *@
+<details class="md-card md-card--outlined md-expansion@(MaterialControl.SizeCss(Size))" open="@Current" @ontoggle="Toggled" @attributes="Attributes">
+    <summary class="md-expansion__summary">
+        <span class="md-expansion__title">@Title</span>
+        @if (Icon is not null)
+        {
+            <span class="md-icon md-expansion__icon">@Icon</span>
+        }
+    </summary>
+    <div class="md-expansion__body">@ChildContent</div>
+</details>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("expand_more"))"</c>.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    [Parameter] public bool Expanded { get; set; }
+
+    /// <summary>Runs after the card opens or closes, with the new state.</summary>
+    [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool? _open;
+
+    private bool Current => _open ?? Expanded;
+
+    private void Toggled(EventArgs args)
+    {
+        // The event carries the state the card has now, so no guess is needed.
+        // The cast is direct on purpose: a broken event must stop here, not
+        // leave the card and the page guessing at each other.
+        _open = ((ToggleEventArgs)args).Open;
+        ExpandedChanged.InvokeAsync(_open.Value);
+    }
+}

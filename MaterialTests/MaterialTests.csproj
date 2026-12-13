@@ -8,9 +8,25 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
+  <!-- The razor pass, so a test covers the .razor view of the package itself and
+       not a stand-in. It writes C# against the component model above, as it does
+       for an app. -->
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
+
+  <ItemGroup>
+    <!-- The sample page is input of the CLI tests, not a control of this project. -->
+    <MaterialRazorFile Remove="$(MSBuildProjectDirectory)\Data\SignInGate.razor" />
+    <!-- The view of the package, in a folder of its own so its namespace stays
+         apart: MaterialTests.Razor.AuthorizeView. The name alone would hide the
+         C# AuthorizeView of MaterialWasm in the tests. -->
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\AuthorizeView.razor"
+                       TargetPath="Razor\AuthorizeView.razor" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The library sources, so the tests cover the real code. The two back ends
          stay out: FakeDom.cs gives the same calls without a page. -->
+    <Compile Include="..\MaterialWasm\Auth\**\*.cs" LinkBase="Auth" />
     <Compile Include="..\MaterialWasm\Components\**\*.cs" LinkBase="Components" />
     <Compile Include="..\MaterialWasm\Config\**\*.cs" LinkBase="Config" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" LinkBase="Core" />

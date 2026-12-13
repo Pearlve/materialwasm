@@ -1,0 +1,28 @@
+@* A box for any content, as a link when it has an address. *@
+@if (string.IsNullOrEmpty(Href))
+{
+    <div class="@Css" @attributes="Attributes">@ChildContent</div>
+}
+else
+{
+    <a class="@Css" href="@Href" target="@Target" @attributes="Attributes">@ChildContent</a>
+}
+
+@code {
+    /// <summary>The content inside the box.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The address of the link. Empty makes a plain box.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>"_blank" opens the link in a new tab.</summary>
+    [Parameter] public string? Target { get; set; }
+
+    /// <summary>The classes of the box.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => string.IsNullOrEmpty(Class) ? "md-element" : "md-element " + Class;
+}

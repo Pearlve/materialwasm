@@ -1,0 +1,52 @@
+@* One card: a live preview or the markup, chosen by two tabs. The card keeps its
+   own tab state, so a click does not need the page. *@
+<div class="md-card md-card--outlined md-catalog__card" id="control-@Id">
+    <div class="md-specimen__head">
+        <span class="md-specimen__title">@Name</span>
+        <p class="md-specimen__desc">@Description</p>
+    </div>
+    <div class="md-specimen__tabs">
+        <button class="md-tab @(TabCss(false))" type="button" @onclick="PickPreview">Preview</button>
+        <button class="md-tab @(TabCss(true))" type="button" @onclick="PickCode">Code</button>
+    </div>
+    @if (_code)
+    {
+        <pre class="md-code"><code>@Snippet</code></pre>
+    }
+    else
+    {
+        <div class="md-specimen__stage">
+            <Preview Name="@Name" />
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The card id the drawer jumps to.</summary>
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    /// <summary>The name the card shows, which also picks the preview.</summary>
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    /// <summary>A line about the control.</summary>
+    [Parameter] public string Description { get; set; } = string.Empty;
+
+    /// <summary>The markup that puts the control on a page.</summary>
+    [Parameter] public string Snippet { get; set; } = string.Empty;
+
+    private bool _code;
+
+    private string TabCss(bool code) => code == _code ? "md-tab md-tab--active" : "md-tab";
+
+    private void PickPreview(MouseEventArgs args)
+    {
+        _code = false;
+        StateHasChanged();
+    }
+
+    private void PickCode(MouseEventArgs args)
+    {
+        _code = true;
+        StateHasChanged();
+    }
+}

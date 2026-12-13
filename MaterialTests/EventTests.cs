@@ -168,6 +168,28 @@ public sealed class EventTests
     }
 
     [Fact]
+    public void ANavigationDrawerReportsEachChangeOfItsState()
+    {
+        var states = new List<bool>();
+        var drawer = new NavigationDrawer().OnToggle(state => states.Add(state));
+
+        drawer.Toggle();
+        drawer.Toggle();
+
+        // The drawer is shut again, so this call changes nothing and reports
+        // nothing: a handler cannot loop by opening the drawer again.
+        drawer.Close();
+
+        drawer.Open();
+
+        Assert.Equal(new[] { true, false, true }, states);
+        Assert.True(drawer.IsOpen);
+
+        // The drawer gives every part of its own markup to the path that asks.
+        drawer.RemoveScrim();
+    }
+
+    [Fact]
     public void ANavigationReportTheDestinationItChose()
     {
         var railChosen = new List<string>();

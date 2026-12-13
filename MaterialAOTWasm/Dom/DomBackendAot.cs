@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -273,6 +274,23 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    /// <summary>A details element reports its own open state, so the handler takes it.</summary>
+    public static Subscription OnOpen(object element, string eventName, Action<bool> handler)
+    {
+        var id = Callbacks.Add(handler);
+        var a = Utf8(eventName);
+        try
+        {
+            var listener = DomOnOpen(H(element), a, &InvokeChecked, id);
+            return new Subscription(() =>
+            {
+                DomOff(listener);
+                Callbacks.Remove(id);
+            });
+        }
+        finally { NativeMemory.Free(a); }
+    }
+
     public static Subscription OnEnter(object element, Action handler)
     {
         var id = Callbacks.Add(handler);
@@ -305,6 +323,96 @@ internal static unsafe class DomBackend
         });
         DomAfter(ms, &InvokeAction, id);
         return new Subscription(() => Callbacks.Remove(id));
+    }
+
+    // The requests that wait for an answer, by the id the page calls back with.
+    // The entry holds the buffer, so the memory stays alive while the page waits.
+    private static readonly Dictionary<int, (Action<int, string> Done, nint Buffer)> Fetches = new();
+    private static int _nextFetch;
+
+    // Enough for the answer of a sign-in, and for a short list from the API.
+    private const int FetchCapacity = 64 * 1024;
+
+    /// <summary>
+    /// Starts a request through dom.js, and gives the status and the body to a
+    /// handler when the answer arrives. The call does not block the page.
+    /// </summary>
+    public static void Fetch(string method, string url, string? body, bool cookie, string? token, Action<int, string> done)
+    {
+        var buffer = (byte*)NativeMemory.AllocZeroed(FetchCapacity);
+        if (buffer == null)
+        {
+            done(0, string.Empty);
+            return;
+        }
+
+        var id = ++_nextFetch;
+        Fetches[id] = (done, (nint)buffer);
+
+        var m = Utf8(method);
+        var u = Utf8(url);
+        byte* b = body is null ? null : Utf8(body);
+        byte* t = token is null ? null : Utf8(token);
+
+        try { DomFetch(m, u, b, cookie ? 1 : 0, t, buffer, FetchCapacity, id, &FetchDone); }
+        finally
+        {
+            NativeMemory.Free(m);
+            NativeMemory.Free(u);
+            if (b != null) NativeMemory.Free(b);
+            if (t != null) NativeMemory.Free(t);
+
+            // The buffer stays: the answer arrives later, and FetchDone frees it.
+        }
+    }
+
+    /// <summary>Runs when an answer arrives. dom.js calls it once per request.</summary>
+    [UnmanagedCallersOnly]
+    private static void FetchDone(int id, int status, int length, int cut)
+    {
+        if (!Fetches.Remove(id, out var fetch)) return;
+
+        var buffer = (byte*)fetch.Buffer;
+        try
+        {
+            // A body that did not fit is a failure of the call, not a short text.
+            if (length < 0 || cut != 0)
+            {
+                fetch.Done(0, string.Empty);
+                return;
+            }
+
+            fetch.Done(status, length == 0 ? string.Empty : Encoding.UTF8.GetString(buffer, length));
+        }
+        finally
+        {
+            NativeMemory.Free(buffer);
+        }
+    }
+
+    // The row makers of the long lists, by the id the page calls back with.
+    private static readonly Dictionary<int, (int Items, Func<int, object> Build)> Rows = new();
+    private static int _nextRow;
+
+    /// <summary>
+    /// Gives the page a way to make one row of a long list when that row comes
+    /// into view. The page asks with the row number, and the row lands in the box.
+    /// </summary>
+    public static void VirtualList(object items, int count, int hint, Func<int, object> build)
+    {
+        var id = ++_nextRow;
+        var handle = H(items);
+        Rows[id] = (handle, build);
+        DomVirtualList(handle, count, hint, &InvokeRow, id);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void InvokeRow(int id, int index)
+    {
+        if (!Rows.TryGetValue(id, out var row)) return;
+        var element = row.Build(index);
+        if (element is null) return;
+        DomAppend(row.Items, H(element));
     }
 
     public static string GetValue(object element)
@@ -489,10 +597,13 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_on")] private static extern int DomOn(int element, byte* eventName, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onValue")] private static extern int DomOnValue(int element, byte* eventName, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onChecked")] private static extern int DomOnChecked(int element, byte* eventName, delegate* unmanaged<int, int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onOpen")] private static extern int DomOnOpen(int element, byte* eventName, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onEnter")] private static extern int DomOnEnter(int element, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_after")] private static extern void DomAfter(int ms, delegate* unmanaged<int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_fetch")] private static extern void DomFetch(byte* method, byte* url, byte* body, int cookie, byte* token, byte* buffer, int capacity, int id, delegate* unmanaged<int, int, int, int, void> callback);
+    [DllImport(Library, EntryPoint = "dom_virtualList")] private static extern void DomVirtualList(int items, int count, int hint, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_getValue")] private static extern byte* DomGetValue(int element);
     [DllImport(Library, EntryPoint = "dom_setValue")] private static extern void DomSetValue(int element, byte* value);
     [DllImport(Library, EntryPoint = "dom_getChecked")] private static extern int DomGetChecked(int element);

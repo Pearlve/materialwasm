@@ -11,11 +11,16 @@
       MaterialRazorOutput         where the generated C# goes
       MaterialRazorWork           where this project may put bin and obj
 
+    A fourth value, the DLLs a page names, comes in Refs.props beside this file.
+
     The app also copies its .razor files beside this file, with their folders,
     which is where the files below are read from.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- The pass compiles the .razor files, so it needs the same language
+         version as the app that compiles the C# it writes. -->
+    <LangVersion>15.0</LangVersion>
     <AssemblyName>MaterialRazorPass</AssemblyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
@@ -28,14 +33,34 @@
     <CompilerGeneratedFilesOutputPath>$(MaterialRazorOutput)</CompilerGeneratedFilesOutputPath>
     <BaseOutputPath>$(MaterialRazorWork)\bin\</BaseOutputPath>
     <BaseIntermediateOutputPath>$(MaterialRazorWork)\obj\</BaseIntermediateOutputPath>
+    <!-- NuGet still writes some files to obj\ in this folder, because the work
+         folder above is set after MSBuild reads it. Those files are not source,
+         and a copy step that lists them fails when they change. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <!--
+    A page may name a control that lives in a DLL. The app writes the references
+    to Refs.props beside this file, so the compiler here reads the same types the
+    app reads at run time. The file is made by MaterialAOTWasm.Razor.targets.
+  -->
+  <Import Project="Refs.props" Condition="Exists('Refs.props')" />
+
   <ItemGroup>
     <Compile Include="Empty.cs" />
+    <!-- The theme calls a page may make, so a page can switch the theme. -->
+    <Compile Include="Theme.cs" />
+    <!-- The timer a page may set, so a page can wait for a job. -->
+    <Compile Include="Dom.cs" />
+    <!-- The settings calls a page may make, so a page can read the values of
+         its mode from appsettings.json. -->
+    <Compile Include="Env.cs" />
+    <!-- The arguments of a details toggle, which the .razor rows name. -->
+    <Compile Include="ToggleEventArgs.cs" />
     <!--
       The app's .razor files, copied beside this file with their folders. The
       folder is kept, so a file's namespace follows its place in the app, and a

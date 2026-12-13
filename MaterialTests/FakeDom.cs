@@ -44,6 +44,8 @@ internal sealed class FakeElement
 
     public List<Action<bool>> CheckedChanges { get; } = new();
 
+    public List<Action<bool>> OpenChanges { get; } = new();
+
     public bool HasClass(string name) => Classes.Contains(name);
 
     /// <summary>Calls the click handlers, as a user click would.</summary>
@@ -62,6 +64,12 @@ internal sealed class FakeElement
     public void Change(bool value)
     {
         foreach (var handler in CheckedChanges.ToArray()) handler(value);
+    }
+
+    /// <summary>Gives a toggle event a new state, as a click on a summary would.</summary>
+    public void Toggle(bool open)
+    {
+        foreach (var handler in OpenChanges.ToArray()) handler(open);
     }
 }
 
@@ -94,10 +102,21 @@ internal static class DomBackend
 
     private static Subscription None() => new(() => { });
 
+    /// <summary>
+    /// Every element the page made, so a test can look one up by its tag. The
+    /// list belongs to the thread of the test: two test classes run side by side,
+    /// and one shared list made a count of one test wrong at random.
+    /// </summary>
+    [ThreadStatic]
+    private static List<FakeElement>? _created;
+
+    internal static List<FakeElement> Created => _created ??= new List<FakeElement>();
+
     internal static object Create(string tag, string className)
     {
         var element = new FakeElement(tag);
         if (!string.IsNullOrEmpty(className)) element.Classes.Add(className);
+        Created.Add(element);
         return element;
     }
 
@@ -117,8 +136,20 @@ internal static class DomBackend
 
     internal static void SetHtml(object element, string html) => Write(element).Html = html;
 
-    internal static void SetAttribute(object element, string name, string value) =>
-        Write(element).Attributes[name] = value;
+    internal static void SetAttribute(object element, string name, string value)
+    {
+        var live = Write(element);
+
+        // A browser drops a select's value when the options are not there yet, so
+        // the fake page does the same. A test then proves the renderer sets it again.
+        if (live.Tag == "select" && name == "value")
+        {
+            if (live.Children.Count > 0) live.Value = value;
+            return;
+        }
+
+        live.Attributes[name] = value;
+    }
 
     internal static void RemoveAttribute(object element, string name) =>
         Write(element).Attributes.Remove(name);
@@ -187,9 +218,68 @@ internal static class DomBackend
         live.Removed = true;
     }
 
-    internal static void Detach(object element) { }
+    /// <summary>
+    /// Takes an element off the page and keeps its handlers, as the page does.
+    /// The element is not removed: a page may put it back where it was.
+    /// </summary>
+    internal static void Detach(object element)
+    {
+        var live = Live(element);
+        live.Parent?.Children.Remove(live);
+        live.Parent = null;
+    }
 
     internal static Subscription After(int milliseconds, Action handler) => None();
+
+    /// <summary>One request that the page made, so a test can read what it sent.</summary>
+    internal sealed class FetchCall
+    {
+        public string Method { get; init; } = string.Empty;
+
+        public string Url { get; init; } = string.Empty;
+
+        public string? Body { get; init; }
+
+        public bool Cookie { get; init; }
+
+        public string? Token { get; init; }
+    }
+
+    [ThreadStatic]
+    private static List<FetchCall>? _fetches;
+
+    /// <summary>Every request the page made, in the order it made them.</summary>
+    internal static List<FetchCall> Fetches => _fetches ??= new List<FetchCall>();
+
+    /// <summary>
+    /// The answer the page gives a request. A request with no answer fails, as a
+    /// request with no network does.
+    /// </summary>
+    internal static Func<FetchCall, (int Status, string Body)>? Answer { get; set; }
+
+    internal static void Fetch(string method, string url, string? body, bool cookie, string? token,
+                               Action<int, string> done)
+    {
+        var call = new FetchCall
+        {
+            Method = method,
+            Url = url,
+            Body = body,
+            Cookie = cookie,
+            Token = token,
+        };
+
+        Fetches.Add(call);
+
+        if (Answer is null)
+        {
+            done(0, string.Empty);
+            return;
+        }
+
+        var answer = Answer(call);
+        done(answer.Status, answer.Body);
+    }
 
     internal static Subscription On(object element, string eventName, Action handler) =>
         Listen(Live(element).Clicks, handler);
@@ -199,6 +289,9 @@ internal static class DomBackend
 
     internal static Subscription OnChecked(object element, string eventName, Action<bool> handler) =>
         Listen(Live(element).CheckedChanges, handler);
+
+    internal static Subscription OnOpen(object element, string eventName, Action<bool> handler) =>
+        Listen(Live(element).OpenChanges, handler);
 
     internal static Subscription OnEnter(object element, Action handler) => None();
 
@@ -251,6 +344,9 @@ internal static class DomBackend
     internal static void AppendToBody(object element) { }
 
     internal static void ScrollTo(string id) { }
+
+    /// <summary>A list with no page makes no row until the page asks for one.</summary>
+    internal static void VirtualList(object items, int count, int hint, System.Func<int, object> row) { }
 
     internal static void ScrollTop() { }
 

@@ -15,10 +15,10 @@ code is in `Site/`.
 | Long input | Works: a 200,000 byte value grows the buffer to 256 KB and arrives whole. |
 | Console | Works: `Console.WriteLine` reaches the browser console. |
 | Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
-| wasm | 1,733,825 raw, **397,944 brotli** |
-| JS glue | 197,679 raw, 41,024 brotli |
-| CSS | 93,357 raw, 12,599 brotli |
-| Total over the wire | **451,567 brotli** in 3 files |
+| wasm | 2,099,296 raw, **469,204 brotli** |
+| JS glue | 231,083 raw, 47,461 brotli |
+| CSS | 130,306 raw, 19,090 brotli |
+| Total over the wire | **535,755 brotli** in 3 files |
 
 ## How the package and the page share one tree
 
@@ -40,9 +40,13 @@ imports `MaterialAOTWasm.props` and `MaterialAOTWasm.targets` itself and points
 `MaterialAOTWasmDomJs` at the source tree. A real app gets both lines from the
 package and needs nothing.
 
-The package sets the build up: `browser-wasm`, trimmed, no globalization, no
-debug info and one exported function. That is why this project file is short.
-Debug info is the largest part of a wasm module: 4.6 MB with it, 1.7 MB here.
+The package adds the build settings: trimmed, no globalization, no debug info
+and one exported function. That is why this project file is short.
+
+`browser-wasm` is set in the project file itself. A package cannot set it:
+NuGet reads no props of a package before that package is restored, so the first
+restore would make no build for the runtime.
+Debug info is the largest part of a wasm module: 7.4 MB with it, 2.1 MB here.
 
 ## How the back end works
 

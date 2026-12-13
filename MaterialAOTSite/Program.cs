@@ -23,6 +23,29 @@ public static unsafe class App
         MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
         Ui.UseNotifier(new Snackbar("Welcome to MaterialWasm.", "Dismiss"));
 
+        // The demo has no API, so the page answers the sign-in itself. A real
+        // app removes this and sets AuthApi.BaseUrl, or API_URL in the settings.
+        AuthApi.BaseUrl = "demo";
+        AuthApi.UseCookie();
+        AuthApi.Send = (request, done) =>
+        {
+            if (request.Url.EndsWith("/auth/login", StringComparison.Ordinal))
+            {
+                done(request.Body is not null && request.Body.Contains("ada@example.com")
+                    ? new AuthAnswer { Status = 200, Body = "{\"id\":\"1\",\"name\":\"Ada Lovelace\",\"roles\":[\"Admin\"]}" }
+                    : new AuthAnswer { Status = 401 });
+                return;
+            }
+
+            if (request.Url.EndsWith("/auth/logout", StringComparison.Ordinal))
+            {
+                done(new AuthAnswer { Status = 204 });
+                return;
+            }
+
+            done(new AuthAnswer { Status = 401 });
+        };
+
         var drawer = Chrome.Drawer();
         var appBar = Chrome.AppBar(drawer);
 
@@ -34,6 +57,9 @@ public static unsafe class App
         site.Add(main);
         site.Add(Chrome.Footer());
 
+        // The demo shows every control at once, so it asks for no sign-in. A real
+        // app holds the page back with `new PageGate().Add(site)`, and the demo
+        // answers that API in the page.
         Dom.Mount("#app", site);
 
         // The bar and the drawer paint first. The sections arrive one per tick,

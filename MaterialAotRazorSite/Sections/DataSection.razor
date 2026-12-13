@@ -1,6 +1,8 @@
 @* The data family: cards, lists, tables and the views that hold them. *@
-<section class="site-section">
-    <h2>Data</h2>
+<Section Id="data">
+    <Container>
+        <p class="md-eyebrow">06 · Data</p>
+        <h2>Data</h2>
     <p>Cards, lists, tables and the views that hold them.</p>
 
     <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
@@ -65,7 +67,51 @@
     </div>
 
     <h3>Data grid</h3>
-    <DataGrid Headers="Headers" Rows="Rows" PageSize="3" PageSizes="PageSizes" SelectedRow="Picked" OnSelect="GridRowPicked" OnPage="PageChanged" />
+    <DataGrid Headers="Headers" Rows="Rows" PageSize="3" PageSizes="PageSizes" SelectedRow="Picked" OnSelect="GridRowPicked" OnPage="PageChanged"
+              Filterable="true" Editable="true" OnFilter="GridFiltered" OnCellClick="GridCellClicked" OnCellEdit="GridCellEdited" />
+    <p class="site-note">@_gridNote</p>
+
+    <h3>Chart</h3>
+    <Chart Variant="line" Height="140" Label="Requests" Values="@ChartValues" />
+    <Chart Variant="bar" Height="120" Label="Errors" Values="@ChartBars" ShowGrid="false" />
+    <Chart Variant="area" Label="Memory" Values="@ChartOne" Color="#6750a4" />
+
+    <h3>Tool bar</h3>
+    <ToolBar Label="Project actions">
+        <StartContent>
+            <span class="md-icon">@Icons.List</span>
+        </StartContent>
+        <ChildContent>
+            <span class="md-text">api-1 · eu-west-1</span>
+        </ChildContent>
+        <EndContent>
+            <button type="button" class="md-button md-button--text" @onclick="GridRowPickedZero">Refresh</button>
+        </EndContent>
+    </ToolBar>
+
+    <h3>Highlighter</h3>
+    <p class="md-text"><Highlighter Text="The Material 3 design system" Term="design" /></p>
+
+    <h3>Image</h3>
+    <Image Src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='96'%3E%3Crect width='160' height='96' fill='%236750a4'/%3E%3C/svg%3E"
+           Alt="A purple block" Width="160px" Height="96px" Radius="large" />
+
+    <h3>Element</h3>
+    <Element Class="md-pill" Href="#data">A box that is a link</Element>
+
+    <h3>Link</h3>
+    <p class="md-text">
+        <Link Href="#data" Text="A text link" />
+        <Link Href="https://learn.microsoft.com" Text="A link that opens a new tab" External="true" />
+        <Link Text="A link that goes nowhere" Disabled="true" />
+    </p>
+
+    <h3>Avatar group</h3>
+    <AvatarGroup Count="12" Max="3">
+        <Avatar Initials="AL" />
+        <Avatar Initials="BK" />
+        <Avatar Initials="CD" />
+    </AvatarGroup>
 
     <h3>Virtual list</h3>
     <VirtualList Count="200" Height="240px" RowHeight="44">
@@ -75,12 +121,12 @@
     </VirtualList>
 
     <h3>Tree</h3>
-    <TreeView>
-        <TreeItem Label="src" Icon="Icons.Folder" Open="true">
-            <TreeItem Label="Program.cs" Icon="Icons.List" />
-            <TreeItem Label="Site.razor" Icon="Icons.List" />
+    <TreeView Dense="true">
+        <TreeItem Label="src" Icon="Icons.Folder" Open="true" EndText="3">
+            <TreeItem Label="Program.cs" Icon="Icons.List" Selected="true" />
+            <TreeItem Label="Site.razor" Icon="Icons.List" EndText="edited" />
         </TreeItem>
-        <TreeItem Label="wwwroot" Icon="Icons.Folder">
+        <TreeItem Label="wwwroot" Icon="Icons.Folder" Disabled="true">
             <TreeItem Label="material.css" Icon="Icons.List" />
         </TreeItem>
     </TreeView>
@@ -90,6 +136,7 @@
 
     <h3>Calendar</h3>
     <Calendar Month="Month" Selected="PickedDay" OnPick="DayPicked" />
+    <p class="site-note">Picked: @PickedDay.ToString("d MMMM yyyy")</p>
 
     <h3>Timeline</h3>
     <Timeline Items="Events" />
@@ -101,7 +148,33 @@
 
     <h3>Carousel</h3>
     <Carousel Slides="Slides" ActiveIndex="0" />
-</section>
+
+    <h3>Sign in</h3>
+    <p class="md-text">Try <strong>ada@example.com</strong> with any password. The demo answers in the page, and a real app sets the address of its API.</p>
+    <SignInCard Title="Sign in" Action="Sign in" Note="ada@example.com, with any password."
+                OnSignIn="SignedIn" OnError="Failed">
+        <Extra>
+            <Button Label="Use a passkey" Variant="outlined" OnClick="Passkey" />
+        </Extra>
+    </SignInCard>
+
+    <AuthorizeView Roles="Admin">
+        <ChildContent>
+            <div class="md-card md-card--filled">
+                <span class="md-text">The admin panel shows here, because Ada is an Admin.</span>
+            </div>
+        </ChildContent>
+        <NotAuthorized>
+            <div class="md-card md-card--outlined">
+                <span class="md-text">A guest sees this card until an Admin signs in.</span>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
+
+    <p class="site-note">@_authNote</p>
+    <button type="button" class="md-button md-button--text" @onclick="SignOut">Sign out</button>
+    </Container>
+</Section>
 
 @code {
     private IReadOnlyList<string> Headers { get; } = new[] { "Name", "Region", "Status" };
@@ -117,13 +190,19 @@
 
     private IReadOnlyList<int> PageSizes { get; } = new[] { 3, 5, 0 };
 
+    private static readonly double[] ChartValues = new[] { 12d, 18d, 9d, 26d, 22d, 31d, 24d };
+
+    private static readonly double[] ChartBars = new[] { 2d, 5d, 1d, 0d, 4d, 6d };
+
+    private static readonly double[] ChartOne = new[] { 7d };
+
     private IReadOnlyList<int> Selected { get; set; } = Array.Empty<int>();
 
     private int Picked { get; set; } = -1;
 
     private DateTime Month { get; } = new DateTime(2026, 12, 1);
 
-    private DateTime PickedDay { get; } = new DateTime(2026, 12, 11);
+    private DateTime PickedDay { get; set; } = new DateTime(2026, 12, 11);
 
     private IReadOnlyList<DescriptionList.DescriptionItem> Details { get; } = new[]
     {
@@ -152,7 +231,48 @@
 
     private void GridRowPicked(int row) => Picked = row;
 
+    private void GridRowPickedZero() => Picked = -1;
+
+    private string _gridNote = "Click a cell, filter the rows, or edit a cell with a double click.";
+
+    private void GridCellClicked(DataGrid.CellClickEventArgs e) =>
+        _gridNote = "Cell " + e.Header + " of row " + (e.Row + 1).ToString() + ": " + e.Value;
+
+    private void GridFiltered(DataGrid.FilterEventArgs e) =>
+        _gridNote = (e.Query.Length == 0 ? "No filter" : "Filter \"" + e.Query + "\"") + " keeps " + e.Count.ToString() + " rows.";
+
+    /// <summary>The grid reports the row it shows, so the page finds its own row by the same values.</summary>
+    private void GridCellEdited(DataGrid.CellEditEventArgs e)
+    {
+        for (var i = 0; i < Rows.Length; i++)
+        {
+            if (!ReferenceEquals(Rows[i], e.Values)) continue;
+
+            Rows[i][e.Column] = e.NewValue;
+            break;
+        }
+
+        _gridNote = "Edited " + e.Header + ": \"" + e.Value + "\" became \"" + e.NewValue + "\".";
+    }
+
     private void PageChanged(int page) => Console.WriteLine("[data] page " + page.ToString());
 
-    private void DayPicked(DateTime day) => Console.WriteLine("[data] picked " + day.ToString("d MMMM yyyy"));
+    private void DayPicked(DateTime day) => PickedDay = day;
+
+    private string _authNote = "Not signed in.";
+
+    /// <summary>The card reports the person the API let in.</summary>
+    private void SignedIn(MaterialWasm.User user) => _authNote = "Signed in as " + user.Name + ".";
+
+    /// <summary>The card reports what the API said when it said no.</summary>
+    private void Failed(string text) => _authNote = text;
+
+    /// <summary>A control of the page, in the slot under the fields of the card.</summary>
+    private void Passkey(MouseEventArgs args) => _authNote = "A passkey would open the session here.";
+
+    private void SignOut()
+    {
+        MaterialWasm.Session.SignOut();
+        _authNote = "Signed out.";
+    }
 }

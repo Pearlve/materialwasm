@@ -1,0 +1,33 @@
+@* A form that runs the rules of its fields first. The rules are the data
+   annotations of the .NET library, and any rule you write yourself as a
+   ValidationAttribute. The submit runs only when every rule passes. *@
+<form class="md-form" @onsubmit="Submit" @attributes="Attributes">
+    @ChildContent
+</form>
+
+@code {
+    /// <summary>The rules of the fields, in the order the page gives them.</summary>
+    [Parameter] public MaterialControl.RuleSet? Rules { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Runs on a submit, when every rule passes.</summary>
+    [Parameter] public EventCallback OnSubmit { get; set; }
+
+    /// <summary>Runs on a submit, when a rule breaks.</summary>
+    [Parameter] public EventCallback OnInvalid { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private async Task Submit(EventArgs args)
+    {
+        if (Rules is not null && !Rules.Validate())
+        {
+            await OnInvalid.InvokeAsync();
+            return;
+        }
+
+        await OnSubmit.InvokeAsync();
+    }
+}

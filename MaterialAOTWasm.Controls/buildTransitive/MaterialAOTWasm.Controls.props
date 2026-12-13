@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    A page that names a control from this package needs the pass to read the
+    control types, and the pass runs with the real ASP.NET Core types. The copy
+    in tools/ is that world. A value the app sets itself still wins.
+  -->
+  <PropertyGroup Condition="'$(MaterialRazorRefs)' == ''">
+    <MaterialRazorRefs>$(MSBuildThisFileDirectory)..\tools\net10.0\MaterialRazorControls.Real.dll</MaterialRazorRefs>
+  </PropertyGroup>
+
+</Project>

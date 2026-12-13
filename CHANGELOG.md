@@ -7,7 +7,22 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
-## Unreleased
+## 0.4.2
+
+- The `.razor` renderer runs the clean-up of a control that leaves the page and
+  drops the control. `AuthorizeView` and `PageGate` stop listening to
+  `Session.Changed` when their page removes them, so a dead view or gate does
+  not stay in the tree. A control that comes back is a new instance.
+
+## 0.4.1
+
+- The `.razor` renderer gives an event listener the callback of the latest
+  paint. A listener that kept the callback of the first paint made a reused
+  element, or a new instance of a control, act on a control that the page no
+  longer showed: a table sort, a tab pick and a row click could go to an old
+  control. A slot now lets go of its listeners when the page removes it.
+
+## 0.4.0
 
 Events that a page could not hear before. Each one is a chainable `On*` call
 that returns the control, and its handler gets the value it needs.
@@ -27,6 +42,104 @@ that returns the control, and its handler gets the value it needs.
   `1–10 of 137 rows`, and lets the user pick the rows per page with
   `PageSizes` and `OnPageSize`. `Total` and `RowsPerPage` came with it.
 - `DomNode` has `OnKeyDown(key, handler)`.
+- The C# path has the nine controls that the `.razor` library had first:
+  `Highlighter`, `Image`, `Element`, `AvatarGroup`, `ToolBar`, `Chart`,
+  `ColorPicker`, `DateRangePicker` and `Overlay`. Both paths draw the same
+  markup, so one stylesheet serves them.
+- A `.razor` overlay runs the page's close handler after the paint, so the page
+  shows the change at once, and the renderer no longer paints from within a
+  paint.
+- Both paths have `Link`, a text link with the colour and the underline of
+  Material 3. `External` opens it in a new tab, `Underline` of `false` draws the
+  line on hover only, and `Disabled` takes the address away.
+- Both paths have a sign-in: `Session` holds the person and the roles, `User`
+  reads a token or an answer of the API, `Policies` names a rule, `AuthApi`
+  signs in and out through the API, `AuthorizeView` shows one part to a person
+  who fits and another to the rest, and `SignInCard` is the form. The session
+  comes from a cookie, or from a token the page keeps in memory. The page does
+  not check a signature: the API checks every call.
+- Both paths have `PageGate`, which holds a whole page back until a person signs
+  in, and returns the page to the sign-in card when the API answers 401 or 403.
+  `AuthApi.Refused(answer)` does the same for a call of the page itself. The
+  `.razor` `AuthorizeView` and `PageGate` stop listening to `Session.Changed`
+  when they leave the page, so dead views do not pile up.
+- The `.razor` renderer calls `OnInitialized` for the page and for every control,
+  one time for each instance, as Blazor does. A control that sets itself up
+  there, as `PageGate` does with its listener and its call to `AuthApi.Me`, now
+  works.
+- `NavigationDrawer` reports `OnToggle` in both paths, with `true` when the drawer
+  expands and `false` when it collapses. The C# drawer also has `IsOpen`.
+  `.razor` reports each change of `Open`, because the page holds that value.
+- The sign-in card takes controls of the page in both paths: `Extras` in C# and
+  `Extra` in `.razor`, under the two fields and above the button. The C#
+  `PageGate` gives the card it shows as `Card`, and a `.razor` page passes
+  `Extra` on the card itself, so a second way in needs no screen of its own.
+  The two demo sites no longer ask a guest to sign in, and each shows the card
+  with an extra control as a specimen.
+
+## 0.3.1
+
+One package for each path. The runtime of `MaterialAOTWasm.Base` now travels
+inside `MaterialAOTWasm.Web`, and so inside `MaterialAOTWasm.Controls`, so an
+app references one package and not two.
+
+- `MaterialAOTWasm.Web` carries the `.razor` controls, the event handler
+  names, the DOM layer, the theme, the stylesheet and the build steps.
+  `dotnet new mataotrazor` references it alone.
+- `MaterialAOTWasm.Controls` carries the same runtime and every control as one
+  DLL, and depends on `MaterialAOTWasm.Web`.
+- `MaterialAOTWasm.Controls.Template` is a new package, and it owns the DLL path.
+  `dotnet new matcontrols` makes a project that uses the controls package alone,
+  and its publish output is one `.wasm` file with no `_framework` folder.
+- `mataotdll` is gone: `matcontrols` makes the same app, in the package of the
+  path it uses.
+- `MaterialAOTWasm.Base` is no longer a package. Its content is in
+  `MaterialAOTWasm.Web`.
+- `MaterialAOTWasm` is the C# path alone: it holds no `.razor` file and no Razor
+  type, and it references none. `MaterialAOTWasm.Web` is the `.razor` path
+  alone. An app takes one of the two.
+- `MaterialAOTWasm.Cli` stays as it is: a package that is a tool cannot also
+  carry a library.
+- The Web package keeps `Razor/Button.razor` at the top of that folder and its
+  props at the top of `buildTransitive`, so the Razor pass finds the controls.
+- The package turns debug info off in a target, for a `browser-wasm` build only,
+  so a plain library that references it keeps its own debug info.
+- A `.razor` page reads `Env` as a C# page does. The Razor pass has a stub of it,
+  so `Env.Get("API_URL")` compiles, and `_Imports.razor` gives the page
+  `@using MaterialWasm`.
+- The `.razor` templates show the mode, the app name and the API address from
+  `appsettings.json` and the file of the mode, so a new app starts with them.
+- The `.razor` controls carry the events of the C# controls: keys, a clear
+  button, the wait before a search, the open state of a select and its several
+  values, the error text of a toggle, the open and close of a picker, a menu and
+  a dialog, the page size and a double click on a row, a tree item's activate,
+  the wizard's back and cancel, the stepper's step and the snackbar's dismiss.
+- A `.razor` dialog closes on Escape, on a click behind it and on a click of any
+  footer action, and it hides when the page turns `Open` off, as the C# dialog
+  does.
+- A dialog of either path runs its close handler on Escape even when the browser
+  holds back the close event: the script sends the close itself.
+- The `.razor` data grid takes a filter row, a click on a cell and an edited
+  cell, and the file picker takes a file that the user drags onto it.
+- The `.razor` library adds `Highlighter`, `Image`, `Element`, `AvatarGroup`,
+  `ToolBar`, `DateRangePicker`, `Chart`, `ColorPicker` and `Overlay`.
+- The `.razor` stepper takes `Linear`, `AlternativeLabel`, `ErrorStep` and
+  `Disabled`; the tree takes `Dense`, `Selected`, `Disabled` and `EndText`; the
+  alert takes `Variant`, `Dense`, `Square` and `ShowCloseIcon`; the tooltip takes
+  `Placement`, `Arrow`, `Delay` and `Disabled`.
+- A handler with no argument works on an event that carries one, as the click of
+  a clear button does.
+- Every package names the MIT license.
+
+## 0.3.0
+
+The `.razor` control library ships as its own package, with a template that uses it.
+
+- `MaterialAOTWasm.Web` carries the 96 `.razor` controls and the props file that adds them to the Razor pass. The publish workflow packs it.
+- `dotnet new mataotrazor` makes a `.razor` page that uses the control library and publishes one `.wasm`. `mataot` stays as it is.
+- `ThemeProvider` sets a scheme and an accent on its own part of the page.
+- `Form` and `FormRules` check a form before it sends.
+- A select shows the option the page chose, and a control's `OnParametersSet` runs before its render.
 
 ## 0.2.2
 
