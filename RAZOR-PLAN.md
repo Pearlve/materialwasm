@@ -286,6 +286,36 @@ Blaizio user does not recognize it.
 7. **A registry.** `material build` writes per-item JSON from the source tree, so
    `material add` can read names and versions from a URL.
 
+## 5b. The real component model, behind the current path
+
+The spike in [spike/real-dll](spike/real-dll) shows that the real
+`Microsoft.AspNetCore.Components` runs in this build: one wasm module, no Mono,
+no `_framework`, a real `Renderer`, and a click that renders the page again.
+The migration now runs beside the model above, on branch `real-renderer`, so the
+site keeps working until the new path passes.
+
+| Piece | Where it is |
+|---|---|
+| The DOM layer, the icons, the signals, the AOT back end | `MaterialWasm.Runtime`, one project that both paths reference |
+| The model this repository owns | `MaterialAOTWasm/Razor`, on top of `MaterialAOTWasm.Base` |
+| The real model and its renderer | `MaterialAOTWasm.RealRenderer`, `FrameRenderer` |
+| The tests of the new renderer | `MaterialRealTests`, on the in-memory page |
+
+Order of the rest:
+
+1. Diff the `RenderBatch` edits instead of walking the frames again, so a long
+   page costs little per paint.
+2. Child components, `ChildContent`, `@bind` and `@attributes`, which the site
+   needs before it can move.
+3. Point `MaterialAotRazorSite` at `FrameRenderer`, and hold both paths until
+   the browser check matches.
+4. Remove the model this repository owns, and the Razor pass stub, when the site
+   no longer needs them.
+
+The size is the open question: 6.7 MB for the spike, against 3.2 MB for the site
+now. The trim warnings in `Microsoft.AspNetCore.Components` decide how much of
+that a page really carries.
+
 ## 6. What stays true
 
 - One `.wasm`, no `_framework`, and the IL compiler for the output.

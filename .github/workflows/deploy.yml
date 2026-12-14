@@ -37,7 +37,9 @@ jobs:
           fi
 
       - name: Test the pure logic
-        run: dotnet test MaterialTests -c Release
+        run: |
+          dotnet test MaterialTests -c Release
+          dotnet test MaterialRealTests -c Release
 
       - name: Build the .razor control site
         run: |
