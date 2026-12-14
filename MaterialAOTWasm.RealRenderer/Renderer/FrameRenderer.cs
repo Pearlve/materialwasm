@@ -107,8 +107,7 @@ public sealed class FrameRenderer : Renderer
             // or in a paint before this one.
             if (_components.TryGetValue(diff.ComponentId, out var place))
             {
-
-                Apply(batch, diff, new Level(place.Parent, place.Slot.Children));
+                Apply(batch, diff, new Level(place.Parent, place.Slot.Children, place.Slot));
             }
         }
 
@@ -210,22 +209,22 @@ public sealed class FrameRenderer : Renderer
     /// <summary>Puts the new frames of one place on the page, at one index.</summary>
     private void Insert(Level here, int index, ArrayRange<RenderTreeFrame> frames, int start)
     {
-        var built = new List<Slot>();
-        Build(frames, start, here.Parent, built);
-        if (built.Count == 0) return;
+        // The anchor comes first: a place that is not there yet cannot be one.
+        var anchor = Anchor(here, index);
 
         // A region keeps no node and takes no place of its own, so one set of
         // frames may make more than one place.
-        var anchor = Anchor(here, index);
-        for (var i = 0; i < built.Count; i++)
-        {
-            Attach(here.Parent, built[i], anchor);
-            here.Slots.Insert(index + i, built[i]);
-        }
+        var added = Build(frames, start, here.Parent, here.Slots, index);
+
+        for (var i = 0; i < added; i++) Attach(here.Parent, here.Slots[index + i], anchor);
     }
 
-    /// <summary>Makes the nodes of the frames from one index, in order.</summary>
-    private void Build(ArrayRange<RenderTreeFrame> frames, int start, DomNode parent, List<Slot> into)
+    /// <summary>
+    /// Makes the places of the frames from one index, in order, and puts them in
+    /// the list from one position. Returns how many places it added, because a
+    /// region may make more than one.
+    /// </summary>
+    private int Build(ArrayRange<RenderTreeFrame> frames, int start, DomNode parent, List<Slot> into, int at)
     {
         var frame = frames.Array[start];
 
@@ -233,7 +232,7 @@ public sealed class FrameRenderer : Renderer
         {
             case RenderTreeFrameType.Element:
             {
-                var slot = new Slot(Dom.Create(frame.ElementName));
+                var slot = new Slot(Dom.Create(frame.ElementName)) { Siblings = into };
                 var end = start + frame.ElementSubtreeLength;
                 var i = start + 1;
 
@@ -244,34 +243,27 @@ public sealed class FrameRenderer : Renderer
                     i++;
                 }
 
-                var children = new List<Slot>();
+                var first = slot.Children.Count;
                 while (i < end)
                 {
-                    Build(frames, i, slot.Dom!, children);
+                    Build(frames, i, slot.Dom!, slot.Children, slot.Children.Count);
                     i += Length(frames.Array[i]);
                 }
 
-                foreach (var child in children)
-                {
-                    Attach(slot.Dom!, child, null);
-                    slot.Children.Add(child);
-                }
+                for (var k = first; k < slot.Children.Count; k++) Attach(slot.Dom!, slot.Children[k], null);
 
-                into.Add(slot);
-                return;
+                into.Insert(at, slot);
+                return 1;
             }
 
             case RenderTreeFrameType.Component:
             {
                 // The frames of the control come in its own diff, which follows
                 // this one in the batch. This place holds them.
-                var slot = new Slot(null) { ComponentId = frame.ComponentId };
-                if (frame.ComponentId > 0)
-                {
-                    _components[frame.ComponentId] = new Place(parent, slot);
-                }
-                into.Add(slot);
-                return;
+                var slot = new Slot(null) { ComponentId = frame.ComponentId, Siblings = into };
+                if (frame.ComponentId > 0) _components[frame.ComponentId] = new Place(parent, slot);
+                into.Insert(at, slot);
+                return 1;
             }
 
             case RenderTreeFrameType.Region:
@@ -282,33 +274,34 @@ public sealed class FrameRenderer : Renderer
                 // them in that order too.
                 var end = start + frame.RegionSubtreeLength;
                 var i = start + 1;
+                var added = 0;
                 while (i < end)
                 {
-                    Build(frames, i, parent, into);
+                    added += Build(frames, i, parent, into, at + added);
                     i += Length(frames.Array[i]);
                 }
 
-                return;
+                return added;
             }
 
             case RenderTreeFrameType.Text:
             {
                 var dom = Dom.Span(string.Empty);
                 Dom.SetText(dom.Handle, frame.TextContent);
-                into.Add(new Slot(dom) { Text = frame.TextContent });
-                return;
+                into.Insert(at, new Slot(dom) { Text = frame.TextContent, Siblings = into });
+                return 1;
             }
 
             case RenderTreeFrameType.Markup:
             {
                 var dom = Dom.Create("span");
                 Dom.SetHtml(dom.Handle, frame.MarkupContent);
-                into.Add(new Slot(dom) { Markup = frame.MarkupContent });
-                return;
+                into.Insert(at, new Slot(dom) { Markup = frame.MarkupContent, Siblings = into });
+                return 1;
             }
 
             default:
-                return;
+                return 0;
         }
     }
 
@@ -656,6 +649,19 @@ public sealed class FrameRenderer : Renderer
             if (node is not null) return node;
         }
 
+        // A control keeps no node of its own, so its content goes before the
+        // places that follow the control in the parent, not at the end of it.
+        if (here.Owner?.Siblings is not { } siblings) return null;
+
+        var at = siblings.IndexOf(here.Owner);
+        if (at < 0) return null;
+
+        for (var i = at + 1; i < siblings.Count; i++)
+        {
+            var node = First(siblings[i]);
+            if (node is not null) return node;
+        }
+
         return null;
     }
 
@@ -686,15 +692,19 @@ public sealed class FrameRenderer : Renderer
     /// <summary>One parent of the batch, and the places under it.</summary>
     private readonly struct Level
     {
-        public Level(DomNode parent, List<Slot> slots)
+        public Level(DomNode parent, List<Slot> slots, Slot? owner = null)
         {
             Parent = parent;
             Slots = slots;
+            Owner = owner;
         }
 
         public DomNode Parent { get; }
 
         public List<Slot> Slots { get; }
+
+        /// <summary>The place of a control, or null when this level is not one.</summary>
+        public Slot? Owner { get; }
     }
 
     /// <summary>One event handler: the id the model gave it, and the type of the arguments it takes.</summary>
@@ -738,6 +748,9 @@ public sealed class FrameRenderer : Renderer
 
         public string? Text;
         public string? Markup;
+
+        /// <summary>The list of places this one sits in, which it never leaves.</summary>
+        public List<Slot>? Siblings;
 
         public Dictionary<string, string> Attributes { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, Handler> Handlers { get; } = new(StringComparer.Ordinal);

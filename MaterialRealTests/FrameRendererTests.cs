@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using MaterialWasm;
 using MaterialWasm.Real;
@@ -388,6 +389,47 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void ABoundFieldOfTheSiteReadsWhatIsTyped()
+    {
+        var page = new SignIn();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        Assert.Equal("Email: dev@example.com", TextOf(host.Children[0]));
+
+        // The three parameters that @bind-Value writes reach the control.
+        var field = BoundField.Last!;
+        Assert.Equal("dev@example.com", field.SeenValue);
+        Assert.True(field.SeenCallback, "The control has no ValueChanged callback.");
+        Assert.IsAssignableFrom<Expression<Func<string>>>(field.SeenExpression);
+
+        var box = host.Children[1];
+        Assert.Equal("input", box.Tag);
+        Assert.Equal("dev@example.com", box.Attributes["value"]);
+
+        // Typing reaches the control, and the control tells the page, through the
+        // same callback that @bind-Value writes.
+        box.Input("ada@pearlve.dev");
+
+        Assert.Equal("Email: ada@pearlve.dev", TextOf(host.Children[0]));
+
+        box.Input("ada@example.com");
+        Assert.Equal("Email: ada@example.com", TextOf(host.Children[0]));
+
+        // And the other way: a value the page sets reaches the box again.
+        var button = host.Children[2];
+        Assert.Equal("button", button.Tag);
+
+        button.ClickAt(4, 4);
+
+        Assert.Equal("Email: dev@example.com", TextOf(host.Children[0]));
+        Assert.Equal("dev@example.com", box.Attributes["value"]);
+        Assert.Equal("dev@example.com", BoundField.Last!.SeenValue);
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -494,6 +536,81 @@ public sealed class FrameRendererTests
             }
 
             builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page with a field it binds with <c>@bind-Value</c>, as the site does.</summary>
+    private sealed class SignIn : ComponentBase
+    {
+        public string Email = "dev@example.com";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddContent(1, "Email: " + Email);
+            builder.CloseElement();
+
+            // The frames @bind-Value writes: the value, the callback that takes the
+            // new value, and the property the value binds to.
+            builder.OpenComponent<BoundField>(2);
+            builder.AddComponentParameter(3, "Value", Email);
+            builder.AddComponentParameter(4, "ValueChanged", EventCallback.Factory.Create<string>(this, Set));
+            builder.AddComponentParameter(5, "ValueExpression",
+                Expression.Lambda<Func<string>>(Expression.Field(Expression.Constant(this), nameof(Email))));
+            builder.CloseComponent();
+
+            builder.OpenElement(6, "button");
+            builder.AddAttribute(7, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, Reset));
+            builder.AddContent(8, "Reset");
+            builder.CloseElement();
+        }
+
+        private void Set(string value) => Email = value;
+
+        private void Reset(MouseEventArgs args) => Email = "dev@example.com";
+    }
+
+    /// <summary>The site's text field: the parameters it takes, and a box that binds.</summary>
+    private sealed class BoundField : ComponentBase
+    {
+        [Parameter] public string? Value { get; set; }
+
+        [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+        [Parameter] public object? ValueExpression { get; set; }
+
+        /// <summary>The last field a page made, so a test can read what it took.</summary>
+        public static BoundField? Last;
+
+        public string? SeenValue;
+        public bool SeenCallback;
+        public object? SeenExpression;
+
+        private string _text = string.Empty;
+
+        protected override void OnParametersSet()
+        {
+            _text = Value ?? string.Empty;
+
+            Last = this;
+            SeenValue = Value;
+            SeenCallback = ValueChanged.HasDelegate;
+            SeenExpression = ValueExpression;
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "input");
+            builder.AddAttribute(1, "value", _text);
+            builder.AddAttribute(2, "onchange", EventCallback.Factory.CreateBinder(this, Typed, _text));
+            builder.SetUpdatesAttributeName("value");
+            builder.CloseElement();
+        }
+
+        private void Typed(string value)
+        {
+            _text = value;
+            _ = ValueChanged.InvokeAsync(value);
         }
     }
 
