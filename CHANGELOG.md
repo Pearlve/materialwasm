@@ -7,6 +7,17 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.3
+
+- A page lets go when it leaves the screen. `PageRenderer` has `Dispose`, and a
+  second page puts the first page away: its controls run their clean-up, its
+  listeners stop and its elements leave the page. A page that left cannot paint
+  again, so a timer in an old control cannot change the page.
+- A parent that leaves the page stops the listeners of its children, and C#
+  drops their handlers. Before this, `dom.js` kept a listener for every child
+  under a removed element, and the callback table kept the control behind it,
+  for the life of the app.
+
 ## 0.4.2
 
 - The `.razor` renderer runs the clean-up of a control that leaves the page and

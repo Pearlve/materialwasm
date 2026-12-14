@@ -5,7 +5,7 @@
 This package holds the Material Design 3 components in C#, compiled ahead of
 time to WebAssembly with NativeAOT-LLVM.
 
-**Version:** 0.4.2 · **License:** MIT
+**Version:** 0.4.3 · **License:** MIT
 
 ## What is inside
 
@@ -100,7 +100,7 @@ The project file then needs only this:
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.4.2" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.4.3" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
   </ItemGroup>
