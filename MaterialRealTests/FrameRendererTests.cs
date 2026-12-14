@@ -330,6 +330,64 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void AnInputThatBindsReadsWhatIsTyped()
+    {
+        var page = new Binding();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        Assert.Equal("Name: -", TextOf(host.Children[0]));
+
+        var box = host.Children[1];
+        Assert.Equal("input", box.Tag);
+        Assert.Equal(string.Empty, box.Attributes["value"]);
+
+        // The binder of @bind writes the text of the box into the page, and the
+        // page writes the value back into the box.
+        box.Input("Ada");
+
+        Assert.Equal("Name: Ada", TextOf(host.Children[0]));
+        Assert.Equal("Ada", box.Attributes["value"]);
+
+        box.Input("Ada Lovelace");
+        Assert.Equal("Name: Ada Lovelace", TextOf(host.Children[0]));
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void AnEventOfThePageCarriesTheArgumentsThePageMakes()
+    {
+        var page = new Details();
+        DomBackend.Created.Clear();
+
+        // The page knows the arguments of a toggle, where this renderer knows only
+        // that the event has arguments.
+        var renderer = new FrameRenderer(page, Dom.Div(), (type, name, fields) =>
+            name == "toggle" && type == typeof(EventArgs)
+                ? new Opened { Open = fields.TryGetValue("open", out var open) && open == "1" }
+                : null);
+
+        renderer.Mount("#app");
+        var host = DomBackend.Created[0];
+
+        Assert.Equal("Open: no", TextOf(host.Children[0]));
+
+        // The page casts what the event carries to its own type, as the accordion
+        // and the expansion card do.
+        var details = host.Children[1];
+        Assert.Equal("details", details.Tag);
+
+        details.Toggle(true);
+        Assert.Equal("Open: yes", TextOf(host.Children[0]));
+
+        details.Toggle(false);
+        Assert.Equal("Open: no", TextOf(host.Children[0]));
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -437,6 +495,54 @@ public sealed class FrameRendererTests
 
             builder.CloseElement();
         }
+    }
+
+    /// <summary>A page with a box that binds, as <c>@bind</c> writes it.</summary>
+    private sealed class Binding : ComponentBase
+    {
+        private string _name = string.Empty;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddContent(1, "Name: " + (_name.Length == 0 ? "-" : _name));
+            builder.CloseElement();
+
+            // The frames that @bind makes: the value, a change handler that reads
+            // the box, and the note that the handler updates the value.
+            builder.OpenElement(2, "input");
+            builder.AddAttribute(3, "value", _name);
+            builder.AddAttribute(4, "onchange", EventCallback.Factory.CreateBinder(this, SetName, _name));
+            builder.SetUpdatesAttributeName("value");
+            builder.CloseElement();
+        }
+
+        private void SetName(string value) => _name = value;
+    }
+
+    /// <summary>The arguments that one control passes with a toggle, of its own type.</summary>
+    private sealed class Opened : EventArgs
+    {
+        public bool Open { get; set; }
+    }
+
+    /// <summary>A page with a details element that reads the state of a toggle.</summary>
+    private sealed class Details : ComponentBase
+    {
+        private bool _open;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddContent(1, "Open: " + (_open ? "yes" : "no"));
+            builder.CloseElement();
+
+            builder.OpenElement(2, "details");
+            builder.AddAttribute(3, "ontoggle", EventCallback.Factory.Create<EventArgs>(this, Toggled));
+            builder.CloseElement();
+        }
+
+        private void Toggled(EventArgs args) => _open = ((Opened)args).Open;
     }
 
     /// <summary>A page that hands a control its own attributes.</summary>

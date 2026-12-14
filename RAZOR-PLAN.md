@@ -323,7 +323,9 @@ The arguments of an event are built from the fields that the page sends with it,
 as lines of `name=value`: where a click happened, the key of a key event, or the
 amount of a wheel. A click, a key event, a wheel, a focus and a box that changes
 give their own arguments. The value of a box arrives as text, so a page that
-reads a check as a bool must wait. The attributes that a control spreads with
+reads a check as a bool must wait. A binder from `@bind` hides its arguments, so
+the name of the event says what it takes: `onchange` and `oninput` give
+`ChangeEventArgs`. The attributes that a control spreads with
 `@attributes` come as ordinary attributes, so the renderer needs nothing new for
 them; a later attribute of the same name still wins, as in Blazor.
 
@@ -333,8 +335,10 @@ controls. So each path compiles both files of `Binding` in its own assembly.
 
 Order of the rest:
 
-1. `@bind`. Child content, regions, `@attributes`, every shape of event
-   handler and the arguments of every event reach the page already.
+1. `@bind-Value` between components, and the `ValueExpression` it passes. A box
+   that binds with `@bind` works: the binder gets `ChangeEventArgs`. Child
+   content, regions, `@attributes`, every shape of event handler and the
+   arguments of every event reach the page already.
 2. Point `MaterialAotRazorSite` at `FrameRenderer`, and hold both paths until
    the browser check matches.
 3. Remove the model this repository owns, and the Razor pass stub, when the site

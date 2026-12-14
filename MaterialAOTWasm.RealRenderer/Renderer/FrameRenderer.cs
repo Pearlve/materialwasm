@@ -38,10 +38,18 @@ public sealed class FrameRenderer : Renderer
     private int _pageId;
     private bool _mounted;
 
-    public FrameRenderer(IComponent page, DomNode host) : base(NoServices.Instance, NullLoggerFactory.Instance)
+    /// <summary>
+    /// The arguments of an event of a type that the page owns, which this renderer
+    /// cannot name.
+    /// </summary>
+    private readonly Func<Type, string, Dictionary<string, string>, EventArgs?>? _extra;
+
+    public FrameRenderer(IComponent page, DomNode host, Func<Type, string, Dictionary<string, string>, EventArgs?>? extra = null)
+        : base(NoServices.Instance, NullLoggerFactory.Instance)
     {
         _page = page;
         _host = host;
+        _extra = extra;
     }
 
     /// <summary>
@@ -78,6 +86,8 @@ public sealed class FrameRenderer : Renderer
 
     protected override void HandleException(Exception error) => Dom.Error("[page] " + error);
 
+
+
     protected override Task UpdateDisplayAsync(in RenderBatch batch)
     {
         if (!_mounted) return Task.CompletedTask;
@@ -96,7 +106,10 @@ public sealed class FrameRenderer : Renderer
             // A control has a place when its frame came in an edit of this batch,
             // or in a paint before this one.
             if (_components.TryGetValue(diff.ComponentId, out var place))
+            {
+
                 Apply(batch, diff, new Level(place.Parent, place.Slot.Children));
+            }
         }
 
         return Task.CompletedTask;
@@ -253,7 +266,10 @@ public sealed class FrameRenderer : Renderer
                 // The frames of the control come in its own diff, which follows
                 // this one in the batch. This place holds them.
                 var slot = new Slot(null) { ComponentId = frame.ComponentId };
-                if (frame.ComponentId > 0) _components[frame.ComponentId] = new Place(parent, slot);
+                if (frame.ComponentId > 0)
+                {
+                    _components[frame.ComponentId] = new Place(parent, slot);
+                }
                 into.Add(slot);
                 return;
             }
@@ -386,7 +402,7 @@ public sealed class FrameRenderer : Renderer
         // handler: a plain delegate, a callback, and a callback with an argument.
         if (IsHandler(value))
         {
-            if (handlerId > 0) slot.Handlers[name] = new Handler(handlerId, ArgumentsType(value!));
+            if (handlerId > 0) slot.Handlers[name] = new Handler(handlerId, ArgumentsType(value!, name));
             Listen(slot, name);
             return;
         }
@@ -440,12 +456,28 @@ public sealed class FrameRenderer : Renderer
     {
         if (!slot.Handlers.TryGetValue(attributeName, out var handler)) return;
 
-        // A handler whose arguments this renderer cannot fill gets none.
-        _ = DispatchEventAsync(handler.Id, fieldInfo: null, eventArgs: Arguments(handler.Args, data)!);
+        // Razor names the attribute "onclick"; the event is "click".
+        var eventName = attributeName.StartsWith("on", StringComparison.Ordinal)
+            ? attributeName.Substring(2)
+            : attributeName;
+
+        var args = Arguments(handler.Args, data);
+
+        // The page may know a fuller set of arguments, for an event of its own or
+        // for one whose arguments this renderer fills with nothing.
+        if (args is null || ReferenceEquals(args, EventArgs.Empty))
+            args = _extra?.Invoke(handler.Args!, eventName, Fields(data)) ?? args;
+
+        // A null reports an event that has no arguments, which a class takes. A
+        // value type would throw on the cast, so that event gives nothing, and
+        // the paint of the page is not lost.
+        if (args is null && handler.Args is { IsValueType: true }) return;
+
+        _ = DispatchEventAsync(handler.Id, fieldInfo: null, eventArgs: args);
     }
 
     /// <summary>The type of the arguments that one handler takes.</summary>
-    private static Type? ArgumentsType(object value)
+    private static Type? ArgumentsType(object value, string name)
     {
         var type = value.GetType();
 
@@ -459,6 +491,10 @@ public sealed class FrameRenderer : Renderer
             var parameters = action.Method.GetParameters();
             return parameters.Length == 1 ? parameters[0].ParameterType : typeof(EventArgs);
         }
+
+        // A binder from @bind keeps its arguments to itself, so the name of the
+        // event says what it takes: a box that changes sends the value it holds.
+        if (name == "onchange" || name == "oninput") return typeof(ChangeEventArgs);
 
         return typeof(EventArgs);
     }

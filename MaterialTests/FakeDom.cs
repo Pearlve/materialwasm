@@ -87,6 +87,10 @@ internal sealed class FakeElement
     public void Toggle(bool open)
     {
         foreach (var handler in OpenChanges.ToArray()) handler(open);
+
+        // A listener that takes the fields of the event reads the state from them.
+        var data = "type=toggle\nopen=" + (open ? 1 : 0);
+        foreach (var handler in Events.ToArray()) handler(data);
     }
 }
 
