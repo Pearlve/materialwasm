@@ -17,6 +17,9 @@
        trimmed, no globalization, no debug info, and emcc exports main. -->
   <ItemGroup>
     <ProjectReference Include="..\MaterialAOTWasm\MaterialAOTWasm.csproj" />
+    <!-- The DOM layer is its own assembly, and the package keeps that reference
+         to itself, so the page names it here: it uses DomNode in its sections. -->
+    <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
   </ItemGroup>
 
   <ItemGroup>
