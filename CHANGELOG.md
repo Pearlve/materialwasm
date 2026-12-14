@@ -7,6 +7,18 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.4
+
+- The component model runs the steps a .razor control writes. `ShouldRender` is
+  asked before each paint after the first, so a control can keep the tree of its
+  last paint. `OnAfterRender` and `OnAfterRenderAsync` run once the page holds
+  the new tree, so a control can measure an element and then ask for one more
+  paint.
+- `OnInitializedAsync` and `OnParametersSetAsync` run as well, so a control that
+  overrides only the async steps is no longer skipped. A step that fails writes
+  one line in the page's console, with the control and the error, and the page
+  goes on. The task of `DisposeAsync` is kept until it ends.
+
 ## 0.4.3
 
 - A page lets go when it leaves the screen. `PageRenderer` has `Dispose`, and a
