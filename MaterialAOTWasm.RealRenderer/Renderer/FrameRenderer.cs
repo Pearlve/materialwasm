@@ -10,9 +10,8 @@ namespace MaterialWasm.Real;
 
 /// <summary>
 /// A renderer on the real <see cref="Renderer"/>. The real component model runs
-/// the lifecycle and gives a batch; this class reads the frames of the page and
-/// keeps the DOM in step with them, the way the renderer this repository owns
-/// does for its own tree.
+/// the lifecycle and gives a batch of edits; this class applies those edits to
+/// the page, so one paint touches only the places that changed.
 ///
 /// It runs behind the current path. The .razor site switches to it when its
 /// tests pass for the whole page.
@@ -22,10 +21,19 @@ public sealed class FrameRenderer : Renderer
     private readonly DomNode _host;
     private readonly IComponent _page;
     private readonly InlineDispatcher _dispatcher = new();
+
+    // The places at the top of the page, and the places of the parents that the
+    // edits of one diff step into.
     private readonly List<Slot> _slots = new();
+    private readonly List<Level> _levels = new();
+    private readonly List<int> _moves = new();
+
+    // The place of every control on the page, by its id. A control keeps no node
+    // of its own: its frames go where the control sits, so the page holds no
+    // wrapper element around them.
+    private readonly Dictionary<int, Place> _components = new();
 
     private int _pageId;
-    private int _paint;
     private bool _mounted;
 
     public FrameRenderer(IComponent page, DomNode host) : base(NoServices.Instance, NullLoggerFactory.Instance)
@@ -62,6 +70,7 @@ public sealed class FrameRenderer : Renderer
         _mounted = false;
         foreach (var slot in _slots) Drop(slot);
         _slots.Clear();
+        _components.Clear();
         Dom.Remove(_host.Handle);
     }
 
@@ -72,11 +81,22 @@ public sealed class FrameRenderer : Renderer
     {
         if (!_mounted) return Task.CompletedTask;
 
-        // The frames of the page are the tree of this paint. A diff over the
-        // batch comes later; the nodes stay in place, so a field keeps its caret.
-        _paint++;
-        var frames = GetCurrentRenderTreeFrames(_pageId);
-        Sync(_slots, _host, frames, 0, frames.Count);
+        var components = batch.UpdatedComponents;
+        for (var i = 0; i < components.Count; i++)
+        {
+            var diff = components.Array[i];
+
+            if (diff.ComponentId == _pageId)
+            {
+                Apply(batch, diff, new Level(_host, _slots, _page));
+                continue;
+            }
+
+            // A control has a place when its frame came in an edit of this batch,
+            // or in a paint before this one.
+            if (_components.TryGetValue(diff.ComponentId, out var place))
+                Apply(batch, diff, new Level(place.Parent, place.Slot.Children, place.Slot.Owner));
+        }
 
         return Task.CompletedTask;
     }
@@ -87,168 +107,285 @@ public sealed class FrameRenderer : Renderer
         base.Dispose(disposing);
     }
 
-    /// <summary>Makes one run of frames the children of one parent.</summary>
-    private void Sync(List<Slot> old, DomNode parent, ArrayRange<RenderTreeFrame> frames, int start, int end)
+    /// <summary>
+    /// Applies one diff. The edits come in the order of a walk of the tree, so
+    /// StepIn and StepOut name the parent that the next edit works in, and every
+    /// other edit names one place under it.
+    /// </summary>
+    private void Apply(in RenderBatch batch, RenderTreeDiff diff, Level root)
     {
-        var index = 0;
-        var i = start;
+        _levels.Clear();
+        _levels.Add(root);
 
-        while (i < end)
+        var references = batch.ReferenceFrames;
+        var edits = diff.Edits;
+
+        for (var i = 0; i < edits.Count; i++)
         {
-            var frame = frames.Array[i];
+            // The edits of a diff are a part of the batch's buffer, so read them
+            // through the segment and not from the start of the buffer.
+            var edit = edits[i];
+            var here = _levels[_levels.Count - 1];
 
-            switch (frame.FrameType)
+            switch (edit.Type)
             {
-                case RenderTreeFrameType.Element:
+                case RenderTreeEditType.PrependFrame:
+                    Insert(here, edit.SiblingIndex, references, edit.ReferenceFrameIndex);
+                    break;
+
+                case RenderTreeEditType.RemoveFrame:
+                    Remove(here, edit.SiblingIndex);
+                    break;
+
+                case RenderTreeEditType.UpdateText:
+                    SetText(here, edit.SiblingIndex, references.Array[edit.ReferenceFrameIndex].TextContent);
+                    break;
+
+                case RenderTreeEditType.UpdateMarkup:
+                    SetMarkup(here, edit.SiblingIndex, references.Array[edit.ReferenceFrameIndex].MarkupContent);
+                    break;
+
+                case RenderTreeEditType.SetAttribute:
                 {
-                    var span = frame.ElementSubtreeLength;
-                    var slot = At(old, index, parent, frame.ElementName, false);
-                    Attributes(slot, frames, i + 1, i + span);
-
-                    var children = i + 1;
-                    while (children < i + span && frames.Array[children].FrameType == RenderTreeFrameType.Attribute) children++;
-
-                    Sync(slot.Children, slot.Dom, frames, children, i + span);
-
-                    i += span;
-                    index++;
+                    var attribute = references.Array[edit.ReferenceFrameIndex];
+                    Set(Child(here, edit.SiblingIndex), attribute.AttributeName, attribute.AttributeValue);
                     break;
                 }
 
-                case RenderTreeFrameType.Text:
-                {
-                    var slot = At(old, index, parent, null, true);
-                    if (slot.Text != frame.TextContent)
-                    {
-                        slot.Text = frame.TextContent;
-                        Dom.SetText(slot.Dom.Handle, frame.TextContent);
-                    }
+                case RenderTreeEditType.RemoveAttribute:
+                    Unset(Child(here, edit.SiblingIndex), edit.RemovedAttributeName ?? string.Empty);
+                    break;
 
-                    i++;
-                    index++;
+                case RenderTreeEditType.StepIn:
+                {
+                    // A control has no node of its own, so a step into it works in
+                    // the node of the parent it sits in.
+                    var child = Child(here, edit.SiblingIndex);
+                    _levels.Add(new Level(child.Dom ?? here.Parent, child.Children, here.Owner));
                     break;
                 }
 
-                case RenderTreeFrameType.Markup:
+                case RenderTreeEditType.StepOut:
+                    if (_levels.Count > 1) _levels.RemoveAt(_levels.Count - 1);
+                    break;
+
+                case RenderTreeEditType.PermutationListEntry:
                 {
-                    var slot = At(old, index, parent, "span", false);
-                    if (slot.Markup != frame.MarkupContent)
+                    // The entries move places at the same time, so read the whole
+                    // list before any node goes to a new index.
+                    _moves.Clear();
+                    while (i < edits.Count && edits[i].Type == RenderTreeEditType.PermutationListEntry)
                     {
-                        slot.Markup = frame.MarkupContent;
-                        Dom.SetHtml(slot.Dom.Handle, frame.MarkupContent);
+                        _moves.Add(edits[i].SiblingIndex);
+                        _moves.Add(edits[i].MoveToSiblingIndex);
+                        i++;
                     }
 
-                    i++;
-                    index++;
-                    break;
+                    Permute(here, _moves);
+                    continue;
                 }
 
                 default:
-                    i++;
+                    // PermutationListEnd carries no work of its own.
                     break;
             }
         }
+    }
 
-        // The page holds more nodes than the frames: the extra ones leave.
-        while (old.Count > index)
+    /// <summary>Puts the new frames of one place on the page, at one index.</summary>
+    private void Insert(Level here, int index, ArrayRange<RenderTreeFrame> frames, int start)
+    {
+        var slot = Build(frames, start, here.Parent, here.Owner);
+        if (slot is null) return;
+
+        Attach(here.Parent, slot, Anchor(here, index));
+        here.Slots.Insert(index, slot);
+    }
+
+    /// <summary>Makes the node of one frame and the nodes of the frames under it.</summary>
+    private Slot? Build(ArrayRange<RenderTreeFrame> frames, int start, DomNode parent, IComponent? owner)
+    {
+        var frame = frames.Array[start];
+
+        switch (frame.FrameType)
         {
-            var last = old[old.Count - 1];
-            Drop(last);
-            old.RemoveAt(old.Count - 1);
+            case RenderTreeFrameType.Element:
+            {
+                var slot = new Slot(Dom.Create(frame.ElementName), owner);
+                var end = start + frame.ElementSubtreeLength;
+                var i = start + 1;
+
+                while (i < end && frames.Array[i].FrameType == RenderTreeFrameType.Attribute)
+                {
+                    var attribute = frames.Array[i];
+                    Set(slot, attribute.AttributeName, attribute.AttributeValue);
+                    i++;
+                }
+
+                while (i < end)
+                {
+                    var child = Build(frames, i, slot.Dom!, owner);
+                    if (child is not null)
+                    {
+                        Attach(slot.Dom!, child, null);
+                        slot.Children.Add(child);
+                    }
+
+                    i += Length(frames.Array[i]);
+                }
+
+                return slot;
+            }
+
+            case RenderTreeFrameType.Component:
+            {
+                // The frames of the control come in its own diff, which follows
+                // this one in the batch. This place holds them.
+                var slot = new Slot(null, frame.Component ?? owner) { ComponentId = frame.ComponentId };
+                if (frame.ComponentId > 0) _components[frame.ComponentId] = new Place(parent, slot);
+                return slot;
+            }
+
+            case RenderTreeFrameType.Text:
+            {
+                var dom = Dom.Span(string.Empty);
+                Dom.SetText(dom.Handle, frame.TextContent);
+                return new Slot(dom, owner) { Text = frame.TextContent };
+            }
+
+            case RenderTreeFrameType.Markup:
+            {
+                var dom = Dom.Create("span");
+                Dom.SetHtml(dom.Handle, frame.MarkupContent);
+                return new Slot(dom, owner) { Markup = frame.MarkupContent };
+            }
+
+            default:
+                return null;
         }
+    }
+
+    /// <summary>How many frames one frame and the frames under it take.</summary>
+    private static int Length(RenderTreeFrame frame)
+    {
+        return frame.FrameType switch
+        {
+            RenderTreeFrameType.Element => frame.ElementSubtreeLength,
+            RenderTreeFrameType.Component => frame.ComponentSubtreeLength,
+            RenderTreeFrameType.Region => frame.RegionSubtreeLength,
+            _ => 1,
+        };
+    }
+
+    /// <summary>Takes one place and its nodes off the page.</summary>
+    private void Remove(Level here, int index)
+    {
+        var slot = here.Slots[index];
+        Drop(slot);
+        here.Slots.RemoveAt(index);
     }
 
     /// <summary>
-    /// The slot for one place. A node stays when the place holds the same kind of
-    /// node, so a paint keeps the element and its caret; otherwise the node that
-    /// was there goes and a new one takes its place.
+    /// Puts the places of one parent in the order of the batch. A pair holds the
+    /// index a place has, then the index it takes; a place that no pair names
+    /// keeps its place in the order of the others.
     /// </summary>
-    private Slot At(List<Slot> old, int index, DomNode parent, string? tag, bool isText)
+    private void Permute(Level here, List<int> moves)
     {
-        if (index < old.Count)
-        {
-            var held = old[index];
-            if (held.IsText == isText && (isText || held.Tag == tag)) return held;
+        var slots = here.Slots;
+        var next = new Slot[slots.Count];
+        var used = new bool[slots.Count];
 
-            Drop(held);
-            old.RemoveAt(index);
+        for (var i = 0; i < moves.Count; i += 2)
+        {
+            next[moves[i + 1]] = slots[moves[i]];
+            used[moves[i]] = true;
         }
 
-        var dom = isText ? Dom.Span(string.Empty) : Dom.Create(tag!);
-        var slot = new Slot(dom, tag, isText);
-        parent.Add(dom);
-        old.Insert(index, slot);
+        var cursor = 0;
+        for (var i = 0; i < next.Length; i++)
+        {
+            if (next[i] is not null) continue;
 
-        return slot;
+            while (used[cursor]) cursor++;
+            next[i] = slots[cursor];
+            used[cursor] = true;
+        }
+
+        // Walk back, so each node goes before the one that follows it for good.
+        DomNode? anchor = null;
+        for (var i = next.Length - 1; i >= 0; i--)
+        {
+            var slot = next[i];
+            if (!ReferenceEquals(slot, slots[i])) Attach(here.Parent, slot, anchor);
+
+            anchor = First(slot) ?? anchor;
+        }
+
+        for (var i = 0; i < next.Length; i++) slots[i] = next[i];
     }
 
-    /// <summary>Puts the attributes of one element on the page, and takes the old ones off.</summary>
-    private void Attributes(Slot slot, ArrayRange<RenderTreeFrame> frames, int start, int end)
+    private static void SetText(Level here, int index, string text)
     {
-        for (var i = start; i < end && frames.Array[i].FrameType == RenderTreeFrameType.Attribute; i++)
+        var slot = Child(here, index);
+        if (slot.Dom is null || slot.Text == text) return;
+
+        slot.Text = text;
+        Dom.SetText(slot.Dom.Handle, text);
+    }
+
+    private static void SetMarkup(Level here, int index, string markup)
+    {
+        var slot = Child(here, index);
+        if (slot.Dom is null || slot.Markup == markup) return;
+
+        slot.Markup = markup;
+        Dom.SetHtml(slot.Dom.Handle, markup);
+    }
+
+    /// <summary>Puts one attribute on the page, or takes it off when it has no value.</summary>
+    private void Set(Slot slot, string name, object? value)
+    {
+        // A control keeps no node, so it has no attribute to set. Its parameters
+        // are the work of the component model.
+        if (slot.Dom is null) return;
+
+        if (value is MulticastDelegate handler)
         {
-            var frame = frames.Array[i];
-
-            if (frame.AttributeValue is MulticastDelegate handler)
-            {
-                Listen(slot, frame.AttributeName, handler);
-                continue;
-            }
-
-            var value = Value(frame.AttributeValue);
-            if (value is null)
-            {
-                if (slot.Attributes.Remove(frame.AttributeName)) Dom.RemoveAttribute(slot.Dom.Handle, frame.AttributeName);
-                continue;
-            }
-
-            var written = slot.Attributes.TryGetValue(frame.AttributeName, out var was) && was.Value == value;
-            slot.Attributes[frame.AttributeName] = new Mark(value, _paint);
-            if (!written) Dom.SetAttribute(slot.Dom.Handle, frame.AttributeName, value);
+            slot.Handlers[name] = handler;
+            Listen(slot, name);
+            return;
         }
 
-        // A name, or a handler, that this paint did not name goes off the page.
-        List<string>? gone = null;
-        foreach (var pair in slot.Attributes)
+        var text = Value(value);
+        if (text is null)
         {
-            if (pair.Value.Paint == _paint) continue;
-            (gone ??= new List<string>()).Add(pair.Key);
+            Unset(slot, name);
+            return;
         }
 
-        if (gone is not null)
-        {
-            foreach (var name in gone)
-            {
-                slot.Attributes.Remove(name);
-                Dom.RemoveAttribute(slot.Dom.Handle, name);
-            }
-        }
+        if (slot.Attributes.TryGetValue(name, out var was) && was == text) return;
 
-        gone = null;
-        foreach (var pair in slot.Handlers)
-        {
-            if (pair.Value.Paint == _paint) continue;
-            (gone ??= new List<string>()).Add(pair.Key);
-        }
+        slot.Attributes[name] = text;
+        Dom.SetAttribute(slot.Dom.Handle, name, text);
+    }
 
-        if (gone is null) return;
+    /// <summary>Takes one attribute, and its listener, off the page.</summary>
+    private static void Unset(Slot slot, string name)
+    {
+        if (slot.Dom is not null && slot.Attributes.Remove(name)) Dom.RemoveAttribute(slot.Dom.Handle, name);
 
-        foreach (var name in gone)
-        {
-            slot.Handlers.Remove(name);
-            if (slot.Listeners.Remove(name, out var listener)) listener.Dispose();
-        }
+        slot.Handlers.Remove(name);
+        if (slot.Listeners.Remove(name, out var listener)) listener.Dispose();
     }
 
     /// <summary>
     /// Keeps the handler of one name, and listens once for it. The listener reads
     /// the handler of the latest paint when it fires.
     /// </summary>
-    private void Listen(Slot slot, string attributeName, MulticastDelegate handler)
+    private void Listen(Slot slot, string attributeName)
     {
-        slot.Handlers[attributeName] = new Handler(handler, _paint);
-
-        if (slot.Listeners.ContainsKey(attributeName)) return;
+        if (slot.Dom is null || slot.Listeners.ContainsKey(attributeName)) return;
 
         // Razor names the attribute "onclick"; the page listens to "click".
         var eventName = attributeName.StartsWith("on", StringComparison.Ordinal)
@@ -259,22 +396,23 @@ public sealed class FrameRenderer : Renderer
     }
 
     /// <summary>
-    /// Runs the handler of one name as a real event: the page ties it to the
-    /// control, so the control paints again after it runs.
+    /// Runs the handler of one name as a real event. The control that holds the
+    /// place is the receiver, so the control paints again after the handler runs.
     /// </summary>
     private void Fire(Slot slot, string attributeName)
     {
         if (!slot.Handlers.TryGetValue(attributeName, out var handler)) return;
 
-        var callback = handler.Delegate is Action action
-            ? EventCallback.Factory.Create(_page, action)
-            : EventCallback.Factory.Create(_page, () => ((Func<Task>)handler.Delegate)());
+        var owner = slot.Owner ?? _page;
+        var callback = handler is Action action
+            ? EventCallback.Factory.Create(owner, action)
+            : EventCallback.Factory.Create(owner, () => ((Func<Task>)handler)());
 
         _ = callback.InvokeAsync();
     }
 
     /// <summary>Takes one node and its children off the page, and stops their listeners.</summary>
-    private static void Drop(Slot slot)
+    private void Drop(Slot slot)
     {
         foreach (var child in slot.Children) Drop(child);
         slot.Children.Clear();
@@ -282,8 +420,65 @@ public sealed class FrameRenderer : Renderer
         foreach (var listener in slot.Listeners.Values) listener.Dispose();
         slot.Listeners.Clear();
 
-        Dom.Remove(slot.Dom.Handle);
+        if (slot.ComponentId > 0) _components.Remove(slot.ComponentId);
+        if (slot.Dom is not null) Dom.Remove(slot.Dom.Handle);
     }
+
+    /// <summary>
+    /// Puts every node of one place in a parent, before an anchor or at the end.
+    /// A control adds no node of its own, so its places go in one after another.
+    /// </summary>
+    private static void Attach(DomNode parent, Slot slot, DomNode? anchor)
+    {
+        foreach (var node in Nodes(slot))
+        {
+            if (anchor is null) Dom.Append(parent.Handle, node.Handle);
+            else Dom.InsertBefore(parent.Handle, node.Handle, anchor.Handle);
+        }
+    }
+
+    /// <summary>The nodes of one place, in order. An element holds its own children.</summary>
+    private static IEnumerable<DomNode> Nodes(Slot slot)
+    {
+        if (slot.Dom is not null)
+        {
+            yield return slot.Dom;
+            yield break;
+        }
+
+        foreach (var child in slot.Children)
+        {
+            foreach (var node in Nodes(child)) yield return node;
+        }
+    }
+
+    /// <summary>The first node of one place, or null for a control with no frames.</summary>
+    private static DomNode? First(Slot slot)
+    {
+        if (slot.Dom is not null) return slot.Dom;
+
+        foreach (var child in slot.Children)
+        {
+            var node = First(child);
+            if (node is not null) return node;
+        }
+
+        return null;
+    }
+
+    /// <summary>The node that the place at one index must go before, or null.</summary>
+    private static DomNode? Anchor(Level here, int index)
+    {
+        for (var i = index; i < here.Slots.Count; i++)
+        {
+            var node = First(here.Slots[i]);
+            if (node is not null) return node;
+        }
+
+        return null;
+    }
+
+    private static Slot Child(Level here, int index) => here.Slots[index];
 
     private static string? Value(object? value)
     {
@@ -296,57 +491,63 @@ public sealed class FrameRenderer : Renderer
         };
     }
 
+    /// <summary>One parent of the batch, and the places under it.</summary>
+    private readonly struct Level
+    {
+        public Level(DomNode parent, List<Slot> slots, IComponent? owner)
+        {
+            Parent = parent;
+            Slots = slots;
+            Owner = owner;
+        }
+
+        public DomNode Parent { get; }
+
+        public List<Slot> Slots { get; }
+
+        /// <summary>The control whose frames these places come from.</summary>
+        public IComponent? Owner { get; }
+    }
+
+    /// <summary>The node of one control, and the node it sits in.</summary>
+    private readonly struct Place
+    {
+        public Place(DomNode parent, Slot slot)
+        {
+            Parent = parent;
+            Slot = slot;
+        }
+
+        public DomNode Parent { get; }
+
+        public Slot Slot { get; }
+    }
+
     /// <summary>What the page holds for one place in the frames.</summary>
     private sealed class Slot
     {
-        public Slot(DomNode dom, string? tag, bool isText)
+        public Slot(DomNode? dom, IComponent? owner)
         {
             Dom = dom;
-            Tag = tag;
-            IsText = isText;
+            Owner = owner;
         }
 
-        public DomNode Dom { get; }
+        /// <summary>The node of this place, or null for a control.</summary>
+        public DomNode? Dom { get; }
 
-        public string? Tag { get; }
+        /// <summary>The control whose frames hold this place.</summary>
+        public IComponent? Owner { get; }
 
-        public bool IsText { get; }
+        /// <summary>The id of the control, or 0 for a place that is not a control.</summary>
+        public int ComponentId;
 
         public string? Text;
         public string? Markup;
 
-        public Dictionary<string, Mark> Attributes { get; } = new(StringComparer.Ordinal);
-        public Dictionary<string, Handler> Handlers { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, string> Attributes { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, MulticastDelegate> Handlers { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, Subscription> Listeners { get; } = new(StringComparer.Ordinal);
         public List<Slot> Children { get; } = new();
-    }
-
-    /// <summary>One attribute on the page, and the paint that put it there.</summary>
-    private readonly struct Mark
-    {
-        public Mark(string value, int paint)
-        {
-            Value = value;
-            Paint = paint;
-        }
-
-        public string Value { get; }
-
-        public int Paint { get; }
-    }
-
-    /// <summary>One event handler, and the paint that gave it.</summary>
-    private readonly struct Handler
-    {
-        public Handler(MulticastDelegate @delegate, int paint)
-        {
-            Delegate = @delegate;
-            Paint = paint;
-        }
-
-        public MulticastDelegate Delegate { get; }
-
-        public int Paint { get; }
     }
 
     /// <summary>The page asks this renderer for no service.</summary>

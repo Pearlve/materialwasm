@@ -301,6 +301,15 @@ site keeps working until the new path passes.
 | The real model and its renderer | `MaterialAOTWasm.RealRenderer`, `FrameRenderer` |
 | The tests of the new renderer | `MaterialRealTests`, on the in-memory page |
 
+`FrameRenderer` applies the edits of each `RenderBatch`: insert, remove, text,
+markup, attribute and permutation. A place that no edit names keeps its node, so
+one paint touches only the part of the page that changed.
+
+A control keeps no node of its own. Its frames go where the control sits, so the
+page holds no wrapper element around a control. The edits of one diff are a part
+of the buffer of the batch, so read them through the segment and not from the
+start of the array: a diff after the first one names the wrong frames otherwise.
+
 `Binding` is the one type that cannot sit in `MaterialWasm.Runtime`: a partial
 type cannot span two assemblies, and the half that binds a control needs the
 controls. So each path compiles both files of `Binding` in its own assembly.
