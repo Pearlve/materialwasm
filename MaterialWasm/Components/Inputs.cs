@@ -57,6 +57,13 @@ public sealed class TextField
         return this;
     }
 
+    /// <summary>Puts a node inside the field, after the label, as a trailing action.</summary>
+    public TextField Trailing(DomNode node)
+    {
+        _body.Add(node);
+        return this;
+    }
+
     public TextField Name(string name)
     {
         Input.SetAttr("name", name);
