@@ -310,14 +310,29 @@ page holds no wrapper element around a control. The edits of one diff are a part
 of the buffer of the batch, so read them through the segment and not from the
 start of the array: a diff after the first one names the wrong frames otherwise.
 
+A region keeps no node either. The markup a page passes into a control as
+`ChildContent` arrives in a region of that control, and the frames of a region
+take the places of their parent, one after another.
+
+An event handler is kept under the id that the component model gives it, and a
+click goes back through the model's own dispatch. That works for every shape of
+handler, including the `EventCallback<T>` that a `.razor` page writes, and the
+component that wrote the handler is the one that paints again.
+
+The arguments of an event are built from the fields that the page sends with it,
+as lines of `name=value`: where a click happened, the key of a key event, or the
+amount of a wheel. A click, a key event, a wheel and a focus give their own
+arguments. A box that changes has no arguments yet.
+
 `Binding` is the one type that cannot sit in `MaterialWasm.Runtime`: a partial
 type cannot span two assemblies, and the half that binds a control needs the
 controls. So each path compiles both files of `Binding` in its own assembly.
 
 Order of the rest:
 
-1. `ChildContent`, `@bind` and `@attributes`, which the site needs before it can
-   move. Child components reach the page already.
+1. `@attributes` and `@bind`, and the arguments of a change event. Child
+   content, regions, every shape of event handler and the arguments of a click
+   reach the page already.
 2. Point `MaterialAotRazorSite` at `FrameRenderer`, and hold both paths until
    the browser check matches.
 3. Remove the model this repository owns, and the Razor pass stub, when the site

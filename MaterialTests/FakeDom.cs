@@ -40,6 +40,9 @@ internal sealed class FakeElement
 
     public List<Action> Clicks { get; } = new();
 
+    /// <summary>The handlers of an event that carries its own fields.</summary>
+    public List<Action<string>> Events { get; } = new();
+
     public List<Action<string>> ValueChanges { get; } = new();
 
     public List<Action<bool>> CheckedChanges { get; } = new();
@@ -52,6 +55,16 @@ internal sealed class FakeElement
     public void Click()
     {
         foreach (var handler in Clicks.ToArray()) handler();
+    }
+
+    /// <summary>
+    /// Calls the click handlers at a place on the page, as a click with the mouse
+    /// there would. The handler reads the place from the fields of the event.
+    /// </summary>
+    public void ClickAt(long x, long y)
+    {
+        var data = "type=click\nclientX=" + x + "\nclientY=" + y;
+        foreach (var handler in Events.ToArray()) handler(data);
     }
 
     /// <summary>Gives a value event a new value, as typing or a pick would.</summary>
@@ -240,6 +253,7 @@ internal static class DomBackend
     private static void Free(FakeElement element)
     {
         element.Clicks.Clear();
+        element.Events.Clear();
         element.ValueChanges.Clear();
         element.CheckedChanges.Clear();
         element.OpenChanges.Clear();
@@ -312,6 +326,26 @@ internal static class DomBackend
 
     internal static Subscription On(object element, string eventName, Action handler) =>
         Listen(Live(element).Clicks, handler);
+
+    /// <summary>
+    /// A listener that gives its handler the fields of the event. A plain click
+    /// gives the fields of a click at the corner of the page, so a test that only
+    /// presses the button needs no place.
+    /// </summary>
+    internal static Subscription OnData(object element, string eventName, Action<string> handler)
+    {
+        var live = Live(element);
+        void Press() => handler("type=click\nclientX=0\nclientY=0");
+
+        live.Clicks.Add(Press);
+        live.Events.Add(handler);
+
+        return new Subscription(() =>
+        {
+            live.Clicks.Remove(Press);
+            live.Events.Remove(handler);
+        });
+    }
 
     internal static Subscription OnValue(object element, string eventName, Action<string> handler) =>
         Listen(Live(element).ValueChanges, handler);

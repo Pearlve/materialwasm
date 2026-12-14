@@ -26,6 +26,8 @@
     <Compile Include="Renderer\FrameRenderer.cs" />
     <!-- The DOM layer, shared with the model this repository owns. -->
     <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
+    <!-- The event argument types of this repository: MouseEventArgs and the rest. -->
+    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
   </ItemGroup>
 
 </Project>

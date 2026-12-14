@@ -1149,6 +1149,41 @@ mergeInto(LibraryManager.library, {
       });
   },
 
+  // The fields of an event, as lines of "name=value". A click carries where it
+  // happened, a key event carries the key, and a box carries its value.
+  $domEventText: function (event) {
+    var target = event.target || {};
+    function text(value) {
+      var out = value === undefined || value === null ? "" : String(value);
+      return out.replace(/[\r\n]+/g, " ");
+    }
+    return [
+      "type=" + text(event.type),
+      "clientX=" + text(event.clientX || 0),
+      "clientY=" + text(event.clientY || 0),
+      "deltaX=" + text(event.deltaX || 0),
+      "deltaY=" + text(event.deltaY || 0),
+      "key=" + text(event.key),
+      "code=" + text(event.code),
+      "repeat=" + (event.repeat ? 1 : 0),
+      "ctrlKey=" + (event.ctrlKey ? 1 : 0),
+      "shiftKey=" + (event.shiftKey ? 1 : 0),
+      "altKey=" + (event.altKey ? 1 : 0),
+      "metaKey=" + (event.metaKey ? 1 : 0),
+      "value=" + text(target.value),
+      "open=" + (target.open ? 1 : 0),
+    ].join("\n");
+  },
+
+  dom_onData__deps: ["$domGet", "$domAddSub", "$domWrite", "$domEventText"],
+  dom_onData: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function (event) {
+      wasmTable.get(callback)(id, domWrite(domEventText(event)));
+    }, id);
+  },
+
   dom_on__deps: ["$domGet", "$domAddSub"],
   dom_on: function (handle, namePtr, callback, id) {
     var element = domGet(handle);

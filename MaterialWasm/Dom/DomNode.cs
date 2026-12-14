@@ -137,6 +137,16 @@ public sealed class DomNode : IDisposable
         return this;
     }
 
+    /// <summary>
+    /// Listens for one event, and gives the handler the fields of the event as
+    /// lines of "name=value". Dispose stops it.
+    /// </summary>
+    public DomNode OnEventData(string eventName, Action<string> handler)
+    {
+        Subscriptions.Add(Dom.OnEventData(Handle, eventName, handler));
+        return this;
+    }
+
     public DomNode OnValue(string eventName, Action<string> handler)
     {
         Subscriptions.Add(Dom.OnValue(Handle, eventName, handler));
@@ -293,6 +303,14 @@ public static class Dom
 
     public static Subscription OnEvent(object element, string eventName, Action handler) =>
         DomBackend.On(element, eventName, handler);
+
+    /// <summary>
+    /// Listens for one event, and gives the handler the fields of the event as
+    /// lines of "name=value": where a click happened, which key went down, and
+    /// the value of the box that changed.
+    /// </summary>
+    public static Subscription OnEventData(object element, string eventName, Action<string> handler) =>
+        DomBackend.OnData(element, eventName, handler);
 
     public static Subscription OnValue(object element, string eventName, Action<string> handler) =>
         DomBackend.OnValue(element, eventName, handler);

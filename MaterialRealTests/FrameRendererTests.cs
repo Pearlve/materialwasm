@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using MaterialWasm;
 using MaterialWasm.Real;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Xunit;
 
 namespace MaterialRealTests;
@@ -192,6 +194,90 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void AControlShowsTheChildrenAPageGivesIt()
+    {
+        var page = new Listing();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        // The control puts its own button first, then the two children of the
+        // page, each with the node of its own.
+        var box = Assert.Single(host.Children);
+        Assert.Equal("div", box.Tag);
+        Assert.Equal(new[] { "button", "span", "span" }, box.Children.Select(child => child.Tag));
+        Assert.Equal("0", TextOf(box.Children[1]));
+        Assert.Equal("1", TextOf(box.Children[2]));
+
+        var first = box.Children[1];
+        var second = box.Children[2];
+
+        // The button is the control's, and its handler is the page's. One click
+        // makes a third child.
+        box.Children[0].Click();
+
+        Assert.Equal(new[] { "button", "span", "span", "span" }, box.Children.Select(child => child.Tag));
+        Assert.Equal("2", TextOf(box.Children[3]));
+        Assert.Same(box, host.Children[0]);
+        Assert.Same(first, box.Children[1]);
+        Assert.Same(second, box.Children[2]);
+
+        // The next click takes that child away again.
+        box.Children[0].Click();
+
+        Assert.Equal(new[] { "button", "span", "span" }, box.Children.Select(child => child.Tag));
+        Assert.Same(first, box.Children[1]);
+        Assert.Same(second, box.Children[2]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void AClickOnTheMarkupOfAControlRunsTheHandlerOfThePage()
+    {
+        var page = new Tally();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        Assert.Equal("Presses: 0", TextOf(host.Children[0]));
+
+        // The button belongs to the control, and the handler of the control takes
+        // the event arguments, as a .razor control writes it.
+        var button = host.Children[1];
+        Assert.Equal("button", button.Tag);
+        Assert.Single(button.Clicks);
+
+        button.Click();
+        Assert.Equal("Presses: 1", TextOf(host.Children[0]));
+
+        button.Click();
+        Assert.Equal("Presses: 2", TextOf(host.Children[0]));
+        Assert.Same(button, host.Children[1]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void AClickCarriesThePlaceOfTheBrowserEvent()
+    {
+        var page = new Reader();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        Assert.Equal("At: -, -", TextOf(host.Children[0]));
+
+        // The page reads the place of the click from the arguments of the event.
+        host.Children[1].ClickAt(120, 34);
+
+        Assert.Equal("At: 120, 34", TextOf(host.Children[0]));
+
+        host.Children[1].ClickAt(7, 9);
+
+        Assert.Equal("At: 7, 9", TextOf(host.Children[0]));
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -297,6 +383,136 @@ public sealed class FrameRendererTests
                 builder.CloseElement();
             }
 
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that reads where a click happened.</summary>
+    private sealed class Reader : ComponentBase
+    {
+        private long _x;
+        private long _y;
+        private bool _seen;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddContent(1, _seen ? "At: " + _x + ", " + _y : "At: -, -");
+            builder.CloseElement();
+
+            builder.OpenComponent<Spot>(2);
+            builder.AddComponentParameter(3, "OnClick", EventCallback.Factory.Create<MouseEventArgs>(this, Pressed));
+            builder.CloseComponent();
+        }
+
+        private void Pressed(MouseEventArgs args)
+        {
+            _x = args.ClientX;
+            _y = args.ClientY;
+            _seen = true;
+        }
+    }
+
+    /// <summary>A control whose own markup reports a click with its arguments.</summary>
+    private sealed class Spot : ComponentBase
+    {
+        [Parameter]
+        public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, Clicked));
+            builder.AddContent(2, "Press");
+            builder.CloseElement();
+        }
+
+        private Task Clicked(MouseEventArgs args) => OnClick.InvokeAsync(args);
+    }
+
+    /// <summary>A page that counts the clicks a control reports to it.</summary>
+    private sealed class Tally : ComponentBase
+    {
+        private int _presses;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddContent(1, "Presses: " + _presses);
+            builder.CloseElement();
+
+            builder.OpenComponent<Press>(2);
+            builder.AddComponentParameter(3, "OnClick", EventCallback.Factory.Create<PressArgs>(this, Pressed));
+            builder.CloseComponent();
+        }
+
+        private void Pressed(PressArgs args) => _presses++;
+    }
+
+    /// <summary>A control whose own markup listens for a click, as a .razor one does.</summary>
+    private sealed class Press : ComponentBase
+    {
+        [Parameter]
+        public EventCallback<PressArgs> OnClick { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            // The Razor compiler writes this call for @onclick="Clicked".
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", EventCallback.Factory.Create<PressArgs>(this, Clicked));
+            builder.AddContent(2, "Press");
+            builder.CloseElement();
+        }
+
+        private Task Clicked(PressArgs args) => OnClick.InvokeAsync(args);
+    }
+
+    /// <summary>The arguments that one control passes with its click.</summary>
+    private sealed class PressArgs
+    {
+    }
+
+    /// <summary>A page that gives a control its own children, and adds one.</summary>
+    private sealed class Listing : ComponentBase
+    {
+        private int _count = 2;
+
+        public void Toggle() => _count = _count == 2 ? 3 : 2;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Group>(0);
+            builder.AddComponentParameter(1, "OnMore", EventCallback.Factory.Create(this, Toggle));
+            builder.AddComponentParameter(2, "ChildContent", (RenderFragment)(inner =>
+            {
+                for (var i = 0; i < _count; i++)
+                {
+                    inner.OpenElement(3 + i * 2, "span");
+                    inner.AddContent(4 + i * 2, i.ToString());
+                    inner.CloseElement();
+                }
+            }));
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A control that shows its own button, then the children it is given.</summary>
+    private sealed class Group : ComponentBase
+    {
+        [Parameter]
+        public EventCallback OnMore { get; set; }
+
+        [Parameter]
+        public RenderFragment? ChildContent { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "div");
+            builder.OpenElement(1, "button");
+            builder.AddAttribute(2, "onclick", OnMore);
+            builder.AddContent(3, "More");
+            builder.CloseElement();
+            builder.AddContent(4, ChildContent);
             builder.CloseElement();
         }
     }

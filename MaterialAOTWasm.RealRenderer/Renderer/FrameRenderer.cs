@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using MaterialWasm;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.RenderTree;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MaterialWasm.Real;
@@ -88,14 +90,14 @@ public sealed class FrameRenderer : Renderer
 
             if (diff.ComponentId == _pageId)
             {
-                Apply(batch, diff, new Level(_host, _slots, _page));
+                Apply(batch, diff, new Level(_host, _slots));
                 continue;
             }
 
             // A control has a place when its frame came in an edit of this batch,
             // or in a paint before this one.
             if (_components.TryGetValue(diff.ComponentId, out var place))
-                Apply(batch, diff, new Level(place.Parent, place.Slot.Children, place.Slot.Owner));
+                Apply(batch, diff, new Level(place.Parent, place.Slot.Children));
         }
 
         return Task.CompletedTask;
@@ -148,7 +150,8 @@ public sealed class FrameRenderer : Renderer
                 case RenderTreeEditType.SetAttribute:
                 {
                     var attribute = references.Array[edit.ReferenceFrameIndex];
-                    Set(Child(here, edit.SiblingIndex), attribute.AttributeName, attribute.AttributeValue);
+                    Set(Child(here, edit.SiblingIndex), attribute.AttributeName, attribute.AttributeValue,
+                        attribute.AttributeEventHandlerId);
                     break;
                 }
 
@@ -161,7 +164,7 @@ public sealed class FrameRenderer : Renderer
                     // A control has no node of its own, so a step into it works in
                     // the node of the parent it sits in.
                     var child = Child(here, edit.SiblingIndex);
-                    _levels.Add(new Level(child.Dom ?? here.Parent, child.Children, here.Owner));
+                    _levels.Add(new Level(child.Dom ?? here.Parent, child.Children));
                     break;
                 }
 
@@ -195,15 +198,22 @@ public sealed class FrameRenderer : Renderer
     /// <summary>Puts the new frames of one place on the page, at one index.</summary>
     private void Insert(Level here, int index, ArrayRange<RenderTreeFrame> frames, int start)
     {
-        var slot = Build(frames, start, here.Parent, here.Owner);
-        if (slot is null) return;
+        var built = new List<Slot>();
+        Build(frames, start, here.Parent, built);
+        if (built.Count == 0) return;
 
-        Attach(here.Parent, slot, Anchor(here, index));
-        here.Slots.Insert(index, slot);
+        // A region keeps no node and takes no place of its own, so one set of
+        // frames may make more than one place.
+        var anchor = Anchor(here, index);
+        for (var i = 0; i < built.Count; i++)
+        {
+            Attach(here.Parent, built[i], anchor);
+            here.Slots.Insert(index + i, built[i]);
+        }
     }
 
-    /// <summary>Makes the node of one frame and the nodes of the frames under it.</summary>
-    private Slot? Build(ArrayRange<RenderTreeFrame> frames, int start, DomNode parent, IComponent? owner)
+    /// <summary>Makes the nodes of the frames from one index, in order.</summary>
+    private void Build(ArrayRange<RenderTreeFrame> frames, int start, DomNode parent, List<Slot> into)
     {
         var frame = frames.Array[start];
 
@@ -211,57 +221,79 @@ public sealed class FrameRenderer : Renderer
         {
             case RenderTreeFrameType.Element:
             {
-                var slot = new Slot(Dom.Create(frame.ElementName), owner);
+                var slot = new Slot(Dom.Create(frame.ElementName));
                 var end = start + frame.ElementSubtreeLength;
                 var i = start + 1;
 
                 while (i < end && frames.Array[i].FrameType == RenderTreeFrameType.Attribute)
                 {
                     var attribute = frames.Array[i];
-                    Set(slot, attribute.AttributeName, attribute.AttributeValue);
+                    Set(slot, attribute.AttributeName, attribute.AttributeValue, attribute.AttributeEventHandlerId);
                     i++;
                 }
 
+                var children = new List<Slot>();
                 while (i < end)
                 {
-                    var child = Build(frames, i, slot.Dom!, owner);
-                    if (child is not null)
-                    {
-                        Attach(slot.Dom!, child, null);
-                        slot.Children.Add(child);
-                    }
-
+                    Build(frames, i, slot.Dom!, children);
                     i += Length(frames.Array[i]);
                 }
 
-                return slot;
+                foreach (var child in children)
+                {
+                    Attach(slot.Dom!, child, null);
+                    slot.Children.Add(child);
+                }
+
+                into.Add(slot);
+                return;
             }
 
             case RenderTreeFrameType.Component:
             {
                 // The frames of the control come in its own diff, which follows
                 // this one in the batch. This place holds them.
-                var slot = new Slot(null, frame.Component ?? owner) { ComponentId = frame.ComponentId };
+                var slot = new Slot(null) { ComponentId = frame.ComponentId };
                 if (frame.ComponentId > 0) _components[frame.ComponentId] = new Place(parent, slot);
-                return slot;
+                into.Add(slot);
+                return;
+            }
+
+            case RenderTreeFrameType.Region:
+            {
+                // The frames of a region, such as the markup a page passes into
+                // a control, keep no node of their own: they are the places of
+                // the parent, one after another. The edits of a later paint name
+                // them in that order too.
+                var end = start + frame.RegionSubtreeLength;
+                var i = start + 1;
+                while (i < end)
+                {
+                    Build(frames, i, parent, into);
+                    i += Length(frames.Array[i]);
+                }
+
+                return;
             }
 
             case RenderTreeFrameType.Text:
             {
                 var dom = Dom.Span(string.Empty);
                 Dom.SetText(dom.Handle, frame.TextContent);
-                return new Slot(dom, owner) { Text = frame.TextContent };
+                into.Add(new Slot(dom) { Text = frame.TextContent });
+                return;
             }
 
             case RenderTreeFrameType.Markup:
             {
                 var dom = Dom.Create("span");
                 Dom.SetHtml(dom.Handle, frame.MarkupContent);
-                return new Slot(dom, owner) { Markup = frame.MarkupContent };
+                into.Add(new Slot(dom) { Markup = frame.MarkupContent });
+                return;
             }
 
             default:
-                return null;
+                return;
         }
     }
 
@@ -344,15 +376,18 @@ public sealed class FrameRenderer : Renderer
     }
 
     /// <summary>Puts one attribute on the page, or takes it off when it has no value.</summary>
-    private void Set(Slot slot, string name, object? value)
+    private void Set(Slot slot, string name, object? value, ulong handlerId)
     {
         // A control keeps no node, so it has no attribute to set. Its parameters
         // are the work of the component model.
         if (slot.Dom is null) return;
 
-        if (value is MulticastDelegate handler)
+        // An event handler is kept, and run when the event comes. The page keeps
+        // the handler under an id of its own, which works for every shape of
+        // handler: a plain delegate, a callback, and a callback with an argument.
+        if (IsHandler(value))
         {
-            slot.Handlers[name] = handler;
+            if (handlerId > 0) slot.Handlers[name] = new Handler(handlerId, ArgumentsType(value!));
             Listen(slot, name);
             return;
         }
@@ -392,24 +427,128 @@ public sealed class FrameRenderer : Renderer
             ? attributeName.Substring(2)
             : attributeName;
 
-        slot.Listeners[attributeName] = Dom.OnEvent(slot.Dom.Handle, eventName, () => Fire(slot, attributeName));
+        slot.Listeners[attributeName] =
+            Dom.OnEventData(slot.Dom.Handle, eventName, data => Fire(slot, attributeName, data));
     }
 
     /// <summary>
-    /// Runs the handler of one name as a real event. The control that holds the
-    /// place is the receiver, so the control paints again after the handler runs.
+    /// Runs the handler of one name as a real event, through the page's own
+    /// dispatch: it knows which component the handler belongs to, so that
+    /// component paints again after the handler runs. The arguments of the event
+    /// come from the fields that the page sent.
     /// </summary>
-    private void Fire(Slot slot, string attributeName)
+    private void Fire(Slot slot, string attributeName, string data)
     {
         if (!slot.Handlers.TryGetValue(attributeName, out var handler)) return;
 
-        var owner = slot.Owner ?? _page;
-        var callback = handler is Action action
-            ? EventCallback.Factory.Create(owner, action)
-            : EventCallback.Factory.Create(owner, () => ((Func<Task>)handler)());
-
-        _ = callback.InvokeAsync();
+        // A handler whose arguments this renderer cannot fill gets none.
+        _ = DispatchEventAsync(handler.Id, fieldInfo: null, eventArgs: Arguments(handler.Args, data)!);
     }
+
+    /// <summary>The type of the arguments that one handler takes.</summary>
+    private static Type? ArgumentsType(object value)
+    {
+        var type = value.GetType();
+
+        // A .razor page hands its handler over as EventCallback<T>, where T is the
+        // type of the arguments that the handler takes.
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(EventCallback<>))
+            return type.GetGenericArguments()[0];
+
+        if (value is MulticastDelegate action)
+        {
+            var parameters = action.Method.GetParameters();
+            return parameters.Length == 1 ? parameters[0].ParameterType : typeof(EventArgs);
+        }
+
+        return typeof(EventArgs);
+    }
+
+    /// <summary>
+    /// The arguments of one event, from the fields that the page sent. A type that
+    /// this renderer does not fill gives no arguments.
+    /// </summary>
+    private static EventArgs? Arguments(Type? type, string data)
+    {
+        if (type is null || type == typeof(EventArgs)) return EventArgs.Empty;
+
+        var fields = Fields(data);
+
+        // A click carries where it happened.
+        if (type == typeof(MouseEventArgs))
+        {
+            return new MouseEventArgs
+            {
+                ClientX = Whole(fields, "clientX"),
+                ClientY = Whole(fields, "clientY"),
+            };
+        }
+
+        // A key event carries the key, and the keys that were held.
+        if (type == typeof(KeyboardEventArgs))
+        {
+            return new KeyboardEventArgs
+            {
+                Key = Text(fields, "key"),
+                Code = Text(fields, "code"),
+                Repeat = Flag(fields, "repeat"),
+                CtrlKey = Flag(fields, "ctrlKey"),
+                ShiftKey = Flag(fields, "shiftKey"),
+                AltKey = Flag(fields, "altKey"),
+                MetaKey = Flag(fields, "metaKey"),
+            };
+        }
+
+        if (type == typeof(WheelEventArgs))
+        {
+            return new WheelEventArgs
+            {
+                DeltaX = Part(fields, "deltaX"),
+                DeltaY = Part(fields, "deltaY"),
+            };
+        }
+
+        if (type == typeof(FocusEventArgs)) return new FocusEventArgs();
+
+        return null;
+    }
+
+    /// <summary>The fields of one event, by name.</summary>
+    private static Dictionary<string, string> Fields(string data)
+    {
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        var start = 0;
+        while (start < data.Length)
+        {
+            var end = data.IndexOf('\n', start);
+            if (end < 0) end = data.Length;
+
+            var line = data.Substring(start, end - start);
+            var split = line.IndexOf('=');
+            if (split > 0) fields[line.Substring(0, split)] = line.Substring(split + 1);
+
+            start = end + 1;
+        }
+
+        return fields;
+    }
+
+    private static string Text(Dictionary<string, string> fields, string name) =>
+        fields.TryGetValue(name, out var value) ? value : string.Empty;
+
+    private static bool Flag(Dictionary<string, string> fields, string name) =>
+        Text(fields, name) == "1";
+
+    private static long Whole(Dictionary<string, string> fields, string name) =>
+        long.TryParse(Text(fields, name), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : 0;
+
+    private static double Part(Dictionary<string, string> fields, string name) =>
+        double.TryParse(Text(fields, name), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : 0;
 
     /// <summary>Takes one node and its children off the page, and stops their listeners.</summary>
     private void Drop(Slot slot)
@@ -480,6 +619,17 @@ public sealed class FrameRenderer : Renderer
 
     private static Slot Child(Level here, int index) => here.Slots[index];
 
+    /// <summary>True for an attribute that carries an event handler of any shape.</summary>
+    private static bool IsHandler(object? value)
+    {
+        if (value is MulticastDelegate || value is EventCallback) return true;
+
+        // A .razor page hands its handler over as EventCallback<T>, which is a
+        // different type from EventCallback and carries the event arguments.
+        return value is not null && value.GetType().IsGenericType
+            && value.GetType().GetGenericTypeDefinition() == typeof(EventCallback<>);
+    }
+
     private static string? Value(object? value)
     {
         return value switch
@@ -494,19 +644,29 @@ public sealed class FrameRenderer : Renderer
     /// <summary>One parent of the batch, and the places under it.</summary>
     private readonly struct Level
     {
-        public Level(DomNode parent, List<Slot> slots, IComponent? owner)
+        public Level(DomNode parent, List<Slot> slots)
         {
             Parent = parent;
             Slots = slots;
-            Owner = owner;
         }
 
         public DomNode Parent { get; }
 
         public List<Slot> Slots { get; }
+    }
 
-        /// <summary>The control whose frames these places come from.</summary>
-        public IComponent? Owner { get; }
+    /// <summary>One event handler: the id the model gave it, and the type of the arguments it takes.</summary>
+    private readonly struct Handler
+    {
+        public Handler(ulong id, Type? args)
+        {
+            Id = id;
+            Args = args;
+        }
+
+        public ulong Id { get; }
+
+        public Type? Args { get; }
     }
 
     /// <summary>The node of one control, and the node it sits in.</summary>
@@ -526,17 +686,10 @@ public sealed class FrameRenderer : Renderer
     /// <summary>What the page holds for one place in the frames.</summary>
     private sealed class Slot
     {
-        public Slot(DomNode? dom, IComponent? owner)
-        {
-            Dom = dom;
-            Owner = owner;
-        }
+        public Slot(DomNode? dom) => Dom = dom;
 
         /// <summary>The node of this place, or null for a control.</summary>
         public DomNode? Dom { get; }
-
-        /// <summary>The control whose frames hold this place.</summary>
-        public IComponent? Owner { get; }
 
         /// <summary>The id of the control, or 0 for a place that is not a control.</summary>
         public int ComponentId;
@@ -545,7 +698,7 @@ public sealed class FrameRenderer : Renderer
         public string? Markup;
 
         public Dictionary<string, string> Attributes { get; } = new(StringComparer.Ordinal);
-        public Dictionary<string, MulticastDelegate> Handlers { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, Handler> Handlers { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, Subscription> Listeners { get; } = new(StringComparer.Ordinal);
         public List<Slot> Children { get; } = new();
     }

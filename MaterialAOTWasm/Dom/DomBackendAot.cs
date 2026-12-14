@@ -252,6 +252,26 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    /// <summary>
+    /// A listener that gives its handler the fields of the event, as lines of
+    /// "name=value". The page writes them; C# reads them once per event.
+    /// </summary>
+    public static Subscription OnData(object element, string eventName, Action<string> handler)
+    {
+        var id = Callbacks.Add(handler);
+        var a = Utf8(eventName);
+        try
+        {
+            var listener = DomOnData(H(element), a, &InvokeValue, id);
+            return new Subscription(() =>
+            {
+                DomOff(listener);
+                Callbacks.Remove(id);
+            });
+        }
+        finally { NativeMemory.Free(a); }
+    }
+
     public static Subscription OnValue(object element, string eventName, Action<string> handler)
     {
         var id = Callbacks.Add(handler);
@@ -622,6 +642,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_remove")] private static extern void DomRemove(int element);
     [DllImport(Library, EntryPoint = "dom_on")] private static extern int DomOn(int element, byte* eventName, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onValue")] private static extern int DomOnValue(int element, byte* eventName, delegate* unmanaged<int, byte*, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_onData")] private static extern int DomOnData(int element, byte* eventName, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onChecked")] private static extern int DomOnChecked(int element, byte* eventName, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onOpen")] private static extern int DomOnOpen(int element, byte* eventName, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onEnter")] private static extern int DomOnEnter(int element, delegate* unmanaged<int, void> callback, int id);
