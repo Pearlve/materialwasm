@@ -98,10 +98,10 @@ public sealed class DomNode : IDisposable
     }
 
     /// <summary>
-    /// Removes the element from the document and frees the handlers on this node,
-    /// so a control that closes for good leaves nothing behind. Handlers on child
-    /// nodes stay: dispose those before you remove the parent. A node that you
-    /// remove cannot go back on the page with its handlers, so make a new one.
+    /// Removes the element from the document and frees the handlers on this node
+    /// and on every node under it, so a control that closes for good leaves
+    /// nothing behind. A node that you remove cannot go back on the page with its
+    /// handlers, so make a new one.
     /// </summary>
     public DomNode Remove()
     {

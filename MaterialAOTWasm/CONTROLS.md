@@ -94,10 +94,11 @@ Event handlers paint by themselves, so they need no `StateHasChanged()` call.
 `Detach` takes the element off the page and keeps its handlers, for a node that
 goes back on the page. `Remove` is for a node that is done.
 
-`Remove` takes the element off the page and frees the handlers on that node, so
-a control that goes away for good leaves nothing behind. Handlers on child
-nodes stay, so dispose those first. A node that you remove cannot go back on the
-page with its handlers: make a new one.
+`Remove` takes the element off the page and frees the handlers on that node and
+on every node under it, so a control that goes away for good leaves nothing
+behind. C# drops the handler of each of those listeners, so a child does not
+keep its control. A node that you remove cannot go back on the page with its
+handlers: make a new one.
 
 ## Sizes
 

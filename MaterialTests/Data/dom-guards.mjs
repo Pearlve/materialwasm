@@ -201,5 +201,29 @@ check("no live element is left behind", Object.keys(state.elementSlots).length,
 check("no live listener is left behind", Object.keys(state.serials).length,
   state.subs.filter(Boolean).length);
 
+// 5. A listener of a child stops when its parent leaves the page, and C# hears
+//    the handler id of each one, so the callback table drops the handler too.
+//    Without this, a removed parent keeps the listeners and the handlers of its
+//    children for the life of the page.
+const forgotten = [];
+const box = dom_create("div", "");
+const inner = dom_create("button", "");
+const innerElement = elementOf(inner);
+dom_append(box, inner);
+
+const parentListener = dom_on(box, "click", 0, 101);
+const childListener = dom_on(inner, "click", 0, 202);
+check("the child holds its listener", innerElement.listeners.length, 1);
+
+dom_release(box, (id) => forgotten.push(id));
+
+check("the release stops the listener of the child", innerElement.listeners.length, 0);
+check("the release reports both handler ids", forgotten.sort((a, b) => a - b), [101, 202]);
+check("the child id leaves the lookup", state.serials[childListener], undefined);
+check("the parent id leaves the lookup", state.serials[parentListener], undefined);
+
+dom_off(childListener);
+check("a stop after the release does nothing", innerElement.listeners.length, 0);
+
 console.log(failures === 0 ? "PASS" : "FAILURES: " + failures);
 process.exit(failures === 0 ? 0 : 1);

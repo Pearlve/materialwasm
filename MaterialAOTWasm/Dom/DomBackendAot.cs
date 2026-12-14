@@ -226,9 +226,15 @@ internal static unsafe class DomBackend
         Rows.ForgetItems(handle);
 
         // The page keeps a slot for every element it makes. Give the slots of
-        // this subtree back, so a removed node does not stay in memory.
-        DomRelease(handle);
+        // this subtree back, so a removed node does not stay in memory. The
+        // listeners of the subtree stop too, and each one reports its handler,
+        // so a child that leaves with its parent does not keep its control.
+        DomRelease(handle, &ForgetCallback);
     }
+
+    /// <summary>Drops the C# handler of one listener that the page stopped.</summary>
+    [UnmanagedCallersOnly]
+    private static void ForgetCallback(int id) => Callbacks.Remove(id);
 
     public static Subscription On(object element, string eventName, Action handler)
     {
@@ -610,7 +616,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_insertBefore")] private static extern void DomInsertBefore(int parent, int child, int reference);
     [DllImport(Library, EntryPoint = "dom_sortTable")] private static extern void DomSortTable(int table, int column, int ascending);
     [DllImport(Library, EntryPoint = "dom_appendToBody")] private static extern void DomAppendToBody(int element);
-    [DllImport(Library, EntryPoint = "dom_release")] private static extern void DomRelease(int element);
+    [DllImport(Library, EntryPoint = "dom_release")] private static extern void DomRelease(int element, delegate* unmanaged<int, void> forget);
     [DllImport(Library, EntryPoint = "dom_detach")] private static extern void DomDetach(int element);
     [DllImport(Library, EntryPoint = "dom_mount")] private static extern void DomMount(byte* selector, int element);
     [DllImport(Library, EntryPoint = "dom_remove")] private static extern void DomRemove(int element);

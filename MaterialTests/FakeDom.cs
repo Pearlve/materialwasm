@@ -222,12 +222,29 @@ internal static class DomBackend
     internal static void Remove(object element)
     {
         var live = Live(element);
+
+        // The page stops the listener of every element in the subtree, and C#
+        // drops each handler, so a parent that leaves takes the handlers of its
+        // children with it.
+        Free(live);
+
         live.Parent?.Children.Remove(live);
         live.Parent = null;
         live.Removed = true;
 
         // A box that leaves the page gives up the row maker of its list.
         Rows.ForgetItems(live);
+    }
+
+    /// <summary>Drops every handler of one element and of the elements under it.</summary>
+    private static void Free(FakeElement element)
+    {
+        element.Clicks.Clear();
+        element.ValueChanges.Clear();
+        element.CheckedChanges.Clear();
+        element.OpenChanges.Clear();
+
+        foreach (var child in element.Children) Free(child);
     }
 
     /// <summary>
