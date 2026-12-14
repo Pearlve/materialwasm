@@ -6,3 +6,6 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("MaterialAOTWasm")]
 [assembly: InternalsVisibleTo("MaterialAOTWasm.Base")]
 [assembly: InternalsVisibleTo("MaterialAOTWasm.RealRenderer")]
+
+// The site on the real path compiles the binding of a signal to a node itself.
+[assembly: InternalsVisibleTo("materialaotrazorsite")]

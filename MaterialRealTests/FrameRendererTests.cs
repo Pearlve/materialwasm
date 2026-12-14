@@ -278,6 +278,29 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void AnInputCarriesTheValueOfTheBox()
+    {
+        var page = new Typing();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        Assert.Equal("Typed: -", TextOf(host.Children[0]));
+
+        // The page reads the value from the arguments of the event, as a box
+        // with @oninput does.
+        var box = host.Children[1];
+        Assert.Equal("input", box.Tag);
+        box.Input("hello");
+
+        Assert.Equal("Typed: hello", TextOf(host.Children[0]));
+
+        box.Input("hello there");
+        Assert.Equal("Typed: hello there", TextOf(host.Children[0]));
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -387,11 +410,46 @@ public sealed class FrameRendererTests
         }
     }
 
+    /// <summary>A page that reads what a box holds.</summary>
+    private sealed class Typing : ComponentBase
+    {
+        private string _typed = "-";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddContent(1, "Typed: " + _typed);
+            builder.CloseElement();
+
+            builder.OpenComponent<Field>(2);
+            builder.AddComponentParameter(3, "OnInput", EventCallback.Factory.Create<ChangeEventArgs>(this, Typed));
+            builder.CloseComponent();
+        }
+
+        private void Typed(ChangeEventArgs args) => _typed = args.Value?.ToString() ?? string.Empty;
+    }
+
+    /// <summary>A control whose own markup listens for the input of a box.</summary>
+    private sealed class Field : ComponentBase
+    {
+        [Parameter]
+        public EventCallback<ChangeEventArgs> OnInput { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "input");
+            builder.AddAttribute(1, "oninput", EventCallback.Factory.Create<ChangeEventArgs>(this, Changed));
+            builder.CloseElement();
+        }
+
+        private Task Changed(ChangeEventArgs args) => OnInput.InvokeAsync(args);
+    }
+
     /// <summary>A page that reads where a click happened.</summary>
     private sealed class Reader : ComponentBase
     {
-        private long _x;
-        private long _y;
+        private double _x;
+        private double _y;
         private bool _seen;
 
         protected override void BuildRenderTree(RenderTreeBuilder builder)

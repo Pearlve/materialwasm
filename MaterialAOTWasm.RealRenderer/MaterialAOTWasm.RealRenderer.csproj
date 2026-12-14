@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.0" />
+    <!-- The event argument types of the real model: MouseEventArgs and the rest. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
   </ItemGroup>
 
@@ -26,8 +28,6 @@
     <Compile Include="Renderer\FrameRenderer.cs" />
     <!-- The DOM layer, shared with the model this repository owns. -->
     <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
-    <!-- The event argument types of this repository: MouseEventArgs and the rest. -->
-    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
   </ItemGroup>
 
 </Project>

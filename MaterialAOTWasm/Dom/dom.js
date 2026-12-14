@@ -1170,7 +1170,9 @@ mergeInto(LibraryManager.library, {
       "shiftKey=" + (event.shiftKey ? 1 : 0),
       "altKey=" + (event.altKey ? 1 : 0),
       "metaKey=" + (event.metaKey ? 1 : 0),
-      "value=" + text(target.value),
+      // A check reports its state, as Blazor's change event does for a box:
+      // "true" or "false", not the value attribute, which is "on".
+      "value=" + (target.type === "checkbox" ? (target.checked ? "true" : "false") : text(target.value)),
       "open=" + (target.open ? 1 : 0),
     ].join("\n");
   },

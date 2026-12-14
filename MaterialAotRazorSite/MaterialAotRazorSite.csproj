@@ -10,8 +10,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <!-- The 115 .razor files, 111 controls among them, come from
-         MaterialAOTWasm.Web, not from copies. -->
-    <MaterialRazorLibrary>true</MaterialRazorLibrary>
+         MaterialAOTWasm.Web, not from copies. The real path lists them itself,
+         because it references no assembly of this repository's model. -->
+    <MaterialRazorLibrary Condition="'$(MaterialRealPath)' != 'true'">true</MaterialRazorLibrary>
     <!-- The .razor project builds with C# 15. The target framework stays
          net10.0, because the AOT compiler is net10.0. -->
     <LangVersion>15.0</LangVersion>
@@ -21,11 +22,51 @@
     <Compile Include="Program.cs" />
   </ItemGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(MaterialRealPath)' != 'true'">
     <!-- The DOM layer, the theme, the start hook, the component model and the
          renderer. The controls themselves come from the control library. -->
     <ProjectReference Include="..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
     <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
+  </ItemGroup>
+
+  <!--
+    The real path: the real component model, and the frame renderer that applies
+    the edits of each batch. The .razor files compile against the real types, so
+    the model this repository owns stays out of this build.
+  -->
+  <PropertyGroup Condition="'$(MaterialRealPath)' == 'true'">
+    <DefineConstants>$(DefineConstants);MATERIAL_REAL_PATH</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MaterialRealPath)' == 'true'">
+    <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+
+    <!-- The model finds the page and its parameters by reflection, so the
+         linker keeps them whole. -->
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components" />
+    <TrimmerRootAssembly Include="$(AssemblyName)" />
+
+    <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
+    <ProjectReference Include="..\MaterialAOTWasm.RealRenderer\MaterialAOTWasm.RealRenderer.csproj" />
+
+    <!-- The behavior that MaterialAOTWasm.Base carries, without its model. -->
+    <Compile Include="..\MaterialAOTWasm\Aot\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Core\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Config\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
+    <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
+    <!-- The arguments of a details toggle, which the real model does not have
+         and the controls listen for. -->
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
+
+    <!-- The controls, as the Razor pass takes them. -->
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\*.razor">
+      <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>
+    </MaterialRazorFile>
   </ItemGroup>
 
   <PropertyGroup>

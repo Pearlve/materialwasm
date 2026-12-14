@@ -71,6 +71,10 @@ internal sealed class FakeElement
     public void Input(string value)
     {
         foreach (var handler in ValueChanges.ToArray()) handler(value);
+
+        // A listener that takes the fields of the event reads the value from them.
+        var data = "type=input\nvalue=" + value;
+        foreach (var handler in Events.ToArray()) handler(data);
     }
 
     /// <summary>Gives a check event a new state, as a click on a box would.</summary>

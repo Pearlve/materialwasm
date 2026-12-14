@@ -5,6 +5,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# `build.sh --real` builds the same page on the real component model, with
+# FrameRenderer, into out-real. The page beside it stays as it is, so the two
+# can be opened together.
+real=""
+outdir="out"
+if [ "${1:-}" = "--real" ]; then
+  real="-p:MaterialRealPath=true"
+  outdir="out-real"
+fi
+
 # The NativeAOT-LLVM packages are built for Emscripten 3.1.56. A newer
 # Emscripten links glue that reads the module memory before it exists, and the
 # page then stops at start-up with "Cannot read properties of undefined
@@ -85,10 +95,10 @@ export EM_CACHE="${EM_CACHE:-$cache_tools}"
 rm -rf obj bin
 
 echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (version $emscripten_major from $sdk_root)"
-dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
-  tail -20 build.log
+dotnet publish -c Release -o "$outdir" $real -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
+  tail -40 build.log
   echo "publish failed" >&2
   exit 1
 }
 
-ls -l out/index.html out/materialaotrazorsite.js out/materialaotrazorsite.wasm out/material.css
+ls -l "$outdir/index.html" "$outdir/materialaotrazorsite.js" "$outdir/materialaotrazorsite.wasm" "$outdir/material.css"

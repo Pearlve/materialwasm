@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -36,8 +37,6 @@
     <Compile Include="..\MaterialWasm\Reactive\Signal.cs" />
     <!-- The in-memory page of the other test project, used as the back end. -->
     <Compile Include="..\MaterialTests\FakeDom.cs" Link="FakeDom.cs" />
-    <!-- The event argument types that a control uses, such as MouseEventArgs. -->
-    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
   </ItemGroup>
 
 </Project>

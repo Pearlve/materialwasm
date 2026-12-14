@@ -76,8 +76,7 @@ public sealed class FrameRenderer : Renderer
         Dom.Remove(_host.Handle);
     }
 
-    protected override void HandleException(Exception error) =>
-        Dom.Error("[page] " + error.GetBaseException().Message);
+    protected override void HandleException(Exception error) => Dom.Error("[page] " + error);
 
     protected override Task UpdateDisplayAsync(in RenderBatch batch)
     {
@@ -506,6 +505,13 @@ public sealed class FrameRenderer : Renderer
                 DeltaX = Part(fields, "deltaX"),
                 DeltaY = Part(fields, "deltaY"),
             };
+        }
+
+        // A box that changes carries the value it holds now. The page sends a
+        // text, and a box that is a check sends "true" or "false".
+        if (type == typeof(ChangeEventArgs))
+        {
+            return new ChangeEventArgs { Value = Text(fields, "value") };
         }
 
         if (type == typeof(FocusEventArgs)) return new FocusEventArgs();
