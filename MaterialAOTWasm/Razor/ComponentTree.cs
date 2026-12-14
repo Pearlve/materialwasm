@@ -66,6 +66,30 @@ public sealed class ComponentTree
         }
     }
 
+    /// <summary>
+    /// Runs the clean-up of every child control and drops them all, for a page
+    /// that leaves the screen. The instances are copied first, because a
+    /// clean-up may ask for a paint, and the tree must not change while it is
+    /// walked.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_children.Count == 0)
+        {
+            _used.Clear();
+            return;
+        }
+
+        var instances = new List<ComponentBase>(_children.Values);
+        _children.Clear();
+        _used.Clear();
+
+        foreach (var instance in instances)
+        {
+            if (instance is IDisposable disposable) disposable.Dispose();
+        }
+    }
+
     /// <summary>Builds the page and gives back the nodes it renders.</summary>
     public List<RenderNode> Build(ComponentBase root)
     {

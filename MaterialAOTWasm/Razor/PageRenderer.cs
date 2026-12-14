@@ -13,7 +13,7 @@ namespace MaterialWasm;
 /// new tree with the last one and changes only what differs, so a field keeps
 /// its focus and its caret while the user types.
 /// </summary>
-public sealed class PageRenderer
+public sealed class PageRenderer : IDisposable
 {
     private readonly ComponentBase _component;
     private readonly DomNode _host;
@@ -33,12 +33,18 @@ public sealed class PageRenderer
     // starting another one.
     private bool _painting;
 
+    // True from Mount until Dispose. A renderer that is not on the page paints
+    // nothing, so a timer of an old page cannot change the page. One renderer
+    // serves one page: the next Mount puts this page away first.
+    private bool _mounted;
+
+    private bool _disposed;
+
 
     public PageRenderer(ComponentBase component)
     {
         _component = component;
         _host = Dom.Div();
-        _current = this;
     }
 
     /// <summary>
@@ -51,9 +57,19 @@ public sealed class PageRenderer
         _current.Paint();
     }
 
-    /// <summary>Puts the page under a selector and paints it once.</summary>
+    /// <summary>
+    /// Puts the page under a selector and paints it once. Only one page is on
+    /// screen at a time, so the page that was there leaves first: its controls
+    /// run their clean-up and its elements go back to the page.
+    /// </summary>
     public void Mount(string selector)
     {
+        if (_disposed) throw new ObjectDisposedException(nameof(PageRenderer));
+
+        if (_current is not null && !ReferenceEquals(_current, this)) _current.Dispose();
+
+        _current = this;
+        _mounted = true;
         Dom.Mount(selector, _host);
 
         // The page itself sets up before its first paint, as a child does.
@@ -64,6 +80,10 @@ public sealed class PageRenderer
     /// <summary>Builds the tree again and updates the page to match.</summary>
     public void Paint()
     {
+        // A page that left the screen paints nothing, even when a timer of one
+        // of its controls still asks for a paint.
+        if (!_mounted) return;
+
         _painting = true;
         try
         {
@@ -72,6 +92,34 @@ public sealed class PageRenderer
             _tree.EndPaint();
         }
         finally { _painting = false; }
+    }
+
+    /// <summary>
+    /// Takes the page off the screen and lets go of it: its listeners stop, its
+    /// controls run their clean-up, and its elements leave the page. A page that
+    /// is gone cannot paint again, and makes no paint for the page that follows.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _mounted = false;
+
+        // The static field goes first, so a clean-up that asks for a paint finds
+        // no page and paints nothing.
+        if (ReferenceEquals(_current, this)) _current = null;
+
+        foreach (var slot in _slots) Release(slot);
+        _slots.Clear();
+
+        // A control under the page lets go of its listener or its timer here, once.
+        _tree.Dispose();
+        if (_component is IDisposable page) page.Dispose();
+
+        // The page's own node leaves the document. The back end gives its handles
+        // back as part of the same call.
+        _host.Dispose();
+        Dom.Remove(_host.Handle);
     }
 
     /// <summary>The list of nodes of one depth, cleared and ready for a paint.</summary>
