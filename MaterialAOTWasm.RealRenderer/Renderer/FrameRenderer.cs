@@ -25,8 +25,8 @@ public sealed class FrameRenderer : Renderer
     private readonly List<Slot> _slots = new();
 
     private int _pageId;
+    private int _paint;
     private bool _mounted;
-    private bool _stopped;
 
     public FrameRenderer(IComponent page, DomNode host) : base(NoServices.Instance, NullLoggerFactory.Instance)
     {
@@ -74,6 +74,7 @@ public sealed class FrameRenderer : Renderer
 
         // The frames of the page are the tree of this paint. A diff over the
         // batch comes later; the nodes stay in place, so a field keeps its caret.
+        _paint++;
         var frames = GetCurrentRenderTreeFrames(_pageId);
         Sync(_slots, _host, frames, 0, frames.Count);
 
@@ -82,12 +83,7 @@ public sealed class FrameRenderer : Renderer
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && !_stopped)
-        {
-            _stopped = true;
-            Unmount();
-        }
-
+        if (disposing) Unmount();
         base.Dispose(disposing);
     }
 
@@ -106,9 +102,7 @@ public sealed class FrameRenderer : Renderer
                 case RenderTreeFrameType.Element:
                 {
                     var span = frame.ElementSubtreeLength;
-                    var slot = Fit(old, index, frame.ElementName, false)
-                               ?? Replace(old, index, parent, frame.ElementName, false);
-
+                    var slot = At(old, index, parent, frame.ElementName, false);
                     Attributes(slot, frames, i + 1, i + span);
 
                     var children = i + 1;
@@ -123,7 +117,7 @@ public sealed class FrameRenderer : Renderer
 
                 case RenderTreeFrameType.Text:
                 {
-                    var slot = Fit(old, index, null, true) ?? Replace(old, index, parent, null, true);
+                    var slot = At(old, index, parent, null, true);
                     if (slot.Text != frame.TextContent)
                     {
                         slot.Text = frame.TextContent;
@@ -137,7 +131,7 @@ public sealed class FrameRenderer : Renderer
 
                 case RenderTreeFrameType.Markup:
                 {
-                    var slot = Fit(old, index, "span", false) ?? Replace(old, index, parent, "span", false);
+                    var slot = At(old, index, parent, "span", false);
                     if (slot.Markup != frame.MarkupContent)
                     {
                         slot.Markup = frame.MarkupContent;
@@ -164,24 +158,19 @@ public sealed class FrameRenderer : Renderer
         }
     }
 
-    /// <summary>The slot that stays for this place, or null when the place changed.</summary>
-    private static Slot? Fit(List<Slot> old, int index, string? tag, bool isText)
-    {
-        if (index >= old.Count) return null;
-
-        var slot = old[index];
-        if (slot.IsText != isText) return null;
-        if (isText) return slot;
-
-        return slot.Tag == tag ? slot : null;
-    }
-
-    /// <summary>Makes a node, or replaces the node that the place held before.</summary>
-    private static Slot Replace(List<Slot> old, int index, DomNode parent, string? tag, bool isText)
+    /// <summary>
+    /// The slot for one place. A node stays when the place holds the same kind of
+    /// node, so a paint keeps the element and its caret; otherwise the node that
+    /// was there goes and a new one takes its place.
+    /// </summary>
+    private Slot At(List<Slot> old, int index, DomNode parent, string? tag, bool isText)
     {
         if (index < old.Count)
         {
-            Drop(old[index]);
+            var held = old[index];
+            if (held.IsText == isText && (isText || held.Tag == tag)) return held;
+
+            Drop(held);
             old.RemoveAt(index);
         }
 
@@ -196,38 +185,34 @@ public sealed class FrameRenderer : Renderer
     /// <summary>Puts the attributes of one element on the page, and takes the old ones off.</summary>
     private void Attributes(Slot slot, ArrayRange<RenderTreeFrame> frames, int start, int end)
     {
-        slot.Seen.Clear();
-
         for (var i = start; i < end && frames.Array[i].FrameType == RenderTreeFrameType.Attribute; i++)
         {
             var frame = frames.Array[i];
-            slot.Seen.Add(frame.AttributeName);
 
             if (frame.AttributeValue is MulticastDelegate handler)
             {
-                Handlers(slot, frame.AttributeName, handler);
+                Listen(slot, frame.AttributeName, handler);
                 continue;
             }
 
-            var value = Text(frame.AttributeValue);
+            var value = Value(frame.AttributeValue);
             if (value is null)
             {
                 if (slot.Attributes.Remove(frame.AttributeName)) Dom.RemoveAttribute(slot.Dom.Handle, frame.AttributeName);
                 continue;
             }
 
-            if (slot.Attributes.TryGetValue(frame.AttributeName, out var was) && was == value) continue;
-
-            slot.Attributes[frame.AttributeName] = value;
-            Dom.SetAttribute(slot.Dom.Handle, frame.AttributeName, value);
+            var written = slot.Attributes.TryGetValue(frame.AttributeName, out var was) && was.Value == value;
+            slot.Attributes[frame.AttributeName] = new Mark(value, _paint);
+            if (!written) Dom.SetAttribute(slot.Dom.Handle, frame.AttributeName, value);
         }
 
-        // A name, or a handler, that this paint no longer has goes off the page.
+        // A name, or a handler, that this paint did not name goes off the page.
         List<string>? gone = null;
-        foreach (var name in slot.Attributes.Keys)
+        foreach (var pair in slot.Attributes)
         {
-            if (slot.Seen.Contains(name)) continue;
-            (gone ??= new List<string>()).Add(name);
+            if (pair.Value.Paint == _paint) continue;
+            (gone ??= new List<string>()).Add(pair.Key);
         }
 
         if (gone is not null)
@@ -239,21 +224,19 @@ public sealed class FrameRenderer : Renderer
             }
         }
 
-        // A listener stays while its name stays, and reads the handler of this paint.
-        List<string>? quiet = null;
-        foreach (var name in slot.Handlers.Keys)
+        gone = null;
+        foreach (var pair in slot.Handlers)
         {
-            if (slot.Seen.Contains(name)) continue;
-            (quiet ??= new List<string>()).Add(name);
+            if (pair.Value.Paint == _paint) continue;
+            (gone ??= new List<string>()).Add(pair.Key);
         }
 
-        if (quiet is null) return;
+        if (gone is null) return;
 
-        foreach (var name in quiet)
+        foreach (var name in gone)
         {
             slot.Handlers.Remove(name);
-            if (!slot.Listeners.Remove(name, out var listener)) continue;
-            listener.Dispose();
+            if (slot.Listeners.Remove(name, out var listener)) listener.Dispose();
         }
     }
 
@@ -261,9 +244,9 @@ public sealed class FrameRenderer : Renderer
     /// Keeps the handler of one name, and listens once for it. The listener reads
     /// the handler of the latest paint when it fires.
     /// </summary>
-    private void Handlers(Slot slot, string attributeName, MulticastDelegate handler)
+    private void Listen(Slot slot, string attributeName, MulticastDelegate handler)
     {
-        slot.Handlers[attributeName] = handler;
+        slot.Handlers[attributeName] = new Handler(handler, _paint);
 
         if (slot.Listeners.ContainsKey(attributeName)) return;
 
@@ -283,9 +266,9 @@ public sealed class FrameRenderer : Renderer
     {
         if (!slot.Handlers.TryGetValue(attributeName, out var handler)) return;
 
-        var callback = handler is Action action
+        var callback = handler.Delegate is Action action
             ? EventCallback.Factory.Create(_page, action)
-            : EventCallback.Factory.Create(_page, () => ((Func<Task>)handler)());
+            : EventCallback.Factory.Create(_page, () => ((Func<Task>)handler.Delegate)());
 
         _ = callback.InvokeAsync();
     }
@@ -302,7 +285,7 @@ public sealed class FrameRenderer : Renderer
         Dom.Remove(slot.Dom.Handle);
     }
 
-    private static string? Text(object? value)
+    private static string? Value(object? value)
     {
         return value switch
         {
@@ -332,11 +315,38 @@ public sealed class FrameRenderer : Renderer
         public string? Text;
         public string? Markup;
 
-        public Dictionary<string, string> Attributes { get; } = new(StringComparer.Ordinal);
-        public Dictionary<string, MulticastDelegate> Handlers { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, Mark> Attributes { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, Handler> Handlers { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, Subscription> Listeners { get; } = new(StringComparer.Ordinal);
-        public HashSet<string> Seen { get; } = new(StringComparer.Ordinal);
         public List<Slot> Children { get; } = new();
+    }
+
+    /// <summary>One attribute on the page, and the paint that put it there.</summary>
+    private readonly struct Mark
+    {
+        public Mark(string value, int paint)
+        {
+            Value = value;
+            Paint = paint;
+        }
+
+        public string Value { get; }
+
+        public int Paint { get; }
+    }
+
+    /// <summary>One event handler, and the paint that gave it.</summary>
+    private readonly struct Handler
+    {
+        public Handler(MulticastDelegate @delegate, int paint)
+        {
+            Delegate = @delegate;
+            Paint = paint;
+        }
+
+        public MulticastDelegate Delegate { get; }
+
+        public int Paint { get; }
     }
 
     /// <summary>The page asks this renderer for no service.</summary>

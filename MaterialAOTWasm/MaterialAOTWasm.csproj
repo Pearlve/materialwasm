@@ -21,27 +21,42 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The ahead-of-time back end and the JavaScript library it calls. -->
+    <!-- The start hook. -->
     <Compile Include="Aot\**\*.cs" />
-    <Compile Include="Dom\**\*.cs" />
-    <!-- The components, the theme and the shared DOM layer: the same files the
-         other package compiles, minus its back end. -->
+    <!-- The components and the theme. The DOM layer comes from
+         MaterialWasm.Runtime, which both paths reference. -->
     <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
     <Compile Include="..\MaterialWasm\Components\**\*.cs" />
     <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Reactive\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
-    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
-    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
+    <!-- The binding to a control stays here: it needs the components, so the
+         runtime layer carries no binding. -->
+    <Compile Include="..\MaterialWasm\Reactive\BindingControls.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- No reference to the .razor package. This package is the C# path, and it
        compiles no .razor file and holds no Razor type: the two paths stay
        separate. -->
 
+  <!-- The runtime layer travels in this package: a project gets both assemblies
+       from one reference. Its file must be built first, so the pack stops with a
+       message when it is missing. -->
+  <PropertyGroup>
+    <_MaterialRuntimeDll>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll>
+  </PropertyGroup>
+
+  <Target Name="MaterialAOTWasmNeedsTheRuntime" BeforeTargets="GenerateNuspec"
+          Condition="'$(IsPackable)' == 'true' and !Exists('$(_MaterialRuntimeDll)')">
+    <Error Text="The runtime is missing: $(_MaterialRuntimeDll). Build MaterialWasm.Runtime in Release first: dotnet build MaterialWasm.Runtime/MaterialWasm.Runtime.csproj -c Release" />
+  </Target>
+
   <ItemGroup>
+    <None Include="$(_MaterialRuntimeDll)" Pack="true" PackagePath="lib\net10.0\" />
     <None Update="README.md" Pack="true" PackagePath="\" />
     <None Update="CONTROLS.md" Pack="true" PackagePath="\" />
     <None Update="Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />

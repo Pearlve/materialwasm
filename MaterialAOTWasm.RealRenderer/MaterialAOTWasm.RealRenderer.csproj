@@ -24,17 +24,8 @@
 
   <ItemGroup>
     <Compile Include="Renderer\FrameRenderer.cs" />
-    <!--
-      The DOM layer, and the ahead-of-time back end of it. These files also
-      compile into MaterialAOTWasm.Base, so a project takes one of the two and
-      never both. The split into a project of their own is the step that lets
-      the site run both paths at once.
-    -->
-    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
-    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
-    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
-    <Compile Include="..\MaterialWasm\Reactive\Signal.cs" />
-    <Compile Include="..\MaterialAOTWasm\Dom\DomBackendAot.cs" />
+    <!-- The DOM layer, shared with the model this repository owns. -->
+    <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
   </ItemGroup>
 
 </Project>

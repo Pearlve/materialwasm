@@ -24,18 +24,17 @@
   <ItemGroup>
     <!-- The behavior, and no control: a control comes from the material tool as
          source, so the two never make the same type twice. -->
-    <Compile Include="..\MaterialAOTWasm\Dom\**\*.cs" />
+    <!-- No DOM layer here: MaterialWasm.Runtime carries it, and this project
+         references that. -->
     <!-- The start hook: the page gives C# a method to call when the module
          loads. An app needs it to start at all. -->
     <Compile Include="..\MaterialAOTWasm\Aot\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
-    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
-    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
+
     <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />
     <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Reactive\**\*.cs" Exclude="..\MaterialWasm\Reactive\BindingControls.cs" />
+
 
     <!-- The sizes belong to the base: every copied control calls them. -->
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
@@ -50,6 +49,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The DOM layer and the signals, shared with the real component model. -->
+    <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
+
     <!-- The event handler names. The Web package carries this assembly and this
          project, so an app references one package. -->
     <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />

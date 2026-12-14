@@ -31,6 +31,9 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The runtime assembly of the base project, packed here. -->
     <_MaterialBaseDll>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Base\bin\Release\net10.0\MaterialAOTWasm.Base.dll</_MaterialBaseDll>
+    <!-- The DOM layer under the base: both travel together, so an app needs one
+         reference and gets both assemblies. -->
+    <_MaterialRuntimeDll>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll>
   </PropertyGroup>
 
   <ItemGroup>
@@ -41,8 +44,8 @@
        back: a package restore stops on a loop. Its assembly is packed from its
        output folder, so build it first. -->
   <Target Name="MaterialWebNeedsTheBaseAssembly" BeforeTargets="GenerateNuspec"
-          Condition="'$(IsPackable)' == 'true' and !Exists('$(_MaterialBaseDll)')">
-    <Error Text="The runtime is missing: $(_MaterialBaseDll). Build MaterialAOTWasm.Base in Release first: dotnet build MaterialAOTWasm.Base/MaterialAOTWasm.Base.csproj -c Release" />
+          Condition="'$(IsPackable)' == 'true' and (!Exists('$(_MaterialBaseDll)') or !Exists('$(_MaterialRuntimeDll)'))">
+    <Error Text="The runtime is missing: $(_MaterialBaseDll) or $(_MaterialRuntimeDll). Build MaterialWasm.Runtime, then MaterialAOTWasm.Base, in Release." />
   </Target>
 
   <!-- The 111 .razor controls, as the library's source. An app compiles them with
@@ -63,6 +66,7 @@
        these files, which keep their own names. -->
   <ItemGroup>
     <None Include="$(_MaterialBaseDll)" Pack="true" PackagePath="lib\net10.0\" />
+    <None Include="$(_MaterialRuntimeDll)" Pack="true" PackagePath="lib\net10.0\" />
     <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     <None Include="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="buildTransitive\dom.js" />
     <None Include="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
