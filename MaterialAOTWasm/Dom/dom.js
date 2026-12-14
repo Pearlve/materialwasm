@@ -1171,8 +1171,11 @@ mergeInto(LibraryManager.library, {
       "altKey=" + (event.altKey ? 1 : 0),
       "metaKey=" + (event.metaKey ? 1 : 0),
       // A check reports its state, as Blazor's change event does for a box:
-      // "true" or "false", not the value attribute, which is "on".
+      // "true" or "false", not the value attribute, which is "on". The kind of
+      // box goes along, so the page reads a bool from a check and a text from
+      // every other box.
       "value=" + (target.type === "checkbox" ? (target.checked ? "true" : "false") : text(target.value)),
+      "field=" + text(target.type),
       "open=" + (target.open ? 1 : 0),
     ].join("\n");
   },

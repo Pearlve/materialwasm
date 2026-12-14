@@ -536,11 +536,15 @@ public sealed class FrameRenderer : Renderer
             };
         }
 
-        // A box that changes carries the value it holds now. The page sends a
-        // text, and a box that is a check sends "true" or "false".
+        // A box that changes carries the value it holds now. A check gives a
+        // bool, as Blazor gives one, and every other box gives its text.
         if (type == typeof(ChangeEventArgs))
         {
-            return new ChangeEventArgs { Value = Text(fields, "value") };
+            object value = Text(fields, "field") == "checkbox"
+                ? string.Equals(Text(fields, "value"), "true", StringComparison.Ordinal)
+                : Text(fields, "value");
+
+            return new ChangeEventArgs { Value = value };
         }
 
         if (type == typeof(FocusEventArgs)) return new FocusEventArgs();

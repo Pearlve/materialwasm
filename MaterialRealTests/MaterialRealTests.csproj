@@ -17,6 +17,12 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- The page's C# comes from the Razor pass, which writes C# 15. -->
+    <LangVersion>15.0</LangVersion>
+    <!-- The site's own page compiles into this project, so it keeps the site's
+         namespace and the names its files use. -->
+    <RootNamespace>MaterialRazorSite</RootNamespace>
+    <MaterialRazorPassDir>..\MaterialAOTWasm\buildTransitive\razor-pass\</MaterialRazorPassDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -38,5 +44,40 @@
     <!-- The in-memory page of the other test project, used as the back end. -->
     <Compile Include="..\MaterialTests\FakeDom.cs" Link="FakeDom.cs" />
   </ItemGroup>
+
+  <!--
+    The real site page: its .razor files and the 111 .razor controls, compiled
+    with the real component model from the same sources the site compiles. So a
+    test mounts the whole page, not a copy of it, and a fault at load time shows
+    with no browser.
+  -->
+  <ItemGroup>
+    <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Core\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Config\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
+    <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
+    <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The folder of each file is named, so the page lands in the namespace its
+         own _Imports.razor names. -->
+    <MaterialRazorFile Include="..\MaterialAotRazorSite\Site.razor">
+      <TargetPath>Site.razor</TargetPath>
+    </MaterialRazorFile>
+    <MaterialRazorFile Include="..\MaterialAotRazorSite\_Imports.razor">
+      <TargetPath>_Imports.razor</TargetPath>
+    </MaterialRazorFile>
+    <MaterialRazorFile Include="..\MaterialAotRazorSite\Sections\*.razor">
+      <TargetPath>Sections\%(Filename)%(Extension)</TargetPath>
+    </MaterialRazorFile>
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\*.razor">
+      <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>
+    </MaterialRazorFile>
+  </ItemGroup>
+
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
 
 </Project>

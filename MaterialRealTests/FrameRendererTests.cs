@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
+using MaterialRazorSite.Components.Material;
 using MaterialWasm;
 using MaterialWasm.Real;
 using Microsoft.AspNetCore.Components;
@@ -430,9 +431,85 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void TheWholeSitePageMountsWithoutAFault()
+    {
+        var page = new MaterialRazorSite.Site();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        // A fault during the load does not throw: the renderer reports it to the
+        // page. So the messages are what the test reads.
+        Assert.Empty(DomBackend.Messages);
+
+        // The whole page, not the part built before a fault: the browser shows
+        // 521 buttons and about 20,100 characters.
+        var buttons = 0;
+        foreach (var node in DomBackend.Created)
+        {
+            if (node.Tag == "button") buttons++;
+        }
+
+        Assert.True(buttons >= 500, "The page made " + buttons + " buttons.");
+        Assert.NotEmpty(host.Children);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void ANumberFieldTellsThePageOnATypedNumber()
+    {
+        var page = new Seats();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var box = Find(host, "input")!;
+        Assert.Equal("3", box.Attributes["value"]);
+        Assert.Equal("Seats: 3", TextOf(host.Children[1]));
+
+        // One keystroke is enough: the page hears the number with no change
+        // event, so a box that already holds the number typed is not stale.
+        box.Input("12");
+        Assert.Equal("Seats: 12", TextOf(host.Children[1]));
+
+        // The limits of the field still hold.
+        box.Input("0");
+        Assert.Equal("Seats: 1", TextOf(host.Children[1]));
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void ACheckBoxGivesThePageABool()
+    {
+        var page = new Checks();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        // A box of text still gives its text.
+        var text = host.Children[0];
+        Assert.Equal("text", text.Attributes["type"]);
+
+        text.Input("hi");
+        Assert.Equal("Value: text hi", TextOf(host.Children[2]));
+
+        // A check gives a bool, as Blazor does, not the text "true".
+        var box = host.Children[1];
+        Assert.Equal("checkbox", box.Attributes["type"]);
+
+        box.Check(true);
+        Assert.Equal("Value: bool True", TextOf(host.Children[2]));
+
+        box.Check(false);
+        Assert.Equal("Value: bool False", TextOf(host.Children[2]));
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
+        DomBackend.Messages.Clear();
         var renderer = new FrameRenderer(page, Dom.Div());
         renderer.Mount("#app");
         return renderer;
@@ -451,6 +528,79 @@ public sealed class FrameRendererTests
         var text = string.Empty;
         foreach (var child in element.Children) text += TextOf(child);
         return text;
+    }
+
+    /// <summary>The first element of one tag, so a test can reach into a control.</summary>
+    private static FakeElement? Find(FakeElement root, string tag)
+    {
+        if (root.Tag == tag) return root;
+
+        foreach (var child in root.Children)
+        {
+            var found = Find(child, tag);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
+    /// <summary>A page with the number field of the site, and a line that speaks.</summary>
+    private sealed class Seats : ComponentBase
+    {
+        public double Value = 3;
+
+        private string _spoken = "Seats: 3";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<NumberField>(0);
+            builder.AddComponentParameter(1, "Label", "Seats");
+            builder.AddComponentParameter(2, "Min", 1.0);
+            builder.AddComponentParameter(3, "Max", 50.0);
+            builder.AddComponentParameter(4, "Value", Value);
+            builder.AddComponentParameter(5, "ValueChanged", EventCallback.Factory.Create<double>(this, Set));
+            builder.CloseComponent();
+
+            builder.OpenElement(6, "p");
+            builder.AddContent(7, _spoken);
+            builder.CloseElement();
+        }
+
+        private void Set(double value)
+        {
+            Value = value;
+            _spoken = "Seats: " + (int)value;
+        }
+    }
+
+    /// <summary>A page with a box of text, a check box, and a line that speaks.</summary>
+    private sealed class Checks : ComponentBase
+    {
+        private bool _on;
+        private string _spoken = "Value: none";
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "input");
+            builder.AddAttribute(1, "type", "text");
+            builder.AddAttribute(2, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, Changed));
+            builder.CloseElement();
+
+            builder.OpenElement(3, "input");
+            builder.AddAttribute(4, "type", "checkbox");
+            builder.AddAttribute(5, "checked", _on);
+            builder.AddAttribute(6, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(this, Changed));
+            builder.CloseElement();
+
+            builder.OpenElement(7, "p");
+            builder.AddContent(8, _spoken);
+            builder.CloseElement();
+        }
+
+        private void Changed(ChangeEventArgs args)
+        {
+            _spoken = args.Value is bool flag ? "Value: bool " + flag : "Value: text " + args.Value;
+        }
     }
 
     /// <summary>A page with the shape a real control has.</summary>

@@ -83,6 +83,16 @@ internal sealed class FakeElement
         foreach (var handler in CheckedChanges.ToArray()) handler(value);
     }
 
+    /// <summary>
+    /// Gives a change event on a check box its new state, with the fields the
+    /// page reads: the box says it is a check, and what it holds now.
+    /// </summary>
+    public void Check(bool value)
+    {
+        var data = "type=change\nvalue=" + (value ? "true" : "false") + "\nfield=checkbox";
+        foreach (var handler in Events.ToArray()) handler(data);
+    }
+
     /// <summary>Gives a toggle event a new state, as a click on a summary would.</summary>
     public void Toggle(bool open)
     {
