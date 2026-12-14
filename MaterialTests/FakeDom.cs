@@ -389,6 +389,14 @@ internal static class DomBackend
 
     internal static void SetTitle(string title) { }
 
+    /// <summary>The lines the page wrote to its console, for one test.</summary>
+    [ThreadStatic]
+    private static List<string>? _messages;
+
+    internal static List<string> Messages => _messages ??= new List<string>();
+
+    internal static void Error(string text) => Messages.Add("error: " + text);
+
     internal static bool CopyText(string text) => true;
 
     internal static string EnvMode() => "test";

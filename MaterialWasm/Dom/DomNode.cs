@@ -399,6 +399,9 @@ public static class Dom
 
     public static void SetTitle(string title) => DomBackend.SetTitle(title);
 
+    /// <summary>Writes one error in the page's console.</summary>
+    public static void Error(string text) => DomBackend.Error(text);
+
     /// <summary>Copies text to the clipboard. False means the copy did not happen now.</summary>
     public static bool CopyText(string text) => DomBackend.CopyText(text);
 }
