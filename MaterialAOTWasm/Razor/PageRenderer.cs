@@ -33,6 +33,19 @@ public sealed class PageRenderer : IDisposable
     // starting another one.
     private bool _painting;
 
+    // True when a control asked for a paint during the paint. The paint that is
+    // running finishes first, so a control that measures the page in its
+    // after-render step sees the new tree.
+    private bool _again;
+
+    // True while the after-render step runs, which is the only part of a paint
+    // where a request for another paint is honoured.
+    private bool _after;
+
+    // The paints one call makes. A control that asks for a paint in every
+    // after-render step would never stop, so the page stops after these.
+    private const int MaxPasses = 8;
+
     // True from Mount until Dispose. A renderer that is not on the page paints
     // nothing, so a timer of an old page cannot change the page. One renderer
     // serves one page: the next Mount puts this page away first.
@@ -53,7 +66,19 @@ public sealed class PageRenderer : IDisposable
     /// </summary>
     public static void PaintIfMounted()
     {
-        if (_current is null || _current._painting) return;
+        if (_current is null) return;
+
+        if (_current._painting)
+        {
+            // A control that measured the page asks from its after-render step,
+            // and that request paints once more, as Blazor does. A control that
+            // asks while the tree is still built gets nothing: the tree of this
+            // paint is already set, and a control that asks on every parameter
+            // step would paint for ever.
+            if (_current._after) _current._again = true;
+            return;
+        }
+
         _current.Paint();
     }
 
@@ -73,7 +98,7 @@ public sealed class PageRenderer : IDisposable
         Dom.Mount(selector, _host);
 
         // The page itself sets up before its first paint, as a child does.
-        _component.NotifyInitialized();
+        _tree.Start(_component);
         Paint();
     }
 
@@ -84,14 +109,29 @@ public sealed class PageRenderer : IDisposable
         // of its controls still asks for a paint.
         if (!_mounted) return;
 
-        _painting = true;
-        try
+        for (var pass = 0; pass < MaxPasses; pass++)
         {
-            _tree.BeginPaint();
-            Sync(_host, _slots, _tree.Build(_component), string.Empty, 0);
-            _tree.EndPaint();
+            _again = false;
+            _painting = true;
+            try
+            {
+                _tree.BeginPaint();
+                Sync(_host, _slots, _tree.Build(_component), string.Empty, 0);
+                _tree.EndPaint();
+
+                // The after-render step runs while the paint still holds, so a
+                // paint it asks for waits for this one.
+                _after = true;
+                _tree.AfterPaint();
+            }
+            finally
+            {
+                _after = false;
+                _painting = false;
+            }
+
+            if (!_again || !_mounted) return;
         }
-        finally { _painting = false; }
     }
 
     /// <summary>
@@ -499,7 +539,6 @@ public sealed class PageRenderer : IDisposable
         return true;
     }
 
-    /// <summary>What the page holds for one item of the tree.</summary>
     /// <summary>
     /// What the page holds for one item of the tree. Most items hold no handler
     /// and no child, so each map and list is made on its first use.

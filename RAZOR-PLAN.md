@@ -77,7 +77,7 @@ code calls:
 
 | Type | Members the generated code uses |
 |---|---|
-| `ComponentBase` | `BuildRenderTree`, `StateHasChanged`, `OnInitialized(Async)`, `OnParametersSet(Async)`, `OnAfterRender(Async)`, `Dispose` |
+| `ComponentBase` | `BuildRenderTree`, `StateHasChanged`, `ShouldRender`, `OnInitialized(Async)`, `OnParametersSet(Async)`, `OnAfterRender(Async)`, `Dispose`, `IAsyncDisposable` |
 | `RenderTreeBuilder` | `OpenElement`, `AddAttribute`, `AddContent`, `AddMarkupContent`, `AddComponentParameter`, `SetKey`, `CloseElement`, `OpenComponent`, `CloseComponent` |
 | `RenderFragment`, `RenderFragment<T>` | `Render` |
 | `EventCallback`, `EventCallback<T>` | `InvokeAsync`, `HasDelegate`, and `Factory.Create` |
