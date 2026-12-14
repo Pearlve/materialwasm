@@ -301,6 +301,62 @@ async function main() {
     const text = await evaluate('document.body.innerText.length');
     check('the page paints whole', buttons >= 500, buttons + ' buttons, ' + text + ' characters of text');
 
+    // The number field keeps its value, its label and its two steps in one box.
+    // The label floats over the top border when the box holds a value, and both
+    // steps sit inside the end of the box, over the input. A cut rule or a
+    // missing class moves one of them out, and these checks then fail.
+    const layout = await evaluate(`(() => {
+      const fields = Array.from(document.querySelectorAll('.md-number'))
+        .filter((field) => field.querySelector('input[type=number]'));
+      if (!fields.length) return null;
+
+      const within = (ir, r) => r.left >= ir.left - 1 && r.right <= ir.right + 1
+        && r.top >= ir.top - 1 && r.bottom <= ir.bottom + 1;
+
+      const outside = [];
+      const steps = [];
+      let label = null;
+
+      for (const field of fields) {
+        const input = field.querySelector('input[type=number]');
+        const ir = input.getBoundingClientRect();
+        const group = field.querySelector('.md-number__steps');
+        const buttons = group ? Array.from(group.querySelectorAll('.md-number__step')) : [];
+        steps.push(buttons.length);
+
+        if (!group) outside.push('no steps');
+        else {
+          if (!within(ir, group.getBoundingClientRect())) outside.push('the steps');
+          if (buttons.some((b) => !within(ir, b.getBoundingClientRect()))) outside.push('a step');
+        }
+
+        // One field with a value shows the floated label: 12px, on the border.
+        const span = input.value !== '' && field.querySelector('.md-field__label');
+        if (span && !label) {
+          const lr = span.getBoundingClientRect();
+          label = {
+            name: span.textContent.trim(),
+            size: Math.round(parseFloat(getComputedStyle(span).fontSize) * 100) / 100,
+            overTop: Math.round(lr.top + lr.height / 2 - ir.top),
+          };
+        }
+      }
+
+      return { label, steps, outside };
+    })()`);
+
+    check(
+      'the number label floats over its value',
+      !!layout?.label && layout.label.size <= 13 && Math.abs(layout.label.overTop) <= 3,
+      layout?.label ? JSON.stringify(layout.label) : 'no number field with a value',
+    );
+
+    check(
+      'both steps sit inside the field box',
+      !!layout && layout.outside.length === 0 && layout.steps.every((n) => n >= 2),
+      layout ? JSON.stringify({ steps: layout.steps, outside: layout.outside }) : 'no number field',
+    );
+
     // A click runs the handler the page wrote, and the page paints again.
     await click("Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Click me')");
     const clicked = await evaluate(`(() => {
