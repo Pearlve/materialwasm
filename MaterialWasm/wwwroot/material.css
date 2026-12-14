@@ -543,8 +543,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   pointer-events: none;
   transition: top 0.15s ease, transform 0.15s ease, font-size 0.15s ease, color 0.15s ease;
 }
-.md-field__input:focus + .md-field__label,
-.md-field__input:not(:placeholder-shown) + .md-field__label,
+/* The label floats when the field has the focus or a value. A markup writer puts
+   other nodes between the two, such as the markup of a comment or the steps of a
+   number, so the rule reads a label that follows the input, not the next node. */
+.md-field__input:focus ~ .md-field__label,
+.md-field__input:not(:placeholder-shown) ~ .md-field__label,
 .md-field--fixed-label .md-field__label,
 .md-field--textarea .md-field__label {
   top: 0;
@@ -553,7 +556,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-weight: 550;
   color: var(--md-primary);
 }
-.md-field__input:not(:focus):not(:placeholder-shown) + .md-field__label { color: var(--md-on-surface-variant); }
+.md-field__input:not(:focus):not(:placeholder-shown) ~ .md-field__label { color: var(--md-on-surface-variant); }
 .md-field__leading { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--md-on-surface-variant); font-size: 20px; pointer-events: none; }
 .md-field--leading .md-field__input { padding-left: 48px; }
 .md-field--leading .md-field__label { left: 44px; }
@@ -576,8 +579,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .md-field--filled .md-field__input:focus { border-bottom: 2px solid var(--md-primary); box-shadow: none; }
 .md-field--filled .md-field__label { background: transparent; }
-.md-field--filled .md-field__input:focus + .md-field__label,
-.md-field--filled .md-field__input:not(:placeholder-shown) + .md-field__label,
+.md-field--filled .md-field__input:focus ~ .md-field__label,
+.md-field--filled .md-field__input:not(:placeholder-shown) ~ .md-field__label,
 .md-field--filled.md-field--fixed-label .md-field__label,
 .md-field--filled.md-field--textarea .md-field__label { background: transparent; }
 
@@ -3137,6 +3140,23 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* A number field whose minus and plus sit inside the field, over its end, so the
+   row holds one control and not three. The input keeps clear of them. */
+.md-number--stepped { display: block; }
+.md-field--steps .md-field__input { padding-right: 92px; }
+.md-number__steps {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  z-index: 2;
+}
+.md-number__step { color: var(--md-on-surface-variant); }
+.md-number__step:hover { color: var(--md-on-surface); }
 
 /* Tag input and the chips of a multi-select autocomplete. */
 .md-tags__list:empty,
