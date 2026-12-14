@@ -329,24 +329,46 @@ the name of the event says what it takes: `onchange` and `oninput` give
 `@attributes` come as ordinary attributes, so the renderer needs nothing new for
 them; a later attribute of the same name still wins, as in Blazor.
 
+A control keeps no node of its own, so its content goes before the places that
+follow the control in its parent, not at the end of the parent. Without that
+rule a control in the middle of a page put its markup after its later siblings.
+
+A submit that the page handles stops the browser's own submit, in `dom.js`.
+Without that, the browser sent the form to the server and the page lost its
+state.
+
 `Binding` is the one type that cannot sit in `MaterialWasm.Runtime`: a partial
 type cannot span two assemblies, and the half that binds a control needs the
 controls. So each path compiles both files of `Binding` in its own assembly.
 
 Order of the rest:
 
-1. `@bind-Value` between components, and the `ValueExpression` it passes. A box
-   that binds with `@bind` works: the binder gets `ChangeEventArgs`. Child
-   content, regions, `@attributes`, every shape of event handler and the
-   arguments of every event reach the page already.
-2. Point `MaterialAotRazorSite` at `FrameRenderer`, and hold both paths until
-   the browser check matches.
+1. **`@bind-Value` between components: done, and the renderer needed nothing.**
+   A page that writes `@bind-Value` gives a control three parameters: `Value`,
+   the `ValueChanged` callback and a `ValueExpression`. The real component model
+   assigns them, and `FrameRenderer` never reads them, because a parameter is
+   not an attribute and no edit names it. So a `string` bind, a `double` bind and
+   a box that binds with plain `@bind` all work; the last one gets
+   `ChangeEventArgs`. `ABoundFieldOfTheSiteReadsWhatIsTyped` in
+   `MaterialRealTests` holds the whole chain: the control takes the three
+   parameters, typing reaches the page, and a button on the page puts the value
+   back in the control. The site's model form binds the same way: on port 8139,
+   a typed address and `12` seats plus a click on "Create account" show
+   "Sent for ada@pearlve.dev with 12 seats.".
+2. **Point `MaterialAotRazorSite` at `FrameRenderer`: done, both paths stay.**
+   `Program.cs` mounts `FrameRenderer` when the build sets
+   `MATERIAL_REAL_PATH`, and `build.sh --real` makes that build. Child content,
+   regions, `@attributes`, every shape of event handler, the arguments of every
+   event and now a bound parameter reach the page already. The default build
+   keeps our own model until every section matches in the browser.
 3. Remove the model this repository owns, and the Razor pass stub, when the site
    no longer needs them.
 
-The size is the open question: 6.7 MB for the spike, against 3.2 MB for the site
-now. The trim warnings in `Microsoft.AspNetCore.Components` decide how much of
-that a page really carries.
+The size is settled enough: the real path publishes **5,174,633 bytes** (about
+5.2 MB) and the razor path **3,205,016 bytes** (about 3.2 MB). The 3.2 MB that
+trimming saved came from one line: a `TrimmerRootAssembly` for
+`Microsoft.AspNetCore.Components` kept code that no page calls. The six feature
+switches that remain are the defaults of the target and change no byte.
 
 ## 6. What stays true
 
