@@ -334,7 +334,7 @@ Backspace in an empty field removes the last chip.
 
 ### NumberField
 
-A number with a minus button and a plus button.
+A number field with its minus and its plus inside the field, over its end, so the row holds one control and not three.
 
 ```csharp
 public NumberField(string label, double min = 0, double max = 100, double value = 0,

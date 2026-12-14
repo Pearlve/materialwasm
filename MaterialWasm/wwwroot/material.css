@@ -3131,19 +3131,14 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   100% { opacity: 0; }
 }
 
-/* Number field: a minus button, the field, a plus button. */
-.md-number { display: flex; align-items: center; gap: 8px; }
-.md-number > .md-field { flex: 1; }
+/* Number field: one field, with its minus and its plus inside it, over its end,
+   so the row holds one control and not three. The input keeps clear of them. */
 .md-number input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .md-number input[type="number"]::-webkit-outer-spin-button,
 .md-number input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-
-/* A number field whose minus and plus sit inside the field, over its end, so the
-   row holds one control and not three. The input keeps clear of them. */
-.md-number--stepped { display: block; }
 .md-field--steps .md-field__input { padding-right: 92px; }
 .md-number__steps {
   position: absolute;

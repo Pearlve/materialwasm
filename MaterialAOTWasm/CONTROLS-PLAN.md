@@ -135,7 +135,7 @@ the same numbers as the stylesheet.
 | Control | What it does | API | Size |
 | --- | --- | --- | --- |
 | Autocomplete (upgrade) | Async source, multi-select, groups | see below | M |
-| `NumberField` | Number with minus and plus | `new NumberField("Quantity", min = 1, max = 99, value = 1, step = 1)` | S |
+| `NumberField` | Number field with the steps inside | `new NumberField("Quantity", min = 1, max = 99, value = 1, step = 1)` | S |
 | `MaskedField` | Fixed pattern: phone, card, code | `new MaskedField("Phone", "(###) ###-####")` | M |
 | `RangeSlider` | Two handles, a low and a high | `new RangeSlider("Price", 0, 1000, 200, 800)` | M |
 | `TagInput` | A text field that makes chips | `new TagInput("Labels", max = 8)` | M |

@@ -34,7 +34,7 @@ public sealed class NumberField
         _changed = onChange;
         _value = Clamp(value);
 
-        Root = Dom.Div("md-number md-number--stepped");
+        Root = Dom.Div("md-number");
 
         _minus = new IconButton("remove", "Decrease");
         _minus.Root.Class("md-icon-button--small").Class("md-number__step");
@@ -78,10 +78,9 @@ public sealed class NumberField
         return this;
     }
 
+    /// <summary>Sets the size of the field. The two steps stay small, so they fit inside it.</summary>
     public NumberField Size(ControlSize size)
     {
-        _minus.Size(size);
-        _plus.Size(size);
         _field.Size(size);
         return this;
     }
