@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The tests of the frame renderer. This project compiles the renderer and the
+    DOM layer as source, with the in-memory page of MaterialTests as its back
+    end, so it needs no browser and no wasm.
+
+    It carries the real Microsoft.AspNetCore.Components, which owns types that
+    MaterialTests' model also declares. So the two test projects stay apart: this
+    one is the ground the site moves to.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>MaterialRealTests</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="FrameRendererTests.cs" />
+    <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\FrameRenderer.cs" Link="Renderer\FrameRenderer.cs" />
+    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
+    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
+    <Compile Include="..\MaterialWasm\Reactive\Signal.cs" />
+    <!-- The in-memory page of the other test project, used as the back end. -->
+    <Compile Include="..\MaterialTests\FakeDom.cs" Link="FakeDom.cs" />
+  </ItemGroup>
+
+</Project>
