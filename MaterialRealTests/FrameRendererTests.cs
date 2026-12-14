@@ -301,6 +301,35 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void AControlSpreadsTheAttributesAPageGivesIt()
+    {
+        var page = new Spreading();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        Assert.Equal(2, host.Children.Count);
+
+        // The spread comes first, so the class of the control is the one that stays.
+        var first = host.Children[0];
+        Assert.Equal("button", first.Tag);
+        Assert.Equal("md-button", first.Attributes["class"]);
+        Assert.Equal("7", first.Attributes["data-id"]);
+        Assert.Equal("Open", first.Attributes["aria-label"]);
+        Assert.Equal("true", first.Attributes["disabled"]);
+        Assert.False(first.Attributes.ContainsKey("hidden"));
+        Assert.Equal("Label", TextOf(first));
+
+        // The spread comes last, so the class of the page is the one that stays,
+        // and the rest of the attributes land beside it.
+        var second = host.Children[1];
+        Assert.Equal("extra", second.Attributes["class"]);
+        Assert.Equal("7", second.Attributes["data-id"]);
+        Assert.False(second.Attributes.ContainsKey("hidden"));
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -406,6 +435,61 @@ public sealed class FrameRendererTests
                 builder.CloseElement();
             }
 
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that hands a control its own attributes.</summary>
+    private sealed class Spreading : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            var attributes = new Dictionary<string, object>
+            {
+                ["class"] = "extra",
+                ["data-id"] = 7,
+                ["aria-label"] = "Open",
+                ["disabled"] = true,
+                ["hidden"] = false,
+            };
+
+            builder.OpenComponent<SpreadButton>(0);
+            builder.AddMultipleAttributes(1, attributes);
+            builder.AddComponentParameter(2, "SpreadFirst", true);
+            builder.CloseComponent();
+
+            builder.OpenComponent<SpreadButton>(3);
+            builder.AddMultipleAttributes(4, attributes);
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A control that spreads the attributes it is given, as a .razor one does.</summary>
+    private sealed class SpreadButton : ComponentBase
+    {
+        [Parameter(CaptureUnmatchedValues = true)]
+        public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+        /// <summary>True when the spread comes before the class of the control.</summary>
+        [Parameter]
+        public bool SpreadFirst { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "button");
+
+            if (SpreadFirst)
+            {
+                builder.AddMultipleAttributes(1, Attributes);
+                builder.AddAttribute(2, "class", "md-button");
+            }
+            else
+            {
+                builder.AddAttribute(1, "class", "md-button");
+                builder.AddMultipleAttributes(2, Attributes);
+            }
+
+            builder.AddContent(3, "Label");
             builder.CloseElement();
         }
     }

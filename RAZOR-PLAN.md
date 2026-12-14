@@ -323,7 +323,9 @@ The arguments of an event are built from the fields that the page sends with it,
 as lines of `name=value`: where a click happened, the key of a key event, or the
 amount of a wheel. A click, a key event, a wheel, a focus and a box that changes
 give their own arguments. The value of a box arrives as text, so a page that
-reads a check as a bool must wait.
+reads a check as a bool must wait. The attributes that a control spreads with
+`@attributes` come as ordinary attributes, so the renderer needs nothing new for
+them; a later attribute of the same name still wins, as in Blazor.
 
 `Binding` is the one type that cannot sit in `MaterialWasm.Runtime`: a partial
 type cannot span two assemblies, and the half that binds a control needs the
@@ -331,7 +333,7 @@ controls. So each path compiles both files of `Binding` in its own assembly.
 
 Order of the rest:
 
-1. `@attributes` and `@bind`. Child content, regions, every shape of event
+1. `@bind`. Child content, regions, `@attributes`, every shape of event
    handler and the arguments of every event reach the page already.
 2. Point `MaterialAotRazorSite` at `FrameRenderer`, and hold both paths until
    the browser check matches.
