@@ -1182,6 +1182,10 @@ mergeInto(LibraryManager.library, {
     var element = domGet(handle);
     if (!element) return 0;
     return domAddSub(element, UTF8ToString(namePtr), function (event) {
+      // A submit that the page handles must not also send the page to the server,
+      // which would throw away the page and everything it holds.
+      if (event.type === "submit") event.preventDefault();
+
       wasmTable.get(callback)(id, domWrite(domEventText(event)));
     }, id);
   },
