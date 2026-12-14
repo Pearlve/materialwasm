@@ -22,7 +22,9 @@ public sealed class SiteTests
             "<ProjectReference Include=\"..\\MaterialAOTWasm.Web\\MaterialAOTWasm.Web.csproj\" />",
             project,
             StringComparison.Ordinal);
-        Assert.Contains("<MaterialRazorLibrary>true</MaterialRazorLibrary>", project, StringComparison.Ordinal);
+        // The switch holds a condition, so the real path leaves it off, and the
+        // page that stays on this repository's model keeps it on.
+        Assert.Matches("<MaterialRazorLibrary[^>]*>true</MaterialRazorLibrary>", project);
         Assert.False(
             Directory.Exists(Path.Combine(root, "MaterialAotRazorSite", "Components", "Material")),
             "The site takes the controls from the library, so it holds no copy.");

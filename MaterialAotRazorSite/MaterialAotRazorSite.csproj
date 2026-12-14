@@ -36,6 +36,16 @@
   -->
   <PropertyGroup Condition="'$(MaterialRealPath)' == 'true'">
     <DefineConstants>$(DefineConstants);MATERIAL_REAL_PATH</DefineConstants>
+
+    <!-- The real model carries a large part of the framework, so every feature
+         that a page does not need is turned off here, and the linker then drops
+         its code. The trimmer runs with PublishTrimmed, from the targets file. -->
+    <TrimMode>full</TrimMode>
+    <StackTraceSupport>false</StackTraceSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(MaterialRealPath)' == 'true'">
@@ -43,9 +53,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
 
-    <!-- The model finds the page and its parameters by reflection, so the
-         linker keeps them whole. -->
-    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components" />
+    <!-- The page holds the components and their properties, which the model
+         finds by reflection, so the linker keeps it whole. The framework
+         assembly is not rooted, so the trimmer drops what the page never uses. -->
     <TrimmerRootAssembly Include="$(AssemblyName)" />
 
     <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
