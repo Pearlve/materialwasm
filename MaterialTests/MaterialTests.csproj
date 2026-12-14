@@ -21,6 +21,20 @@
          C# AuthorizeView of MaterialWasm in the tests. -->
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\AuthorizeView.razor"
                        TargetPath="Razor\AuthorizeView.razor" />
+    <!-- The two service hosts and the controls they render, so a test can prove
+         that a host which leaves the page lets go of the service field. -->
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DialogHost.razor"
+                       TargetPath="Razor\DialogHost.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\SnackbarHost.razor"
+                       TargetPath="Razor\SnackbarHost.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Dialog.razor"
+                       TargetPath="Razor\Dialog.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DialogAction.razor"
+                       TargetPath="Razor\DialogAction.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Snackbar.razor"
+                       TargetPath="Razor\Snackbar.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MaterialControl.razor"
+                       TargetPath="Razor\MaterialControl.razor" />
   </ItemGroup>
 
   <ItemGroup>
