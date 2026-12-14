@@ -30,9 +30,11 @@
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
     <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
 
-    <!-- The signals under the DOM layer: Subscription lives here. A binding to a
-         control stays out, because it needs the components. -->
-    <Compile Include="..\MaterialWasm\Reactive\**\*.cs" Exclude="..\MaterialWasm\Reactive\BindingControls.cs" />
+    <!-- The signals under the DOM layer: Subscription lives here. The two files
+         of Binding stay out: a partial type cannot span two assemblies, so the
+         half that binds a control brings both files to its own assembly. -->
+    <Compile Include="..\MaterialWasm\Reactive\**\*.cs"
+             Exclude="..\MaterialWasm\Reactive\Binding.cs;..\MaterialWasm\Reactive\BindingControls.cs" />
 
     <!-- The ahead-of-time back end. dom.js joins the module at link time. -->
     <Compile Include="..\MaterialAOTWasm\Dom\DomBackendAot.cs" />

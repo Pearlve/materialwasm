@@ -301,15 +301,17 @@ site keeps working until the new path passes.
 | The real model and its renderer | `MaterialAOTWasm.RealRenderer`, `FrameRenderer` |
 | The tests of the new renderer | `MaterialRealTests`, on the in-memory page |
 
+`Binding` is the one type that cannot sit in `MaterialWasm.Runtime`: a partial
+type cannot span two assemblies, and the half that binds a control needs the
+controls. So each path compiles both files of `Binding` in its own assembly.
+
 Order of the rest:
 
-1. Diff the `RenderBatch` edits instead of walking the frames again, so a long
-   page costs little per paint.
-2. Child components, `ChildContent`, `@bind` and `@attributes`, which the site
-   needs before it can move.
-3. Point `MaterialAotRazorSite` at `FrameRenderer`, and hold both paths until
+1. `ChildContent`, `@bind` and `@attributes`, which the site needs before it can
+   move. Child components reach the page already.
+2. Point `MaterialAotRazorSite` at `FrameRenderer`, and hold both paths until
    the browser check matches.
-4. Remove the model this repository owns, and the Razor pass stub, when the site
+3. Remove the model this repository owns, and the Razor pass stub, when the site
    no longer needs them.
 
 The size is the open question: 6.7 MB for the spike, against 3.2 MB for the site

@@ -39,6 +39,11 @@
     <!-- The sizes belong to the base: every copied control calls them. -->
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
 
+    <!-- The bindings of a signal to a node. A .razor page calls them, and no
+         control binds two ways here, so the other half of Binding stays with
+         the C# controls. -->
+    <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
+
     <!--
       The component model and the renderer, so a copied .razor control shows in
       an app that references this assembly and nothing else. The event handler

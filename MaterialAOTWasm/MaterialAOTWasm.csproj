@@ -30,8 +30,10 @@
     <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
-    <!-- The binding to a control stays here: it needs the components, so the
-         runtime layer carries no binding. -->
+    <!-- Both halves of Binding are here: the binding to a control needs the
+         components, and a partial type cannot span two assemblies. So the
+         runtime layer carries neither half. -->
+    <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
     <Compile Include="..\MaterialWasm\Reactive\BindingControls.cs" />
   </ItemGroup>
 
