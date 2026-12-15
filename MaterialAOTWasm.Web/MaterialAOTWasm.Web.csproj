@@ -22,7 +22,7 @@
     <LangVersion>15.0</LangVersion>
     <PackageId>MaterialAOTWasm.Web</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>The .razor control library of MaterialWasm for an ahead-of-time app: the 115 controls as source, the runtime they call, the stylesheet and the build steps. A page compiles the controls with the Razor pass.</Description>
+    <Description>The .razor control library of MaterialWasm for an ahead-of-time app: the 116 controls as source, the runtime they call, the stylesheet and the build steps. A page compiles the controls with the Razor pass.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
@@ -48,7 +48,7 @@
     <Error Text="The runtime is missing: $(_MaterialBaseDll) or $(_MaterialRuntimeDll). Build MaterialWasm.Runtime, then MaterialAOTWasm.Base, in Release." />
   </Target>
 
-  <!-- The 115 .razor controls, as the library's source. An app compiles them with
+  <!-- The 116 .razor controls, as the library's source. An app compiles them with
        the Razor pass; buildTransitive/MaterialAOTWasm.Web.props adds them. -->
   <ItemGroup>
     <!-- The name comes after the folder, or NuGet adds the folder of the file
