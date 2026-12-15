@@ -172,7 +172,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--md-outline-variant);
 }
 
+.md-paper {
+  display: block;
+  padding: 20px;
+  border-radius: var(--md-shape-md);
+  color: var(--md-on-surface);
+}
+.md-paper--elevated { background: var(--md-surface-container-low); box-shadow: var(--md-shadow-1); --md-field-surface: var(--md-surface-container-low); }
+.md-paper--filled { background: var(--md-surface-container-highest); --md-field-surface: var(--md-surface-container-highest); }
+.md-paper--outlined { background: var(--md-surface-container-lowest); border: 1px solid var(--md-outline-variant); --md-field-surface: var(--md-surface-container-lowest); }
+
+.md-spacer { flex: 1 1 0; min-width: 0; min-height: 0; }
+
 /* ---------- Typography ---------- */
+
+.md-typography { line-height: 1.55; }
 
 .md-display {
   font-size: clamp(2.6rem, 5.4vw, 4.25rem);
@@ -348,6 +362,42 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-nav-item__label { flex: 1; }
 .md-nav-item__external { font-size: 15px; opacity: 0.65; }
 
+/* ---------- Nav menu ---------- */
+
+.md-navmenu { display: flex; flex-direction: column; gap: 2px; min-width: 220px; }
+.md-navmenu__head { display: flex; align-items: center; gap: 10px; padding: 6px 14px 10px; color: var(--md-on-surface); font-weight: 700; }
+.md-navmenu__head-icon { font-size: 20px; color: var(--md-primary); }
+.md-navmenu__item,
+.md-navmenu__group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.md-navmenu__item:hover,
+.md-navmenu__group-toggle:hover { background: var(--md-surface-container-high); color: var(--md-on-surface); }
+.md-navmenu__item--active { background: var(--md-secondary-container); color: var(--md-on-secondary-container); font-weight: 650; }
+.md-navmenu__item-icon { font-size: 20px; flex: none; }
+.md-navmenu__item-label,
+.md-navmenu__group-label { flex: 1; }
+.md-navmenu__group-arrow { font-size: 20px; flex: none; transition: transform 0.15s ease; }
+.md-navmenu__group--closed .md-navmenu__group-arrow { transform: rotate(-90deg); }
+.md-navmenu__group-items { display: flex; flex-direction: column; gap: 2px; padding-left: 14px; }
+.md-navmenu__group--closed .md-navmenu__group-items { display: none; }
+
 .md-scrim {
   position: fixed;
   inset: 0;
@@ -397,6 +447,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-button--large { height: 48px; padding: 0 28px; font-size: 0.9375rem; }
 .md-button--full { width: 100%; }
 
+.md-button-group { display: inline-flex; vertical-align: middle; }
+.md-button-group > .md-button { border-radius: 0; }
+.md-button-group > .md-button + .md-button { margin-left: -1px; }
+.md-button-group > .md-button:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+.md-button-group > .md-button:last-child { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+.md-button-group--vertical { flex-direction: column; }
+.md-button-group--vertical > .md-button + .md-button { margin-left: 0; margin-top: -1px; }
+.md-button-group--vertical > .md-button:first-child { border-start-start-radius: 999px; border-start-end-radius: 999px; border-end-start-radius: 0; border-end-end-radius: 0; }
+.md-button-group--vertical > .md-button:last-child { border-start-start-radius: 0; border-start-end-radius: 0; border-end-start-radius: 999px; border-end-end-radius: 999px; }
+.md-button-group--full { display: flex; width: 100%; }
+.md-button-group--full > .md-button { flex: 1; }
+
 .md-icon-button {
   position: relative;
   display: inline-grid;
@@ -445,6 +507,53 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-fab--extended { width: auto; padding: 0 22px; font-size: 20px; }
 .md-fab__label { font-size: 0.9rem; font-weight: 650; white-space: nowrap; }
 .md-fab--bottom { position: fixed; right: 28px; bottom: 28px; z-index: 55; }
+
+/* ---------- Scroll to top ---------- */
+
+.md-scroll-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+  box-shadow: var(--md-shadow-2);
+  cursor: pointer;
+  font-size: 22px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.md-scroll-top:hover { background: var(--md-surface-container-highest); box-shadow: var(--md-shadow-3); }
+.md-scroll-top:active { transform: scale(0.96); }
+/* The button stays out of the way at the top of the page, and shows after a
+   scroll. No JavaScript: a scroll timeline drives the fade. A browser without
+   it keeps the button in view. */
+@supports (animation-timeline: scroll()) {
+  .md-scroll-top {
+    animation: md-scroll-top-in linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 300px;
+  }
+}
+@keyframes md-scroll-top-in {
+  from { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(12px); }
+  to { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+}
+/* A card that shows the button, where the page scroll does not move it. */
+.md-scroll-top-demo .md-scroll-top {
+  position: static;
+  animation: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
 
 /* ---------- Ripple ---------- */
 
@@ -543,8 +652,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   pointer-events: none;
   transition: top 0.15s ease, transform 0.15s ease, font-size 0.15s ease, color 0.15s ease;
 }
-.md-field__input:focus + .md-field__label,
-.md-field__input:not(:placeholder-shown) + .md-field__label,
+/* The label floats when the field has the focus or a value. A markup writer puts
+   other nodes between the two, such as the markup of a comment or the steps of a
+   number, so the rule reads a label that follows the input, not the next node. */
+.md-field__input:focus ~ .md-field__label,
+.md-field__input:not(:placeholder-shown) ~ .md-field__label,
 .md-field--fixed-label .md-field__label,
 .md-field--textarea .md-field__label {
   top: 0;
@@ -553,7 +665,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-weight: 550;
   color: var(--md-primary);
 }
-.md-field__input:not(:focus):not(:placeholder-shown) + .md-field__label { color: var(--md-on-surface-variant); }
+.md-field__input:not(:focus):not(:placeholder-shown) ~ .md-field__label { color: var(--md-on-surface-variant); }
 .md-field__leading { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--md-on-surface-variant); font-size: 20px; pointer-events: none; }
 .md-field--leading .md-field__input { padding-left: 48px; }
 .md-field--leading .md-field__label { left: 44px; }
@@ -576,8 +688,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .md-field--filled .md-field__input:focus { border-bottom: 2px solid var(--md-primary); box-shadow: none; }
 .md-field--filled .md-field__label { background: transparent; }
-.md-field--filled .md-field__input:focus + .md-field__label,
-.md-field--filled .md-field__input:not(:placeholder-shown) + .md-field__label,
+.md-field--filled .md-field__input:focus ~ .md-field__label,
+.md-field--filled .md-field__input:not(:placeholder-shown) ~ .md-field__label,
 .md-field--filled.md-field--fixed-label .md-field__label,
 .md-field--filled.md-field--textarea .md-field__label { background: transparent; }
 
@@ -602,8 +714,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-field--error .md-field__label,
 .md-field--error .md-field__support { color: var(--md-error); }
 .md-field--error .md-field__input:focus + .md-field__label { color: var(--md-error); }
+/* A field that marks only its message, as the .razor controls do. */
+.md-field__support--error { color: var(--md-error); }
 .md-field--filled.md-field--error .md-field__input,
 .md-field--filled.md-field--error .md-field__input:focus { border-bottom-color: var(--md-error); }
+
+/* A label and a helper or error line around any control. */
+.md-field-wrap { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.md-field-wrap__label { color: var(--md-on-surface-variant); font-size: 0.875rem; font-weight: 550; }
+.md-field-wrap__support { padding: 0 2px; color: var(--md-on-surface-variant); font-size: 0.75rem; line-height: 1.4; }
+.md-field-wrap--error .md-field-wrap__support { color: var(--md-error); }
 
 /* A required field marks its label with a star, before and after the float. */
 .md-field--required .md-field__label::after,
@@ -1211,6 +1331,17 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-expansion[open] .md-expansion__icon { transform: rotate(180deg); }
 .md-expansion__body { padding: 0 18px 18px; color: var(--md-on-surface-variant); font-size: 0.875rem; line-height: 1.6; }
 
+/* ---------- Collapse ---------- */
+
+.md-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.2s ease, visibility 0.2s;
+}
+.md-collapse__inner { overflow: hidden; min-height: 0; }
+.md-collapse--open { grid-template-rows: 1fr; visibility: visible; }
+
 /* ---------- Dialog ---------- */
 
 .md-dialog {
@@ -1737,6 +1868,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-catalog__card .md-tabs { margin-top: 4px; }
 .md-catalog__card .md-tabs__panels { padding: 0 4px 4px; }
 .md-catalog__card .md-code { max-height: 360px; }
+.md-catalog__api { padding: 16px 20px 20px; }
+.md-catalog__api td { vertical-align: top; }
 .md-specimen__head { padding: 20px 20px 0; }
 .md-specimen__tabs {
   display: flex;
@@ -3126,15 +3259,27 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   100% { opacity: 0; }
 }
 
-/* Number field: a minus button, the field, a plus button. */
-.md-number { display: flex; align-items: center; gap: 8px; }
-.md-number > .md-field { flex: 1; }
+/* Number field: one field, with its minus and its plus inside it, over its end,
+   so the row holds one control and not three. The input keeps clear of them. */
 .md-number input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .md-number input[type="number"]::-webkit-outer-spin-button,
 .md-number input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+.md-field--steps .md-field__input { padding-right: 92px; }
+.md-number__steps {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  z-index: 2;
+}
+.md-number__step { color: var(--md-on-surface-variant); }
+.md-number__step:hover { color: var(--md-on-surface); }
 
 /* Tag input and the chips of a multi-select autocomplete. */
 .md-tags__list:empty,

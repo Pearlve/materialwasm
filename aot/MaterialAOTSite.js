@@ -3515,7 +3515,8 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     };
 
   function domGet(handle) {
-      return domState.elements[handle] || null;
+      var slot = domState.elementSlots[handle];
+      return slot === undefined ? null : (domState.elements[slot] || null);
     }
   
   function _dom_addClass(handle, namePtr) {
@@ -3540,6 +3541,35 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element) document.body.appendChild(element);
     }
 
+  
+  var domState = {
+  elements:[null],
+  subs:[null],
+  freeElements:[],
+  freeSubs:[],
+  serials:{
+  },
+  elementSlots:{
+  },
+  nextSerial:1,
+  scratch:0,
+  size:0,
+  needed:0,
+  };
+  function domAddEntry(entry) {
+      var slot = domState.freeSubs.pop();
+      if (slot === undefined) {
+        slot = domState.subs.length;
+        domState.subs.push(entry);
+      } else {
+        domState.subs[slot] = entry;
+      }
+  
+      var serial = domState.nextSerial++;
+      entry.serial = serial;
+      domState.serials[serial] = slot;
+      return serial;
+    }
   function _dom_bindContextMenu(targetHandle, menuHandle) {
       var target = domGet(targetHandle);
       var menu = domGet(menuHandle);
@@ -3570,7 +3600,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       target.addEventListener("contextmenu", onOpen);
       document.addEventListener("pointerdown", onOutside);
       document.addEventListener("keydown", onKey);
-      domState.subs.push({
+      return domAddEntry({
         element: target,
         name: "contextmenu",
         listener: onOpen,
@@ -3579,14 +3609,19 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
           [document, "keydown", onKey],
         ],
       });
-      return domState.subs.length - 1;
     }
 
   
-  function domAddSub(element, eventName, listener) {
+  function domAddSub(element, eventName, listener, handlerId) {
       element.addEventListener(eventName, listener);
-      domState.subs.push({ element: element, name: eventName, listener: listener });
-      return domState.subs.length - 1;
+      var serial = domAddEntry({ element: element, name: eventName, listener: listener, id: handlerId });
+  
+      // The element keeps the ids of its listeners, so a release can stop them all
+      // when the subtree leaves the page. A listener of a menu has no handler of
+      // its own, so its id is 0.
+      if (!element.__mdSubs) element.__mdSubs = [];
+      element.__mdSubs.push(serial);
+      return serial;
     }
   function _dom_bindDialogBackdrop(handle, callback, id) {
       var dialog = domGet(handle);
@@ -3603,9 +3638,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         dialog.close();
         if (callback) wasmTable.get(callback)(id);
       };
-      return domAddSub(dialog, "click", onBackdrop);
+      return domAddSub(dialog, "click", onBackdrop, id);
     }
 
+  
   function _dom_bindMenu(triggerHandle, menuHandle) {
       var trigger = domGet(triggerHandle);
       var menu = domGet(menuHandle);
@@ -3648,7 +3684,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       trigger.addEventListener("click", onTrigger);
       document.addEventListener("click", onDocument);
       document.addEventListener("keydown", onKey);
-      domState.subs.push({
+      return domAddEntry({
         element: trigger,
         name: "click",
         listener: onTrigger,
@@ -3657,9 +3693,9 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
           [document, "keydown", onKey],
         ],
       });
-      return domState.subs.length - 1;
     }
 
+  
   function _dom_bindOutside(panelHandle, exceptHandle) {
       var panel = domGet(panelHandle);
       var except = domGet(exceptHandle);
@@ -3672,8 +3708,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       // This panel closes itself, so the markup close leaves it alone.
       panel.__mdBound = true;
       document.addEventListener("pointerdown", listener);
-      domState.subs.push({ element: document, name: "pointerdown", listener: listener });
-      return domState.subs.length - 1;
+      return domAddEntry({ element: document, name: "pointerdown", listener: listener });
     }
 
   function _dom_closeMenu(handle) {
@@ -3709,10 +3744,19 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
 
   
   function domPut(element) {
+      var slot = domState.freeElements.pop();
+      if (slot === undefined) {
+        slot = domState.elements.length;
+        domState.elements.push(element);
+      } else {
+        domState.elements[slot] = element;
+      }
+  
+      var handle = domState.nextSerial++;
+      domState.elementSlots[handle] = slot;
       // The element keeps its own handle, so a release can find its children.
-      element.__mdHandle = domState.elements.length;
-      domState.elements.push(element);
-      return element.__mdHandle;
+      element.__mdSerial = handle;
+      return handle;
     }
   
   function _dom_create(tagPtr, classPtr) {
@@ -3733,13 +3777,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element && element.parentNode) element.parentNode.removeChild(element);
     }
 
-  var domState = {
-  elements:[null],
-  subs:[null],
-  scratch:0,
-  size:0,
-  needed:0,
-  };
   function domWrite(text) {
       domState.needed = 0;
       if (!domState.scratch) return 0;
@@ -3917,9 +3954,17 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domState.needed;
     }
 
-  function _dom_off(id) {
-      var sub = domState.subs[id];
-      if (!sub) return;
+  function domStopSub(serial, forget) {
+      var slot = domState.serials[serial];
+      if (slot === undefined) return;
+  
+      delete domState.serials[serial];
+      var sub = domState.subs[slot];
+      if (!sub || sub.serial !== serial) return;
+  
+      domState.subs[slot] = null;
+      domState.freeSubs.push(slot);
+  
       sub.element.removeEventListener(sub.name, sub.listener);
       // A menu or a context menu also listens on the document. Leaving those
       // listeners behind would keep the removed menu in memory.
@@ -3928,7 +3973,21 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
           sub.extra[i][0].removeEventListener(sub.extra[i][1], sub.extra[i][2]);
         }
       }
-      domState.subs[id] = null;
+  
+      // The id goes off the list of its element, so a release does not stop it
+      // again.
+      var ids = sub.element.__mdSubs;
+      if (ids) {
+        var at = ids.indexOf(serial);
+        if (at >= 0) ids.splice(at, 1);
+      }
+  
+      // C# holds the handler, and only C# can drop it. A listener of a menu has no
+      // handler of its own, so it passes none.
+      if (forget && sub.id) forget(sub.id);
+    }
+  function _dom_off(id) {
+      domStopSub(id, null);
     }
 
   
@@ -3938,7 +3997,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (!element) return 0;
       return domAddSub(element, UTF8ToString(namePtr), function () {
         wasmTable.get(callback)(id);
-      });
+      }, id);
     }
 
   
@@ -3948,7 +4007,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (!element) return 0;
       return domAddSub(element, UTF8ToString(namePtr), function () {
         wasmTable.get(callback)(id, element.checked ? 1 : 0);
-      });
+      }, id);
     }
 
   
@@ -3960,7 +4019,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
           event.preventDefault();
           wasmTable.get(callback)(id);
         }
-      });
+      }, id);
     }
 
   
@@ -3970,7 +4029,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (!element) return 0;
       return domAddSub(element, "keydown", function (event) {
         wasmTable.get(callback)(id, domWrite(event.key ?? ""));
-      });
+      }, id);
     }
 
   
@@ -3980,7 +4039,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domAddSub(element, "submit", function (event) {
         event.preventDefault();
         wasmTable.get(callback)(id);
-      });
+      }, id);
     }
 
   
@@ -3994,7 +4053,7 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         // "true" or "false", not the value attribute, which is "on" by default.
         var text = element.type === "checkbox" ? (element.checked ? "true" : "false") : element.value ?? "";
         wasmTable.get(callback)(id, domWrite(text));
-      });
+      }, id);
     }
 
   function _dom_prepend(parentHandle, childHandle) {
@@ -4003,14 +4062,44 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (parent && child) parent.prepend(child);
     }
 
-  function _dom_release(handle) {
-      var element = domState.elements[handle];
+  
+  function domStopSubsOf(element, forget) {
+      var ids = element.__mdSubs;
+      if (!ids) return;
+  
+      // The list changes under the loop, so each id leaves it before the stop runs.
+      while (ids.length > 0) domStopSub(ids.pop(), forget);
+      element.__mdSubs = undefined;
+    }
+  function _dom_release(handle, forget) {
+      var slot = domState.elementSlots[handle];
+      if (slot === undefined) return;
+  
+      delete domState.elementSlots[handle];
+      var element = domState.elements[slot];
       if (!element) return;
-      domState.elements[handle] = null;
+  
+      domState.elements[slot] = null;
+      domState.freeElements.push(slot);
+      element.__mdSerial = undefined;
+  
+      // The listeners of this element go while it still has its own slot.
+      domStopSubsOf(element, forget);
+  
       var children = element.getElementsByTagName("*");
       for (var i = 0; i < children.length; i++) {
-        var h = children[i].__mdHandle;
-        if (h !== undefined) domState.elements[h] = null;
+        var h = children[i].__mdSerial;
+        if (h === undefined) continue;
+        var childSlot = domState.elementSlots[h];
+        if (childSlot === undefined) continue;
+        delete domState.elementSlots[h];
+        // A child that a release already let go has no element to give back.
+        if (domState.elements[childSlot]) {
+          domState.elements[childSlot] = null;
+          domState.freeElements.push(childSlot);
+        }
+        children[i].__mdSerial = undefined;
+        domStopSubsOf(children[i], forget);
       }
     }
 
@@ -4039,6 +4128,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   function _dom_scrollToId(idPtr) {
       var target = document.getElementById(UTF8ToString(idPtr));
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+  function _dom_scrollTop() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
   function _dom_setAccent(accentPtr) {
@@ -6110,6 +6203,8 @@ var wasmImports = {
   /** @export */
   dom_scrollToId: _dom_scrollToId,
   /** @export */
+  dom_scrollTop: _dom_scrollTop,
+  /** @export */
   dom_setAccent: _dom_setAccent,
   /** @export */
   dom_setAttr: _dom_setAttr,
@@ -6175,8 +6270,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 784487;
-var ___stop_em_js = Module['___stop_em_js'] = 787506;
+var ___start_em_js = Module['___start_em_js'] = 795007;
+var ___stop_em_js = Module['___stop_em_js'] = 798026;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
