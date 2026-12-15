@@ -1,0 +1,130 @@
+@* A vertical menu of links, with optional groups that open and close, as markup you own. The behavior stays in the package. *@
+<nav class="md-navmenu" aria-label="@AriaLabel" @attributes="Attributes">
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <div class="md-navmenu__head">
+            @if (Icon is not null)
+            {
+                <span class="md-icon md-navmenu__head-icon">@Icon</span>
+            }
+            <span class="md-navmenu__title">@Title</span>
+        </div>
+    }
+    @if (Items is not null)
+    {
+        @foreach (var item in Items)
+        {
+            <a class="@ItemCss(item)" href="@("#" + item.TargetId)" @onclick="e => Select(item.TargetId)">
+                @if (item.Icon is not null)
+                {
+                    <span class="md-icon md-navmenu__item-icon">@item.Icon</span>
+                }
+                <span class="md-navmenu__item-label">@item.Label</span>
+            </a>
+        }
+    }
+    @if (Groups is not null)
+    {
+        @foreach (var group in Groups)
+        {
+            <div class="@GroupCss(group)">
+                <button class="md-navmenu__group-toggle" type="button"
+                        aria-expanded="@(IsGroupOpen(group) ? "true" : "false")"
+                        @onclick="e => ToggleGroup(group)">
+                    @if (group.Icon is not null)
+                    {
+                        <span class="md-icon md-navmenu__item-icon">@group.Icon</span>
+                    }
+                    <span class="md-navmenu__group-label">@group.Label</span>
+                    @if (Chevron is not null)
+                    {
+                        <span class="md-icon md-navmenu__group-arrow">@Chevron</span>
+                    }
+                </button>
+                <div class="md-navmenu__group-items">
+                    @foreach (var item in group.Links)
+                    {
+                        <a class="@ItemCss(item)" href="@("#" + item.TargetId)" @onclick="e => Select(item.TargetId)">
+                            @if (item.Icon is not null)
+                            {
+                                <span class="md-icon md-navmenu__item-icon">@item.Icon</span>
+                            }
+                            <span class="md-navmenu__item-label">@item.Label</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</nav>
+
+@code {
+    /// <summary>One link. The icon is markup: <c>new NavMenuLink("Home", "home", (MarkupString)Icons.Svg("home"))</c>.</summary>
+    public sealed record NavMenuLink(string Label, string TargetId, MarkupString? Icon = null, bool Active = false);
+
+    /// <summary>One group of links. The icon is markup: <c>new NavMenuGroup("Settings", links, (MarkupString)Icons.Svg("settings"))</c>.</summary>
+    public sealed record NavMenuGroup(string Label, IReadOnlyList<NavMenuLink> Links, MarkupString? Icon = null, bool Open = true);
+
+    /// <summary>The heading at the top of the menu.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>The name of the menu for screen readers. It falls back to Title.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>A heading icon you pass in.</summary>
+    [Parameter] public MarkupString? Icon { get; set; }
+
+    /// <summary>The arrow icon of a group you pass in: <c>Chevron="@((MarkupString)Icons.Svg("expand_more"))"</c>.</summary>
+    [Parameter] public MarkupString? Chevron { get; set; }
+
+    /// <summary>The links before the groups.</summary>
+    [Parameter] public IReadOnlyList<NavMenuLink>? Items { get; set; }
+
+    /// <summary>The groups of links, each of which opens and closes.</summary>
+    [Parameter] public IReadOnlyList<NavMenuGroup>? Groups { get; set; }
+
+    /// <summary>Runs when a link is chosen, with its target id.</summary>
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string? _selected;
+    private readonly List<string> _open = new();
+    private readonly List<string> _closed = new();
+
+    private string AriaLabel =>
+        !string.IsNullOrEmpty(Label) ? Label! : (!string.IsNullOrEmpty(Title) ? Title! : "Navigation");
+
+    private string ItemCss(NavMenuLink item) =>
+        IsActive(item) ? "md-navmenu__item md-navmenu__item--active" : "md-navmenu__item";
+
+    private bool IsActive(NavMenuLink item) =>
+        _selected is not null ? _selected == item.TargetId : item.Active;
+
+    private string GroupCss(NavMenuGroup group) =>
+        IsGroupOpen(group) ? "md-navmenu__group" : "md-navmenu__group md-navmenu__group--closed";
+
+    private bool IsGroupOpen(NavMenuGroup group)
+    {
+        if (_open.Contains(group.Label)) return true;
+        if (_closed.Contains(group.Label)) return false;
+        return group.Open;
+    }
+
+    private void ToggleGroup(NavMenuGroup group)
+    {
+        var open = !IsGroupOpen(group);
+        _open.Remove(group.Label);
+        _closed.Remove(group.Label);
+        if (open) _open.Add(group.Label);
+        else _closed.Add(group.Label);
+    }
+
+    private void Select(string targetId)
+    {
+        _selected = targetId;
+        OnSelect.InvokeAsync(targetId);
+    }
+}
