@@ -46,7 +46,7 @@
   </ItemGroup>
 
   <!--
-    The real site page: its .razor files and the 117 .razor controls, compiled
+    The real site page: its .razor files and the 119 .razor controls, compiled
     with the real component model from the same sources the site compiles. So a
     test mounts the whole page, not a copy of it, and a fault at load time shows
     with no browser.

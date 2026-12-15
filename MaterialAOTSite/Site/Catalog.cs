@@ -82,7 +82,7 @@ internal static class Catalog
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 106 cards exist. Dom.After
+        // shows its heading and the drawer before the 108 cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +126,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 106 live controls
+        // The preview waits for the first open. A page of 108 live controls
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -343,6 +343,14 @@ page.Add(ring.Root);"),
 row.Add(save.Root);
 row.Add(cancel.Root);
 page.Add(row.Root);"),
+
+        new Entry("collapse", "expand_more", "Collapse",
+            "A panel that opens and closes with a slide.",
+            () => CollapsePreview(),
+            @"var panel = new Collapse(Dom.Paragraph(""md-text"", ""More details.""));
+var toggle = new Button(""Show details"", ButtonVariant.Outlined, () => panel.Toggle());
+page.Add(toggle.Root);
+page.Add(panel.Root);"),
 
         new Entry("color-field", "palette", "Colour field",
             "A palette with one colour chosen.",
@@ -706,6 +714,11 @@ page.Add(nav.Root);"),
 table.RowDetails(row, new DescriptionList()
     .Add(""Licence"", ""MIT"")
     .Root);"),
+
+        new Entry("scroll-to-top", "arrow_upward", "Scroll to top",
+            "A button that goes back to the top of the page.",
+            () => ScrollToTopPreview(),
+            @"page.Add(new ScrollToTop().Root);"),
 
         new Entry("search-bar", "search", "Search bar",
             "A field with a search icon and a round shape.",
@@ -1080,6 +1093,30 @@ page.Add(note);"),
         row.Add(Spacer.Create());
         row.Add(new Button("Save", ButtonVariant.Filled).Root);
         return row.Root;
+    }
+
+    private static DomNode CollapsePreview()
+    {
+        var panel = new Collapse(Dom.Paragraph("md-text", "The extra details show when the panel is open."));
+        var state = Dom.Paragraph("md-text-sm md-muted", "Open: false");
+        var toggle = new Button("Toggle details", ButtonVariant.Outlined, () =>
+        {
+            panel.Toggle();
+            state.SetText("Open: " + (panel.IsOpen ? "true" : "false"));
+        });
+
+        var stack = new Stack(StackDirection.Vertical, "10px");
+        stack.Add(toggle.Root);
+        stack.Add(panel.Root);
+        stack.Add(state);
+        return stack.Root;
+    }
+
+    private static DomNode ScrollToTopPreview()
+    {
+        var holder = Dom.Div("md-scroll-top-demo");
+        holder.Add(new ScrollToTop().Root);
+        return holder;
     }
 
     private static DomNode ButtonGroupPreview()

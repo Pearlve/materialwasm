@@ -144,6 +144,16 @@
         <CircularProgress Label="Loading" />
         break;
 
+    case "Collapse":
+        <div style="width: 100%">
+            <Button Variant="outlined" OnClick="ToggleCollapse">@(_collapseOpen ? "Hide details" : "Show details")</Button>
+            <Collapse Expanded="_collapseOpen">
+                <p class="md-text">The extra details show when the panel is open.</p>
+            </Collapse>
+        </div>
+        <p class="site-note">Open: @(_collapseOpen ? "true" : "false")</p>
+        break;
+
     case "Colour field":
         <ColorField Label="Accent" Value="@_color" ValueChanged="ColorChanged" />
         <p class="site-note">Accent: @_color</p>
@@ -470,6 +480,12 @@
                     </RowDetails>
                 </tbody>
             </table>
+        </div>
+        break;
+
+    case "Scroll to top":
+        <div class="md-scroll-top-demo">
+            <ScrollToTop Icon="Icons.ArrowUpward" />
         </div>
         break;
 
@@ -1208,6 +1224,11 @@
     private void AccordionChanged(bool value) => _accordionOpen = value;
 
     private void ExpansionChanged(bool value) => _expansionOpen = value;
+
+    // Collapse.
+    private bool _collapseOpen;
+
+    private void ToggleCollapse(MouseEventArgs args) => _collapseOpen = !_collapseOpen;
 
     // Switch.
     private bool _switch;

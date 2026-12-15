@@ -260,7 +260,7 @@ carries the DOM layer, the theme, the icons, the sizes and the signals. Its
 `MaterialRazorLibrary`, so nothing is declared twice. Do not add
 `MaterialAOTWasm` next to it: the two carry the same types, and the build stops.
 
-Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 117
+Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 119
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
@@ -335,7 +335,7 @@ scratch feed and builds a scratch app from it with plain `dotnet build`. The
 test `DllPathTests.APageNamesAControlFromADll` makes a small control DLL and an
 app by hand, to check the references themselves.
 
-`MaterialAotRazorSite/` is a site built only from those files. It takes all 117
+`MaterialAotRazorSite/` is a site built only from those files. It takes all 119
 controls from the `MaterialAOTWasm.Web` library, not from copies: the project
 sets `<MaterialRazorLibrary>true</MaterialRazorLibrary>`, and
 `MaterialAOTWasm.Web.props` adds the files to the Razor pass under
@@ -424,7 +424,7 @@ MaterialWasm/               Component sources, shared by both packages
   wwwroot/material.css      Material 3 tokens and component styles
 MaterialAOTWasm.Web/        The .razor path: the controls as source, with the
                             runtime they call
-  Razor/                    the 117 .razor controls `material add` copies
+  Razor/                    the 119 .razor controls `material add` copies
   buildTransitive/          the Razor pass, dom.js and material.css
 MaterialAOTWasm/            Ahead-of-time package (net10.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error
