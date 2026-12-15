@@ -960,6 +960,27 @@ page.Add(nav.Root);
 Members: `AddItem(icon, label, targetId, active)`, `OnSelect(Action<string>)`,
 `Bar`, `Rail`, `Root`.
 
+### NavMenu
+
+A vertical menu of links, with optional groups that open and close.
+
+```csharp
+public NavMenu(string? title = null, string? icon = null)
+```
+
+```csharp
+var menu = new NavMenu("Workspace", "menu");
+menu.Add("home", "Overview", "overview", true);
+menu.Add("widgets", "Components", "components");
+var settings = menu.AddGroup("Settings", "settings");
+settings.Add("person", "Profile", "profile");
+page.Add(menu.Root);
+```
+
+Members: `Add(icon, label, targetId, active)`, `AddGroup(label, icon, open)`,
+`OnSelect(Action<string>)`, `SetActive(targetId)`. A group has `Add(...)`,
+`Open()`, `Close()`, `Toggle()`, `IsOpen`.
+
 ### TableOfContents
 
 A list of page links with a marked item.

@@ -344,3 +344,144 @@ public sealed class Stepper
     }
 }
 
+/// <summary>A vertical menu of links, with optional groups that open and close.</summary>
+public sealed class NavMenu
+{
+    private readonly List<(string Target, DomNode Node)> _links = new();
+    private Action<string>? _onSelect;
+
+    public DomNode Root { get; }
+
+    public NavMenu(string? title = null, string? icon = null)
+    {
+        Root = Dom.Create("nav", "md-navmenu");
+        Root.Aria("label", string.IsNullOrEmpty(title) ? "Navigation" : title);
+
+        if (!string.IsNullOrEmpty(title))
+        {
+            var head = Dom.Div("md-navmenu__head");
+            if (icon is not null) head.Add(Icons.Create(icon, "md-icon md-navmenu__head-icon"));
+            head.Add(Dom.Span("md-navmenu__title", title));
+            Root.Add(head);
+        }
+    }
+
+    /// <summary>Adds a link. A click marks it active and reports its target id.</summary>
+    public NavMenu Add(string icon, string label, string targetId, bool active = false)
+    {
+        Root.Add(Link(icon, label, targetId, active));
+        return this;
+    }
+
+    /// <summary>Adds a group of links that opens and closes.</summary>
+    public NavMenuGroup AddGroup(string label, string? icon = null, bool open = true)
+    {
+        var group = new NavMenuGroup(this, label, icon, open);
+        Root.Add(group.Root);
+        return group;
+    }
+
+    /// <summary>Runs when a link is chosen, with its target id.</summary>
+    public NavMenu OnSelect(Action<string> handler)
+    {
+        _onSelect = handler;
+        return this;
+    }
+
+    /// <summary>Marks one link active and clears the others. A click does this on its own.</summary>
+    public NavMenu SetActive(string targetId)
+    {
+        foreach (var pair in _links)
+        {
+            pair.Node.ToggleClass("md-navmenu__item--active", pair.Target == targetId);
+        }
+
+        return this;
+    }
+
+    internal DomNode Link(string icon, string label, string targetId, bool active)
+    {
+        var link = Dom.Create("a", "md-navmenu__item" + (active ? " md-navmenu__item--active" : string.Empty));
+        link.SetAttr("href", "#" + targetId);
+        link.Add(Icons.Create(icon, "md-icon md-navmenu__item-icon"));
+        link.Add(Dom.Span("md-navmenu__item-label", label));
+        link.On("click", () =>
+        {
+            SetActive(targetId);
+            _onSelect?.Invoke(targetId);
+        });
+
+        _links.Add((targetId, link));
+        return link;
+    }
+}
+
+/// <summary>A group of links inside a NavMenu that opens and closes.</summary>
+public sealed class NavMenuGroup
+{
+    private readonly NavMenu _menu;
+    private readonly DomNode _toggle;
+    private readonly DomNode _items;
+    private bool _open;
+
+    public DomNode Root { get; }
+
+    internal NavMenuGroup(NavMenu menu, string label, string? icon, bool open)
+    {
+        _menu = menu;
+        _open = open;
+        Root = Dom.Div("md-navmenu__group");
+
+        _toggle = Dom.Create("button", "md-navmenu__group-toggle");
+        _toggle.SetAttr("type", "button");
+        if (icon is not null) _toggle.Add(Icons.Create(icon, "md-icon md-navmenu__item-icon"));
+        _toggle.Add(Dom.Span("md-navmenu__group-label", label));
+        _toggle.Add(Icons.Create("expand_more", "md-icon md-navmenu__group-arrow"));
+        _toggle.On("click", () => Toggle());
+
+        _items = Dom.Div("md-navmenu__group-items");
+        Root.Add(_toggle, _items);
+        Apply();
+    }
+
+    public bool IsOpen => _open;
+
+    /// <summary>Adds a link to the group.</summary>
+    public NavMenuGroup Add(string icon, string label, string targetId, bool active = false)
+    {
+        _items.Add(_menu.Link(icon, label, targetId, active));
+        return this;
+    }
+
+    public NavMenuGroup Open()
+    {
+        Set(true);
+        return this;
+    }
+
+    public NavMenuGroup Close()
+    {
+        Set(false);
+        return this;
+    }
+
+    public NavMenuGroup Toggle()
+    {
+        Set(!_open);
+        return this;
+    }
+
+    private void Set(bool open)
+    {
+        if (_open == open) return;
+        _open = open;
+        Apply();
+    }
+
+    private void Apply()
+    {
+        Root.ToggleClass("md-navmenu__group--closed", !_open);
+        _toggle.Aria("expanded", _open ? "true" : "false");
+    }
+}
+
