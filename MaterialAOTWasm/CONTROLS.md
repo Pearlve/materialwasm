@@ -147,6 +147,24 @@ page.Add(new Button("Cancel", ButtonVariant.Text).Root);
 Members: `OnClick(Action)`, `Disabled()`, `FullWidth()`, `Submit()`,
 `Size(ControlSize)`, `Small()`, `Large()`, `Id(string)`, `Tooltip(string)`.
 
+### ButtonGroup
+
+A row of buttons that share one variant and size, joined at the edges.
+
+```csharp
+public ButtonGroup(ButtonVariant variant = ButtonVariant.Outlined, bool vertical = false)
+```
+
+```csharp
+var group = new ButtonGroup(ButtonVariant.Outlined);
+group.Add("Save", () => Aot.Log("save"));
+group.Add("Publish", () => Aot.Log("publish"), "rocket_launch");
+page.Add(group.Root);
+```
+
+Members: `Add(string label, Action? onClick = null, string? icon = null)`,
+`FullWidth()`, `Size(ControlSize)`.
+
 ### IconButton
 
 A round icon action. `label` is the accessible name, and the tooltip.

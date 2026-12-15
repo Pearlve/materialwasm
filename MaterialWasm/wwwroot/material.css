@@ -411,6 +411,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-button--large { height: 48px; padding: 0 28px; font-size: 0.9375rem; }
 .md-button--full { width: 100%; }
 
+.md-button-group { display: inline-flex; vertical-align: middle; }
+.md-button-group > .md-button { border-radius: 0; }
+.md-button-group > .md-button + .md-button { margin-left: -1px; }
+.md-button-group > .md-button:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
+.md-button-group > .md-button:last-child { border-start-end-radius: 999px; border-end-end-radius: 999px; }
+.md-button-group--vertical { flex-direction: column; }
+.md-button-group--vertical > .md-button + .md-button { margin-left: 0; margin-top: -1px; }
+.md-button-group--vertical > .md-button:first-child { border-start-start-radius: 999px; border-start-end-radius: 999px; border-end-start-radius: 0; border-end-end-radius: 0; }
+.md-button-group--vertical > .md-button:last-child { border-start-start-radius: 0; border-start-end-radius: 0; border-end-start-radius: 999px; border-end-end-radius: 999px; }
+.md-button-group--full { display: flex; width: 100%; }
+.md-button-group--full > .md-button { flex: 1; }
+
 .md-icon-button {
   position: relative;
   display: inline-grid;
