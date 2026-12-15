@@ -286,6 +286,71 @@ public sealed class Paper
     };
 }
 
+/// <summary>A panel that opens and closes with a slide, for content that is not always needed.</summary>
+public sealed class Collapse
+{
+    private readonly DomNode _inner;
+    private bool _open;
+    private Action<bool>? _onToggle;
+
+    public DomNode Root { get; }
+
+    public Collapse(DomNode content, bool open = false)
+    {
+        _open = open;
+        Root = Dom.Div(open ? "md-collapse md-collapse--open" : "md-collapse");
+        Root.Aria("hidden", open ? "false" : "true");
+
+        _inner = Dom.Div("md-collapse__inner");
+        _inner.Add(content);
+        Root.Add(_inner);
+    }
+
+    /// <summary>True while the content shows.</summary>
+    public bool IsOpen => _open;
+
+    /// <summary>Adds content to the panel.</summary>
+    public Collapse Add(DomNode content)
+    {
+        _inner.Add(content);
+        return this;
+    }
+
+    /// <summary>Runs when the panel opens or closes, with the new state.</summary>
+    public Collapse OnToggle(Action<bool> handler)
+    {
+        _onToggle = handler;
+        return this;
+    }
+
+    public Collapse Open()
+    {
+        Set(true);
+        return this;
+    }
+
+    public Collapse Close()
+    {
+        Set(false);
+        return this;
+    }
+
+    public Collapse Toggle()
+    {
+        Set(!_open);
+        return this;
+    }
+
+    private void Set(bool open)
+    {
+        if (_open == open) return;
+        _open = open;
+        Root.ToggleClass("md-collapse--open", open);
+        Root.Aria("hidden", open ? "false" : "true");
+        _onToggle?.Invoke(open);
+    }
+}
+
 public enum StackDirection
 {
     Vertical,

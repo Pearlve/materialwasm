@@ -508,6 +508,53 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-fab__label { font-size: 0.9rem; font-weight: 650; white-space: nowrap; }
 .md-fab--bottom { position: fixed; right: 28px; bottom: 28px; z-index: 55; }
 
+/* ---------- Scroll to top ---------- */
+
+.md-scroll-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+  box-shadow: var(--md-shadow-2);
+  cursor: pointer;
+  font-size: 22px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.md-scroll-top:hover { background: var(--md-surface-container-highest); box-shadow: var(--md-shadow-3); }
+.md-scroll-top:active { transform: scale(0.96); }
+/* The button stays out of the way at the top of the page, and shows after a
+   scroll. No JavaScript: a scroll timeline drives the fade. A browser without
+   it keeps the button in view. */
+@supports (animation-timeline: scroll()) {
+  .md-scroll-top {
+    animation: md-scroll-top-in linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 300px;
+  }
+}
+@keyframes md-scroll-top-in {
+  from { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(12px); }
+  to { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+}
+/* A card that shows the button, where the page scroll does not move it. */
+.md-scroll-top-demo .md-scroll-top {
+  position: static;
+  animation: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
 /* ---------- Ripple ---------- */
 
 .md-ripple {
@@ -1283,6 +1330,17 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-expansion__icon { color: var(--md-on-surface-variant); transition: transform 0.18s ease; }
 .md-expansion[open] .md-expansion__icon { transform: rotate(180deg); }
 .md-expansion__body { padding: 0 18px 18px; color: var(--md-on-surface-variant); font-size: 0.875rem; line-height: 1.6; }
+
+/* ---------- Collapse ---------- */
+
+.md-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.2s ease, visibility 0.2s;
+}
+.md-collapse__inner { overflow: hidden; min-height: 0; }
+.md-collapse--open { grid-template-rows: 1fr; visibility: visible; }
 
 /* ---------- Dialog ---------- */
 

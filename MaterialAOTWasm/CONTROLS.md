@@ -1051,6 +1051,21 @@ public Stepper(string[] steps, int active = 0)
 page.Add(new Stepper(new[] { "Cart", "Address", "Payment" }, 1).Root);
 ```
 
+### ScrollToTop
+
+A button in the corner of the page. It shows after the page scrolls down, and
+takes the page back to the top.
+
+```csharp
+public ScrollToTop(string icon = "arrow_upward", string label = "Back to top")
+```
+
+```csharp
+page.Add(new ScrollToTop().Root);
+```
+
+Members: `Root`. A click goes to the top of the page with a smooth scroll.
+
 ## Data display
 
 ### Highlighter
@@ -2207,6 +2222,25 @@ page.Add(paper.Root);
 `Paper(PaperVariant variant = PaperVariant.Elevated, string className = "")`.
 Variants: `Elevated`, `Filled`, `Outlined`.
 Members: `Add(DomNode)` and `Add(params DomNode[])`.
+
+### Collapse
+
+A panel that opens and closes with a slide, for content that is not always
+needed. The page keeps the trigger button itself.
+
+```csharp
+public Collapse(DomNode content, bool open = false)
+```
+
+```csharp
+var panel = new Collapse(Dom.Paragraph("md-text", "More details."));
+var toggle = new Button("Show details", ButtonVariant.Outlined, () => panel.Toggle());
+page.Add(toggle.Root);
+page.Add(panel.Root);
+```
+
+Members: `Open()`, `Close()`, `Toggle()`, `IsOpen`, `Add(DomNode)`,
+`OnToggle(Action<bool>)`, `Root`.
 
 ## Pickers
 

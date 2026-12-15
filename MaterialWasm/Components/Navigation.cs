@@ -344,6 +344,20 @@ public sealed class Stepper
     }
 }
 
+/// <summary>A button in the corner of the page that shows after a scroll and goes back to the top.</summary>
+public sealed class ScrollToTop
+{
+    public DomNode Root { get; }
+
+    public ScrollToTop(string icon = "arrow_upward", string label = "Back to top")
+    {
+        Root = Dom.Create("button", "md-scroll-top");
+        Root.SetAttr("type", "button").Aria("label", label).SetAttr("title", label);
+        Root.Add(Icons.Create(icon));
+        Root.On("click", () => Dom.ScrollToTop());
+    }
+}
+
 /// <summary>A vertical menu of links, with optional groups that open and close.</summary>
 public sealed class NavMenu
 {
