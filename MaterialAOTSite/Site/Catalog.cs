@@ -82,7 +82,7 @@ internal static class Catalog
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 103 cards exist. Dom.After
+        // shows its heading and the drawer before the 104 cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +126,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 103 live controls
+        // The preview waits for the first open. A page of 104 live controls
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -463,6 +463,13 @@ page.Add(card.Root);"),
             @"var create = new Fab(
     ""add"", ""New project"", () => Ui.Notify(""New project.""));
 page.Add(create.Root);"),
+
+        new Entry("field", "label", "Field",
+            "A label and a helper or error line around any control.",
+            () => FieldPreview(),
+            @"var field = new Field(""Notifications"", new Switch(""Email alerts"").Root,
+                      ""You can change this later."");
+page.Add(field.Root);"),
 
         new Entry("file-field", "upload", "File field",
             "A field that takes one or more files.",
@@ -1055,6 +1062,14 @@ page.Add(note);"),
         row.Add(Spacer.Create());
         row.Add(new Button("Save", ButtonVariant.Filled).Root);
         return row.Root;
+    }
+
+    private static DomNode FieldPreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "10px");
+        stack.Add(new Field("Notifications", new Switch("Email alerts", true).Root, "You can change this later.").Root);
+        stack.Add(new Field("Two-step login", new Switch("Use an authenticator app").Root, null, "Turn on email alerts first.").Root);
+        return stack.Root;
     }
 
     private static DomNode ContainerPreview()

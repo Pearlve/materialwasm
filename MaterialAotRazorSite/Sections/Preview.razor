@@ -224,6 +224,19 @@
         <p class="site-note">@_fabText</p>
         break;
 
+    case "Field":
+        <div style="width: 100%">
+            <Stack Gap="10px">
+                <Field Label="Notifications" Supporting="You can change this later.">
+                    <Switch Label="Email alerts" Value="true" />
+                </Field>
+                <Field Label="Two-step login" Error="Turn on email alerts first.">
+                    <Switch Label="Use an authenticator app" />
+                </Field>
+            </Stack>
+        </div>
+        break;
+
     case "File field":
         <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder" Names="@_fileName"
                    OnChange="FileChanged" />

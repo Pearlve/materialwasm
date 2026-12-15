@@ -51,6 +51,7 @@
         new("error-provider", "Error provider", "One error line per control that you name.", "var errors = new ErrorProvider();\npage.Add(tags.Root);\npage.Add(errors.Root);\nerrors.SetError(tags.Root, tags.Values.Length == 0 ? \"Add a tag.\" : null);"),
         new("expansion-card", "Expansion card", "A card that opens to show more content.", "<ExpansionCard Title=\"Title\" Expanded=\"true\" />"),
         new("fab", "Floating action button", "The main action of a page, with an optional label.", "<Fab Size=\"small\" Bottom=\"true\" />"),
+        new("field", "Field", "A label and a helper or error line around any control.", "<Field Label=\"Work address\">Text</Field>"),
         new("file-field", "File field", "A field that takes one or more files.", "<FileField Label=\"Work email\" Accept=\"image/*\" />"),
         new("for-each", "Keyed list", "One row per item. A filter or a sort keeps the rows that stay.", "var items = new Signal<string[]>(names);\nvar rows = Dom.Div(\"md-list\");\nvar list = new ForEach<string>(rows, items, name => name, name => new ListItem(name).Root);\nitems.Set(picked);      // the rows that stay keep their nodes\npage.Add(rows);"),
         new("form-model", "Form model", "Two-way binding between one model object and the fields.", "<MaterialForm NoValidate=\"true\" />"),
