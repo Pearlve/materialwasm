@@ -1441,6 +1441,19 @@ page.Add(new ExpansionCard("Details",
 
 Members: `OnToggle(Action<bool>)`, `Root`.
 
+### Typography
+
+```csharp
+page.Add(new Typography("Plan and billing", TextStyle.TitleLarge).Root);
+page.Add(new Typography("Body text for the copy under it.").Root);
+```
+
+`Typography(string text, TextStyle style = TextStyle.Body, string className = "")`.
+Styles: `Body`, `Display`, `Headline`, `TitleLarge`, `Title`, `Lead`,
+`Label`, `Small`, `Caption`. A display is an `h1`, a headline an `h2`, a
+title an `h3`, a label, small or caption a `span`, and the rest a `p`.
+Members: `Text(string)`, `Root`.
+
 ## Feedback
 
 ### Dialog

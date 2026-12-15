@@ -186,6 +186,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Typography ---------- */
 
+.md-typography { line-height: 1.55; }
+
 .md-display {
   font-size: clamp(2.6rem, 5.4vw, 4.25rem);
   line-height: 1.04;

@@ -421,3 +421,63 @@ public sealed class ToolBar
         return this;
     }
 }
+
+public enum TextStyle
+{
+    Body,
+    Display,
+    Headline,
+    TitleLarge,
+    Title,
+    Lead,
+    Label,
+    Small,
+    Caption,
+}
+
+/// <summary>
+/// A piece of text in one Material type style, from display to caption.
+/// The .razor control of the same name draws the same markup.
+/// </summary>
+public sealed class Typography
+{
+    public DomNode Root { get; }
+
+    public Typography(string text, TextStyle style = TextStyle.Body, string className = "")
+    {
+        Root = Dom.Create(Tag(style), Css(style, className), text ?? string.Empty);
+    }
+
+    /// <summary>Sets the text to show.</summary>
+    public Typography Text(string text)
+    {
+        Root.SetText(text ?? string.Empty);
+        return this;
+    }
+
+    private static string Tag(TextStyle style) => style switch
+    {
+        TextStyle.Display => "h1",
+        TextStyle.Headline => "h2",
+        TextStyle.TitleLarge or TextStyle.Title => "h3",
+        TextStyle.Label or TextStyle.Small or TextStyle.Caption => "span",
+        _ => "p",
+    };
+
+    private static string Css(TextStyle style, string className)
+    {
+        var variant = style switch
+        {
+            TextStyle.Display => " md-display",
+            TextStyle.Headline => " md-headline",
+            TextStyle.TitleLarge => " md-title-lg",
+            TextStyle.Title => " md-title",
+            TextStyle.Lead => " md-lead",
+            TextStyle.Label => " md-label",
+            TextStyle.Small => " md-text-sm",
+            TextStyle.Caption => " md-text-xs",
+            _ => string.Empty,
+        };
+        return ("md-typography" + variant + " " + className).Trim();
+    }
+}
