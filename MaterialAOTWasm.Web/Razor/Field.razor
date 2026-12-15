@@ -1,0 +1,47 @@
+@* A label and a helper or error line around any content, as markup you own. *@
+<div class="@Css" @attributes="Attributes">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <span class="md-field-wrap__label">@Label</span>
+    }
+    @ChildContent
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <span class="md-field-wrap__support">@Error</span>
+    }
+    else if (!string.IsNullOrEmpty(Supporting))
+    {
+        <span class="md-field-wrap__support">@Supporting</span>
+    }
+</div>
+
+@code {
+    /// <summary>The label above the content.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>A short hint under the content.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the content. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>The content inside the field.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-field-wrap";
+            if (!string.IsNullOrEmpty(Error)) css += " md-field-wrap--error";
+            return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
+        }
+    }
+}

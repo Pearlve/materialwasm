@@ -1,5 +1,5 @@
 @* A Material 3 breadcrumb trail, as markup you own. The behavior stays in the package. *@
-<nav class="md-breadcrumbs" aria-label="@Label" @attributes="Attributes">
+<nav class="md-breadcrumbs@(MaterialControl.SizeCss(Size))" aria-label="@Label" @attributes="Attributes">
     <ol class="md-breadcrumbs__list">
         @for (var i = 0; i < Labels.Count; i++)
         {
@@ -23,6 +23,7 @@
 </nav>
 
 @code {
+    /// <summary>The text of each step, from the start to this page.</summary>
     [Parameter] public IReadOnlyList<string> Labels { get; set; } = new List<string>();
 
     /// <summary>One target id for each label. A null entry draws plain text.</summary>
@@ -31,8 +32,13 @@
     /// <summary>The arrow between items: <c>Separator="@((MarkupString)Icons.Svg("chevron_right"))"</c>.</summary>
     [Parameter] public MarkupString? Separator { get; set; }
 
+    /// <summary>The name of the trail for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "Breadcrumb";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

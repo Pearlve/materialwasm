@@ -1,4 +1,5 @@
 @* A transient status message, as markup you own. The behavior stays in the package. *@
+@using MaterialWasm
 <div class="@Css" role="status" aria-live="polite" @attributes="Attributes">
     <span class="md-snackbar__message">@Message</span>
     @if (ActionLabel is not null)
@@ -8,26 +9,56 @@
 </div>
 
 @code {
+    /// <summary>The text of the message.</summary>
     [Parameter] public string Message { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The text on the action button. Null shows no button.</summary>
     [Parameter] public string? ActionLabel { get; set; }
 
     /// <summary>True while the message shows; the page adds the open class.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>How long the message shows, in milliseconds. 0 keeps it on the page.</summary>
+    [Parameter] public int Timeout { get; set; } = 4200;
+
     /// <summary>Reports the new state when the action button or the time-out hides it.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>Runs when the user presses the action button.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnAction { get; set; }
 
+    /// <summary>Runs when the message leaves the page, by the action or by the time-out.</summary>
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Open ? "md-snackbar md-snackbar--open" : "md-snackbar";
+    private bool _timing;
+
+    private string Css => (Open ? "md-snackbar md-snackbar--open" : "md-snackbar") + MaterialControl.SizeCss(Size);
+
+    /// <summary>Hides the message by itself, as the C# control does.</summary>
+    protected override void OnParametersSet()
+    {
+        if (!Open || _timing || Timeout <= 0) return;
+        _timing = true;
+        Dom.After(Timeout, async () =>
+        {
+            _timing = false;
+            await OpenChanged.InvokeAsync(false);
+            await OnDismiss.InvokeAsync();
+            StateHasChanged();
+        });
+    }
 
     private async Task ActionClicked(MouseEventArgs args)
     {
         await OnAction.InvokeAsync(args);
         await OpenChanged.InvokeAsync(false);
+        await OnDismiss.InvokeAsync();
     }
 }

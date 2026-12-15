@@ -1,6 +1,7 @@
 @* A Material 3 pagination bar, as markup you own. The behavior stays in the package. *@
-<nav class="md-pagination" aria-label="Pagination" @attributes="Attributes">
-    <button class="md-icon-button" type="button" aria-label="Previous page" @onclick="e => Previous()">
+<nav class="md-pagination@(MaterialControl.SizeCss(Size))" aria-label="Pagination" @attributes="Attributes">
+    <button class="md-icon-button" type="button" aria-label="Previous page"
+            aria-disabled="@(Current <= 1 ? "true" : "false")" @onclick="e => Previous()">
         @if (PreviousIcon is not null)
         {
             <span class="md-icon">@PreviousIcon</span>
@@ -16,7 +17,8 @@
             <span class="md-pagination__label">@number</span>
         </button>
     }
-    <button class="md-icon-button" type="button" aria-label="Next page" @onclick="e => Next()">
+    <button class="md-icon-button" type="button" aria-label="Next page"
+            aria-disabled="@(Current >= Pages ? "true" : "false")" @onclick="e => Next()">
         @if (NextIcon is not null)
         {
             <span class="md-icon">@NextIcon</span>
@@ -25,7 +27,11 @@
 </nav>
 
 @code {
+    /// <summary>The number of pages.</summary>
     [Parameter] public int Pages { get; set; } = 1;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>The page shown now, counted from 1.</summary>
     [Parameter] public int Current { get; set; } = 1;
@@ -36,8 +42,10 @@
     /// <summary>An icon you pass in: <c>PreviousIcon="@((MarkupString)Icons.Svg("arrow_back"))"</c>.</summary>
     [Parameter] public MarkupString? PreviousIcon { get; set; }
 
+    /// <summary>An icon you pass in for the next arrow.</summary>
     [Parameter] public MarkupString? NextIcon { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

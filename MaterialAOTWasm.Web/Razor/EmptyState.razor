@@ -1,5 +1,5 @@
 @* A centered placeholder for a collection with no content, as markup you own. *@
-<div class="md-empty" @attributes="Attributes">
+<div class="md-empty@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @if (Icon is not null)
     {
         <div class="md-empty__icon">@Icon</div>
@@ -13,8 +13,13 @@
 </div>
 
 @code {
+    /// <summary>The heading of the note.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The text under the heading.</summary>
     [Parameter] public string Body { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("inbox"))"</c>.</summary>
@@ -23,6 +28,7 @@
     /// <summary>The button that starts the empty collection.</summary>
     [Parameter] public RenderFragment? Action { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

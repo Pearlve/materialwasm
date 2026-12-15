@@ -5,7 +5,7 @@
 *@
 @if (Open)
 {
-    <dialog class="md-palette" aria-label="@Placeholder" @attributes="Attributes">
+    <dialog class="md-palette@(MaterialControl.SizeCss(Size))" open="@Open" aria-label="@Placeholder" @onkeydown="KeyDown" @attributes="Attributes">
         <div class="md-palette__box">
             <label class="md-field md-field--outlined md-field--leading">
                 <div class="md-field__body">
@@ -35,12 +35,16 @@
 }
 
 @code {
+    /// <summary>The hint text in the search field.</summary>
     [Parameter] public string Placeholder { get; set; } = "Type a command";
 
+    /// <summary>The commands the palette lists.</summary>
     [Parameter] public IReadOnlyList<PaletteItem> Items { get; set; } = Array.Empty<PaletteItem>();
 
+    /// <summary>Shows the palette when true.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Runs with the command the user picked. The page closes the palette.</summary>
@@ -49,6 +53,10 @@
     /// <summary>An icon you pass in for the search field.</summary>
     [Parameter] public MarkupString? SearchIcon { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -85,5 +93,11 @@
     private async Task RunAsync(PaletteItem item)
     {
         await OnRun.InvokeAsync(item);
+    }
+
+    /// <summary>Escape closes the palette through the same callback as a command.</summary>
+    private async Task KeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") await OpenChanged.InvokeAsync(false);
     }
 }

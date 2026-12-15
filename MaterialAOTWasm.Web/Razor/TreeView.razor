@@ -5,10 +5,26 @@
     /// <summary>Extra classes for the tree, as the C# control takes them.</summary>
     [Parameter] public string Class { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>True makes every row shorter, so more of the tree shows.</summary>
+    [Parameter] public bool Dense { get; set; }
+
+    /// <summary>The tree items of the tree.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => string.IsNullOrEmpty(Class) ? "md-tree" : "md-tree " + Class;
+    private string Css
+    {
+        get
+        {
+            var css = string.IsNullOrEmpty(Class) ? "md-tree" : "md-tree " + Class;
+            if (Dense) css += " md-tree--dense";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
 }

@@ -31,22 +31,34 @@
     /// <summary>"elevated", "filled" or "outlined".</summary>
     [Parameter] public string Variant { get; set; } = "elevated";
 
+    /// <summary>The heading of the card.</summary>
     [Parameter] public string? Title { get; set; }
 
+    /// <summary>The line under the heading.</summary>
     [Parameter] public string? Subtitle { get; set; }
 
+    /// <summary>The text in the body of the card.</summary>
     [Parameter] public string? Body { get; set; }
 
+    /// <summary>The address of the image at the top of the card.</summary>
     [Parameter] public string? ImageSrc { get; set; }
 
+    /// <summary>The text for screen readers that describes the image.</summary>
     [Parameter] public string ImageAlt { get; set; } = string.Empty;
 
+    /// <summary>Your own markup at the top of the card, in place of the image.</summary>
     [Parameter] public RenderFragment? Media { get; set; }
 
+    /// <summary>The content of the card.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-card md-card--" + (Variant is "filled" or "outlined" ? Variant : "elevated");
+    private string Css =>
+        "md-card md-card--" + (Variant is "filled" or "outlined" ? Variant : "elevated") + MaterialControl.SizeCss(Size);
 }

@@ -5,14 +5,21 @@
     /// <summary>"text", "circle" or "rect".</summary>
     [Parameter] public string Shape { get; set; } = "text";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The width of the placeholder, as a CSS length.</summary>
     [Parameter] public string? Width { get; set; }
 
+    /// <summary>The height of the placeholder, as a CSS length.</summary>
     [Parameter] public string? Height { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-skeleton md-skeleton--" + (Shape is "circle" or "rect" ? Shape : "text");
+    private string Css =>
+        "md-skeleton md-skeleton--" + (Shape is "circle" or "rect" ? Shape : "text") + MaterialControl.SizeCss(Size);
 
     private string? Style
     {

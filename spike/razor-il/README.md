@@ -100,11 +100,13 @@ passes, an `OnClick` callback and child content:
 <button class="@Css" disabled="@Disabled" @attributes="Attributes" @onclick="OnClick">@ChildContent</button>
 ```
 
-`PageRenderer` takes any `ComponentBase`, so the app mounts the copied control
-under `#copied` beside the counter:
+`PageRenderer` takes any `ComponentBase`, so the page shows the copied control
+under the counter. One page holds one renderer: a second renderer on the same
+page puts the first page away, so the copied button rides in the page's tree
+and no `#copied` div is needed:
 
 ```html
-<div id="copied"><div><button class="md-button" aria-label="Save the form">Save</button></div></div>
+<div class="counter">…<button class="md-button" aria-label="Save the form">Save</button></div>
 ```
 
 Open the page with `?copy` to click it. The log shows

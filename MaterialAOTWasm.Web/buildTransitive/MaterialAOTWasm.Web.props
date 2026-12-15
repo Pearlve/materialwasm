@@ -11,6 +11,14 @@
     add` leaves the property out, so only the copied file is compiled.
   -->
 
+  <!--
+    The runtime and the build steps of the base project travel in this package
+    too, so an app references this package alone. They keep their own names,
+    because NuGet imports only the props and targets named after the package.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.props')" />
+
   <ItemGroup Condition="'$(MaterialRazorLibrary)' == 'true'">
     <MaterialRazorFile Include="$(MSBuildThisFileDirectory)..\Razor\*.razor">
       <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>

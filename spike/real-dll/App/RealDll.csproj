@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A spike: the real Microsoft.AspNetCore.Components assembly, a renderer of
+       our own over dom.js, no Blazor, no Mono. The component is written in C#
+       with the real RenderTreeBuilder, so the Razor compiler is not in the way
+       of this test. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>realdll</AssemblyName>
+    <RootNamespace>RealDll</RootNamespace>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SelfContained>true</SelfContained>
+    <!-- Native compilation trims always. The real renderer finds the component
+         and its properties by reflection, so the component assembly and ours are
+         rooted whole, and the linker keeps their metadata. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <EmccExtraArgs>-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
+    <StackTraceSupport>false</StackTraceSupport>
+    <DisableAutoWasmPublishApp>true</DisableAutoWasmPublishApp>
+    <NativeDebugSymbols>false</NativeDebugSymbols>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <!-- This app has no Mono runtime pack, so the wasm SDK must not build it. -->
+    <WasmBuildNative>false</WasmBuildNative>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Microsoft.AspNetCore.Components" />
+    <TrimmerRootAssembly Include="RealDll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <!-- The DOM layer of the product, unchanged: the back end and its facade. -->
+    <Compile Include="../../../MaterialWasm/Dom/DomNode.cs" />
+    <Compile Include="../../../MaterialWasm/Reactive/Signal.cs" />
+    <Compile Include="../../../MaterialWasm/Dom/RowTable.cs" />
+    <Compile Include="../../../MaterialWasm/Dom/MaterialIcons.cs" />
+    <Compile Include="../../../MaterialAOTWasm/Dom/DomBackendAot.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The two link settings the product targets file makes: dom.js joins the
+       module, and a P/Invoke to "__Internal" resolves inside it. -->
+  <ItemGroup>
+    <DirectPInvoke Include="__Internal" />
+    <LinkerArg Include="--js-library=$(MaterialDomJs)" />
+  </ItemGroup>
+
+</Project>

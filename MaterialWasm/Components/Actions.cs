@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MaterialWasm;
 
@@ -219,6 +220,45 @@ public sealed class SplitButton
     public SplitButton Size(ControlSize size)
     {
         ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+}
+
+/// <summary>A row of buttons that share one variant and size, joined at the edges.</summary>
+public sealed class ButtonGroup
+{
+    private readonly ButtonVariant _variant;
+    private readonly List<Button> _buttons = new();
+
+    public DomNode Root { get; }
+
+    public ButtonGroup(ButtonVariant variant = ButtonVariant.Outlined, bool vertical = false)
+    {
+        _variant = variant;
+        Root = Dom.Div("md-button-group");
+        if (vertical) Root.Class("md-button-group--vertical");
+    }
+
+    /// <summary>Adds a button to the end of the group.</summary>
+    public ButtonGroup Add(string label, Action? onClick = null, string? icon = null)
+    {
+        var button = new Button(label, _variant, onClick, icon);
+        _buttons.Add(button);
+        Root.Add(button.Root);
+        return this;
+    }
+
+    /// <summary>Makes the group fill the width of its box. Each button shares the width.</summary>
+    public ButtonGroup FullWidth()
+    {
+        Root.Class("md-button-group--full");
+        return this;
+    }
+
+    /// <summary>Sets the size of every button in the group.</summary>
+    public ButtonGroup Size(ControlSize size)
+    {
+        foreach (var button in _buttons) button.Size(size);
         return this;
     }
 }

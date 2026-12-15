@@ -18,6 +18,7 @@
     <input class="md-input" type="text" @bind="Name" @bind:event="oninput" />
     <p class="greeting">Hello, @Name</p>
     <button class="md-button" @onclick="Raise">Add</button>
+    @Extra
 </div>
 
 @code {
@@ -26,6 +27,9 @@
     private int Value { get; set; } = 3;
 
     [Parameter] public string Name { get; set; } = "world";
+
+    /// <summary>A control under the page, as the copied button is.</summary>
+    [Parameter] public RenderFragment? Extra { get; set; }
 
     private string[] Tags { get; } = { "alpha", "beta" };
 

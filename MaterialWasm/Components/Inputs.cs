@@ -57,6 +57,13 @@ public sealed class TextField
         return this;
     }
 
+    /// <summary>Puts a node inside the field, after the label, as a trailing action.</summary>
+    public TextField Trailing(DomNode node)
+    {
+        _body.Add(node);
+        return this;
+    }
+
     public TextField Name(string name)
     {
         Input.SetAttr("name", name);
@@ -751,9 +758,14 @@ public sealed class FileField
         return this;
     }
 
+    /// <summary>
+    /// Marks the picker as required: the input carries the attribute and the
+    /// label carries the star.
+    /// </summary>
     public FileField Required()
     {
-        Input.SetAttr("required", "");
+        Input.SetAttr("required", "").Aria("required", "true");
+        Root.Class("md-upload--required");
         return this;
     }
 

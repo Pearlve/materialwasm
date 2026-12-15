@@ -1,6 +1,6 @@
 @* A Material 3 tree row, as markup you own. The behavior stays in the package. *@
 <li class="@Css">
-    <button type="button" class="md-tree__row" aria-expanded="@(IsOpen ? "true" : "false")" @attributes="Attributes" @onclick="(e) => RowClicked()">
+    <button type="button" class="md-tree__row" aria-expanded="@(IsOpen ? "true" : "false")" @attributes="Attributes" @onclick="(e) => RowClicked()" @ondblclick="(e) => Activated()">
         @if (ChildContent is not null)
         {
             <span class="md-tree__caret">@CaretIcon</span>
@@ -10,11 +10,16 @@
             <span class="md-icon">@Icon</span>
         }
         <span class="md-tree__label">@Label</span>
+        @if (!string.IsNullOrEmpty(EndText))
+        {
+            <span class="md-tree__end">@EndText</span>
+        }
     </button>
     <ul class="md-tree__group" role="group">@ChildContent</ul>
 </li>
 
 @code {
+    /// <summary>The text of the node.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("folder"))"</c>.</summary>
@@ -23,7 +28,11 @@
     /// <summary>An icon you pass in for the caret. The C# control uses a chevron.</summary>
     [Parameter] public MarkupString? CaretIcon { get; set; }
 
+    /// <summary>Shows the children when true.</summary>
     [Parameter] public bool Open { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs when the row opens or closes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OnToggle { get; set; }
@@ -31,22 +40,64 @@
     /// <summary>Runs on every click of this row.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnSelect { get; set; }
 
+    /// <summary>Runs on a double click of this row, as the C# row does.</summary>
+    [Parameter] public EventCallback OnActivate { get; set; }
+
+    /// <summary>True marks the row as the one the user picked.</summary>
+    [Parameter] public bool Selected { get; set; }
+
+    /// <summary>True keeps the row from opening.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>A short note at the end of the row, such as a count.</summary>
+    [Parameter] public string? EndText { get; set; }
+
     /// <summary>Rows of your own, for children, and other content below the row.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private bool _open;
+    private bool _started;
 
-    private bool IsOpen => _open || Open;
+    private bool IsOpen => _open;
 
-    private string Css => "md-tree__item" + (IsOpen ? " md-tree__item--open" : string.Empty);
+    /// <summary>The row starts from <c>Open</c> and then keeps its own state.</summary>
+    protected override void OnParametersSet()
+    {
+        if (_started) return;
+        _open = Open;
+        _started = true;
+    }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-tree__item";
+            if (IsOpen) css += " md-tree__item--open";
+            if (Selected) css += " md-tree__item--selected";
+            if (Disabled) css += " md-tree__item--disabled";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
+
+    private void Activated()
+    {
+        OnActivate.InvokeAsync();
+    }
 
     private void RowClicked()
     {
+        if (Disabled) return;
+
         _open = !IsOpen;
         OnToggle.InvokeAsync(_open);
         OnSelect.InvokeAsync(default!);
+
+        // The row keeps its own open state, so it draws again without the page.
+        StateHasChanged();
     }
 }

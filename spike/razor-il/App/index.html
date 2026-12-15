@@ -8,8 +8,8 @@
 </head>
 <body style="margin: 0;">
     <div id="app"></div>
-    <!-- The control `material add button --razor` copied into the project. -->
-    <div id="copied" style="padding: 0 16px 16px;"></div>
+    <!-- The control `material add button --razor` copied into the project
+         shows at the end of the page, because one page holds one renderer. -->
     <pre id="log" style="font: 12px monospace; color: #555; padding: 16px;"></pre>
     <script>
         var Module = {
@@ -48,7 +48,7 @@
         if (location.search.indexOf("copy") >= 0) {
             var copytries = 0;
             var copytimer = setInterval(function () {
-                var button = document.querySelector("#copied button");
+                var button = document.querySelector("#app [aria-label='Save the form']");
                 if (button) {
                     clearInterval(copytimer);
                     document.getElementById("log").textContent += "[page] clicked the copied button: " + button.textContent + "\n";

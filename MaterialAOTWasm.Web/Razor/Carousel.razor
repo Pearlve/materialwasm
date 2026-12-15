@@ -1,5 +1,5 @@
 @* A Material 3 carousel, as markup you own. The behavior stays in the package. *@
-<div class="md-carousel" @attributes="Attributes">
+<div class="md-carousel@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-carousel__viewport">
         @for (var i = 0; i < Slides.Count; i++)
         {
@@ -36,6 +36,7 @@
     /// <summary>The slide that shows first. It counts from 0.</summary>
     [Parameter] public int ActiveIndex { get; set; }
 
+    /// <summary>True shows the previous and next arrows.</summary>
     [Parameter] public bool ShowControls { get; set; } = true;
 
     /// <summary>Runs when another slide shows, with its number.</summary>
@@ -44,8 +45,13 @@
     /// <summary>An icon you pass in for the two arrows. The C# control uses arrow icons.</summary>
     [Parameter] public MarkupString? PreviousIcon { get; set; }
 
+    /// <summary>An icon you pass in for the next arrow.</summary>
     [Parameter] public MarkupString? NextIcon { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

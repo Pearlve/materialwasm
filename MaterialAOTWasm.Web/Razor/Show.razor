@@ -7,15 +7,21 @@
     /// <summary>"above" shows the content at the breakpoint and wider; "below" shows it under the breakpoint.</summary>
     [Parameter] public string Mode { get; set; } = "above";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>"small", "medium" or "large".</summary>
     [Parameter] public string Breakpoint { get; set; } = "medium";
 
+    /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css =>
         "md-show--" + (Mode == "below" ? "below-" : "above-") +
-        (Breakpoint is "small" or "large" ? Breakpoint : "medium");
+        (Breakpoint is "small" or "large" ? Breakpoint : "medium") +
+        MaterialControl.SizeCss(Size);
 }

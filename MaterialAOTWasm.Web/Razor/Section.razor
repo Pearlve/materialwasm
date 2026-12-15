@@ -4,15 +4,22 @@
 </section>
 
 @code {
+    /// <summary>The id of the section, for a link or an anchor.</summary>
     [Parameter] public string? Id { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Any extra class.</summary>
     [Parameter] public string? ClassName { get; set; }
 
+    /// <summary>The content of the section.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => string.IsNullOrEmpty(ClassName) ? "md-section" : "md-section " + ClassName;
+    private string Css =>
+        (string.IsNullOrEmpty(ClassName) ? "md-section" : "md-section " + ClassName) + MaterialControl.SizeCss(Size);
 }

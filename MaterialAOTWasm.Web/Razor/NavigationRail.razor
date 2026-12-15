@@ -1,5 +1,5 @@
 @* A Material 3 navigation rail, as markup you own. The behavior stays in the package. *@
-<nav class="md-rail" aria-label="@Label" @attributes="Attributes">
+<nav class="md-rail@(MaterialControl.SizeCss(Size))" aria-label="@Label" @attributes="Attributes">
     <div class="md-rail__header">@Header</div>
     <div class="md-rail__items">
         @if (Items is not null)
@@ -26,17 +26,25 @@
     /// <summary>One destination. The icon is markup: <c>new NavigationRailItem("Home", "home", (MarkupString)Icons.Svg("home"))</c>.</summary>
     public sealed record NavigationRailItem(string Label, string TargetId, MarkupString? Icon = null, bool Active = false);
 
+    /// <summary>The items of the rail.</summary>
     [Parameter] public IReadOnlyList<NavigationRailItem>? Items { get; set; }
 
+    /// <summary>The name of the rail for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "Navigation rail";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The content at the top of the rail.</summary>
     [Parameter] public RenderFragment? Header { get; set; }
 
+    /// <summary>The content at the bottom of the rail.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
 
     /// <summary>Runs when a destination is chosen, with its target id.</summary>
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

@@ -1,6 +1,6 @@
 @* One list of links, a rail on a wide page and a bottom bar on a narrow one, as
    markup you own. The switch is CSS, so there is no resize handler. *@
-<div class="md-responsive-nav" @attributes="Attributes">
+<div class="md-responsive-nav@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-show--above-medium">
         <nav class="md-rail" aria-label="@Label">
             <div class="md-rail__header"></div>
@@ -51,13 +51,19 @@
     /// <summary>One destination. The icon is markup: <c>new ResponsiveNavItem("Home", "home", (MarkupString)Icons.Svg("home"))</c>.</summary>
     public sealed record ResponsiveNavItem(string Label, string TargetId, MarkupString? Icon = null, bool Active = false);
 
+    /// <summary>The items of the navigation.</summary>
     [Parameter] public IReadOnlyList<ResponsiveNavItem>? Items { get; set; }
 
+    /// <summary>The name of the navigation for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "Navigation";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs when a destination is chosen, with its target id.</summary>
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

@@ -10,12 +10,17 @@
     /// <summary>True for a bar that runs without a value.</summary>
     [Parameter] public bool Indeterminate { get; set; }
 
+    /// <summary>The name of the bar for screen readers.</summary>
     [Parameter] public string? Label { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Indeterminate ? "md-progress md-progress--indeterminate" : "md-progress";
+    private string Css => (Indeterminate ? "md-progress md-progress--indeterminate" : "md-progress") + MaterialControl.SizeCss(Size);
 
     private int Clamped => Value < 0 ? 0 : Value > 100 ? 100 : Value;
 

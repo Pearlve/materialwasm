@@ -104,6 +104,7 @@ public sealed class NavigationDrawer
     private readonly DomNode _scrim;
     private readonly List<DomNode> _items = new();
     private bool _open;
+    private Action<bool>? _toggled;
 
     public DomNode Root { get; }
 
@@ -162,20 +163,32 @@ public sealed class NavigationDrawer
         return item;
     }
 
-    public void Open()
+    /// <summary>True while the drawer is open and its scrim shows.</summary>
+    public bool IsOpen => _open;
+
+    /// <summary>Runs when the drawer opens or closes, with the new state.</summary>
+    public NavigationDrawer OnToggle(Action<bool> handler)
     {
-        _open = true;
-        Root.Class("md-drawer--open");
-        _scrim.Class("md-scrim--open");
-        Root.Aria("hidden", "false");
+        _toggled = handler;
+        return this;
     }
 
-    public void Close()
+    public void Open() => Shown(true);
+
+    public void Close() => Shown(false);
+
+    /// <summary>Expands or collapses the drawer, and reports the change once.</summary>
+    private void Shown(bool open)
     {
-        _open = false;
-        Root.RemoveClass("md-drawer--open");
-        _scrim.RemoveClass("md-scrim--open");
-        Root.Aria("hidden", "true");
+        var changed = _open != open;
+        _open = open;
+        Root.ToggleClass("md-drawer--open", open);
+        _scrim.ToggleClass("md-scrim--open", open);
+        Root.Aria("hidden", open ? "false" : "true");
+
+        // A call that leaves the state as it was is no change, so the page hears
+        // nothing: a handler that opens the drawer again cannot loop.
+        if (changed) _toggled?.Invoke(open);
     }
 
     /// <summary>
@@ -206,6 +219,12 @@ public static class Divider
     public static DomNode Create(string className = "") => Dom.Div(("md-divider " + className).Trim());
 }
 
+/// <summary>A gap that fills the free space of a row or a stack.</summary>
+public static class Spacer
+{
+    public static DomNode Create(string className = "") => Dom.Div(("md-spacer " + className).Trim());
+}
+
 /// <summary>A padded page section with a consistent vertical rhythm.</summary>
 public sealed class Section
 {
@@ -228,6 +247,108 @@ public sealed class Section
 public static class Container
 {
     public static DomNode Create(string className = "") => Dom.Div(("md-container " + className).Trim());
+}
+
+public enum PaperVariant
+{
+    Elevated,
+    Filled,
+    Outlined,
+}
+
+/// <summary>A plain surface panel with padding, for one group of content.</summary>
+public sealed class Paper
+{
+    public DomNode Root { get; }
+
+    public Paper(PaperVariant variant = PaperVariant.Elevated, string className = "")
+    {
+        Root = Dom.Div(("md-paper md-paper--" + VariantClass(variant) + " " + className).Trim());
+    }
+
+    public Paper Add(DomNode node)
+    {
+        Root.Add(node);
+        return this;
+    }
+
+    public Paper Add(params DomNode[] nodes)
+    {
+        Root.Add(nodes);
+        return this;
+    }
+
+    private static string VariantClass(PaperVariant variant) => variant switch
+    {
+        PaperVariant.Filled => "filled",
+        PaperVariant.Outlined => "outlined",
+        _ => "elevated",
+    };
+}
+
+/// <summary>A panel that opens and closes with a slide, for content that is not always needed.</summary>
+public sealed class Collapse
+{
+    private readonly DomNode _inner;
+    private bool _open;
+    private Action<bool>? _onToggle;
+
+    public DomNode Root { get; }
+
+    public Collapse(DomNode content, bool open = false)
+    {
+        _open = open;
+        Root = Dom.Div(open ? "md-collapse md-collapse--open" : "md-collapse");
+        Root.Aria("hidden", open ? "false" : "true");
+
+        _inner = Dom.Div("md-collapse__inner");
+        _inner.Add(content);
+        Root.Add(_inner);
+    }
+
+    /// <summary>True while the content shows.</summary>
+    public bool IsOpen => _open;
+
+    /// <summary>Adds content to the panel.</summary>
+    public Collapse Add(DomNode content)
+    {
+        _inner.Add(content);
+        return this;
+    }
+
+    /// <summary>Runs when the panel opens or closes, with the new state.</summary>
+    public Collapse OnToggle(Action<bool> handler)
+    {
+        _onToggle = handler;
+        return this;
+    }
+
+    public Collapse Open()
+    {
+        Set(true);
+        return this;
+    }
+
+    public Collapse Close()
+    {
+        Set(false);
+        return this;
+    }
+
+    public Collapse Toggle()
+    {
+        Set(!_open);
+        return this;
+    }
+
+    private void Set(bool open)
+    {
+        if (_open == open) return;
+        _open = open;
+        Root.ToggleClass("md-collapse--open", open);
+        Root.Aria("hidden", open ? "false" : "true");
+        _onToggle?.Invoke(open);
+    }
 }
 
 public enum StackDirection

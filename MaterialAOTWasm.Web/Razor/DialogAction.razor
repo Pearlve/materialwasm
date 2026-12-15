@@ -2,7 +2,11 @@
 <button type="button" class="@Css" @onclick="Clicked" @attributes="Attributes">@Label</button>
 
 @code {
+    /// <summary>The text on the button.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>True for the filled button, false for the text button.</summary>
     [Parameter] public bool Primary { get; set; }
@@ -10,10 +14,11 @@
     /// <summary>Runs when the user picks this action. The dialog closes after it.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => Primary ? "md-button md-button--filled" : "md-button md-button--text";
+    private string Css => (Primary ? "md-button md-button--filled" : "md-button md-button--text") + MaterialControl.SizeCss(Size);
 
     private Task Clicked(MouseEventArgs args) => OnClick.InvokeAsync(args);
 }

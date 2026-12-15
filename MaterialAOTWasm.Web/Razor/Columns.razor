@@ -1,15 +1,22 @@
 @* Two or more equal columns that fold to one on a narrow page, as markup you own. The behavior stays in the package. *@
-<div class="md-columns" style="--md-columns:@Count; gap:@Gap" @attributes="Attributes">
+<div class="md-columns@(MaterialControl.SizeCss(Size))" style="--md-columns:@Count; gap:@Gap" @attributes="Attributes">
     @ChildContent
 </div>
 
 @code {
+    /// <summary>The number of columns.</summary>
     [Parameter] public int Count { get; set; } = 2;
 
+    /// <summary>The space between the columns, as a CSS length.</summary>
     [Parameter] public string Gap { get; set; } = "16px";
 
+    /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

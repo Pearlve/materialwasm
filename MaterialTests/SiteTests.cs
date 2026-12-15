@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace MaterialTests;
@@ -21,7 +23,9 @@ public sealed class SiteTests
             "<ProjectReference Include=\"..\\MaterialAOTWasm.Web\\MaterialAOTWasm.Web.csproj\" />",
             project,
             StringComparison.Ordinal);
-        Assert.Contains("<MaterialRazorLibrary>true</MaterialRazorLibrary>", project, StringComparison.Ordinal);
+        // The switch holds a condition, so the real path leaves it off, and the
+        // page that stays on this repository's model keeps it on.
+        Assert.Matches("<MaterialRazorLibrary[^>]*>true</MaterialRazorLibrary>", project);
         Assert.False(
             Directory.Exists(Path.Combine(root, "MaterialAotRazorSite", "Components", "Material")),
             "The site takes the controls from the library, so it holds no copy.");
@@ -31,12 +35,58 @@ public sealed class SiteTests
     public void TheHeroCountMatchesTheControls()
     {
         var root = Root();
-        var count = Directory.GetFiles(Path.Combine(root, "MaterialAOTWasm.Web", "Razor"), "*.razor").Length - 1;
-        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "SiteInfo.cs"));
+
+        // The two files the library holds that are not a control: the names every
+        // page imports, and the parts the controls share, such as their size class
+        // and the rules of a data annotation form.
+        var shared = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "_Imports",
+            "MaterialControl",
+            "DataForm",
+            "ValidationMessage",
+        };
+
+        var count = 0;
+        foreach (var file in Directory.GetFiles(Path.Combine(root, "MaterialAOTWasm.Web", "Razor"), "*.razor"))
+        {
+            if (!shared.Contains(Path.GetFileNameWithoutExtension(file))) count++;
+        }
+
+        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
         var match = Regex.Match(info, @"ControlCount\s*=\s*(\d+)");
 
-        Assert.True(match.Success, "SiteInfo.cs names the control count.");
+        Assert.True(match.Success, "SiteInfo.razor names the control count.");
         Assert.Equal(count, int.Parse(match.Groups[1].Value));
+    }
+
+    [Fact]
+    public void TheDrawerListsEveryControl()
+    {
+        var root = Root();
+        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
+        var entries = Regex.Matches(info, "\\(\"([^\"]+)\", \"([a-z_]+)\", \"([a-z0-9-]+)\", \"([^\"]+)\"\\),");
+        var ids = new HashSet<string>();
+        var groups = new HashSet<string>();
+
+        // The C# page lists 108 cards. The library holds 119 .razor controls, and
+        // the page leaves some of them out and adds the helpers it draws itself,
+        // such as the async job card that shows a timer.
+        Assert.Equal(108, entries.Count);
+        foreach (Match entry in entries)
+        {
+            Assert.True(ids.Add(entry.Groups[3].Value), "Each control has its own card id: " + entry.Groups[3].Value);
+            groups.Add(entry.Groups[4].Value);
+        }
+
+        // The drawer puts a heading above each group of CONTROLS.md, so the
+        // groups of the entries must be the headings the drawer shows.
+        var headings = new[]
+        {
+            "Actions", "Inputs", "Selection", "Navigation", "Data display",
+            "Feedback", "Layout", "Pickers", "Lists", "Motion",
+        };
+        Assert.Equal(headings.OrderBy(name => name), groups.OrderBy(name => name));
     }
 
     [Fact]
@@ -64,6 +114,63 @@ public sealed class SiteTests
 
             Assert.NotEqual(0, code);
             Assert.Contains("does not reference MaterialAOTWasm.Base", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void TheRazorGateTakesACardWithTheSlotOfThePage()
+    {
+        // The demo sites show the card on its own, so no page puts a card with the
+        // slot of the page inside a gate. This check builds that pair with the Razor
+        // pass, as an app does, so the gate and the card must fit each other.
+        var root = Root();
+        var folder = Path.Combine(Path.GetTempPath(), "material-razor-gate-" + Guid.NewGuid().ToString("N"));
+        var pass = Path.Combine(root, "MaterialAOTWasm", "buildTransitive", "razor-pass");
+        var razor = Path.Combine(root, "MaterialAOTWasm.Web", "Razor");
+
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            // The pass, without the bin and work folders of another build.
+            foreach (var file in Directory.GetFiles(pass))
+            {
+                File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+            }
+
+            // The two controls and the names every page imports.
+            foreach (var name in new[] { "_Imports.razor", "PageGate.razor", "SignInCard.razor" })
+            {
+                File.Copy(Path.Combine(razor, name), Path.Combine(folder, name));
+            }
+
+            // The page that puts them together, with one control in the slot.
+            File.Copy(
+                Path.Combine(root, "MaterialTests", "Data", "SignInGate.razor"),
+                Path.Combine(folder, "SignInGate.razor"));
+
+            var (code, output) = Run("dotnet", "build RazorPass.csproj -c Release --nologo -v:q", folder);
+
+            Assert.True(code == 0, "A card with the slot of the page must build inside a gate.\n" + output);
+
+            // A name that finds no component falls back to plain markup with this
+            // warning, so the pair must build without it.
+            Assert.DoesNotContain("RZ10012", output, StringComparison.Ordinal);
+
+            // The generated C# gives the gate its Login and the card its Extra, so
+            // the one slot of the card sits inside a gate.
+            var page = Directory.GetFiles(
+                Path.Combine(folder, "work", "gen"), "SignInGate_razor.g.cs", SearchOption.AllDirectories);
+
+            Assert.Single(page);
+
+            var generated = File.ReadAllText(page[0]);
+            Assert.Contains("\"Login\"", generated, StringComparison.Ordinal);
+            Assert.Contains("\"Extra\"", generated, StringComparison.Ordinal);
         }
         finally
         {

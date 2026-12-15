@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One project template, `dotnet new matcontrols`, which makes an app whose
+    controls come from the MaterialAOTWasm.Controls package. Its publish output
+    is one .wasm file: no _framework folder and no managed assemblies.
+
+    The template files that only this template changes live in
+    MaterialAOTWasm.Templates/templates/matcontrols. The files it shares with the
+    other templates come from the .razor template, so the repository holds one
+    copy of each.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>MaterialAOTWasm.Controls.Template</PackageId>
+    <Authors>Pearlve</Authors>
+    <Description>Project template for a MaterialWasm app whose controls come from the MaterialAOTWasm.Controls package: dotnet new matcontrols makes a .razor page, and its publish output is one WebAssembly module.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>material;wasm;webassembly;aot;template;dotnet-new</PackageTags>
+    <Copyright>Copyright (c) 2026 MaterialWasm contributors</Copyright>
+
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <!-- The files of this template, and the files it shares with the .razor
+       template. Both land in content/templates/matcontrols. -->
+  <ItemGroup>
+    <Content Include="..\MaterialAOTWasm.Templates\templates\matcontrols\**\*"
+             Exclude="..\MaterialAOTWasm.Templates\templates\matcontrols\bin\**;..\MaterialAOTWasm.Templates\templates\matcontrols\obj\**"
+             Pack="true"
+             PackagePath="content\templates\matcontrols\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="..\MaterialAOTWasm.Templates\templates\mataotrazor\appsettings.json;..\MaterialAOTWasm.Templates\templates\mataotrazor\appsettings.*.json;..\MaterialAOTWasm.Templates\templates\mataotrazor\nuget.config;..\MaterialAOTWasm.Templates\templates\mataotrazor\publish.sh;..\MaterialAOTWasm.Templates\templates\mataotrazor\serve.py;..\MaterialAOTWasm.Templates\templates\mataotrazor\settings.js"
+             Pack="true"
+             PackagePath="content\templates\matcontrols\"
+             LinkBase="templates\matcontrols" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,122 @@
+@* The two parts every control shares: the size class on its root, and the rules a
+   form runs over its fields. A page sets one size name on every control, and the
+   message of a broken rule shows on the field it belongs to. *@
+@using System.Collections.Generic
+@using System.ComponentModel.DataAnnotations
+
+@code {
+    /// <summary>The size class a control puts on its root.</summary>
+    /// <param name="size">"small", "normal" or "large".</param>
+    public static string SizeCss(string? size) => size switch
+    {
+        "small" => " md-size--small",
+        "large" => " md-size--large",
+        _ => string.Empty,
+    };
+
+    /// <summary>
+    /// The rules of a form, one set for each field. A rule gives the message of a
+    /// broken value, or null when the value is good. A rule is a lambda, or a data
+    /// annotation such as <c>new RequiredAttribute()</c>, or a
+    /// <c>ValidationAttribute</c> you write yourself.
+    /// </summary>
+    public sealed class RuleSet
+    {
+        /// <summary>A rule of one field: the message of a broken value, or null.</summary>
+        public delegate string? Rule(object? value);
+
+        private readonly List<Entry> _fields = new();
+        private readonly Dictionary<string, string> _messages = new(StringComparer.Ordinal);
+
+        /// <summary>True when the last check found no broken rule.</summary>
+        public bool IsValid => _messages.Count == 0;
+
+        /// <summary>Adds the rules of one field, and the place its value comes from.</summary>
+        public RuleSet Field(string name, Func<object?> value, params Rule[] rules)
+        {
+            _fields.Add(new Entry(name, value, rules));
+            return this;
+        }
+
+        /// <summary>Adds the data annotations of one field, and the place its value comes from.</summary>
+        public RuleSet Annotations(string name, Func<object?> value, params ValidationAttribute[] rules)
+        {
+            var set = new Rule[rules.Length];
+            for (var i = 0; i < rules.Length; i++)
+            {
+                var rule = rules[i];
+                set[i] = valueValue => Check(rule, valueValue);
+            }
+
+            return Field(name, value, set);
+        }
+
+        /// <summary>Runs every rule on its field, and keeps the message of each broken one.</summary>
+        /// <returns>True when no rule broke.</returns>
+        public bool Validate()
+        {
+            _messages.Clear();
+
+            foreach (var field in _fields)
+            {
+                var value = field.Value();
+
+                foreach (var rule in field.Rules)
+                {
+                    if (_messages.ContainsKey(field.Name)) break;
+
+                    string? message;
+                    try
+                    {
+                        message = rule(value);
+                    }
+                    catch (Exception error)
+                    {
+                        message = error.GetType().Name;
+                    }
+
+                    if (message is not null) _messages[field.Name] = message;
+                }
+            }
+
+            return _messages.Count == 0;
+        }
+
+        /// <summary>The message of one field, or null when it broke no rule.</summary>
+        public string? Message(string name) =>
+            name is not null && _messages.TryGetValue(name, out var message) ? message : null;
+
+        /// <summary>The message of every field that broke a rule.</summary>
+        public List<string> All()
+        {
+            var list = new List<string>();
+            foreach (var pair in _messages) list.Add(pair.Value);
+            return list;
+        }
+
+        /// <summary>Runs one data annotation, and gives the message of a broken value.</summary>
+        private static string? Check(ValidationAttribute rule, object? value)
+        {
+            var result = rule.GetValidationResult(value, new ValidationContext(value ?? string.Empty) { DisplayName = "value" });
+            if (result is null || result == ValidationResult.Success) return null;
+
+            return result.ErrorMessage ?? "The value is not valid.";
+        }
+
+        private sealed class Entry
+        {
+            public Entry(string name, Func<object?> value, Rule[] rules)
+            {
+                Name = name;
+                Value = value;
+                Rules = rules;
+            }
+
+            public string Name { get; }
+
+            public Func<object?> Value { get; }
+
+            public Rule[] Rules { get; }
+        }
+    }
+}

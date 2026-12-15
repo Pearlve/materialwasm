@@ -1,0 +1,85 @@
+@* Shows one part of the page to a person who fits the rule, and another part to
+   the rest. A sign-in or a sign-out shows at once, because the control listens
+   to Session, and it stops listening when it leaves the page. The rule here
+   keeps the page tidy, and does not guard the API. *@
+@implements IDisposable
+@if (Allowed)
+{
+    @ChildContent
+}
+else if (NotAuthorized is not null)
+{
+    @NotAuthorized
+}
+
+@code {
+    /// <summary>The part that a person who fits the rule sees.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The part that the others see. With none, the control shows nothing.</summary>
+    [Parameter] public RenderFragment? NotAuthorized { get; set; }
+
+    /// <summary>The roles, with a comma or a space between them. Any one is enough.</summary>
+    [Parameter] public string? Roles { get; set; }
+
+    /// <summary>The name of a rule in <c>Policies</c>.</summary>
+    [Parameter] public string? Policy { get; set; }
+
+    private bool _allowed;
+    private bool _hooked;
+
+    /// <summary>True when the person who is signed in fits the rule now.</summary>
+    public bool Allowed => _allowed;
+
+    protected override void OnParametersSet()
+    {
+        // One listener for the life of the control, so a sign-in shows at once
+        // and no page handler has to run.
+        if (!_hooked)
+        {
+            Session.Changed += Changed;
+            _hooked = true;
+        }
+
+        _allowed = Fits();
+    }
+
+    private void Changed()
+    {
+        _allowed = Fits();
+        StateHasChanged();
+    }
+
+    /// <summary>Stops the listener, so a view that leaves the page leaves nothing behind.</summary>
+    public void Dispose()
+    {
+        if (!_hooked) return;
+
+        Session.Changed -= Changed;
+        _hooked = false;
+    }
+
+    private bool Fits()
+    {
+        if (!Session.IsAuthenticated) return false;
+
+        var roles = Roles ?? string.Empty;
+        if (roles.Length > 0)
+        {
+            var any = false;
+
+            foreach (var role in roles.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (Session.InRole(role.Trim()))
+                {
+                    any = true;
+                    break;
+                }
+            }
+
+            if (!any) return false;
+        }
+
+        return string.IsNullOrEmpty(Policy) || Session.Fits(Policy);
+    }
+}

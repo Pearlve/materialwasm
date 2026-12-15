@@ -1,5 +1,5 @@
 @* A Material 3 stat, as markup you own. The behavior stays in the package. *@
-<div class="md-stat" @attributes="Attributes">
+<div class="md-stat@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <span class="md-stat__label">@Label</span>
     <span class="md-stat__value">@Value</span>
     @if (Trend is not null)
@@ -9,15 +9,22 @@
 </div>
 
 @code {
+    /// <summary>The short name under the value.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The big text, such as a number.</summary>
     [Parameter] public string Value { get; set; } = string.Empty;
 
+    /// <summary>The short note beside the value, such as +8%.</summary>
     [Parameter] public string? Trend { get; set; }
 
     /// <summary>"neutral", "positive" or "negative".</summary>
     [Parameter] public string Tone { get; set; } = "neutral";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

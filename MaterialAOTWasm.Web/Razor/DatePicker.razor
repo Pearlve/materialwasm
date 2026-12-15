@@ -7,7 +7,8 @@
 <label class="@Css" @attributes="Attributes">
     <div class="md-field__body">
         <input class="md-field__input" type="date" placeholder=" " value="@ValueText" min="@MinText" max="@MaxText"
-               required="@Required" disabled="@Disabled" @oninput="OnInputAsync" @onchange="OnInputAsync" />
+               required="@Required" disabled="@Disabled" @oninput="OnInputAsync" @onchange="OnInputAsync"
+               @onfocus="OpenedAsync" @onblur="ClosedAsync" />
         <span class="md-field__label">@Label</span>
     </div>
     @if (Value is null)
@@ -17,32 +18,57 @@
 </label>
 
 @code {
+    /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = "Select date";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The date the field shows.</summary>
     [Parameter] public DateTime? Value { get; set; }
 
+    /// <summary>Runs with the date the user picked.</summary>
     [Parameter] public EventCallback<DateTime> ValueChanged { get; set; }
 
+    /// <summary>Runs when the browser opens its date panel, which is the focus of the field.</summary>
+    [Parameter] public EventCallback PickerOpened { get; set; }
+
+    /// <summary>Runs when the date panel closes: the field loses the focus, or a date is picked.</summary>
+    [Parameter] public EventCallback PickerClosed { get; set; }
+
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
+    /// <summary>The first date the user may pick.</summary>
     [Parameter] public DateTime? Min { get; set; }
 
+    /// <summary>The last date the user may pick.</summary>
     [Parameter] public DateTime? Max { get; set; }
 
+    /// <summary>The text the field shows when it holds no date.</summary>
     [Parameter] public string EmptyText { get; set; } = "No date selected";
 
+    /// <summary>True marks the control as required, and the form does not submit it empty.</summary>
     [Parameter] public bool Required { get; set; }
 
+    /// <summary>True makes the control unavailable, so it cannot be used.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-field md-field--outlined md-field--fixed-label" + (Required ? " md-field--required" : string.Empty);
+    private string Css => "md-field md-field--outlined md-field--fixed-label" + (Required ? " md-field--required" : string.Empty) + MaterialControl.SizeCss(Size);
 
     private string? ValueText => Value?.ToString("yyyy-MM-dd");
 
     private string? MinText => Min?.ToString("yyyy-MM-dd");
 
     private string? MaxText => Max?.ToString("yyyy-MM-dd");
+
+    private async Task OpenedAsync(FocusEventArgs args) => await PickerOpened.InvokeAsync();
+
+    private async Task ClosedAsync(FocusEventArgs args) => await PickerClosed.InvokeAsync();
 
     private async Task OnInputAsync(ChangeEventArgs e)
     {
@@ -52,5 +78,7 @@
             Value = date.Date;
             await ValueChanged.InvokeAsync(date.Date);
         }
+
+        await PickerClosed.InvokeAsync();
     }
 }

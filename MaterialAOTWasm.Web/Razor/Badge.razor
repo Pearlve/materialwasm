@@ -1,14 +1,20 @@
 @* A count badge over a child, as markup you own. *@
-<span class="md-badge-wrap" @attributes="Attributes">
+<span class="md-badge-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @ChildContent
     <span class="md-badge">@Text</span>
 </span>
 
 @code {
+    /// <summary>The text or count on the badge.</summary>
     [Parameter] public string Text { get; set; } = string.Empty;
 
+    /// <summary>The control the badge sits on.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

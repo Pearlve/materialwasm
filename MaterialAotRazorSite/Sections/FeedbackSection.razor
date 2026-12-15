@@ -8,6 +8,9 @@
     <Stack Gap="16px">
         <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" Icon="Icons.Info" />
         <Alert Title="Saved" Message="Your changes are on the server." Severity="success" Icon="Icons.Check" />
+        <Alert Title="Outlined" Message="A quieter edge for a second message." Severity="warning" Variant="outlined" Icon="Icons.Info" />
+        <Alert Title="Filled" Message="A loud message that stops the user." Severity="error" Variant="filled" Icon="Icons.Info" ShowCloseIcon="true" />
+        <Alert Title="Dense" Message="One line of text, close to the content." Severity="info" Dense="true" Square="true" Icon="Icons.Info" />
 
         <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success" Icon="Icons.Check">
             <Actions>
@@ -19,11 +22,31 @@
             <Avatar Initials="AD" />
             <Avatar Icon="Icons.Person" />
             <Badge Text="3">
-                <Button Variant="text">Inbox</Button>
+                <Button Variant="text" OnClick="InboxClicked">Inbox</Button>
             </Badge>
-            <Tooltip Text="Delete the draft">
-                <Button Variant="text">Hover me</Button>
+            <Tooltip Text="Delete the draft" Arrow="true">
+                <Button Variant="text" OnClick="HoverClicked">Hover me</Button>
             </Tooltip>
+            <Tooltip Text="Below the button" Placement="bottom">
+                <Button Variant="text" OnClick="HoverClicked">Below</Button>
+            </Tooltip>
+            <Tooltip Text="It waits 400 ms" Delay="400">
+                <Button Variant="text" OnClick="HoverClicked">Slow tip</Button>
+            </Tooltip>
+            <Button Variant="tonal" OnClick="OverlayOpened">Show the overlay</Button>
+            @if (_overlay)
+            {
+                <Overlay Open="true" Placement="center" OnClose="OverlayClosed" ZIndex="180">
+                    <p class="md-text">A layer above the page. A click on the dim closes it.</p>
+                </Overlay>
+            }
+            <p class="site-note">Overlay: @(_overlay ? "open" : "closed")</p>
+            <Button Variant="text" OnClick="OverlayToggled">Toggle the overlay</Button>
+            <Overlay Open="@_overlay2" OnClose="OverlayClosed2">
+                <p class="md-text">This layer stays on the page, and the page turns Open off.</p>
+            </Overlay>
+            <p class="site-note">Overlay closes: @_overlayCloses</p>
+            <span class="site-value">@_lastAction</span>
         </Stack>
 
         <Stack Gap="8px">
@@ -38,7 +61,7 @@
 
         <EmptyState Title="No drafts" Body="A draft you start shows here." Icon="Icons.Folder">
             <Action>
-                <Button>New draft</Button>
+                <Button OnClick="DraftClicked">New draft</Button>
             </Action>
         </EmptyState>
 
@@ -51,7 +74,7 @@
         </Stack>
 
         <Stack Direction="horizontal" Gap="8px">
-            <Menu Open="_menuOpen" OpenChanged="MenuChanged">
+            <Menu Open="@_menuOpen" OpenChanged="MenuChanged">
                 <Trigger>
                     <Button Variant="outlined" OnClick="ToggleMenu">Actions</Button>
                 </Trigger>
@@ -63,12 +86,12 @@
                 </ChildContent>
             </Menu>
 
-            <ContextMenu Open="_contextOpen" OpenChanged="ContextChanged">
+            <ContextMenu Open="@_contextOpen" OpenChanged="ContextChanged">
                 <button class="md-menu__item" type="button" @onclick="Copy">Copy</button>
                 <button class="md-menu__item" type="button" @onclick="Paste">Paste</button>
             </ContextMenu>
 
-            <Popover Open="_popoverOpen" OpenChanged="PopoverChanged">
+            <Popover Open="@_popoverOpen" OpenChanged="PopoverChanged">
                 <Anchor>
                     <Button Variant="text">Show the panel</Button>
                 </Anchor>
@@ -78,9 +101,9 @@
             </Popover>
         </Stack>
 
-        <Snackbar Message="@_last" ActionLabel="Undo" Open="_snackOpen" OpenChanged="SnackChanged" OnAction="Undo" />
+        <Snackbar Message="@_last" ActionLabel="Undo" Open="@_snackOpen" OpenChanged="SnackChanged" OnAction="Undo" />
 
-        <Dialog Title="Rename the file" Open="_dialogOpen" OpenChanged="DialogChanged">
+        <Dialog Title="Rename the file" Open="@_dialogOpen" OpenChanged="DialogChanged">
             <ChildContent>
                 <p class="md-text">The new name shows in the list.</p>
             </ChildContent>
@@ -90,7 +113,7 @@
             </Actions>
         </Dialog>
 
-        <BottomSheet Title="Share" Open="_sheetOpen" OpenChanged="SheetChanged">
+        <BottomSheet Title="Share" Open="@_sheetOpen" OpenChanged="SheetChanged">
             <ChildContent>
                 <p class="md-text">Send the link to a teammate.</p>
             </ChildContent>
@@ -99,7 +122,7 @@
             </Actions>
         </BottomSheet>
 
-        <SideSheet Title="Filters" Side="end" Open="_sideOpen" OpenChanged="SideChanged">
+        <SideSheet Title="Filters" Side="end" Open="@_sideOpen" OpenChanged="SideChanged">
             <ChildContent>
                 <p class="md-text">Pick the rows the table shows.</p>
             </ChildContent>
@@ -108,16 +131,31 @@
             </Actions>
         </SideSheet>
 
-        <Confirm Title="Delete the draft?" Message="This cannot be undone." Open="_confirmOpen"
+        <Confirm Title="Delete the draft?" Message="This cannot be undone." Open="@_confirmOpen"
                  OpenChanged="ConfirmChanged" OnConfirm="Confirmed" OnCancel="Cancelled" />
 
-        <CommandPalette Open="_paletteOpen" OpenChanged="PaletteChanged" Items="PaletteItems"
+        <CommandPalette Open="@_paletteOpen" OpenChanged="PaletteChanged" Items="PaletteItems"
                         OnRun="Ran" SearchIcon="Icons.Search" />
     </Stack>
+        <h3>Dialog and snackbar services</h3>
+        <p>Two services. The page calls one from any handler, and one host on the page shows the result.</p>
+        <div class="md-row">
+            <Button Label="Open a dialog" OnClick="OpenFromService" />
+            <Button Label="Show a snackbar" Variant="outlined" OnClick="SnackFromService" />
+        </div>
+        <DialogHost />
+        <SnackbarHost />
+
     </Container>
 </Section>
 
 @code {
+    private void OpenFromService(MouseEventArgs args) =>
+        DialogHost.Show("Publish the site?", "The build is ready. This dialog came from a service call.", "Publish");
+
+    private void SnackFromService(MouseEventArgs args) =>
+        SnackbarHost.Show("The site is published.", "Undo");
+
     private bool _dialogOpen;
     private bool _sheetOpen;
     private bool _sideOpen;
@@ -137,6 +175,31 @@
     };
 
     private void BannerAction(MouseEventArgs args) => _last = "You picked View.";
+
+    private string _lastAction = string.Empty;
+
+    private void InboxClicked(MouseEventArgs args) => _lastAction = "Inbox opened.";
+
+    private void HoverClicked(MouseEventArgs args) => _lastAction = "Draft deleted.";
+
+    private bool _overlay;
+
+    private void OverlayOpened(MouseEventArgs args) => _overlay = true;
+
+    private void OverlayClosed() => _overlay = false;
+
+    private bool _overlay2;
+    private int _overlayCloses;
+
+    private void OverlayToggled(MouseEventArgs args) => _overlay2 = !_overlay2;
+
+    private void OverlayClosed2()
+    {
+        _overlayCloses++;
+        _overlay2 = false;
+    }
+
+    private void DraftClicked(MouseEventArgs args) => _lastAction = "New draft started.";
 
     private void OpenDialog(MouseEventArgs args) => _dialogOpen = true;
 

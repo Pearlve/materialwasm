@@ -82,7 +82,7 @@ internal static class Catalog
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 98 cards exist. Dom.After
+        // shows its heading and the drawer before the 108 cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +126,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 98 live controls
+        // The preview waits for the first open. A page of 108 live controls
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -275,6 +275,14 @@ page.Add(path.Root);"),
     ""Save"", ButtonVariant.Filled, () => Ui.Notify(""Saved.""));
 page.Add(save.Root);"),
 
+        new Entry("button-group", "widgets", "Button group",
+            "A row of buttons joined at the edges with one shared variant and size.",
+            () => ButtonGroupPreview(),
+            @"var group = new ButtonGroup(ButtonVariant.Outlined);
+group.Add(""Save"", () => Ui.Notify(""Saved.""));
+group.Add(""Publish"", () => Ui.Notify(""Published.""));
+page.Add(group.Root);"),
+
         new Entry("calendar", "calendar_today", "Calendar",
             "A month grid for picking one day, with no time.",
             () => new Calendar(DateTime.Today, date => Ui.Notify("Picked " + date.ToString("d MMM"))).Root,
@@ -335,6 +343,14 @@ page.Add(ring.Root);"),
 row.Add(save.Root);
 row.Add(cancel.Root);
 page.Add(row.Root);"),
+
+        new Entry("collapse", "expand_more", "Collapse",
+            "A panel that opens and closes with a slide.",
+            () => CollapsePreview(),
+            @"var panel = new Collapse(Dom.Paragraph(""md-text"", ""More details.""));
+var toggle = new Button(""Show details"", ButtonVariant.Outlined, () => panel.Toggle());
+page.Add(toggle.Root);
+page.Add(panel.Root);"),
 
         new Entry("color-field", "palette", "Colour field",
             "A palette with one colour chosen.",
@@ -464,6 +480,13 @@ page.Add(card.Root);"),
     ""add"", ""New project"", () => Ui.Notify(""New project.""));
 page.Add(create.Root);"),
 
+        new Entry("field", "label", "Field",
+            "A label and a helper or error line around any control.",
+            () => FieldPreview(),
+            @"var field = new Field(""Notifications"", new Switch(""Email alerts"").Root,
+                      ""You can change this later."");
+page.Add(field.Root);"),
+
         new Entry("file-field", "upload", "File field",
             "A field that takes one or more files.",
             () => new FileField("Attachment").Root,
@@ -570,6 +593,16 @@ page.Add(menu.Root);"),
             () => Motion.FadeIn(new Button("Fades in", ButtonVariant.Tonal).Root),
             @"page.Add(Motion.FadeUp(card.Root, 40));"),
 
+        new Entry("nav-menu", "menu", "Nav menu",
+            "A vertical list of links, with optional groups that open and close.",
+            () => NavMenuPreview(),
+            @"var menu = new NavMenu(""Workspace"", ""menu"");
+menu.Add(""home"", ""Overview"", ""overview"", true);
+menu.Add(""widgets"", ""Components"", ""components"");
+var settings = menu.AddGroup(""Settings"", ""settings"");
+settings.Add(""person"", ""Profile"", ""profile"");
+page.Add(menu.Root);"),
+
         new Entry("navigation-bar", "web", "Navigation bar",
             "The bottom bar of a phone layout, with three to five items.",
             () => NavigationBarPreview(),
@@ -613,6 +646,13 @@ page.Add(code.Root);"),
             () => new Pagination(5, 2, page => Ui.Notify("Page " + page)).Root,
             @"var pages = new Pagination(5, 2, page => Aot.Log(page));
 page.Add(pages.Root);"),
+
+        new Entry("paper", "article", "Paper",
+            "A plain surface panel with padding for one group of content.",
+            () => PaperPreview(),
+            @"var paper = new Paper(PaperVariant.Outlined)
+    .Add(Dom.Paragraph(""md-text"", ""Content""));
+page.Add(paper.Root);"),
 
         new Entry("popover", "chat", "Popover",
             "A small panel that opens from one node.",
@@ -674,6 +714,11 @@ page.Add(nav.Root);"),
 table.RowDetails(row, new DescriptionList()
     .Add(""Licence"", ""MIT"")
     .Root);"),
+
+        new Entry("scroll-to-top", "arrow_upward", "Scroll to top",
+            "A button that goes back to the top of the page.",
+            () => ScrollToTopPreview(),
+            @"page.Add(new ScrollToTop().Root);"),
 
         new Entry("search-bar", "search", "Search bar",
             "A field with a search icon and a round shape.",
@@ -739,6 +784,15 @@ page.Add(radius.Root);"),
     ""Saved to your library."", ""Dismiss"", () => Aot.Log(""dismissed""));
 bar.Show();
 page.Add(bar.Root);"),
+
+        new Entry("spacer", "space_dashboard", "Spacer",
+            "A gap that fills the free space in a row or a stack.",
+            () => SpacerPreview(),
+            @"var row = new Stack(StackDirection.Horizontal);
+row.Add(first.Root);
+row.Add(Spacer.Create());
+row.Add(last.Root);
+page.Add(row.Root);"),
 
         new Entry("speed-dial", "add", "Speed dial",
             "A FAB that opens a short list of actions.",
@@ -893,6 +947,12 @@ folder.Add(""Button"", ""tab"");
 tree.Add(folder);
 page.Add(tree.Root);"),
 
+        new Entry("typography", "edit_note", "Typography",
+            "Text in one Material type style, for headings and body copy.",
+            () => TypographyPreview(),
+            @"page.Add(new Typography(""A title for a group"", TextStyle.TitleLarge).Root);
+page.Add(new Typography(""Body text for the copy under it."").Root);"),
+
         new Entry("validation-provider", "rule", "Validation provider",
             "Rules for the fields of one form, shown on submit.",
             () => Rules(),
@@ -914,9 +974,34 @@ page.Add(list.Root);"),
     .Add(pageOne)
     .Add(pageTwo);
 page.Add(wizard.Root);"),
+
+        new Entry("async-job", "sync", "Async job",
+            "A button starts a job with a timer, shows busy, then shows the result.",
+            () => AsyncJob(),
+            @"var note = Dom.Paragraph(""md-text"", ""Nothing started yet."");
+var start = new Button(""Start the job"", ButtonVariant.Filled, () =>
+{
+    note.SetText(""Working..."");
+    Dom.After(1200, () => note.SetText(""The job finished.""));
+});
+page.Add(start.Root);
+page.Add(note);"),
     };
 
     // ---- Small previews that need more than one call ----------------------
+
+    private static DomNode AsyncJob()
+    {
+        var box = Dom.Div("md-stack");
+        var note = Dom.Paragraph("md-text-sm", "Nothing started yet.");
+        box.Add(new Button("Start the job", ButtonVariant.Filled, () =>
+        {
+            note.SetText("Working...");
+            Dom.After(1200, () => note.SetText("The job finished after 1.2 s."));
+        }).Root);
+        box.Add(note);
+        return box;
+    }
 
     private static DomNode TabStrip()
     {
@@ -980,6 +1065,74 @@ page.Add(wizard.Root);"),
         stack.Add(new Button("Save", ButtonVariant.Filled).Root);
         stack.Add(new Button("Cancel", ButtonVariant.Text).Root);
         stack.Add(new Chip("Draft", null, true, true).Root);
+        return stack.Root;
+    }
+
+    private static DomNode TypographyPreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "6px");
+        stack.Add(new Typography("A title for a group", TextStyle.TitleLarge).Root);
+        stack.Add(new Typography("Body text for the copy under it.").Root);
+        stack.Add(new Typography("Section label", TextStyle.Label).Root);
+        stack.Add(new Typography("A small note below.", TextStyle.Small).Root);
+        return stack.Root;
+    }
+
+    private static DomNode PaperPreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "10px");
+        stack.Add(new Paper(PaperVariant.Elevated).Add(Dom.Paragraph("md-text", "A raised panel for one group of content.")).Root);
+        stack.Add(new Paper(PaperVariant.Outlined).Add(Dom.Paragraph("md-text", "An outlined panel.")).Root);
+        return stack.Root;
+    }
+
+    private static DomNode SpacerPreview()
+    {
+        var row = new Stack(StackDirection.Horizontal, "10px");
+        row.Add(new Button("Back", ButtonVariant.Text).Root);
+        row.Add(Spacer.Create());
+        row.Add(new Button("Save", ButtonVariant.Filled).Root);
+        return row.Root;
+    }
+
+    private static DomNode CollapsePreview()
+    {
+        var panel = new Collapse(Dom.Paragraph("md-text", "The extra details show when the panel is open."));
+        var state = Dom.Paragraph("md-text-sm md-muted", "Open: false");
+        var toggle = new Button("Toggle details", ButtonVariant.Outlined, () =>
+        {
+            panel.Toggle();
+            state.SetText("Open: " + (panel.IsOpen ? "true" : "false"));
+        });
+
+        var stack = new Stack(StackDirection.Vertical, "10px");
+        stack.Add(toggle.Root);
+        stack.Add(panel.Root);
+        stack.Add(state);
+        return stack.Root;
+    }
+
+    private static DomNode ScrollToTopPreview()
+    {
+        var holder = Dom.Div("md-scroll-top-demo");
+        holder.Add(new ScrollToTop().Root);
+        return holder;
+    }
+
+    private static DomNode ButtonGroupPreview()
+    {
+        var group = new ButtonGroup(ButtonVariant.Outlined);
+        group.Add("Save", () => Ui.Notify("Saved."));
+        group.Add("Preview", () => Ui.Notify("Preview opened."));
+        group.Add("Publish", () => Ui.Notify("Published."));
+        return group.Root;
+    }
+
+    private static DomNode FieldPreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "10px");
+        stack.Add(new Field("Notifications", new Switch("Email alerts", true).Root, "You can change this later.").Root);
+        stack.Add(new Field("Two-step login", new Switch("Use an authenticator app").Root, null, "Turn on email alerts first.").Root);
         return stack.Root;
     }
 
@@ -1131,6 +1284,21 @@ page.Add(wizard.Root);"),
         drawer.AddItem("home", "Overview", "overview", true);
         drawer.AddItem("widgets", "Components", "components");
         return drawer.Root;
+    }
+
+    private static DomNode NavMenuPreview()
+    {
+        var menu = new NavMenu("Workspace", "menu");
+        menu.Add("home", "Overview", "overview", true);
+        menu.Add("widgets", "Components", "components");
+        var settings = menu.AddGroup("Settings", "settings");
+        settings.Add("person", "Profile", "profile");
+        settings.Add("notifications", "Alerts", "alerts");
+
+        var holder = Dom.Div();
+        holder.Style("width", "240px");
+        holder.Add(menu.Root);
+        return holder;
     }
 
     private static DomNode ResponsiveNavPreview()

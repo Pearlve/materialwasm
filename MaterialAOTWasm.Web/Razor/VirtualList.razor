@@ -1,5 +1,5 @@
 @* A Material 3 virtual list, as markup you own. The behavior stays in the package. *@
-<div class="md-vlist" style="@Style" role="list" @attributes="Attributes">
+<div class="md-vlist@(MaterialControl.SizeCss(Size))" style="@Style" role="list" @attributes="Attributes">
     <div class="md-vlist__items">
         @for (var i = 0; i < Count; i++)
         {
@@ -19,8 +19,13 @@
 </div>
 
 @code {
+    /// <summary>The number of rows.</summary>
     [Parameter] public int Count { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The height of the list, as a CSS length.</summary>
     [Parameter] public string Height { get; set; } = "360px";
 
     /// <summary>How tall one row is, in pixels.</summary>
@@ -29,6 +34,7 @@
     /// <summary>One row of your own markup per item, with the row number.</summary>
     [Parameter] public RenderFragment<int>? ItemTemplate { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

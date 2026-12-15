@@ -1,5 +1,6 @@
 @* An icon button that copies text, as markup you own. The behavior stays in the package. *@
-<button class="md-icon-button md-icon-button--small md-copy" type="button" aria-label="@Label" title="@Label" @onclick="e => Copy()" @attributes="Attributes">
+@using MaterialWasm
+<button class="md-icon-button md-icon-button--small md-copy@(MaterialControl.SizeCss(Size))" type="button" aria-label="@Label" title="@Label" @onclick="e => Copy()" @attributes="Attributes">
     @if (Icon is not null)
     {
         <span class="md-icon">@Icon</span>
@@ -15,7 +16,14 @@
 @code {
     private bool _flip;
 
+    /// <summary>The text on the button.</summary>
     [Parameter] public string Label { get; set; } = "Copy";
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The text the button puts on the clipboard.</summary>
+    [Parameter] public string Text { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("content_copy"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
@@ -26,12 +34,15 @@
     /// <summary>Runs after a copy, so the page can copy the text and show its own notice.</summary>
     [Parameter] public EventCallback OnCopied { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private async Task Copy()
     {
         _flip = !_flip;
+        // The page copies the text through the same call the C# control makes.
+        if (Text.Length > 0) Dom.CopyText(Text);
         await OnCopied.InvokeAsync();
     }
 }

@@ -1,7 +1,7 @@
 @* A menu that opens beside its trigger, as markup you own. *@
-<div class="md-menu-anchor" @attributes="Attributes">
+<div class="md-menu-anchor@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @Trigger
-    <div class="@MenuCss" role="menu">
+    <div class="@MenuCss" role="menu" data-place="panel" @onclose="Closed">
         @ChildContent
     </div>
 </div>
@@ -16,10 +16,45 @@
     /// <summary>True while the menu shows.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>Runs when the menu opens.</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>Runs when the menu closes.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string MenuCss => Open ? "md-menu md-menu--open" : "md-menu";
+
+    private bool _wasOpen;
+
+    /// <summary>The page sets Open, so a change of it is the open or the close.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Open == _wasOpen) return;
+        _wasOpen = Open;
+
+        // The control gets its parameters before a render, and a render cannot
+        // wait, so the page's handler runs as this step ends.
+        var callback = Open ? OnOpen : OnClose;
+        _ = callback.InvokeAsync();
+    }
+
+    /// <summary>A click outside the menu or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!Open) return;
+        _wasOpen = false;
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
 }

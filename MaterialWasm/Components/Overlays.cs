@@ -328,3 +328,149 @@ public static class Confirm
         return dialog;
     }
 }
+
+/// <summary>
+/// A layer above the page that holds content of your own, with a dim behind it.
+/// A click on the dim closes the layer, and a click on the content does not. The
+/// layer leaves the page while it is closed, so the content under it stays
+/// reachable. The engine of the panel is the stylesheet, so the layer costs no
+/// handler of its own beside the dim.
+/// </summary>
+public sealed class Overlay
+{
+    private readonly DomNode _backdrop;
+    private readonly DomNode _content;
+    private Action? _opened;
+    private Action? _closed;
+    private bool _open;
+
+    public DomNode Root { get; }
+
+    /// <summary>The box the content sits in.</summary>
+    public DomNode Content => _content;
+
+    /// <summary>True while the layer is on the page.</summary>
+    public bool IsOpen => _open;
+
+    public Overlay(DomNode content)
+    {
+        Root = Dom.Div("md-overlay");
+
+        // The dim is a sibling of the content, not its parent, so a click on the
+        // content never reaches the handler of the dim.
+        _backdrop = Dom.Div("md-overlay__backdrop");
+        _backdrop.On("click", BackdropClicked);
+        Root.Add(_backdrop);
+
+        _content = Dom.Div("md-overlay__content");
+        _content.Add(content);
+        Root.Add(_content);
+
+        Dom.AppendToBody(Root);
+        Hide();
+    }
+
+    /// <summary>Runs on every <see cref="Open"/>.</summary>
+    public Overlay OnOpen(Action handler)
+    {
+        _opened = handler;
+        return this;
+    }
+
+    /// <summary>
+    /// Runs once when the layer closes, whatever closed it: the dim, a call of
+    /// <see cref="Close"/>, or Escape through the page's own handler.
+    /// </summary>
+    public Overlay OnClose(Action handler)
+    {
+        _closed = handler;
+        return this;
+    }
+
+    public Overlay Open()
+    {
+        if (_open) return this;
+
+        _open = true;
+        Root.RemoveAttr("hidden");
+        _opened?.Invoke();
+        return this;
+    }
+
+    public Overlay Close()
+    {
+        if (!_open) return this;
+
+        _open = false;
+        Hide();
+        _closed?.Invoke();
+        return this;
+    }
+
+    /// <summary>"center", "top", "bottom", "start" or "end": where the content sits.</summary>
+    public Overlay Placement(string placement)
+    {
+        Root.RemoveClass("md-overlay--top")
+            .RemoveClass("md-overlay--bottom")
+            .RemoveClass("md-overlay--start")
+            .RemoveClass("md-overlay--end");
+
+        if (placement is "top" or "bottom" or "start" or "end") Root.Class("md-overlay--" + placement);
+        return this;
+    }
+
+    /// <summary>
+    /// True keeps the dim behind the content, and a click on it closes the layer.
+    /// False takes the dim away and lets the page under the layer take its clicks.
+    /// </summary>
+    public Overlay Backdrop(bool on)
+    {
+        _backdrop.Style("display", on ? string.Empty : "none");
+        Root.ToggleClass("md-overlay--clear", !on);
+        return this;
+    }
+
+    /// <summary>True makes the dim lighter, for a layer over a picture.</summary>
+    public Overlay Light(bool on)
+    {
+        Root.ToggleClass("md-overlay--light", on);
+        return this;
+    }
+
+    /// <summary>The level of the layer. 0 or less keeps the level of the stylesheet.</summary>
+    public Overlay ZIndex(int level)
+    {
+        Root.Style("z-index", level > 0 ? Numbers.Digits(level) : string.Empty);
+        return this;
+    }
+
+    /// <summary>Scales the content, with small, normal and large.</summary>
+    public Overlay Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
+    public Overlay Small() => Size(ControlSize.Small);
+
+    public Overlay Large() => Size(ControlSize.Large);
+
+    /// <summary>
+    /// Takes the layer off the page and frees the handlers of the dim, the
+    /// content box and the layer, so a page that makes one for each message
+    /// leaves nothing on the body. The content you passed in keeps its own
+    /// handlers: dispose it yourself when it has work to undo.
+    /// </summary>
+    public Overlay Remove()
+    {
+        _backdrop.Dispose();
+        _content.Dispose();
+        Root.Dispose();
+        Root.Remove();
+        return this;
+    }
+
+    private void BackdropClicked() => Close();
+
+    private void Hide() => Root.SetAttr("hidden", string.Empty);
+}

@@ -4,31 +4,72 @@
     This one keeps the same classes and takes the open state as a parameter; your
     page sets it from the anchor click.
 *@
-<div class="md-popover-anchor" @onclick="OpenAsync" @attributes="Attributes">
+<div class="md-popover-anchor@(MaterialControl.SizeCss(Size))" @onclick="OpenAsync" @attributes="Attributes">
     @Anchor
     @if (Open)
     {
-        <div class="md-popover md-menu--open">
+        <div class="md-popover md-menu--open" data-place="panel" @onclose="Closed">
             @Panel
         </div>
     }
 </div>
 
 @code {
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The control the panel opens from.</summary>
     [Parameter] public RenderFragment? Anchor { get; set; }
 
+    /// <summary>The content of the panel.</summary>
     [Parameter] public RenderFragment? Panel { get; set; }
 
+    /// <summary>Shows the panel when true.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>Runs when the panel opens.</summary>
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    /// <summary>Runs when the panel closes.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool _wasOpen;
+
+    /// <summary>The page sets Open, so a change of it is the open or the close.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Open == _wasOpen) return;
+        _wasOpen = Open;
+
+        // The control gets its parameters before a render, and a render cannot
+        // wait, so the page's handler runs as this step ends.
+        var callback = Open ? OnOpen : OnClose;
+        _ = callback.InvokeAsync();
+    }
 
     private async Task OpenAsync(MouseEventArgs e)
     {
         Open = !Open;
+        _wasOpen = Open;
         await OpenChanged.InvokeAsync(Open);
+        if (Open) await OnOpen.InvokeAsync();
+        else await OnClose.InvokeAsync();
+    }
+
+    /// <summary>A click outside the panel or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!Open) return;
+        _wasOpen = false;
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
     }
 }

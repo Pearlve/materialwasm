@@ -1,5 +1,5 @@
 @* A Material 3 top app bar, as markup you own. The behavior stays in the package. *@
-<header class="md-app-bar" @attributes="Attributes">
+<header class="md-app-bar@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-app-bar__leading">
         @if (OnMenu.HasDelegate)
         {
@@ -20,7 +20,11 @@
 </header>
 
 @code {
+    /// <summary>The text beside the menu button.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs when the menu button is pressed.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnMenu { get; set; }
@@ -28,12 +32,16 @@
     /// <summary>The menu icon you pass in: <c>MenuIcon="@((MarkupString)Icons.Svg("menu"))"</c>.</summary>
     [Parameter] public MarkupString? MenuIcon { get; set; }
 
+    /// <summary>The content at the start of the bar.</summary>
     [Parameter] public RenderFragment? Leading { get; set; }
 
+    /// <summary>The links in the middle of the bar.</summary>
     [Parameter] public RenderFragment? Nav { get; set; }
 
+    /// <summary>The buttons at the end of the bar.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

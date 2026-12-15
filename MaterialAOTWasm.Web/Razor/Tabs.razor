@@ -1,5 +1,5 @@
 @* A Material 3 tab bar with its panels, as markup you own. The behavior stays in the package. *@
-<div class="md-tabs" @attributes="Attributes">
+<div class="md-tabs@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-tabs__bar" role="tablist">
         @for (var i = 0; i < Labels.Count; i++)
         {
@@ -25,16 +25,22 @@
 </div>
 
 @code {
+    /// <summary>The text of each tab.</summary>
     [Parameter] public IReadOnlyList<string> Labels { get; set; } = new List<string>();
 
     /// <summary>One panel for each label.</summary>
     [Parameter] public IReadOnlyList<RenderFragment> Panels { get; set; } = new List<RenderFragment>();
 
+    /// <summary>The tab shown, counted from 0.</summary>
     [Parameter] public int SelectedIndex { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
 
     /// <summary>Runs after a tab is chosen, with its index.</summary>
     [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

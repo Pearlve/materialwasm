@@ -73,13 +73,32 @@ void Batch()
 Dom.After(1, Batch);
 ```
 
+A `.razor` page may make the same call. The handler of a timer runs outside an
+event, so the page calls `StateHasChanged()` to paint the values it now holds:
+
+```csharp
+private void StartJob()
+{
+    _busy = true;
+    Dom.After(1200, () =>
+    {
+        _busy = false;
+        _result = "The job finished after 1.2 s.";
+        StateHasChanged();
+    });
+}
+```
+
+Event handlers paint by themselves, so they need no `StateHasChanged()` call.
+
 `Detach` takes the element off the page and keeps its handlers, for a node that
 goes back on the page. `Remove` is for a node that is done.
 
-`Remove` takes the element off the page and frees the handlers on that node, so
-a control that goes away for good leaves nothing behind. Handlers on child
-nodes stay, so dispose those first. A node that you remove cannot go back on the
-page with its handlers: make a new one.
+`Remove` takes the element off the page and frees the handlers on that node and
+on every node under it, so a control that goes away for good leaves nothing
+behind. C# drops the handler of each of those listeners, so a child does not
+keep its control. A node that you remove cannot go back on the page with its
+handlers: make a new one.
 
 ## Sizes
 
@@ -127,6 +146,24 @@ page.Add(new Button("Cancel", ButtonVariant.Text).Root);
 
 Members: `OnClick(Action)`, `Disabled()`, `FullWidth()`, `Submit()`,
 `Size(ControlSize)`, `Small()`, `Large()`, `Id(string)`, `Tooltip(string)`.
+
+### ButtonGroup
+
+A row of buttons that share one variant and size, joined at the edges.
+
+```csharp
+public ButtonGroup(ButtonVariant variant = ButtonVariant.Outlined, bool vertical = false)
+```
+
+```csharp
+var group = new ButtonGroup(ButtonVariant.Outlined);
+group.Add("Save", () => Aot.Log("save"));
+group.Add("Publish", () => Aot.Log("publish"), "rocket_launch");
+page.Add(group.Root);
+```
+
+Members: `Add(string label, Action? onClick = null, string? icon = null)`,
+`FullWidth()`, `Size(ControlSize)`.
 
 ### IconButton
 
@@ -231,6 +268,24 @@ toggle.Sync();   // match the current theme when the page changes it
 
 ## Inputs
 
+### Field
+
+A label and a helper or error line around any node.
+
+```csharp
+public Field(string label, DomNode content, string? supporting = null,
+             string? error = null, string className = "")
+```
+
+```csharp
+var field = new Field("Notifications", new Switch("Email alerts").Root,
+                      "You can change this later.");
+page.Add(field.Root);
+```
+
+Members: `Root`, `Content`. An `error` takes the place of `supporting` and
+marks the line in the error colour.
+
 ### TextField
 
 One line of text, with a floating label.
@@ -315,7 +370,7 @@ Backspace in an empty field removes the last chip.
 
 ### NumberField
 
-A number with a minus button and a plus button.
+A number field with its minus and its plus inside the field, over its end, so the row holds one control and not three.
 
 ```csharp
 public NumberField(string label, double min = 0, double max = 100, double value = 0,
@@ -402,6 +457,26 @@ page.Add(color.Root);
 
 Members: `Value`, `Root`. Without `colors` the field shows six colours.
 
+### ColorPicker
+
+A row of colour swatches with one chosen, and a hex field beside them.
+
+```csharp
+public ColorPicker(string label, string value, Action<string>? onChange = null)
+```
+
+```csharp
+var accent = new ColorPicker("Accent", "#6750a4", value => Aot.Log("accent: " + value));
+accent.Colors("#6750a4", "#0b57d0", "#146c2e");
+page.Add(accent.Root);
+```
+
+Members: `Value`, `OnChange(Action<string>)`, `Colors(params string[])`,
+`ShowInput(bool)`, `Disabled(bool)`, `SetValue(string)`, `Size(ControlSize)`,
+`Small()`, `Large()`, `Input`, `Root`. The field reports on Enter and on a move
+away, and only for `#rgb` or `#rrggbb`; the short form grows to the long form.
+Without `Colors` the picker shows six colours of the theme.
+
 ### SelectField
 
 A list of options, one of them chosen.
@@ -453,6 +528,8 @@ page.Add(new FileField("Images", "image/*", true,
 
 Members: `Files`, which gives the name, the `Size` in bytes and the `Type` of
 each file, `OnFiles(Action<PickedFile[]>)`, `Required`, `Name`, `Size`.
+`Required()` puts the `required` attribute on the input and the star on the
+label, as a required text field does.
 
 ### OtpField
 
@@ -801,7 +878,8 @@ page.Add(tabs.Root);
 tabs.Select(1);
 ```
 
-Members: `Select(int)`, `Size`.
+Members: `Select(int)`, `Size`. The arrow keys move between the tabs, Home and
+End jump to the ends, and Enter or Space chooses the focused tab.
 
 ### Pagination
 
@@ -882,6 +960,27 @@ page.Add(nav.Root);
 Members: `AddItem(icon, label, targetId, active)`, `OnSelect(Action<string>)`,
 `Bar`, `Rail`, `Root`.
 
+### NavMenu
+
+A vertical menu of links, with optional groups that open and close.
+
+```csharp
+public NavMenu(string? title = null, string? icon = null)
+```
+
+```csharp
+var menu = new NavMenu("Workspace", "menu");
+menu.Add("home", "Overview", "overview", true);
+menu.Add("widgets", "Components", "components");
+var settings = menu.AddGroup("Settings", "settings");
+settings.Add("person", "Profile", "profile");
+page.Add(menu.Root);
+```
+
+Members: `Add(icon, label, targetId, active)`, `AddGroup(label, icon, open)`,
+`OnSelect(Action<string>)`, `SetActive(targetId)`. A group has `Add(...)`,
+`Open()`, `Close()`, `Toggle()`, `IsOpen`.
+
 ### TableOfContents
 
 A list of page links with a marked item.
@@ -952,7 +1051,126 @@ public Stepper(string[] steps, int active = 0)
 page.Add(new Stepper(new[] { "Cart", "Address", "Payment" }, 1).Root);
 ```
 
+### ScrollToTop
+
+A button in the corner of the page. It shows after the page scrolls down, and
+takes the page back to the top.
+
+```csharp
+public ScrollToTop(string icon = "arrow_upward", string label = "Back to top")
+```
+
+```csharp
+page.Add(new ScrollToTop().Root);
+```
+
+Members: `Root`. A click goes to the top of the page with a smooth scroll.
+
 ## Data display
+
+### Highlighter
+
+Text with each part that matches a term marked, as a search result shows it.
+
+```csharp
+public Highlighter(string text, string? term = null)
+```
+
+```csharp
+page.Add(new Highlighter("The Material 3 design system", "design").Root);
+```
+
+Members: `Text(string)`, `Term(string?)`, `CaseSensitive(bool)`, `Remove`.
+
+### Image
+
+A picture with a shape and a frame, so the layout does not move while it loads.
+
+```csharp
+public Image(string src, string alt = "")
+```
+
+```csharp
+page.Add(new Image("cover.png", "A cover").Width("160px").Radius("large").Root);
+```
+
+Members: `Alt`, `Width`, `Height`, `Fit("cover"|"contain")`,
+`Radius("none"|"small"|"normal"|"large"|"circle")`, `Loading`, `Remove`.
+
+### Element
+
+A box for any content, as a link when it has an address.
+
+```csharp
+public Element(string? href = null)
+```
+
+```csharp
+page.Add(new Element().Class("md-pill").Add(Dom.Span("md-text", "A box")).Root);
+page.Add(new Element("#data").Class("md-pill").Text("A box that is a link").Root);
+```
+
+Members: `Add(DomNode)`, `Text(string)`, `Target(string)`, `Class(string)`,
+`Remove`.
+
+### Link
+
+A text link, with the colour and the underline of Material 3.
+
+```csharp
+public Link(string text, string href)
+```
+
+```csharp
+page.Add(new Link("Read the guide", "#guide").Root);
+page.Add(new Link("Open the docs", "https://learn.microsoft.com").External().Root);
+page.Add(new Link("Not yet", "#soon").Disabled().Root);
+```
+
+Members: `Text(string)`, `Href(string)`, `Target(string)`, `External(bool)`,
+`Underline(bool)`, `Disabled(bool)`, `Size(ControlSize)`, `Small()`, `Large()`,
+`Remove`, `Root`. `External` opens the link in a new tab and keeps the new page
+from the old one. `Underline(false)` draws the line on hover only. A disabled
+link has no address, so it goes nowhere.
+
+### AvatarGroup
+
+A row of avatars that overlap, with a count for the people beyond the limit.
+
+```csharp
+public AvatarGroup()
+```
+
+```csharp
+var group = new AvatarGroup().Max(3).Count(12);
+group.Add(new Avatar("AL").Root);
+group.Add(new Avatar("BK").Root);
+page.Add(group.Root);
+```
+
+Members: `Add(DomNode)`, `Max(int)`, `Count(int)`, `Size(ControlSize)`, `Remove`.
+
+### Chart
+
+A small chart of numbers: a line, bars or a filled band.
+
+```csharp
+public Chart(params double[] values)
+public Chart(IEnumerable<double> values)
+```
+
+```csharp
+page.Add(new Chart(12, 18, 9, 26, 22).Label("Requests").Root);
+page.Add(new Chart(new[] { 2d, 5d, 1d, 4d }).Variant("bar").ShowGrid(false).Root);
+page.Add(new Chart(7).Variant("area").Color("#6750a4").Height(120).Root);
+```
+
+Members: `SetValues(IEnumerable<double>)`, `AddValue(double)`, `Variant(string)`
+of `"line"`, `"bar"` or `"area"`, `Height(int)`, `Label(string)`, `Color(string)`,
+`ShowGrid(bool)`, `Size(ControlSize)`, `Small()`, `Large()`, `Root`, `Plot`,
+`Count`. The picture is one block of SVG text inside `Plot`, so the page needs
+no SVG element of its own. An empty list draws the baseline and the grid alone,
+and one value draws a short mark.
 
 ### TreeView
 
@@ -1021,7 +1239,7 @@ public DescriptionList()
 
 ```csharp
 var details = new DescriptionList()
-    .Add("Package", "MaterialAOTWasm 0.1.2")
+    .Add("Package", "MaterialAOTWasm 0.4.2")
     .Add("Runtime", "NativeAOT-LLVM, wasm32");
 page.Add(details.Root);
 ```
@@ -1053,7 +1271,7 @@ public enum CardVariant { Elevated, Filled, Outlined }
 
 ```csharp
 var card = new Card(CardVariant.Outlined)
-    .Title("Release 0.1.2")
+    .Title("Release 0.4.2")
     .Subtitle("Ahead-of-time package")
     .Body("One wasm module, no JavaScript framework.")
     .Actions(new Button("Open", ButtonVariant.Text, () => Aot.Log("open")).Root);
@@ -1143,7 +1361,7 @@ var table = new Table("Name", "Owner", "State");
 var row = table.AddRow("Site", "Pearlve", "Live");
 table.RowDetails(row, new DescriptionList()
     .Add("Built", "Today")
-    .Add("Size", "1.8 MB")
+    .Add("Size", "2.1 MB")
     .Root);
 ```
 
@@ -1222,8 +1440,9 @@ turns to point down while it is open.
 
 ### VirtualList
 
-A long list in a scroll box. Every row is a node, and the browser skips layout
-and paint for the rows off the screen.
+A long list in a scroll box. The page makes a row when that row comes into view
+and takes it off when it leaves, so the page holds about fifteen rows of a
+thousand. Ten thousand rows cost about the rows in view, not ten thousand rows.
 
 ```csharp
 public VirtualList(int count, string height = "360px",
@@ -1239,9 +1458,13 @@ page.Add(list.Root);
 Members: `Count`, `Items`, `Root`. Without `renderItem` each row shows
 "Row 1", "Row 2" and so on.
 
-This list is not windowed: all rows exist as nodes, and the browser does the
-work only for the rows near the screen. A true window needs the scroll offset
-from JavaScript, which the package does not have yet.
+`rowHeight` is the guess for a row that has not been on the page yet. The page
+measures each row it makes and keeps the top of every row from those heights, so
+a row keeps its own height and a tall row pushes the rows below it down. The
+heights settle as the user looks at the list. The `.razor` control keeps the rows
+its markup draws, so a `.razor` page that needs ten thousand rows builds them all;
+a C# page that needs that many uses `VirtualList` and pays only for the rows in
+view.
 
 ### Carousel
 
@@ -1289,6 +1512,19 @@ page.Add(new ExpansionCard("Details",
 ```
 
 Members: `OnToggle(Action<bool>)`, `Root`.
+
+### Typography
+
+```csharp
+page.Add(new Typography("Plan and billing", TextStyle.TitleLarge).Root);
+page.Add(new Typography("Body text for the copy under it.").Root);
+```
+
+`Typography(string text, TextStyle style = TextStyle.Body, string className = "")`.
+Styles: `Body`, `Display`, `Headline`, `TitleLarge`, `Title`, `Lead`,
+`Label`, `Small`, `Caption`. A display is an `h1`, a headline an `h2`, a
+title an `h3`, a label, small or caption a `span`, and the rest a `p`.
+Members: `Text(string)`, `Root`.
 
 ## Feedback
 
@@ -1437,7 +1673,32 @@ Members: `Add(label, icon, run)`, `Open()`, `Close()`, `OnOpen(Action)`,
 palette makes one dialog when you make it and uses that dialog for each open, so
 opening it many times adds nothing. The palette adds itself to the page body, so
 call `Remove()` when the page is done with it. Enter runs the first command that
-matches, a click runs its own command, and Escape closes the dialog.
+matches, a click runs its own command, and Escape closes the dialog. The arrow
+keys move between the commands, Home and End jump to the ends, and Enter runs
+the focused command.
+
+### Overlay
+
+A layer above the page that holds content, with a dim behind it.
+
+```csharp
+public Overlay(DomNode content)
+```
+
+```csharp
+var layer = new Overlay(Dom.Paragraph("md-text", "A layer above the page."))
+    .Placement("center")
+    .ZIndex(180)
+    .OnClose(() => Aot.Log("closed"));
+
+page.Add(new Button("Show", ButtonVariant.Tonal, layer.Open).Root);
+```
+
+Members: `Root`, `Content`, `IsOpen`, `Open()`, `Close()`, `OnOpen`, `OnClose`,
+`Placement("center"|"top"|"bottom"|"start"|"end")`, `Backdrop(bool)`,
+`Light(bool)`, `ZIndex(int)`, `Size(ControlSize)`, `Small()`, `Large()`, `Remove`.
+A click on the dim closes the layer. The layer is not a dialog of the browser,
+so the Escape key does nothing unless the page listens for it.
 
 ### Menu
 
@@ -1807,6 +2068,25 @@ page.Add(split.Root);
 Members: `Start`, `End`, `Root`. The divider is fixed. C# has no pointer
 position, so the panes cannot be dragged; use `ratio` to set the share.
 
+### ToolBar
+
+A bar of actions across the top of a page or a panel.
+
+```csharp
+public ToolBar(string? label = null)
+```
+
+```csharp
+var bar = new ToolBar("Project actions");
+bar.AddStart(new IconButton("menu", "Menu").Root);
+bar.Text("api-1 · eu-west-1");
+bar.AddEnd(new Button("Refresh", ButtonVariant.Text).Root);
+page.Add(bar.Root);
+```
+
+Members: `AddStart(DomNode)`, `Add(DomNode)`, `Text(string)`, `AddEnd(DomNode)`,
+`Label(string)`, `Size(ControlSize)`, `Small()`, `Large()`, `Remove`.
+
 ### AppShell
 
 A top bar, an optional navigation rail and the main area, in one call. The
@@ -1885,7 +2165,9 @@ page.Add(drawer.Root);
 
 Members: `AddSection(string)`, `AddItem(string icon, string label, string targetId, bool active)`,
 `AddExternalItem(string icon, string label, string href)`, `Open()`, `Close()`,
-`Toggle()`, `RemoveScrim()`, `Header`, `Items`, `Footer`. The drawer puts a mobile
+`Toggle()`, `RemoveScrim()`, `Header`, `Items`, `Footer`. `OnToggle(Action<bool>)` runs
+with the new state when the drawer opens or closes, and `IsOpen` reads that state.
+The drawer puts a mobile
 scrim on the page body. `RemoveScrim` takes it off and frees its handler, for a
 page that builds the drawer again.
 
@@ -1915,6 +2197,50 @@ page.Add(Container.Create().Add(Dom.Paragraph("md-text", "Centred content.")));
 
 `Divider.Create(string className)` and `Container.Create(string className)`
 return a plain `DomNode`.
+
+### Spacer
+
+```csharp
+var row = new Stack(StackDirection.Horizontal);
+row.Add(first.Root);
+row.Add(Spacer.Create());
+row.Add(last.Root);
+page.Add(row.Root);
+```
+
+`Spacer.Create(string className)` returns a plain `DomNode` with `md-spacer`.
+It fills the free space of a flex parent, such as `Stack` or `Cluster`.
+
+### Paper
+
+```csharp
+var paper = new Paper(PaperVariant.Outlined)
+    .Add(Dom.Paragraph("md-text", "Content"));
+page.Add(paper.Root);
+```
+
+`Paper(PaperVariant variant = PaperVariant.Elevated, string className = "")`.
+Variants: `Elevated`, `Filled`, `Outlined`.
+Members: `Add(DomNode)` and `Add(params DomNode[])`.
+
+### Collapse
+
+A panel that opens and closes with a slide, for content that is not always
+needed. The page keeps the trigger button itself.
+
+```csharp
+public Collapse(DomNode content, bool open = false)
+```
+
+```csharp
+var panel = new Collapse(Dom.Paragraph("md-text", "More details."));
+var toggle = new Button("Show details", ButtonVariant.Outlined, () => panel.Toggle());
+page.Add(toggle.Root);
+page.Add(panel.Root);
+```
+
+Members: `Open()`, `Close()`, `Toggle()`, `IsOpen`, `Add(DomNode)`,
+`OnToggle(Action<bool>)`, `Root`.
 
 ## Pickers
 
@@ -1950,6 +2276,30 @@ page.Add(time.Root);
 ```
 
 Members: `Value`.
+
+### DateRangePicker
+
+Two date fields for one span of time, with the browser's own date input.
+
+```csharp
+public DateRangePicker(string fromLabel = "From", string toLabel = "To",
+                       Action<Range>? onChange = null)
+```
+
+```csharp
+var span = new DateRangePicker("From", "To", range => Aot.Log("days: " + range.Days))
+    .Supporting("Two dates, in order.");
+span.Span(new DateTime(2026, 12, 1), new DateTime(2026, 12, 12));
+page.Add(span.Root);
+```
+
+Members: `From(DateTime?)`, `To(DateTime?)`, `Span(DateTime?, DateTime?)`,
+`FirstDate`, `LastDate`, `Days`, `Min`, `Max`, `Error(string?)`,
+`Supporting(string?)`, `Required(bool)`, `Disabled(bool)`, `OnChange`,
+`Size(ControlSize)`, `Small()`, `Large()`, `Remove`, `Root`. `OnChange` runs with
+`Range.From`, `Range.To` and `Range.Days` only when both ends are set and the
+first is not later than the last. The picker of each end stops at the date of
+the other.
 
 ## Signals
 
@@ -2097,9 +2447,92 @@ as `Env.Choose("http://localhost:5000", "https://api.example.com")`. Values
 arrive as text: `GetBool` reads `true`, `1`, `yes` and `on`, and `GetInt` parses
 the text.
 
+A `.razor` page reads the same members. Its `_Imports.razor` needs
+`@using MaterialWasm`, which the templates already have, and the Razor pass
+finds the calls through a stub beside it. So a page writes
+`@Env.Get("API_URL", "http://localhost:5000")`.
+
 `window.MaterialEnv` is data from the page, so the app cannot hide a secret in
 it. Keep keys out of the page, and call your server when a value must stay
 private.
+
+## Sign-in and roles
+
+The API says who the person is. The page only shows what the answer allows, so
+every rule here keeps the page tidy, and does not guard the API: the API checks
+every call itself.
+
+```csharp
+AuthApi.BaseUrl = Env.Get("API_URL");   // or leave it empty and set API_URL
+AuthApi.UseCookie();                  // the API keeps the session in a cookie
+AuthApi.Me(user => Aot.Log("signed in as " + user.Name));
+```
+
+- `Session` holds the person: `Current`, `IsAuthenticated`, `Roles`, `InRole`,
+  `Fits`, `Token`, `Expires`, `EndsSoon`, `SignIn`, `SignInToken`, `SignOut`, and
+  the `Changed` event that runs after each of them. `Authorization` is the header
+  of a token, `Bearer …`, or null for a cookie.
+- `User` is the person: `Name`, `Id`, `Roles`, `Claim(name)`, `InRole(role)`,
+  `WithRole`, `WithClaim`. `User.FromToken(token)` reads a token, and
+  `User.FromJson(text)` reads an answer with `id`, `name` and `roles`.
+- `Policies.Add("admin.only", user => user.InRole("Admin"))` names a rule, and
+  `Session.Fits("admin.only")` checks it. A name that no rule holds says no.
+- `AuthApi.SignIn(email, password, done)` sends the form, and signs the person in
+  from the answer: a token in the body, a person in the body, or the cookie and
+  then `Me`. `AuthApi.Me(done)` asks who the person is, and
+  `AuthApi.SignOut(done)` ends the session. `AuthApi.Send` is the one seam that
+  reaches the API, and the default goes through the browser.
+- `AuthorizeView` shows one part to a person who fits, and another part to the
+  rest: `Add(node)`, `NotAuthorized(node)`, `Roles("Admin", "Owner")`,
+  `Policy("admin.only")`, `Refresh`, `Allowed`, `Remove`.
+- `SignInCard` is the form: `OnSignIn(Action<User>)`, `OnError(Action<string>)`,
+  `Email(text)`, `EmailInput`, `PasswordInput`, `Submit`, `Clear`, `Error`,
+  `Busy`, `Extras`. It asks for both fields first, and says what the API said.
+- `Extras` is a slot for controls of the page: it sits under the two fields and
+  above the button. A page adds a second way in, a link for a forgotten
+  password, or any control of its own there, and the slot takes no room while it
+  is empty.
+- `PageGate` holds a whole page back: `Add(node)` is the page, `Note(text)` is a
+  hint on the card, `Login(node)` is a sign-in screen of your own, `Card` is the
+  card a guest sees, `Open` says whether the page shows, `Check()` asks the API
+  who the person is, and `Remove` takes the gate away. A guest sees a
+  `SignInCard`, and a 401 or a 403 from the API brings it back.
+
+```csharp
+var view = new AuthorizeView().Roles("Admin").Add(adminCard).NotAuthorized(guestCard);
+page.Add(new SignInCard().Note("Use your work email.").OnSignIn(user => Aot.Log(user.Name)).Root);
+page.Add(view.Root);
+```
+
+A gate around the whole page needs no handler at all. The sign-in fills the
+session, the gate listens to `Session.Changed`, and the page shows:
+
+```csharp
+var gate = new PageGate().Note("Use your work email.");
+gate.Add(page);
+gate.Check();          // a cookie that is still live opens the gate
+Dom.Mount("#app", gate.Root);
+```
+
+A page adds its own controls to the card the gate shows, so a second way in needs
+no screen of its own:
+
+```csharp
+var gate = new PageGate().Note("Use your work email.");
+gate.Card.Extras.Add(new Button("Use a passkey", ButtonVariant.Outlined, Passkey).Root);
+gate.Add(page);
+```
+
+`PageGate.Login(view)` takes a whole screen instead, for a page that wants the
+fields, the marks and the links its own way.
+
+`PageGate.Check()` asks `AuthApi.Me`, and a 401 signs the person out, so the
+gate shows the card again. A page that makes its own calls passes each answer to
+`AuthApi.Refused(answer)`, which does the same for a 401 or a 403.
+
+A token is a text of three parts, and the page reads the middle one. The
+signature is not checked in the page, because the page cannot keep a secret: the
+API checks it on every call.
 
 ## A complete page
 

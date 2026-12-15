@@ -1,0 +1,11 @@
+<Project>
+
+  <!--
+    NuGet imports the targets file named after the package, so this file exists
+    and imports the build steps of the base project, which travel beside it with
+    their own names. The base targets import the Razor pass themselves.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.targets"
+          Condition="Exists('$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.targets')" />
+
+</Project>

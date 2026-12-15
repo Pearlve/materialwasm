@@ -1,5 +1,5 @@
 @* A theme switch, as markup you own. The behavior stays in the package. *@
-<button class="md-icon-button" type="button" aria-label="@Label" title="@Label" @onclick="Toggle" @attributes="Attributes">
+<button class="md-icon-button@(MaterialControl.SizeCss(Size))" type="button" aria-label="@Label" title="@Label" @onclick="Toggle" @attributes="Attributes">
     <span class="md-icon">@Icon</span>
 </button>
 
@@ -7,12 +7,16 @@
     /// <summary>"light" or "dark".</summary>
     [Parameter] public string Mode { get; set; } = "light";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
     /// <summary>An icon you pass in: the button shows it as the target theme.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
     /// <summary>Runs on a click, so the page can change the theme and pass the new Mode.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnToggle { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

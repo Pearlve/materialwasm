@@ -5,6 +5,19 @@ mergeInto(LibraryManager.library, {
   $domState: {
     elements: [null],
     subs: [null],
+    // The slots that a release or a stop gave back, ready for the next element
+    // or listener. A page that makes and removes nodes keeps its tables short.
+    freeElements: [],
+    freeSubs: [],
+    // The slot of each live listener, by its serial. A stop reads this table,
+    // so an id that a stop already used names nothing and cannot touch the
+    // listener that took its slot.
+    serials: {},
+    // The slot of each live element, by its handle. A release deletes the entry,
+    // so a handle that a release already used names nothing and cannot touch the
+    // element that took its slot.
+    elementSlots: {},
+    nextSerial: 1,
     scratch: 0,
     size: 0,
     // The bytes the last string needed, when it did not fit. C# reads it with
@@ -12,17 +25,34 @@ mergeInto(LibraryManager.library, {
     needed: 0,
   },
 
+  // The element of a handle, or null. The handle is a serial, so a handle that
+  // a release already used names no element, even when its slot is in use.
   $domGet: function (handle) {
-    return domState.elements[handle] || null;
+    var slot = domState.elementSlots[handle];
+    return slot === undefined ? null : (domState.elements[slot] || null);
   },
 
 
 
+  // Keeps one element in a slot that a release gave back when there is one, so a
+  // page that makes and removes nodes does not grow the table. The handle it
+  // gives back is a serial and not the slot, so a handle that C# still holds
+  // after a release never names the element that took its place.
+  $domPut__deps: ["$domState"],
   $domPut: function (element) {
+    var slot = domState.freeElements.pop();
+    if (slot === undefined) {
+      slot = domState.elements.length;
+      domState.elements.push(element);
+    } else {
+      domState.elements[slot] = element;
+    }
+
+    var handle = domState.nextSerial++;
+    domState.elementSlots[handle] = slot;
     // The element keeps its own handle, so a release can find its children.
-    element.__mdHandle = domState.elements.length;
-    domState.elements.push(element);
-    return element.__mdHandle;
+    element.__mdSerial = handle;
+    return handle;
   },
 
   // Copies a JS string into the buffer C# gave us and returns its address.
@@ -54,10 +84,37 @@ mergeInto(LibraryManager.library, {
       : "production";
   },
 
-  $domAddSub: function (element, eventName, listener) {
+  // Keeps one listener in the table, in a slot that a stop gave back when there
+  // is one, so a page that binds and unbinds does not grow the table. The id it
+  // gives back is a serial and not the slot, so an id that an old subscription
+  // still holds never names a newer listener.
+  $domAddEntry__deps: ["$domState"],
+  $domAddEntry: function (entry) {
+    var slot = domState.freeSubs.pop();
+    if (slot === undefined) {
+      slot = domState.subs.length;
+      domState.subs.push(entry);
+    } else {
+      domState.subs[slot] = entry;
+    }
+
+    var serial = domState.nextSerial++;
+    entry.serial = serial;
+    domState.serials[serial] = slot;
+    return serial;
+  },
+
+  $domAddSub__deps: ["$domAddEntry"],
+  $domAddSub: function (element, eventName, listener, handlerId) {
     element.addEventListener(eventName, listener);
-    domState.subs.push({ element: element, name: eventName, listener: listener });
-    return domState.subs.length - 1;
+    var serial = domAddEntry({ element: element, name: eventName, listener: listener, id: handlerId });
+
+    // The element keeps the ids of its listeners, so a release can stop them all
+    // when the subtree leaves the page. A listener of a menu has no handler of
+    // its own, so its id is 0.
+    if (!element.__mdSubs) element.__mdSubs = [];
+    element.__mdSubs.push(serial);
+    return serial;
   },
 
   // A Material ripple on the interactive surfaces, delegated once per page.
@@ -98,9 +155,705 @@ mergeInto(LibraryManager.library, {
 
   // Hands the C# start function to the page. The page sets Module.onMaterialStart,
   // so it runs the moment C# registers it. No timer, no polling.
+  /// Places a panel beside its anchor: below when there is room, above when
+  /// there is not, and inside the window either way. A panel asks for this with
+  /// a data-place attribute, and the observer below finds it when it appears.
+  $placePanel: function (panel, anchor) {
+    var gap = 8;
+    var margin = 12;
+    var a = anchor.getBoundingClientRect();
+    var p = panel.getBoundingClientRect();
+    var roomBelow = window.innerHeight - a.bottom - gap - margin;
+    var roomAbove = a.top - gap - margin;
+    var below = roomBelow >= p.height || roomAbove < p.height;
+    var top = below ? a.bottom + gap : a.top - p.height - gap;
+    top = Math.max(margin, Math.min(top, window.innerHeight - p.height - margin));
+    var left = Math.max(margin, Math.min(a.left, window.innerWidth - p.width - margin));
+    panel.style.position = "fixed";
+    panel.style.top = top + "px";
+    panel.style.left = left + "px";
+    // The controls set right: 0 in CSS, which would stretch a fixed panel.
+    panel.style.right = "auto";
+    panel.style.margin = "0";
+    panel.setAttribute("data-placement", below ? "bottom" : "top");
+  },
+
+  /// True when a panel is on screen. A panel that just opened carries the open
+  /// class before the browser has its new size, so the class answers first.
+  $panelVisible: function (panel) {
+    if (panel.classList && panel.classList.contains("md-menu--open")) return true;
+    var box = panel.getBoundingClientRect();
+    if (box.height === 0 || box.width === 0) return false;
+    var style = window.getComputedStyle(panel);
+    return style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0";
+  },
+
+  $watchPanels__deps: ["$placePanel", "$panelVisible"],
+  $watchPanels: function () {
+    function placeNow(panel) {
+      var anchor = panel.parentElement;
+      if (anchor && anchor.getBoundingClientRect) placePanel(panel, anchor);
+    }
+
+    // A panel that just opened is asked again for a few frames, because the
+    // browser gives it its size and its visibility after the class lands.
+    function attempt(panel, tries) {
+      if (panelVisible(panel)) {
+        placeNow(panel);
+        return;
+      }
+      if (tries <= 0) return;
+      setTimeout(function () { attempt(panel, tries - 1); }, 60);
+    }
+
+    function placeOne(panel) {
+      if (!panel.parentElement) return;
+      attempt(panel, 8);
+    }
+
+    function placeAll(node) {
+      if (node.nodeType !== 1) return;
+      if (node.matches && node.matches("[data-place]")) placeOne(node);
+      if (node.querySelectorAll) {
+        Array.prototype.forEach.call(node.querySelectorAll("[data-place]"), placeOne);
+      }
+    }
+
+    // The click that opens a panel places it, so a menu needs no other hook.
+    document.addEventListener("click", function (event) {
+      var node = event.target;
+      while (node && node !== document.body) {
+        if (node.matches && (node.matches(".md-menu-anchor") || node.matches(".md-popover-anchor"))) {
+          var panel = node.querySelector("[data-place]");
+          if (panel) attempt(panel, 8);
+          return;
+        }
+        node = node.parentElement;
+      }
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function (records) {
+        records.forEach(function (record) {
+          if (record.type === "attributes") {
+            placeAll(record.target);
+            return;
+          }
+          Array.prototype.forEach.call(record.addedNodes, placeAll);
+        });
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-place]"), placeOne);
+  },
+
+  /// Keeps the Tab key inside an open dialog, and gives focus back on close.
+  $focusTrap: function () {
+    function openDialog() {
+      var list = document.querySelectorAll("dialog[open], [role=\"dialog\"]");
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i].tagName === "DIALOG" ? list[i].open : list[i].offsetParent !== null) return list[i];
+      }
+      return null;
+    }
+
+    function items(box) {
+      return box.querySelectorAll(
+        "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+      );
+    }
+
+    var holder = null;
+    var before = null;
+
+    function enter(box) {
+      if (box === holder) return;
+      if (!holder) before = document.activeElement;
+      holder = box;
+      var first = items(box)[0];
+      if (first) first.focus();
+    }
+
+    function leave() {
+      if (!holder) return;
+      holder = null;
+      if (before && before.focus && document.body.contains(before)) before.focus();
+      before = null;
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var box = openDialog();
+      if (!box) { leave(); return; }
+      if (box !== holder) enter(box);
+      if (event.key !== "Tab") return;
+      var list = items(box);
+      if (list.length === 0) return;
+      var first = list[0];
+      var last = list[list.length - 1];
+      if (!box.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }, true);
+
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function () {
+        var box = openDialog();
+        if (box) enter(box);
+        else leave();
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
+    }
+  },
+
+  /// The arrow keys move between the items of an open menu, Home and End jump to
+  /// the ends, and Escape closes the menu and gives focus to its trigger.
+  $menuKeys: function () {
+    function openMenu() {
+      // A placed menu is fixed, so offsetParent is null for it; ask the style.
+      var list = document.querySelectorAll(".md-menu--open");
+      for (var i = list.length - 1; i >= 0; i--) {
+        var style = window.getComputedStyle(list[i]);
+        if (style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0") return list[i];
+      }
+      return null;
+    }
+
+    function items(panel) {
+      return panel.querySelectorAll("button, a[href], [role='menuitem'], [tabindex]:not([tabindex='-1'])");
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var panel = openMenu();
+      if (!panel) return;
+      var list = items(panel);
+      if (list.length === 0) return;
+
+      if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        var index = Array.prototype.indexOf.call(list, document.activeElement);
+        var next;
+        if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = list.length - 1;
+        else if (event.key === "ArrowDown") next = index < 0 ? 0 : (index + 1) % list.length;
+        else next = index <= 0 ? list.length - 1 : index - 1;
+        list[next].focus();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        // The trigger closes the menu the way a click on it does.
+        var trigger = panel.parentElement ? panel.parentElement.querySelector("button, a[href]") : null;
+        if (!trigger || panel.contains(trigger)) return;
+        event.preventDefault();
+        trigger.focus();
+        trigger.click();
+      }
+    }, true);
+  },
+
+  /// The arrow keys move between the tabs of a tab bar, Home and End jump to
+  /// the ends, and Enter or Space chooses the focused tab.
+  $tabKeys: function () {
+    function barOf(node) {
+      if (!node || !node.closest) return null;
+      var bar = node.closest("[role='tablist']");
+      return bar && bar.classList.contains("md-tabs__bar") ? bar : null;
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var bar = barOf(document.activeElement);
+      if (!bar) return;
+      var list = bar.querySelectorAll("[role='tab']");
+      if (list.length === 0) return;
+      var index = Array.prototype.indexOf.call(list, document.activeElement);
+      if (index < 0) return;
+
+      var key = event.key;
+      if (key === "ArrowRight" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowUp" || key === "Home" || key === "End") {
+        event.preventDefault();
+        var next;
+        if (key === "Home") next = 0;
+        else if (key === "End") next = list.length - 1;
+        else if (key === "ArrowRight" || key === "ArrowDown") next = (index + 1) % list.length;
+        else next = index <= 0 ? list.length - 1 : index - 1;
+        list[next].focus();
+        return;
+      }
+
+      if (key === "Enter" || key === " ") {
+        // The tab chooses itself with a click, the way a click of the mouse does.
+        event.preventDefault();
+        list[index].click();
+      }
+    }, true);
+  },
+
+  /// The arrow keys move between the commands of a shown palette, Home and End
+  /// jump to the ends, and Enter runs the focused command. Escape closes the
+  /// palette through the control, as a dialog does.
+  $paletteKeys: function () {
+    function shownPalette() {
+      var list = document.querySelectorAll("dialog.md-palette");
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i].open) return list[i];
+      }
+      return null;
+    }
+
+    function items(palette) {
+      var list = palette.querySelectorAll(".md-palette__item");
+      var kept = [];
+      for (var i = 0; i < list.length; i++) {
+        var style = window.getComputedStyle(list[i]);
+        if (style.display !== "none" && style.visibility !== "hidden") kept.push(list[i]);
+      }
+      return kept;
+    }
+
+    var holder = null;
+
+    function enter(palette) {
+      if (palette === holder) return;
+      holder = palette;
+      var field = palette.querySelector(".md-palette__box input");
+      if (field) field.focus();
+    }
+
+    document.addEventListener("keydown", function (event) {
+      var palette = shownPalette();
+      if (!palette) { holder = null; return; }
+      if (palette !== holder) enter(palette);
+
+      var list = items(palette);
+      if (list.length === 0) return;
+      var index = Array.prototype.indexOf.call(list, document.activeElement);
+      var key = event.key;
+
+      if (key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End") {
+        event.preventDefault();
+        var next;
+        if (key === "Home") next = 0;
+        else if (key === "End") next = list.length - 1;
+        else if (key === "ArrowDown") next = index < 0 ? 0 : (index + 1) % list.length;
+        else next = index <= 0 ? list.length - 1 : index - 1;
+        list[next].focus();
+        return;
+      }
+
+      if (key === "Enter") {
+        // Enter in the field runs the first command, as it does in the C# palette.
+        event.preventDefault();
+        list[index >= 0 ? index : 0].click();
+      }
+    }, true);
+
+    // A palette that appears takes focus in its search field.
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(function () {
+        var palette = shownPalette();
+        if (palette) enter(palette);
+        else holder = null;
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+    }
+  },
+
+  /// A long list keeps only the rows in view on the page. A row that comes into
+  /// view is made at that moment, when the page offers a way to make one, so a
+  /// list of ten thousand rows starts with about fifteen. Each row keeps the
+  /// height it has, so a tall row pushes the rows below it down.
+  $virtualList: function () {
+    var saved = Module["__mdVirtualList"];
+    if (saved) return saved;
+
+    var rowClass = "md-vlist__row";
+    var keep = 6;
+
+    // The top of every row, from the heights that are known. A row that is not
+    // on the page yet counts with the guess, until it is measured once.
+    function offsets(st) {
+      var starts = new Array(st.count);
+      var y = 0;
+      for (var i = 0; i < st.count; i++) {
+        starts[i] = y;
+        y += st.heights[i] || st.hint;
+      }
+      st.starts = starts;
+      st.total = y;
+      st.items.style.height = y + "px";
+    }
+
+    // The row that holds this point of the list.
+    function indexAt(st, y) {
+      var lo = 0;
+      var hi = st.count - 1;
+      var found = 0;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        if (st.starts[mid] <= y) { found = mid; lo = mid + 1; }
+        else { hi = mid - 1; }
+      }
+      return found;
+    }
+
+    // The row on the page, made now when the page has a row maker.
+    function element(st, k) {
+      if (!st.lazy) return st.rows[k];
+      var known = st.built[k];
+      if (known) return known;
+      // The row maker adds one row to the box, so the new row is the last one.
+      st.make(k);
+      var row = st.items.lastElementChild;
+      if (!row) return null;
+      row.__vindex = k;
+      st.built[k] = row;
+      return row;
+    }
+
+    function draw(st) {
+      if (!st.count) return;
+      var list = st.list;
+
+      // A list that is not on the page yet has no heights: draw it when the page
+      // takes it, and not before.
+      if (!list.isConnected) { st.waiting = true; return; }
+      st.waiting = false;
+
+      var items = st.items;
+      var first = indexAt(st, list.scrollTop) - keep;
+      if (first < 0) first = 0;
+      var last = indexAt(st, list.scrollTop + list.clientHeight) + 1 + keep;
+      if (last > st.count) last = st.count;
+
+      var dirty = false;
+      for (var i = st.shown.length - 1; i >= 0; i--) {
+        var goneAt = st.shown[i];
+        if (goneAt >= first && goneAt < last) continue;
+        var gone = st.lazy ? st.built[goneAt] : st.rows[goneAt];
+        if (gone && gone.parentNode) gone.parentNode.removeChild(gone);
+        if (st.lazy) delete st.built[goneAt];
+        st.shown.splice(i, 1);
+      }
+
+      for (var k = first; k < last; k++) {
+        if (st.shown.indexOf(k) >= 0) continue;
+        var row = element(st, k);
+        if (!row) continue;
+        row.style.contentVisibility = "visible";
+        row.style.position = "absolute";
+        row.style.left = "0";
+        row.style.right = "0";
+        row.style.top = (st.starts[k] || 0) + "px";
+        // A screen reader still hears where a row sits in the whole list.
+        row.setAttribute("aria-posinset", String(k + 1));
+        row.setAttribute("aria-setsize", String(st.count));
+
+        // Keep the reading order of the rows that are on the page.
+        var next = null;
+        for (var c = items.firstElementChild; c; c = c.nextElementSibling) {
+          if (c === row) continue;
+          if (c.__vindex !== undefined && c.__vindex > k) { next = c; break; }
+        }
+        if (next) items.insertBefore(row, next);
+        else if (row.parentNode !== items) items.appendChild(row);
+
+        // The real height of the row is the step from here down. It is rounded
+        // up, so a height of 44.6 does not let the next row creep up 0.4 px.
+        var h = Math.ceil(row.getBoundingClientRect().height);
+        if (h > 0 && st.heights[k] !== h) { st.heights[k] = h; dirty = true; }
+        st.shown.push(k);
+      }
+
+      if (dirty) {
+        offsets(st);
+        for (var j = 0; j < st.shown.length; j++) {
+          var index = st.shown[j];
+          var el = st.lazy ? st.built[index] : st.rows[index];
+          if (el) el.style.top = (st.starts[index] || 0) + "px";
+        }
+      }
+    }
+
+    // A list the page made no row maker for keeps the rows it has in the markup.
+    function setup(list) {
+      var items = list.querySelector(".md-vlist__items");
+      if (!items || items.__vlist) return;
+      var rows = Array.prototype.slice.call(items.getElementsByClassName(rowClass));
+      if (rows.length < 30) return;
+
+      for (var j = 0; j < rows.length; j++) {
+        rows[j].__vindex = j;
+        rows[j].setAttribute("aria-posinset", String(j + 1));
+        rows[j].setAttribute("aria-setsize", String(rows.length));
+      }
+
+      // The guess for a row that is not on the page yet comes from the size hint
+      // the markup sets. The draw measures the rows it puts on the page, so a
+      // guess that is wrong is gone after the first look.
+      var hint = 44;
+      var size = rows[0].style.containIntrinsicSize;
+      if (size) {
+        var parts = size.split(" ");
+        var last = parseFloat(parts[parts.length - 1]);
+        if (last > 0) hint = last;
+      }
+      var st = {
+        list: list,
+        items: items,
+        count: rows.length,
+        hint: hint,
+        heights: new Array(rows.length),
+        rows: rows,
+        shown: [],
+        lazy: false,
+      };
+      items.__vlist = st;
+      items.style.position = "relative";
+      offsets(st);
+
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].parentNode) rows[i].parentNode.removeChild(rows[i]);
+      }
+
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(function () {
+          // Our own window counts as the page rows; any other count is new rows.
+          if (items.getElementsByClassName(rowClass).length !== st.shown.length) {
+            items.__vlist = null;
+            setup(list);
+          }
+        }).observe(items, { childList: true });
+      }
+
+      list.addEventListener("scroll", function () { draw(st); });
+      draw(st);
+    }
+
+    // Makes a list whose page has a row maker, and draws the first window.
+    function register(items, count, hint, callback, id) {
+      var list = items.parentNode;
+      if (!list || items.__vlist || count <= 0) return;
+      items.style.position = "relative";
+
+      var call = null;
+      var st = {
+        list: list,
+        items: items,
+        count: count,
+        hint: hint > 0 ? hint : 44,
+        heights: new Array(count),
+        built: {},
+        shown: [],
+        lazy: true,
+        make: function (index) {
+          if (!call) call = wasmTable.get(callback);
+          call(id, index);
+        },
+      };
+      items.__vlist = st;
+      offsets(st);
+      list.addEventListener("scroll", function () { draw(st); });
+      draw(st);
+    }
+
+    function scan() {
+      var lists = document.querySelectorAll(".md-vlist");
+      for (var i = 0; i < lists.length; i++) {
+        var items = lists[i].querySelector(".md-vlist__items");
+        // A list that waited for the page draws now that the page holds it.
+        if (items && items.__vlist) {
+          if (items.__vlist.waiting) draw(items.__vlist);
+          continue;
+        }
+        setup(lists[i]);
+      }
+    }
+
+    var api = { scan: scan, register: register };
+    Module["__mdVirtualList"] = api;
+
+    scan();
+    if (typeof MutationObserver !== "undefined") {
+      // Only a new list needs a look; the rows the window moves are not one.
+      new MutationObserver(function (records) {
+        for (var i = 0; i < records.length; i++) {
+          var added = records[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var node = added[j];
+            if (node.nodeType !== 1) continue;
+            if (node.classList.contains("md-vlist") || node.querySelector(".md-vlist")) { scan(); return; }
+          }
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    return api;
+  },
+
+  /// A click outside an open menu, popover, field panel or speed dial closes it,
+  /// and so does Escape. The page hears mdclose on the open element, sets its own
+  /// open state, and the next paint keeps the panel closed. A panel a C# control
+  /// bound keeps its own listener, so this one leaves it alone.
+  $outsideClose: function () {
+    var open = [".md-menu--open", ".md-popover--open", ".md-combo--open", ".md-speed-dial--open"];
+
+    // The part of the page that owns the panel: a click inside it is not outside.
+    function boxOf(panel) {
+      return panel.closest(".md-menu-anchor, .md-split, .md-popover-anchor, .md-combo, .md-speed-dial") || panel;
+    }
+
+    function close(panel) {
+      if (panel.__mdBound) return;
+      panel.classList.remove("md-menu--open");
+      panel.classList.remove("md-popover--open");
+      panel.classList.remove("md-combo--open");
+      panel.classList.remove("md-speed-dial--open");
+      // The control hears close and sets its own open flag to false.
+      panel.dispatchEvent(new CustomEvent("close", { bubbles: true }));
+    }
+
+    document.addEventListener("pointerdown", function (event) {
+      for (var s = 0; s < open.length; s++) {
+        var list = document.querySelectorAll(open[s]);
+        for (var i = 0; i < list.length; i++) {
+          var panel = list[i];
+          if (boxOf(panel).contains(event.target)) continue;
+          close(panel);
+        }
+      }
+    }, true);
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      for (var s = 0; s < open.length; s++) {
+        var list = document.querySelectorAll(open[s]);
+        for (var i = 0; i < list.length; i++) close(list[i]);
+      }
+    });
+  },
+
+  /// A dialog of the markup opens as a modal one: it dims the page, takes the
+  /// focus, closes on Escape and on a click behind it, and the page hears mdclose
+  /// on the dialog so its own open flag goes back to false. The page marks the
+  /// state with data-open, so the native open attribute stays the browser's.
+  $modalDialogs: function () {
+    function wanted(dialog) {
+      return dialog.getAttribute("data-open") === "true";
+    }
+
+    function settle(dialog) {
+      // Only a dialog of the markup has data-open. A C# dialog keeps its own
+      // open and close calls.
+      if (!dialog.hasAttribute("data-open")) { dialog.__mdQuiet = false; return; }
+      if (!wanted(dialog)) {
+        // The page agrees the dialog is closed, so the next open is free. The
+        // page turns its flag off on a footer action and on Escape, so the
+        // dialog hides both ways.
+        dialog.__mdQuiet = false;
+        if (dialog.open) dialog.close();
+        return;
+      }
+      // The close ran a moment ago; the page has not answered it yet, so the old
+      // data-open is not a reason to show the dialog again.
+      if (dialog.__mdQuiet) return;
+      if (!dialog.open) {
+        try { dialog.showModal(); }
+        catch (error) { dialog.setAttribute("open", ""); }
+      }
+    }
+
+    // The native close event tells the control, so the page hides the dialog.
+    // A browser can hold that event back or drop it, so the control gets one
+    // here, at once, and its Open flag goes back to false.
+    function tell(dialog) {
+      if (!dialog.open) return;
+      dialog.__mdQuiet = true;
+      dialog.close();
+      dialog.dispatchEvent(new Event("close"));
+    }
+
+    // A pointer outside the open dialog landed on the backdrop, which the browser
+    // reports as the page behind it.
+    document.addEventListener("pointerdown", function (event) {
+      var list = document.querySelectorAll("dialog.md-dialog[open]");
+      if (list.length === 0) return;
+      var dialog = list[list.length - 1];
+      if (!dialog.hasAttribute("data-open")) return;
+      // The browser reports a click on the backdrop as a click on the dialog box
+      // itself, so only a child of the box is a click inside the dialog.
+      if (event.target !== dialog && dialog.contains(event.target)) return;
+      if (wanted(dialog)) tell(dialog);
+    }, true);
+
+    document.addEventListener("cancel", function (event) {
+      var dialog = event.target;
+      if (!dialog || dialog.tagName !== "DIALOG") return;
+      if (!dialog.hasAttribute("data-open")) {
+        // A C# dialog closes itself, and the browser holds back the close event,
+        // so the control gets one here, before the dialog goes.
+        dialog.dispatchEvent(new Event("close"));
+        return;
+      }
+      event.preventDefault();
+      if (wanted(dialog)) tell(dialog);
+      else dialog.close();
+    }, true);
+
+    function all() {
+      var list = document.querySelectorAll("dialog.md-dialog");
+      for (var i = 0; i < list.length; i++) settle(list[i]);
+    }
+
+    all();
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(all).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-open", "open"] });
+    }
+  },
+
+  /// A page says yes to a file over a box that carries data-drop, so the drop
+  /// lands there and the browser does not open the file itself.
+  $dropTargets: function () {
+    function target(event) {
+      return event.target.closest && event.target.closest('[data-drop="true"]');
+    }
+
+    document.addEventListener("dragover", function (event) {
+      if (target(event)) event.preventDefault();
+    }, true);
+
+    document.addEventListener("drop", function (event) {
+      if (target(event)) event.preventDefault();
+    }, true);
+  },
+
+  // Gives dom.js's list engine a row maker, so a list the page makes costs only
+  // the rows in view.
+  dom_virtualList__deps: ["$domGet", "$virtualList"],
+  dom_virtualList: function (itemsHandle, count, hint, callback, id) {
+    var items = domGet(itemsHandle);
+    if (!items) return;
+    virtualList().register(items, count, hint, callback, id);
+  },
+
+  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys", "$tabKeys", "$paletteKeys", "$virtualList", "$outsideClose", "$modalDialogs", "$dropTargets"],
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
+    watchPanels();
+    focusTrap();
+    menuKeys();
+    tabKeys();
+    paletteKeys();
+    outsideClose();
+    modalDialogs();
+    dropTargets();
+    virtualList();
     if (typeof Module["onMaterialStart"] === "function") {
       Module["onMaterialStart"](call);
     } else {
@@ -115,10 +868,23 @@ mergeInto(LibraryManager.library, {
     domRipple();
   },
 
-  dom_off__deps: ["$domState"],
-  dom_off: function (id) {
-    var sub = domState.subs[id];
-    if (!sub) return;
+  // Stops one listener: it leaves the element, its slot goes back, and C# drops
+  // the handler when the caller gives a forget function. The id is the serial
+  // that domAddEntry gave, so an id that a stop already used finds no slot: a
+  // second stop of an old subscription cannot remove the listener that took its
+  // place.
+  $domStopSub__deps: ["$domState"],
+  $domStopSub: function (serial, forget) {
+    var slot = domState.serials[serial];
+    if (slot === undefined) return;
+
+    delete domState.serials[serial];
+    var sub = domState.subs[slot];
+    if (!sub || sub.serial !== serial) return;
+
+    domState.subs[slot] = null;
+    domState.freeSubs.push(slot);
+
     sub.element.removeEventListener(sub.name, sub.listener);
     // A menu or a context menu also listens on the document. Leaving those
     // listeners behind would keep the removed menu in memory.
@@ -127,21 +893,77 @@ mergeInto(LibraryManager.library, {
         sub.extra[i][0].removeEventListener(sub.extra[i][1], sub.extra[i][2]);
       }
     }
-    domState.subs[id] = null;
+
+    // The id goes off the list of its element, so a release does not stop it
+    // again.
+    var ids = sub.element.__mdSubs;
+    if (ids) {
+      var at = ids.indexOf(serial);
+      if (at >= 0) ids.splice(at, 1);
+    }
+
+    // C# holds the handler, and only C# can drop it. A listener of a menu has no
+    // handler of its own, so it passes none.
+    if (forget && sub.id) forget(sub.id);
+  },
+
+  // Stops every listener of one element. A release walks the elements of a
+  // subtree and calls this for each one.
+  $domStopSubsOf__deps: ["$domStopSub"],
+  $domStopSubsOf: function (element, forget) {
+    var ids = element.__mdSubs;
+    if (!ids) return;
+
+    // The list changes under the loop, so each id leaves it before the stop runs.
+    while (ids.length > 0) domStopSub(ids.pop(), forget);
+    element.__mdSubs = undefined;
+  },
+
+  // Stops one listener of a live element, as a page does when it lets go of a
+  // control. The subscription drops its own handler in C#, so it passes none.
+  dom_off__deps: ["$domStopSub"],
+  dom_off: function (id) {
+    domStopSub(id, null);
   },
 
   // Lets go of the handles of one element and every element under it, so a
-  // subtree that leaves the page can be collected. C# never uses a released
-  // handle again.
-  dom_release__deps: ["$domState"],
-  dom_release: function (handle) {
-    var element = domState.elements[handle];
+  // subtree that leaves the page can be collected. The listeners of the subtree
+  // stop too: a child's listener would keep the child, and the handler in C#
+  // would keep the control that made it, for the life of the page. The forget
+  // function takes each handler id that C# must drop. The handle is a serial, so
+  // a handle that a release already used, or that C# calls again by mistake,
+  // finds no element and cannot give back the slot of the element that holds it
+  // now.
+  dom_release__deps: ["$domState", "$domStopSubsOf"],
+  dom_release: function (handle, forget) {
+    var slot = domState.elementSlots[handle];
+    if (slot === undefined) return;
+
+    delete domState.elementSlots[handle];
+    var element = domState.elements[slot];
     if (!element) return;
-    domState.elements[handle] = null;
+
+    domState.elements[slot] = null;
+    domState.freeElements.push(slot);
+    element.__mdSerial = undefined;
+
+    // The listeners of this element go while it still has its own slot.
+    domStopSubsOf(element, forget);
+
     var children = element.getElementsByTagName("*");
     for (var i = 0; i < children.length; i++) {
-      var h = children[i].__mdHandle;
-      if (h !== undefined) domState.elements[h] = null;
+      var h = children[i].__mdSerial;
+      if (h === undefined) continue;
+      var childSlot = domState.elementSlots[h];
+      if (childSlot === undefined) continue;
+      delete domState.elementSlots[h];
+      // A child that a release already let go has no element to give back.
+      if (domState.elements[childSlot]) {
+        domState.elements[childSlot] = null;
+        domState.freeElements.push(childSlot);
+      }
+      children[i].__mdSerial = undefined;
+      domStopSubsOf(children[i], forget);
     }
   },
 
@@ -174,7 +996,16 @@ mergeInto(LibraryManager.library, {
   dom_setAttr__deps: ["$domGet"],
   dom_setAttr: function (handle, namePtr, valuePtr) {
     var element = domGet(handle);
-    if (element) element.setAttribute(UTF8ToString(namePtr), UTF8ToString(valuePtr));
+    if (!element) return;
+    var name = UTF8ToString(namePtr);
+    var value = UTF8ToString(valuePtr);
+    // A field keeps its value as a property. The attribute alone does not pick an
+    // option or move the cursor, so a value goes to the property.
+    if (name === "value" && "value" in element) {
+      element.value = value;
+      return;
+    }
+    element.setAttribute(name, value);
   },
 
   dom_removeAttr__deps: ["$domGet"],
@@ -279,13 +1110,96 @@ mergeInto(LibraryManager.library, {
     }, ms);
   },
 
+  // Starts a request through the browser, and copies the body of the answer
+  // into the buffer C# owns. The callback takes (id, status, length, cut):
+  // status 0 and length -1 when the request failed, and cut 1 when the body
+  // did not fit in the buffer. The request does not block the page.
+  dom_fetch: function (methodPtr, urlPtr, bodyPtr, cookie, tokenPtr, bufferPtr, capacity, id, callbackPtr) {
+    var method = UTF8ToString(methodPtr) || "GET";
+    var url = UTF8ToString(urlPtr);
+    var body = bodyPtr ? UTF8ToString(bodyPtr) : null;
+    var token = tokenPtr ? UTF8ToString(tokenPtr) : "";
+    var reply = wasmTable.get(callbackPtr);
+
+    var options = { method: method, mode: "cors" };
+    if (cookie) options.credentials = "include";
+
+    var headers = {};
+    if (body !== null) headers["Content-Type"] = "application/json";
+    if (token) headers["Authorization"] = token;
+    if (Object.keys(headers).length > 0) options.headers = headers;
+    if (body !== null) options.body = body;
+
+    fetch(url, options)
+      .then(function (response) {
+        return response.text().then(function (text) {
+          return { status: response.status, text: text };
+        });
+      })
+      .then(function (result) {
+        var text = result.text == null ? "" : String(result.text);
+        var size = lengthBytesUTF8(text) + 1;
+        var cut = size > capacity ? 1 : 0;
+        if (cut) size = capacity;
+        stringToUTF8(text, bufferPtr, size);
+        reply(id, result.status, size - 1, cut);
+      })
+      .catch(function () {
+        reply(id, 0, -1, 0);
+      });
+  },
+
+  // The fields of an event, as lines of "name=value". A click carries where it
+  // happened, a key event carries the key, and a box carries its value.
+  $domEventText: function (event) {
+    var target = event.target || {};
+    function text(value) {
+      var out = value === undefined || value === null ? "" : String(value);
+      return out.replace(/[\r\n]+/g, " ");
+    }
+    return [
+      "type=" + text(event.type),
+      "clientX=" + text(event.clientX || 0),
+      "clientY=" + text(event.clientY || 0),
+      "deltaX=" + text(event.deltaX || 0),
+      "deltaY=" + text(event.deltaY || 0),
+      "key=" + text(event.key),
+      "code=" + text(event.code),
+      "repeat=" + (event.repeat ? 1 : 0),
+      "ctrlKey=" + (event.ctrlKey ? 1 : 0),
+      "shiftKey=" + (event.shiftKey ? 1 : 0),
+      "altKey=" + (event.altKey ? 1 : 0),
+      "metaKey=" + (event.metaKey ? 1 : 0),
+      // A check reports its state, as Blazor's change event does for a box:
+      // "true" or "false", not the value attribute, which is "on". The kind of
+      // box goes along, so the page reads a bool from a check and a text from
+      // every other box.
+      "value=" + (target.type === "checkbox" ? (target.checked ? "true" : "false") : text(target.value)),
+      "field=" + text(target.type),
+      "open=" + (target.open ? 1 : 0),
+    ].join("\n");
+  },
+
+  dom_onData__deps: ["$domGet", "$domAddSub", "$domWrite", "$domEventText"],
+  dom_onData: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function (event) {
+      // A submit that the page handles must not also send the page to the server,
+      // which would throw away the page and everything it holds.
+      if (event.type === "submit") event.preventDefault();
+
+      wasmTable.get(callback)(id, domWrite(domEventText(event)));
+    }, id);
+  },
+
   dom_on__deps: ["$domGet", "$domAddSub"],
   dom_on: function (handle, namePtr, callback, id) {
     var element = domGet(handle);
     if (!element) return 0;
     return domAddSub(element, UTF8ToString(namePtr), function () {
       wasmTable.get(callback)(id);
-    });
+    }, id);
   },
 
   dom_onValue__deps: ["$domGet", "$domAddSub", "$domWrite"],
@@ -293,8 +1207,11 @@ mergeInto(LibraryManager.library, {
     var element = domGet(handle);
     if (!element) return 0;
     return domAddSub(element, UTF8ToString(namePtr), function () {
-      wasmTable.get(callback)(id, domWrite(element.value ?? ""));
-    });
+      // A box reports its state, as Blazor's change event does for a box:
+      // "true" or "false", not the value attribute, which is "on" by default.
+      var text = element.type === "checkbox" ? (element.checked ? "true" : "false") : element.value ?? "";
+      wasmTable.get(callback)(id, domWrite(text));
+    }, id);
   },
 
   dom_onChecked__deps: ["$domGet", "$domAddSub"],
@@ -303,7 +1220,18 @@ mergeInto(LibraryManager.library, {
     if (!element) return 0;
     return domAddSub(element, UTF8ToString(namePtr), function () {
       wasmTable.get(callback)(id, element.checked ? 1 : 0);
-    });
+    }, id);
+  },
+
+  // A details element changes its own open state, so the handler gets that state
+  // after the change, the way a click handler gets the event.
+  dom_onOpen__deps: ["$domGet", "$domAddSub"],
+  dom_onOpen: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function () {
+      wasmTable.get(callback)(id, element.open ? 1 : 0);
+    }, id);
   },
 
   dom_onEnter__deps: ["$domGet", "$domAddSub"],
@@ -315,7 +1243,7 @@ mergeInto(LibraryManager.library, {
         event.preventDefault();
         wasmTable.get(callback)(id);
       }
-    });
+    }, id);
   },
 
   dom_onSubmit__deps: ["$domGet", "$domAddSub"],
@@ -325,7 +1253,7 @@ mergeInto(LibraryManager.library, {
     return domAddSub(element, "submit", function (event) {
       event.preventDefault();
       wasmTable.get(callback)(id);
-    });
+    }, id);
   },
 
   dom_onKey__deps: ["$domGet", "$domAddSub", "$domWrite"],
@@ -334,7 +1262,7 @@ mergeInto(LibraryManager.library, {
     if (!element) return 0;
     return domAddSub(element, "keydown", function (event) {
       wasmTable.get(callback)(id, domWrite(event.key ?? ""));
-    });
+    }, id);
   },
 
   dom_getValue__deps: ["$domGet", "$domWrite"],
@@ -477,7 +1405,7 @@ mergeInto(LibraryManager.library, {
       dialog.close();
       if (callback) wasmTable.get(callback)(id);
     };
-    return domAddSub(dialog, "click", onBackdrop);
+    return domAddSub(dialog, "click", onBackdrop, id);
   },
 
   dom_showSnackbar__deps: ["$domGet"],
@@ -506,7 +1434,7 @@ mergeInto(LibraryManager.library, {
     element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
   },
 
-  dom_bindMenu__deps: ["$domGet"],
+  dom_bindMenu__deps: ["$domGet", "$domAddEntry"],
   dom_bindMenu: function (triggerHandle, menuHandle) {
     var trigger = domGet(triggerHandle);
     var menu = domGet(menuHandle);
@@ -544,10 +1472,12 @@ mergeInto(LibraryManager.library, {
     var onKey = function (event) {
       if (event.key === "Escape") setOpen(false);
     };
+    // This menu closes itself, so the markup close leaves it alone.
+    menu.__mdBound = true;
     trigger.addEventListener("click", onTrigger);
     document.addEventListener("click", onDocument);
     document.addEventListener("keydown", onKey);
-    domState.subs.push({
+    return domAddEntry({
       element: trigger,
       name: "click",
       listener: onTrigger,
@@ -556,7 +1486,6 @@ mergeInto(LibraryManager.library, {
         [document, "keydown", onKey],
       ],
     });
-    return domState.subs.length - 1;
   },
 
   dom_closeMenu__deps: ["$domGet"],
@@ -567,7 +1496,7 @@ mergeInto(LibraryManager.library, {
     menu.dispatchEvent(new CustomEvent("md-menu-close"));
   },
 
-  dom_bindContextMenu__deps: ["$domGet"],
+  dom_bindContextMenu__deps: ["$domGet", "$domAddEntry"],
   dom_bindContextMenu: function (targetHandle, menuHandle) {
     var target = domGet(targetHandle);
     var menu = domGet(menuHandle);
@@ -593,10 +1522,12 @@ mergeInto(LibraryManager.library, {
     var onKey = function (event) {
       if (event.key === "Escape") close();
     };
+    // This menu closes itself, so the markup close leaves it alone.
+    menu.__mdBound = true;
     target.addEventListener("contextmenu", onOpen);
     document.addEventListener("pointerdown", onOutside);
     document.addEventListener("keydown", onKey);
-    domState.subs.push({
+    return domAddEntry({
       element: target,
       name: "contextmenu",
       listener: onOpen,
@@ -605,10 +1536,9 @@ mergeInto(LibraryManager.library, {
         [document, "keydown", onKey],
       ],
     });
-    return domState.subs.length - 1;
   },
 
-  dom_bindOutside__deps: ["$domGet"],
+  dom_bindOutside__deps: ["$domGet", "$domAddEntry"],
   dom_bindOutside: function (panelHandle, exceptHandle) {
     var panel = domGet(panelHandle);
     var except = domGet(exceptHandle);
@@ -618,9 +1548,10 @@ mergeInto(LibraryManager.library, {
       if (except && except.contains(event.target)) return;
       panel.classList.remove("md-combo--open");
     };
+    // This panel closes itself, so the markup close leaves it alone.
+    panel.__mdBound = true;
     document.addEventListener("pointerdown", listener);
-    domState.subs.push({ element: document, name: "pointerdown", listener: listener });
-    return domState.subs.length - 1;
+    return domAddEntry({ element: document, name: "pointerdown", listener: listener });
   },
 
   dom_sortTable__deps: ["$domGet"],

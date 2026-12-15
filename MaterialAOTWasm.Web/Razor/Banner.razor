@@ -14,8 +14,10 @@
 </div>
 
 @code {
+    /// <summary>The bold line of the message.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
+    /// <summary>The text under the title.</summary>
     [Parameter] public string Message { get; set; } = string.Empty;
 
     /// <summary>"info", "success", "warning" or "error".</summary>
@@ -27,10 +29,15 @@
     /// <summary>The buttons on the right, such as a text action and a dismiss.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-banner md-banner--" + (Severity is "success" or "warning" or "error" ? Severity : "info");
+    private string Css =>
+        "md-banner md-banner--" + (Severity is "success" or "warning" or "error" ? Severity : "info") + MaterialControl.SizeCss(Size);
 
     private string Role => Severity == "error" ? "alert" : "status";
 }

@@ -1,5 +1,5 @@
 @* A row of stars that records a score, as markup you own. *@
-<div class="md-rating" role="radiogroup" aria-label="@Label" @attributes="Attributes">
+<div class="@Css" role="radiogroup" aria-label="@Label" @attributes="Attributes">
     @for (var score = Max; score >= 1; score--)
     {
         var current = score;
@@ -11,22 +11,71 @@
             }
         </button>
     }
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-field__support">@Error</span>
+    }
 </div>
 
 @code {
+    /// <summary>The text above the stars.</summary>
     [Parameter] public string Label { get; set; } = "Rating";
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The number of stars chosen.</summary>
     [Parameter] public int Value { get; set; }
 
+    /// <summary>Runs with the number of stars chosen.</summary>
     [Parameter] public EventCallback<int> ValueChanged { get; set; }
 
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
+    /// <summary>The number of stars.</summary>
     [Parameter] public int Max { get; set; } = 5;
 
     /// <summary>An icon you pass in: <c>StarIcon="@((MarkupString)Icons.Svg("star"))"</c>.</summary>
     [Parameter] public MarkupString? StarIcon { get; set; }
 
+    /// <summary>A short hint under the control.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the stars. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string? _lastError;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-rating" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-field--error";
+            return css;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(_lastError, Error, StringComparison.Ordinal)) return;
+        _lastError = Error;
+        if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
+    }
 
     private string StarCss(int score) => score <= Value ? "md-rating__star md-rating__star--on" : "md-rating__star";
 

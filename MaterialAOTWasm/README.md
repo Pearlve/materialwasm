@@ -5,7 +5,7 @@
 This package holds the Material Design 3 components in C#, compiled ahead of
 time to WebAssembly with NativeAOT-LLVM.
 
-**Version:** 0.2.1 · **License:** MIT
+**Version:** 0.4.3 · **License:** MIT
 
 ## What is inside
 
@@ -17,8 +17,10 @@ time to WebAssembly with NativeAOT-LLVM.
 - `material.css`, the stylesheet with light and dark schemes and five accent
   palettes.
 - `Aot.SetStart`, `Aot.Log` and `Aot.Error`, the three calls an app needs.
-- The build settings this app type needs: `browser-wasm`, trimmed, no
-  globalization, one exported function. Each value keeps a value the app sets.
+- The build settings this app type needs: trimmed, no globalization, one
+  exported function. Each value keeps a value the app sets. The app sets
+  `<RuntimeIdentifier>browser-wasm</RuntimeIdentifier>` itself, because a
+  package cannot set it before the first restore.
 
 Every control is written up in **[CONTROLS.md](CONTROLS.md)**: the call that
 makes it, its members and a short example.
@@ -98,7 +100,7 @@ The project file then needs only this:
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.1.2" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.4.3" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
   </ItemGroup>
@@ -213,9 +215,10 @@ passed through `Aot.SetStart` does work.
 
 ## Notes
 
-- Debug info is the largest part of a wasm module. The package sets
-  `DebugType=none` and `DebugSymbols=false`, and `StackTraceSupport=false`, so a
-  small page is 0.8 MB instead of 4.9 MB. To keep debug info, set
+- Debug info is the largest part of a wasm module. For a `browser-wasm` build,
+  the package turns debug info off and sets `StackTraceSupport=false`, so a
+  small page is 0.8 MB instead of 4.6 MB. A library that uses the package keeps
+  its own debug info. To keep debug info in the module, set
   `<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` in your project.
   Set `StackTraceSupport` yourself to keep method names in a stack trace.
 - `System.Console` writes nothing in this runtime. Use `Aot.Log` and

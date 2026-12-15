@@ -11,7 +11,7 @@
             title="More actions" aria-expanded="@(IsOpen ? "true" : "false")" @onclick="Toggle">
         <span class="md-icon md-button__icon">@Chevron</span>
     </button>
-    <div class="md-split__anchor md-menu @(IsOpen ? "md-menu--open" : string.Empty)">
+    <div class="md-split__anchor md-menu @(IsOpen ? "md-menu--open" : string.Empty)" @onclose="Closed">
         <div class="md-split__menu md-menu__surface">
             @foreach (var item in Items)
             {
@@ -31,6 +31,7 @@
     /// <summary>A menu item: a label, an optional icon, and a divider line after it.</summary>
     public sealed record SplitButtonItem(string Label, MarkupString? Icon = null, bool Divider = false);
 
+    /// <summary>The text on the main button.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"filled", "tonal", "outlined", "text" or "elevated".</summary>
@@ -45,18 +46,22 @@
     /// <summary>Open state, when the page keeps it.</summary>
     [Parameter] public bool? Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>The actions in the menu.</summary>
     [Parameter] public IReadOnlyList<SplitButtonItem> Items { get; set; } = Array.Empty<SplitButtonItem>();
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Runs when the main button is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
     /// <summary>Gives the label of the menu item the user picked.</summary>
     [Parameter] public EventCallback<string> ItemClicked { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -77,6 +82,14 @@
     {
         if (Open is null) _open = !_open;
         await OpenChanged.InvokeAsync(!IsOpen);
+    }
+
+    /// <summary>A click outside the menu or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!IsOpen) return;
+        if (Open is null) _open = false;
+        await OpenChanged.InvokeAsync(false);
     }
 
     private async Task Pick(string label)

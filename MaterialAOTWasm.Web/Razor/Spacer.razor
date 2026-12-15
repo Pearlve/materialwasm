@@ -1,0 +1,13 @@
+@* A gap that fills the free space of a row or a stack, as markup you own. *@
+<div class="@Css" @attributes="Attributes"></div>
+
+@code {
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => string.IsNullOrEmpty(ClassName) ? "md-spacer" : "md-spacer " + ClassName;
+}

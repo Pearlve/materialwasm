@@ -10,12 +10,17 @@
     /// <summary>"small", "medium" or "large".</summary>
     [Parameter] public string Breakpoint { get; set; } = "medium";
 
+    /// <summary>The content that hides at the breakpoint.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css =>
         "md-hide--" + (Mode == "below" ? "below-" : "above-") +
-        (Breakpoint is "small" or "large" ? Breakpoint : "medium");
+        (Breakpoint is "small" or "large" ? Breakpoint : "medium") + MaterialControl.SizeCss(Size);
 }

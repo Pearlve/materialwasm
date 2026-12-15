@@ -1,13 +1,22 @@
 @* A row of colour buttons with one chosen, as markup you own. *@
-<div class="md-color-field" @attributes="Attributes">
+<div class="@Css" @attributes="Attributes">
     <span class="md-color-field__label">@Label</span>
     <div class="md-colors">
         @foreach (var color in Palette)
         {
             <button class="md-color @(color == Value ? "md-color--active" : string.Empty)" type="button"
-                    aria-label="@color" style="@("background:" + color)" @onclick="e => Pick(color)"></button>
+                    aria-label="@color" aria-pressed="@(color == Value ? "true" : "false")"
+                    style="@("background:" + color)" @onclick="e => Pick(color)"></button>
         }
     </div>
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-field__support">@Error</span>
+    }
 </div>
 
 @code {
@@ -16,16 +25,57 @@
         "#6750a4", "#0b57d0", "#146c2e", "#b26a00", "#b3261e", "#006a67",
     };
 
+    /// <summary>The text above the palette.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>The colour chosen, as a hex text.</summary>
     [Parameter] public string Value { get; set; } = string.Empty;
 
+    /// <summary>The colours of the palette, as hex texts. Null shows the theme colours.</summary>
     [Parameter] public string[]? Colors { get; set; }
 
+    /// <summary>Runs with the colour the user picked.</summary>
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
+    /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
+    [Parameter] public object? ValueExpression { get; set; }
+
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>A short hint under the control.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the palette. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string? _lastError;
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-color-field" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-field--error";
+            return css;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (string.Equals(_lastError, Error, StringComparison.Ordinal)) return;
+        _lastError = Error;
+        if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
+    }
 
     private string[] Palette => Colors ?? Defaults;
 

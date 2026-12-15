@@ -8,9 +8,39 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
+  <!-- The razor pass, so a test covers the .razor view of the package itself and
+       not a stand-in. It writes C# against the component model above, as it does
+       for an app. -->
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
+
+  <ItemGroup>
+    <!-- The sample page is input of the CLI tests, not a control of this project. -->
+    <MaterialRazorFile Remove="$(MSBuildProjectDirectory)\Data\SignInGate.razor" />
+    <!-- The view of the package, in a folder of its own so its namespace stays
+         apart: MaterialTests.Razor.AuthorizeView. The name alone would hide the
+         C# AuthorizeView of MaterialWasm in the tests. -->
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\AuthorizeView.razor"
+                       TargetPath="Razor\AuthorizeView.razor" />
+    <!-- The two service hosts and the controls they render, so a test can prove
+         that a host which leaves the page lets go of the service field. -->
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DialogHost.razor"
+                       TargetPath="Razor\DialogHost.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\SnackbarHost.razor"
+                       TargetPath="Razor\SnackbarHost.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Dialog.razor"
+                       TargetPath="Razor\Dialog.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DialogAction.razor"
+                       TargetPath="Razor\DialogAction.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Snackbar.razor"
+                       TargetPath="Razor\Snackbar.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MaterialControl.razor"
+                       TargetPath="Razor\MaterialControl.razor" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The library sources, so the tests cover the real code. The two back ends
          stay out: FakeDom.cs gives the same calls without a page. -->
+    <Compile Include="..\MaterialWasm\Auth\**\*.cs" LinkBase="Auth" />
     <Compile Include="..\MaterialWasm\Components\**\*.cs" LinkBase="Components" />
     <Compile Include="..\MaterialWasm\Config\**\*.cs" LinkBase="Config" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" LinkBase="Core" />
@@ -18,6 +48,7 @@
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" LinkBase="Theme" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" Link="RowTable.cs" />
     <!-- The component model, the renderer and the tree it builds, so a test can
          paint a page with a child component and no browser. -->
     <Compile Include="..\MaterialAOTWasm\Razor\Components.cs" Link="Razor\Components.cs" />

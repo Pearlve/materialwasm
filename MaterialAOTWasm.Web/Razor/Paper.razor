@@ -1,0 +1,28 @@
+@* A plain surface panel with padding, as markup you own. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>"elevated", "filled" or "outlined".</summary>
+    [Parameter] public string Variant { get; set; } = "elevated";
+
+    /// <summary>The content of the panel.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-paper md-paper--" + (Variant is "filled" or "outlined" ? Variant : "elevated");
+            return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
+        }
+    }
+}

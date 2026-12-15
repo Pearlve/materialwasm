@@ -1,5 +1,5 @@
 @* A floating action button that opens a short list, as markup you own. The behavior stays in the package. *@
-<div class="md-speed-dial @(IsOpen ? "md-speed-dial--open" : string.Empty) @SizeCss" @attributes="Attributes">
+<div class="md-speed-dial @(IsOpen ? "md-speed-dial--open" : string.Empty) @SizeCss" @onclose="Closed" @attributes="Attributes">
     <div class="md-speed-dial__actions">
         @foreach (var action in Actions)
         {
@@ -22,20 +22,25 @@
     /// <summary>The icon of the main button.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>The name of the button for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "Quick actions";
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The actions the dial lists.</summary>
     [Parameter] public IReadOnlyList<SpeedDialAction> Actions { get; set; } = Array.Empty<SpeedDialAction>();
 
+    /// <summary>Shows the list when true. Null lets the control keep the state.</summary>
     [Parameter] public bool? Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Gives the label of the action the user picked.</summary>
     [Parameter] public EventCallback<string> ActionClicked { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -54,6 +59,14 @@
     {
         if (Open is null) _open = !_open;
         await OpenChanged.InvokeAsync(!IsOpen);
+    }
+
+    /// <summary>A click outside the dial or Escape closes it.</summary>
+    private async Task Closed(EventArgs args)
+    {
+        if (!IsOpen) return;
+        if (Open is null) _open = false;
+        await OpenChanged.InvokeAsync(false);
     }
 
     private async Task Pick(string label)

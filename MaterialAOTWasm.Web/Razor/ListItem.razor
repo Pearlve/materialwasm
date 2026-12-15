@@ -1,20 +1,25 @@
 @* A Material 3 list row, as markup you own. The behavior stays in the package. *@
 @if (OnClick.HasDelegate)
 {
-    <button type="button" class="md-list-item" @attributes="Attributes" @onclick="OnClick">
+    <button type="button" class="md-list-item@(MaterialControl.SizeCss(Size))" @attributes="Attributes" @onclick="OnClick">
         @Body
     </button>
 }
 else
 {
-    <div class="md-list-item" @attributes="Attributes">
+    <div class="md-list-item@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
         @Body
     </div>
 }
 
 @code {
+    /// <summary>The main line of the row.</summary>
     [Parameter] public string Headline { get; set; } = string.Empty;
 
+    /// <summary>"small", "normal" or "large".</summary>
+    [Parameter] public string Size { get; set; } = "normal";
+
+    /// <summary>The short second line of the row.</summary>
     [Parameter] public string? Supporting { get; set; }
 
     /// <summary>An icon you pass in: <c>LeadingIcon="@((MarkupString)Icons.Svg("inbox"))"</c>.</summary>
@@ -23,8 +28,10 @@ else
     /// <summary>Anything that sits at the row's end, as a chip or a switch.</summary>
     [Parameter] public RenderFragment? Trailing { get; set; }
 
+    /// <summary>Runs when the row is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
