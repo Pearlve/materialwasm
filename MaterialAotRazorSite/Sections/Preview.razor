@@ -342,6 +342,14 @@
         <p class="site-note">This control is C# only. The card shows its code.</p>
         break;
 
+    case "Nav menu":
+        <div style="width: 240px">
+            <NavMenu Title="Workspace" Icon="Icons.Menu" Chevron="Icons.ExpandMore"
+                     Items="_menuItems" Groups="_menuGroups" OnSelect="MenuChosen" />
+        </div>
+        <p class="site-note">Chosen: @_menuTarget</p>
+        break;
+
     case "Navigation bar":
         <NavigationBar Items="@_barItems" OnSelect="BarChosen" />
         <p class="site-note">Chosen: @_navBar</p>
@@ -776,6 +784,21 @@
         new AnchorBar.AnchorBarItem("Navigation", "navigation"),
     };
 
+    private static readonly IReadOnlyList<NavMenu.NavMenuLink> _menuItems = new[]
+    {
+        new NavMenu.NavMenuLink("Overview", "overview", Icons.Home, true),
+        new NavMenu.NavMenuLink("Components", "components", Icons.Grid),
+    };
+
+    private static readonly IReadOnlyList<NavMenu.NavMenuGroup> _menuGroups = new[]
+    {
+        new NavMenu.NavMenuGroup("Settings", new[]
+        {
+            new NavMenu.NavMenuLink("Profile", "profile", Icons.Person),
+            new NavMenu.NavMenuLink("Alerts", "alerts", Icons.Notifications),
+        }, Icons.Settings),
+    };
+
     private static readonly IReadOnlyList<NavigationBar.NavigationBarItem> _barItems = new[]
     {
         new NavigationBar.NavigationBarItem("Home", "home", Icons.Home, true),
@@ -1074,6 +1097,11 @@
     private void RailChosen(string target) => _rail = target;
 
     private void NavChosen(string target) => _nav = target;
+
+    // Nav menu.
+    private string _menuTarget = "overview";
+
+    private void MenuChosen(string target) => _menuTarget = target;
 
     // Number field.
     private double _seats = 8;

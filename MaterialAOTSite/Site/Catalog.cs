@@ -82,7 +82,7 @@ internal static class Catalog
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 105 cards exist. Dom.After
+        // shows its heading and the drawer before the 106 cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +126,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 105 live controls
+        // The preview waits for the first open. A page of 106 live controls
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -584,6 +584,16 @@ page.Add(menu.Root);"),
             "Fades a node in when it first appears.",
             () => Motion.FadeIn(new Button("Fades in", ButtonVariant.Tonal).Root),
             @"page.Add(Motion.FadeUp(card.Root, 40));"),
+
+        new Entry("nav-menu", "menu", "Nav menu",
+            "A vertical list of links, with optional groups that open and close.",
+            () => NavMenuPreview(),
+            @"var menu = new NavMenu(""Workspace"", ""menu"");
+menu.Add(""home"", ""Overview"", ""overview"", true);
+menu.Add(""widgets"", ""Components"", ""components"");
+var settings = menu.AddGroup(""Settings"", ""settings"");
+settings.Add(""person"", ""Profile"", ""profile"");
+page.Add(menu.Root);"),
 
         new Entry("navigation-bar", "web", "Navigation bar",
             "The bottom bar of a phone layout, with three to five items.",
@@ -1237,6 +1247,21 @@ page.Add(note);"),
         drawer.AddItem("home", "Overview", "overview", true);
         drawer.AddItem("widgets", "Components", "components");
         return drawer.Root;
+    }
+
+    private static DomNode NavMenuPreview()
+    {
+        var menu = new NavMenu("Workspace", "menu");
+        menu.Add("home", "Overview", "overview", true);
+        menu.Add("widgets", "Components", "components");
+        var settings = menu.AddGroup("Settings", "settings");
+        settings.Add("person", "Profile", "profile");
+        settings.Add("notifications", "Alerts", "alerts");
+
+        var holder = Dom.Div();
+        holder.Style("width", "240px");
+        holder.Add(menu.Root);
+        return holder;
     }
 
     private static DomNode ResponsiveNavPreview()
