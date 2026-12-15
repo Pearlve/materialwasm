@@ -23,11 +23,13 @@
 
     private int _inputTicket;
 
+    /// <summary>The hint text in the field.</summary>
     [Parameter] public string Placeholder { get; set; } = "Search";
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The text in the field.</summary>
     [Parameter] public string? Value { get; set; }
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("search"))"</c>.</summary>
@@ -36,6 +38,7 @@
     /// <summary>An icon you pass in: <c>ClearIcon="@((MarkupString)Icons.Svg("close"))"</c>.</summary>
     [Parameter] public MarkupString? ClearIcon { get; set; }
 
+    /// <summary>Runs with the text in the field when it changes.</summary>
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
@@ -56,6 +59,7 @@
     /// <summary>Milliseconds to wait after a keystroke before the search reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

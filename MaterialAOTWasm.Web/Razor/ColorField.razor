@@ -25,12 +25,16 @@
         "#6750a4", "#0b57d0", "#146c2e", "#b26a00", "#b3261e", "#006a67",
     };
 
+    /// <summary>The text above the palette.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>The colour chosen, as a hex text.</summary>
     [Parameter] public string Value { get; set; } = string.Empty;
 
+    /// <summary>The colours of the palette, as hex texts. Null shows the theme colours.</summary>
     [Parameter] public string[]? Colors { get; set; }
 
+    /// <summary>Runs with the colour the user picked.</summary>
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
@@ -39,13 +43,16 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
+    /// <summary>The error text under the palette. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
 
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

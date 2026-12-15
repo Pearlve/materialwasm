@@ -19,6 +19,7 @@
 </li>
 
 @code {
+    /// <summary>The text of the node.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("folder"))"</c>.</summary>
@@ -27,6 +28,7 @@
     /// <summary>An icon you pass in for the caret. The C# control uses a chevron.</summary>
     [Parameter] public MarkupString? CaretIcon { get; set; }
 
+    /// <summary>Shows the children when true.</summary>
     [Parameter] public bool Open { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -53,6 +55,7 @@
     /// <summary>Rows of your own, for children, and other content below the row.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

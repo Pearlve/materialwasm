@@ -8,11 +8,13 @@
 </div>
 
 @code {
+    /// <summary>The top bar of the shell.</summary>
     [Parameter] public RenderFragment? TopBar { get; set; }
 
     /// <summary>A navigation rail for the left side. It hides on a narrow page.</summary>
     [Parameter] public RenderFragment? Rail { get; set; }
 
+    /// <summary>The main content of the shell.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Removes the padding of the main area.</summary>
@@ -24,6 +26,7 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

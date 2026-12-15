@@ -11,6 +11,7 @@
 </span>
 
 @code {
+    /// <summary>One or two letters for the person.</summary>
     [Parameter] public string Initials { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("person"))"</c>.</summary>
@@ -19,6 +20,7 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

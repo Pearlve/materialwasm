@@ -20,6 +20,7 @@
 </header>
 
 @code {
+    /// <summary>The text beside the menu button.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -31,12 +32,16 @@
     /// <summary>The menu icon you pass in: <c>MenuIcon="@((MarkupString)Icons.Svg("menu"))"</c>.</summary>
     [Parameter] public MarkupString? MenuIcon { get; set; }
 
+    /// <summary>The content at the start of the bar.</summary>
     [Parameter] public RenderFragment? Leading { get; set; }
 
+    /// <summary>The links in the middle of the bar.</summary>
     [Parameter] public RenderFragment? Nav { get; set; }
 
+    /// <summary>The buttons at the end of the bar.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

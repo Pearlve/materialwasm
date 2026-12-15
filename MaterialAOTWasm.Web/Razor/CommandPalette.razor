@@ -35,12 +35,16 @@
 }
 
 @code {
+    /// <summary>The hint text in the search field.</summary>
     [Parameter] public string Placeholder { get; set; } = "Type a command";
 
+    /// <summary>The commands the palette lists.</summary>
     [Parameter] public IReadOnlyList<PaletteItem> Items { get; set; } = Array.Empty<PaletteItem>();
 
+    /// <summary>Shows the palette when true.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Runs with the command the user picked. The page closes the palette.</summary>
@@ -52,6 +56,7 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

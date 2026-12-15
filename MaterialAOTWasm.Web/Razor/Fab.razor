@@ -11,17 +11,22 @@
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>The text beside the icon. Null keeps the button round.</summary>
     [Parameter] public string? Label { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>True puts the button in the bottom corner of the page, on top of the content.</summary>
     [Parameter] public bool Bottom { get; set; }
 
+    /// <summary>True makes the control unavailable, so it cannot be used.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Runs when the button is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

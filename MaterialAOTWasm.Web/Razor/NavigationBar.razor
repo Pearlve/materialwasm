@@ -22,8 +22,10 @@
     /// <summary>One destination. The icon is markup: <c>new NavigationBarItem("Home", "home", (MarkupString)Icons.Svg("home"))</c>.</summary>
     public sealed record NavigationBarItem(string Label, string TargetId, MarkupString? Icon = null, bool Active = false);
 
+    /// <summary>The items of the bar.</summary>
     [Parameter] public IReadOnlyList<NavigationBarItem>? Items { get; set; }
 
+    /// <summary>The name of the bar for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "Bottom navigation";
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -32,6 +34,7 @@
     /// <summary>Runs when a destination is chosen, with its target id.</summary>
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

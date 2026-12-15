@@ -17,6 +17,7 @@
 </dialog>
 
 @code {
+    /// <summary>The text at the top of the dialog.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -34,11 +35,13 @@
     /// <summary>Runs when the dialog closes.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>The content of the dialog.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>The footer buttons: one <c>DialogAction</c> for each.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

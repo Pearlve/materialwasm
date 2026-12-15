@@ -13,11 +13,13 @@
 </label>
 
 @code {
+    /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = "Select time";
 
     /// <summary>The time of day. The date part is ignored.</summary>
     [Parameter] public TimeSpan Value { get; set; }
 
+    /// <summary>Runs with the time the user picked.</summary>
     [Parameter] public EventCallback<TimeSpan> ValueChanged { get; set; }
 
     /// <summary>Runs when the browser opens its time panel, which is the focus of the field.</summary>
@@ -35,10 +37,13 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>True marks the control as required, and the form does not submit it empty.</summary>
     [Parameter] public bool Required { get; set; }
 
+    /// <summary>True makes the control unavailable, so it cannot be used.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

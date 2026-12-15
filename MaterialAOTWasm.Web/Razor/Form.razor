@@ -4,6 +4,7 @@
 </form>
 
 @code {
+    /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -12,6 +13,7 @@
     /// <summary>Runs on a submit. The page checks its fields, then sends.</summary>
     [Parameter] public EventCallback OnSubmit { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

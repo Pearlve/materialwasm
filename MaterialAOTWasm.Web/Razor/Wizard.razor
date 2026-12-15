@@ -52,6 +52,7 @@
     /// <summary>Runs after <see cref="Cancel"/>. Call Cancel when the user backs out.</summary>
     [Parameter] public EventCallback OnCancel { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

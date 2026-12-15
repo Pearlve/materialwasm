@@ -22,12 +22,16 @@
     /// <summary>Runs when the drawer opens or closes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OnToggle { get; set; }
 
+    /// <summary>The content at the top of the drawer.</summary>
     [Parameter] public RenderFragment? Header { get; set; }
 
+    /// <summary>The links of the drawer.</summary>
     [Parameter] public RenderFragment? Items { get; set; }
 
+    /// <summary>The content at the bottom of the drawer.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

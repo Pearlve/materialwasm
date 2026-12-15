@@ -23,6 +23,7 @@
     /// <summary>True marks only the letters of the same case.</summary>
     [Parameter] public bool CaseSensitive { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

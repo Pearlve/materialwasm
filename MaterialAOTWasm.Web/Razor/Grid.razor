@@ -7,6 +7,7 @@
     /// <summary>How many columns the grid has. The default is 12.</summary>
     [Parameter] public int Columns { get; set; } = 12;
 
+    /// <summary>The space between the cells, as a CSS length.</summary>
     [Parameter] public string Gap { get; set; } = "16px";
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -18,8 +19,10 @@
     /// <summary>Sets the height of every row that the content adds.</summary>
     [Parameter] public string? RowHeight { get; set; }
 
+    /// <summary>The cells of the grid.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

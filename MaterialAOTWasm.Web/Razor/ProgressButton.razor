@@ -5,6 +5,7 @@
 </button>
 
 @code {
+    /// <summary>The text on the button.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -19,6 +20,7 @@
     /// <summary>The work to run. The button refuses a second click until it ends.</summary>
     [Parameter] public EventCallback OnWork { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

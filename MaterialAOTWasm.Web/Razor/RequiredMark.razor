@@ -5,11 +5,13 @@
 </span>
 
 @code {
+    /// <summary>True adds the star. False hides it.</summary>
     [Parameter] public bool Required { get; set; } = true;
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

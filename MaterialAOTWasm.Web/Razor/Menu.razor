@@ -19,6 +19,7 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Runs when the menu opens.</summary>
@@ -27,6 +28,7 @@
     /// <summary>Runs when the menu closes.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

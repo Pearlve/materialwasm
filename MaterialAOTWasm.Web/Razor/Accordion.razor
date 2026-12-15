@@ -16,8 +16,10 @@
 </details>
 
 @code {
+    /// <summary>The text on the title bar.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
+    /// <summary>Shows the content when true.</summary>
     [Parameter] public bool Open { get; set; }
 
     /// <summary>Runs after the row opens or closes, with the new state.</summary>
@@ -26,11 +28,13 @@
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("expand_more"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

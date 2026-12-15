@@ -12,15 +12,19 @@
 </label>
 
 @code {
+    /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The file types the picker offers, such as image/*.</summary>
     [Parameter] public string Accept { get; set; } = "*/*";
 
+    /// <summary>True lets the user pick more than one file.</summary>
     [Parameter] public bool Multiple { get; set; }
 
+    /// <summary>True marks the control as required, and the form does not submit it empty.</summary>
     [Parameter] public bool Required { get; set; }
 
     /// <summary>The names to show, as "a.png, b.png". The app passes the names it read.</summary>
@@ -41,6 +45,7 @@
     /// <summary>Runs when the user drops a file on the box.</summary>
     [Parameter] public EventCallback OnDrop { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

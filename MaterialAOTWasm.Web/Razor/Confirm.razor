@@ -13,12 +13,16 @@
 </dialog>
 
 @code {
+    /// <summary>The bold question at the top of the dialog.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
+    /// <summary>The text under the question.</summary>
     [Parameter] public string Message { get; set; } = string.Empty;
 
+    /// <summary>The text on the button that confirms.</summary>
     [Parameter] public string YesLabel { get; set; } = "Confirm";
 
+    /// <summary>The text on the button that cancels.</summary>
     [Parameter] public string NoLabel { get; set; } = "Cancel";
 
     /// <summary>True while the dialog shows. The flag opens the native dialog element.</summary>
@@ -27,13 +31,16 @@
     /// <summary>Reports the new state after an answer, so the page can hide the dialog.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>Runs when the user confirms.</summary>
     [Parameter] public EventCallback OnConfirm { get; set; }
 
+    /// <summary>Runs when the user cancels.</summary>
     [Parameter] public EventCallback OnCancel { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

@@ -24,8 +24,10 @@
 </label>
 
 @code {
+    /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>The kind of text the field takes, such as text or email.</summary>
     [Parameter] public string Type { get; set; } = "text";
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -34,19 +36,25 @@
     /// <summary>"outlined" or "filled".</summary>
     [Parameter] public string Variant { get; set; } = "outlined";
 
+    /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
+    /// <summary>The error text under the field. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
 
     /// <summary>An icon you pass in: <c>LeadingIcon="@((MarkupString)Icons.Svg("mail"))"</c>.</summary>
     [Parameter] public MarkupString? LeadingIcon { get; set; }
 
+    /// <summary>The text in the field.</summary>
     [Parameter] public string? Value { get; set; }
 
+    /// <summary>True marks the control as required, and the form does not submit it empty.</summary>
     [Parameter] public bool Required { get; set; }
 
+    /// <summary>True makes the control unavailable, so it cannot be used.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Runs as the user types, with the new text.</summary>
     [Parameter] public EventCallback<ChangeEventArgs> OnInput { get; set; }
 
     /// <summary>The value as text, so a page can write @bind-Value on this field.</summary>

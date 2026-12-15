@@ -2,6 +2,7 @@
 <button type="button" class="@Css" @onclick="Clicked" @attributes="Attributes">@Label</button>
 
 @code {
+    /// <summary>The text on the button.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -13,6 +14,7 @@
     /// <summary>Runs when the user picks this action. The dialog closes after it.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

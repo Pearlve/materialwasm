@@ -8,6 +8,7 @@
 </nav>
 
 @code {
+    /// <summary>The buttons at the end of the bar.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
     /// <summary>A floating action button for the bar.</summary>
@@ -16,6 +17,7 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

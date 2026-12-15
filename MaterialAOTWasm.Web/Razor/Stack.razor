@@ -10,13 +10,16 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The space between the children, as a CSS length.</summary>
     [Parameter] public string Gap { get; set; } = "12px";
 
     /// <summary>Lets a horizontal stack move onto a second line.</summary>
     [Parameter] public bool Wrap { get; set; }
 
+    /// <summary>The children of the stack.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

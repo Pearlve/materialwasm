@@ -22,30 +22,37 @@
 </div>
 
 @code {
+    /// <summary>The text above the stars.</summary>
     [Parameter] public string Label { get; set; } = "Rating";
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The number of stars chosen.</summary>
     [Parameter] public int Value { get; set; }
 
+    /// <summary>Runs with the number of stars chosen.</summary>
     [Parameter] public EventCallback<int> ValueChanged { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
 
+    /// <summary>The number of stars.</summary>
     [Parameter] public int Max { get; set; } = 5;
 
     /// <summary>An icon you pass in: <c>StarIcon="@((MarkupString)Icons.Svg("star"))"</c>.</summary>
     [Parameter] public MarkupString? StarIcon { get; set; }
 
+    /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
+    /// <summary>The error text under the stars. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
 
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

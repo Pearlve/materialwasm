@@ -16,6 +16,7 @@
     /// <summary>Runs on a click, so the page can change the theme and pass the new Mode.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnToggle { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

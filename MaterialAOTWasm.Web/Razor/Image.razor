@@ -11,6 +11,7 @@
     /// <summary>Any CSS length, such as <c>100%</c> or <c>160px</c>. Empty keeps the picture's size.</summary>
     [Parameter] public string? Width { get; set; }
 
+    /// <summary>The height of the image, as a CSS length.</summary>
     [Parameter] public string? Height { get; set; }
 
     /// <summary>"cover" fills the box, and "contain" keeps the whole picture in it.</summary>
@@ -22,6 +23,7 @@
     /// <summary>"lazy" waits until the picture is near the screen.</summary>
     [Parameter] public string Loading { get; set; } = "lazy";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

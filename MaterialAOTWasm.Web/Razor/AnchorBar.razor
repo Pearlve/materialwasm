@@ -13,13 +13,16 @@
     /// <summary>One anchor: <c>new AnchorBarItem("Layout", "layout")</c>.</summary>
     public sealed record AnchorBarItem(string Label, string TargetId);
 
+    /// <summary>The links of the bar, each with a label and the id of its target.</summary>
     [Parameter] public IReadOnlyList<AnchorBarItem>? Items { get; set; }
 
+    /// <summary>The name of the bar for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "On this page";
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

@@ -33,6 +33,7 @@
     private readonly List<string> _values = new();
     private string _draft = string.Empty;
 
+    /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>A maximum of 0 means no limit.</summary>
@@ -41,13 +42,16 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The tags the field shows at first.</summary>
     [Parameter] public string[]? Initial { get; set; }
 
     /// <summary>An icon you pass in: <c>AddIcon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
     [Parameter] public MarkupString? AddIcon { get; set; }
 
+    /// <summary>Runs with the tags when they change.</summary>
     [Parameter] public EventCallback<string[]> ValuesChanged { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
