@@ -437,15 +437,16 @@ public sealed class Columns
     }
 }
 
-/// <summary>One cell of a <see cref="Grid"/>, for content that arrives later.</summary>
+/// <summary>One cell of a <see cref="Grid"/>.</summary>
 public sealed class GridItem
 {
+    private readonly string[] _widths = { "", "", "", "", "", "" };
+
     public DomNode Root { get; }
 
-    public GridItem(DomNode content, int span = 12)
+    public GridItem(DomNode content)
     {
         Root = Dom.Div("md-grid__item");
-        Root.Style("--md-span", (span < 1 ? 1 : span).ToString());
         Root.Add(content);
     }
 
@@ -455,31 +456,37 @@ public sealed class GridItem
         return this;
     }
 
-    /// <summary>Sets the width of the cell in columns at every width.</summary>
-    public GridItem Span(int span)
+    /// <summary>The number of columns at every width, from 1 to 12. Zero leaves it unset.</summary>
+    public GridItem Xs(int span) => Width(0, "xs", span);
+
+    /// <summary>The number of columns from the small width, 600px and wider.</summary>
+    public GridItem Sm(int span) => Width(1, "sm", span);
+
+    /// <summary>The number of columns from the medium width, 960px and wider.</summary>
+    public GridItem Md(int span) => Width(2, "md", span);
+
+    /// <summary>The number of columns from the large width, 1280px and wider.</summary>
+    public GridItem Lg(int span) => Width(3, "lg", span);
+
+    /// <summary>The number of columns from the extra large width, 1920px and wider.</summary>
+    public GridItem Xl(int span) => Width(4, "xl", span);
+
+    /// <summary>The number of columns from the extra extra large width, 2560px and wider.</summary>
+    public GridItem Xxl(int span) => Width(5, "xxl", span);
+
+    private GridItem Width(int index, string breakpoint, int span)
     {
-        Root.Style("--md-span", Columns(span));
-        Root.Class("md-grid__item--span");
+        if (_widths[index].Length > 0)
+        {
+            Root.RemoveClass(_widths[index]);
+            _widths[index] = string.Empty;
+        }
+
+        if (span == 0) return this;
+        _widths[index] = "md-grid__item--" + breakpoint + "-" + span;
+        Root.Class(_widths[index]);
         return this;
     }
-
-    /// <summary>Sets the span at this breakpoint and wider, such as 6 columns on a large page.</summary>
-    public GridItem Span(Breakpoint from, int span)
-    {
-        var name = BreakpointCss.Name(from);
-        Root.Style("--md-span-" + name, Columns(span));
-        Root.Class("md-grid__item--from-" + name);
-        return this;
-    }
-
-    /// <summary>Makes the cell take more than one row.</summary>
-    public GridItem RowSpan(int rows)
-    {
-        Root.Style("grid-row", "span " + Columns(rows));
-        return this;
-    }
-
-    private static string Columns(int count) => (count < 1 ? 1 : count).ToString();
 }
 
 public enum Breakpoint
@@ -616,25 +623,52 @@ public sealed class AppShell
     }
 }
 
+public enum Justify
+{
+    FlexStart,
+    Center,
+    FlexEnd,
+    SpaceBetween,
+    SpaceAround,
+    SpaceEvenly,
+}
+
+internal static class GridCss
+{
+    public static string JustifyName(Justify justify) => justify switch
+    {
+        Justify.Center => "center",
+        Justify.FlexEnd => "end",
+        Justify.SpaceBetween => "space-between",
+        Justify.SpaceAround => "space-around",
+        Justify.SpaceEvenly => "space-evenly",
+        _ => "start",
+    };
+}
+
 /// <summary>
-/// A twelve-column grid. An item takes a span of 1 to 12 columns, and the page
-/// folds it to six columns under 900px and to one under 600px.
+/// A twelve-column grid, laid out as MudBlazor lays out its grid. The grid is a
+/// flex row that wraps its cells, with a gap in steps of 4px. A cell takes a
+/// number of columns at each screen width.
 /// </summary>
 public sealed class Grid
 {
-    private int _columns;
+    private string _spacingClass = string.Empty;
+    private string _justifyClass = string.Empty;
 
     public DomNode Root { get; }
 
-    public Grid(int columns = 12, string gap = "16px")
+    /// <param name="spacing">The gap between cells in steps of 4px. The default is 6, or 24px. The most is 20.</param>
+    /// <param name="justify">How the cells sit across the row.</param>
+    public Grid(int spacing = 6, Justify justify = MaterialWasm.Justify.FlexStart)
     {
-        _columns = columns < 1 ? 1 : columns;
         Root = Dom.Div("md-grid");
-        Root.Style("--md-grid-columns", _columns.ToString());
-        Root.Style("gap", gap);
+        SetSpacing(spacing);
+        SetJustify(justify);
     }
 
-    public Grid Add(DomNode node, int span = 12) => Add(new GridItem(node, span));
+    /// <summary>Adds a cell with no width yet. Set its width with Xs, Sm, Md, Lg, Xl or Xxl.</summary>
+    public Grid Add(DomNode node) => Add(new GridItem(node));
 
     public Grid Add(GridItem item)
     {
@@ -642,40 +676,25 @@ public sealed class Grid
         return this;
     }
 
-    /// <summary>Adds cells side by side, each with the same span.</summary>
-    public Grid Add(DomNode[] cells)
+    /// <summary>The gap between cells in steps of 4px. The default is 6, or 24px. The most is 20.</summary>
+    public Grid Spacing(int spacing) => SetSpacing(spacing);
+
+    /// <summary>How the cells sit across the row.</summary>
+    public Grid Justify(Justify justify) => SetJustify(justify);
+
+    private Grid SetSpacing(int spacing)
     {
-        if (cells.Length == 0) return this;
-        var span = _columns / cells.Length;
-        foreach (var cell in cells) Add(new GridItem(cell, span < 1 ? 1 : span));
+        if (_spacingClass.Length > 0) Root.RemoveClass(_spacingClass);
+        _spacingClass = "md-grid--spacing-" + spacing;
+        Root.Class(_spacingClass);
         return this;
     }
 
-    /// <summary>Adds one cell that takes a span from one breakpoint and wider.</summary>
-    public Grid Add(DomNode node, int span, Breakpoint from) =>
-        Add(new GridItem(node).Span(from, span));
-
-    /// <summary>Changes how many columns the grid has. The default is 12.</summary>
-    public Grid Columns(int columns)
+    private Grid SetJustify(Justify justify)
     {
-        _columns = columns < 1 ? 1 : columns;
-        Root.Style("--md-grid-columns", _columns.ToString());
-        return this;
-    }
-
-    /// <summary>Fixes the grid to a number of equal rows, with an optional row height.</summary>
-    public Grid Rows(int count, string? height = null)
-    {
-        Root.Style("--md-grid-rows", (count < 1 ? 1 : count).ToString());
-        if (height is not null) Root.Style("--md-grid-row-height", height);
-        Root.Class("md-grid--rows");
-        return this;
-    }
-
-    /// <summary>Sets the height of every row that the content adds.</summary>
-    public Grid RowHeight(string height)
-    {
-        Root.Style("grid-auto-rows", height);
+        if (_justifyClass.Length > 0) Root.RemoveClass(_justifyClass);
+        _justifyClass = "md-grid--justify-" + GridCss.JustifyName(justify);
+        Root.Class(_justifyClass);
         return this;
     }
 }

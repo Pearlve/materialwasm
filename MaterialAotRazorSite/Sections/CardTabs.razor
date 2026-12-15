@@ -11,7 +11,7 @@
     <div class="md-specimen__tabs">
         <button class="md-tab @(TabCss(0))" type="button" @onclick="PickPreview">Preview</button>
         <button class="md-tab @(TabCss(1))" type="button" @onclick="PickCode">Code</button>
-        @if (Rows is not null)
+        @if (Apis.Length > 0)
         {
             <button class="md-tab @(TabCss(2))" type="button" @onclick="PickApi">API</button>
         }
@@ -20,37 +20,46 @@
     {
         <pre class="md-code"><code>@Snippet</code></pre>
     }
-    else if (_tab == 2 && Rows is not null)
+    else if (_tab == 2 && Apis.Length > 0)
     {
-        <div class="md-catalog__api">
-            <div class="md-table-wrap">
-                <table class="md-table md-size--small">
-                    <thead>
-                        <tr>
-                            <th scope="col">Name</th>
-                            <th scope="col">Type</th>
-                            <th scope="col">Default</th>
-                            <th scope="col">Description</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var row in Rows)
-                        {
-                            <tr>
-                                <td><code class="md-code-inline">@row.Name</code></td>
-                                <td><code class="md-code-inline">@row.Type</code></td>
-                                <td>
-                                    @if (row.Default.Length > 0)
-                                    {
-                                        <code class="md-code-inline">@row.Default</code>
-                                    }
-                                </td>
-                                <td>@row.Description</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+        <div class="md-catalog__api md-stack">
+            @foreach (var table in Apis)
+            {
+                <div class="md-stack">
+                    @if (Apis.Length > 1)
+                    {
+                        <span class="md-specimen__title">@table.Control</span>
+                    }
+                    <div class="md-table-wrap">
+                        <table class="md-table md-size--small">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Default</th>
+                                    <th scope="col">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in table.Rows)
+                                {
+                                    <tr>
+                                        <td><code class="md-code-inline">@row.Name</code></td>
+                                        <td><code class="md-code-inline">@row.Type</code></td>
+                                        <td>
+                                            @if (row.Default.Length > 0)
+                                            {
+                                                <code class="md-code-inline">@row.Default</code>
+                                            }
+                                        </td>
+                                        <td>@row.Description</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
         </div>
     }
     else
@@ -74,6 +83,9 @@
     /// <summary>The markup that puts the control on a page.</summary>
     [Parameter] public string Snippet { get; set; } = string.Empty;
 
+    /// <summary>The .razor controls of a group card, when more than one control shares the card.</summary>
+    [Parameter] public IReadOnlyList<string>? Controls { get; set; }
+
     /// <summary>The .razor control of a card, where its name does not match the card name.</summary>
     private static readonly Dictionary<string, string> ControlByCard = new()
     {
@@ -87,15 +99,32 @@
         ["validation-provider"] = "FormRules",
     };
 
+    private sealed record ApiTable(string Control, ControlApi.Row[] Rows);
+
     private int _tab;
 
-    /// <summary>The API rows of the control, or null when no .razor control has this card.</summary>
-    private ControlApi.Row[]? Rows
+    /// <summary>The API tables of the card, one per .razor control it shows.</summary>
+    private ApiTable[] Apis
     {
         get
         {
-            var control = ControlByCard.TryGetValue(Id, out var named) ? named : Name.Replace(" ", string.Empty);
-            return ControlApi.For(control);
+            var tables = new List<ApiTable>();
+            if (Controls is not null && Controls.Count > 0)
+            {
+                foreach (var control in Controls)
+                {
+                    var rows = ControlApi.For(control);
+                    if (rows is not null) tables.Add(new ApiTable(control, rows));
+                }
+            }
+            else
+            {
+                var control = ControlByCard.TryGetValue(Id, out var named) ? named : Name.Replace(" ", string.Empty);
+                var rows = ControlApi.For(control);
+                if (rows is not null) tables.Add(new ApiTable(control, rows));
+            }
+
+            return tables.ToArray();
         }
     }
 

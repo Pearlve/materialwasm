@@ -202,7 +202,7 @@
         <DescriptionList Items="@_details" />
         break;
 
-    case "Dialog":
+    case "Dialog and Dialog action":
         <Button OnClick="OpenDialog">Open the dialog</Button>
         <Dialog Title="Rename the file" Open="@_dialogOpen" OpenChanged="DialogChanged">
             <ChildContent>
@@ -212,11 +212,6 @@
                 <DialogAction Label="Close" Primary="true" OnClick="CloseDialog" />
             </Actions>
         </Dialog>
-        break;
-
-    case "Dialog action":
-        <DialogAction Label="Save" Primary="true" OnClick="ActionClicked" />
-        <p class="site-note">@_actionText</p>
         break;
 
     case "Divider":
@@ -282,21 +277,13 @@
         <p class="site-note">@_modelName @_modelEmail</p>
         break;
 
-    case "Grid":
-        <Grid Columns="12" Gap="8px">
-            <GridItem Span="8">
-                <div class="md-card md-card--filled"><div class="md-card__content"><p class="md-card__body">Eight</p></div></div>
+    case "Grid and Grid item":
+        <Grid Spacing="2">
+            <GridItem xs="12" sm="6">
+                <div class="md-card md-card--filled"><div class="md-card__content"><p class="md-card__body">First cell</p></div></div>
             </GridItem>
-            <GridItem Span="4">
-                <div class="md-card md-card--filled"><div class="md-card__content"><p class="md-card__body">Four</p></div></div>
-            </GridItem>
-        </Grid>
-        break;
-
-    case "Grid item":
-        <Grid Columns="12" Gap="8px">
-            <GridItem Span="12">
-                <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">Twelve columns</p></div></div>
+            <GridItem xs="12" sm="6">
+                <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">Second cell</p></div></div>
             </GridItem>
         </Grid>
         break;
@@ -314,20 +301,15 @@
         <LinearProgress Value="40" Label="Upload" />
         break;
 
-    case "List":
-        <MaterialList>
-            <ListItem Headline="Deploy the site" Supporting="Two minutes" LeadingIcon="Icons.Play" OnClick="ListRow" />
-            <ListItem Headline="Check the logs" Supporting="No errors" LeadingIcon="Icons.List" />
-        </MaterialList>
-        <p class="site-note">@_listText</p>
-        <p class="site-note">@ListSlots</p>
-        break;
-
-    case "List item":
-        <MaterialList>
-            <ListItem Headline="Deploy the site" Supporting="Two minutes" LeadingIcon="Icons.Play" OnClick="ItemRow" />
-        </MaterialList>
-        <p class="site-note">@_itemText</p>
+    case "List and List item":
+        <div style="width: 100%">
+            <MaterialList>
+                <ListItem Headline="Deploy the site" Supporting="Two minutes" LeadingIcon="Icons.Play" OnClick="ListRow" />
+                <ListItem Headline="Check the logs" Supporting="No errors" LeadingIcon="Icons.List" />
+            </MaterialList>
+            <p class="site-note">@_listText</p>
+            <p class="site-note">@ListSlots</p>
+        </div>
         break;
 
     case "Masked field":
@@ -461,7 +443,7 @@
         <p class="site-note">Chosen: @_nav</p>
         break;
 
-    case "Row details":
+    case "Table and Row details":
         <div class="md-table-wrap">
             <table class="md-table">
                 <thead>
@@ -599,10 +581,6 @@
         <p class="site-note">@(_switch ? "on" : "off")</p>
         break;
 
-    case "Table":
-        <Table Headers="@_headers" Rows="@_rows" />
-        break;
-
     case "Table of contents":
         <TableOfContents Items="@_tocItems" OnSelect="TocChosen" />
         <p class="site-note">Chosen: @_toc</p>
@@ -658,13 +636,7 @@
         <p class="site-note">@_topText</p>
         break;
 
-    case "Tree item":
-        <ul class="md-tree">
-            <TreeItem Label="src" Icon="Icons.Folder" Open="true" />
-        </ul>
-        break;
-
-    case "Tree view":
+    case "Tree view and Tree item":
         <TreeView>
             <TreeItem Label="src" Icon="Icons.Folder" Open="true">
                 <TreeItem Label="Program.cs" Icon="Icons.List" />
@@ -1007,11 +979,6 @@
 
     private void CloseDialog(MouseEventArgs args) => _dialogOpen = false;
 
-    // Dialog action.
-    private string _actionText = string.Empty;
-
-    private void ActionClicked(MouseEventArgs args) => _actionText = "The action ran.";
-
     // Floating action button.
     private string _fabText = string.Empty;
 
@@ -1045,7 +1012,6 @@
 
     // List and List item.
     private string _listText = string.Empty;
-    private string _itemText = string.Empty;
 
     // Async job.
     private bool _jobBusy;
@@ -1075,8 +1041,6 @@
     private string ListSlots => "C# 15: " + ListRows.Count + " rows, room for " + ListRows.Capacity;
 
     private void ListRow(MouseEventArgs args) => _listText = "Deploy the site picked.";
-
-    private void ItemRow(MouseEventArgs args) => _itemText = "Deploy the site picked.";
 
     // Masked field.
     private string _phone = "5551234567";

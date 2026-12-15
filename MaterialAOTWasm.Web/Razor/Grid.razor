@@ -1,41 +1,41 @@
-@* A twelve-column grid, as markup you own. The behavior stays in the package. *@
-<div class="@Css" style="@Style" @attributes="Attributes">
+@* A twelve-column grid, laid out as MudBlazor lays out its grid. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">
     @ChildContent
 </div>
 
 @code {
-    /// <summary>How many columns the grid has. The default is 12.</summary>
-    [Parameter] public int Columns { get; set; } = 12;
+    /// <summary>The gap between cells, in steps of 4px. The default is 6, or 24px. The most is 20.</summary>
+    [Parameter] public int Spacing { get; set; } = 6;
 
-    /// <summary>The space between the cells, as a CSS length.</summary>
-    [Parameter] public string Gap { get; set; } = "16px";
-
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
-
-    /// <summary>Fixes the grid to a number of equal rows.</summary>
-    [Parameter] public int? Rows { get; set; }
-
-    /// <summary>Sets the height of every row that the content adds.</summary>
-    [Parameter] public string? RowHeight { get; set; }
+    /// <summary>"start", "center", "end", "space-between", "space-around" or "space-evenly".</summary>
+    [Parameter] public string Justify { get; set; } = "start";
 
     /// <summary>The cells of the grid.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => (Rows is not null ? "md-grid md-grid--rows" : "md-grid") + MaterialControl.SizeCss(Size);
-
-    private string Style
+    private string Css
     {
         get
         {
-            var style = "--md-grid-columns:" + (Columns < 1 ? 1 : Columns) + "; gap:" + Gap;
-            if (Rows is not null) style += "; --md-grid-rows:" + (Rows.Value < 1 ? 1 : Rows.Value);
-            if (RowHeight is not null) style += "; --md-grid-row-height:" + RowHeight;
-            return style;
+            var css = "md-grid md-grid--spacing-" + Spacing + " md-grid--justify-" + JustifyName(Justify);
+            return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
         }
     }
+
+    private static string JustifyName(string justify) => justify switch
+    {
+        "center" => "center",
+        "end" => "end",
+        "space-between" => "space-between",
+        "space-around" => "space-around",
+        "space-evenly" => "space-evenly",
+        _ => "start",
+    };
 }

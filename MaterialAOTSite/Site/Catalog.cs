@@ -5,8 +5,9 @@ using MaterialWasm;
 namespace MaterialSite;
 
 /// <summary>
-/// The list of controls in the drawer, and one card per control. A card has two
-/// tabs: the live control, and the C# that makes it.
+/// The list of controls in the drawer, and one card per control group. Controls
+/// that only work together share one card. A card has two tabs: the live group,
+/// and the C# that makes it.
 /// </summary>
 internal static class Catalog
 {
@@ -72,17 +73,17 @@ internal static class Catalog
         label.Add(Icons.Create("list"));
         label.Add(Dom.Span(string.Empty, "Control list"));
         head.Add(label);
-        head.Add(Dom.Create("h2", "md-headline", "One card per control."));
+        head.Add(Dom.Create("h2", "md-headline", "One card per control group."));
         head.Add(Dom.Paragraph(
             "md-lead",
-            "Pick a control in the list on the left to jump to its card. The first tab shows the live control, and the second shows the C# that makes it. A control builds when you open its card, so the page starts with less work."));
+            "Pick a control group in the list on the left to jump to its card. The first tab shows the live controls, and the second shows the C# that makes them. A group builds when you open its card, so the page starts with less work."));
         container.Add(head);
 
         var grid = Dom.Div("md-showcase");
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 108 cards exist. Dom.After
+        // shows its heading and the drawer before the 103 group cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +127,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 108 live controls
+        // The preview waits for the first open. A page of 103 live groups
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -427,8 +428,8 @@ page.Add(date.Root);"),
     .Add(""Plan"", ""Team"");
 page.Add(list.Root);"),
 
-        new Entry("dialog", "chat", "Dialog",
-            "A modal window that holds one decision.",
+        new Entry("dialog", "chat", "Dialog and Dialog action",
+            "A modal window with its action buttons. Dialog holds the content; each Dialog action adds one button.",
             () => DialogPreview(),
             @"var dialog = new Dialog(
     ""Ready to publish?"", content,
@@ -436,11 +437,6 @@ page.Add(list.Root);"),
     new DialogAction(""Publish"", () => Aot.Log(""publish""), primary: true));
 page.Add(dialog.Root);
 dialog.Open();"),
-
-        new Entry("dialog-action", "check", "Dialog action",
-            "One button of a dialog or a sheet, with a primary flag.",
-            () => DialogPreview(),
-            @"new DialogAction(""Publish"", () => Aot.Log(""publish""), primary: true)" ),
 
         new Entry("divider", "remove", "Divider",
             "A thin line between two groups.",
@@ -514,20 +510,13 @@ page.Add(rows);"),
     .Rule(m => m.Name.Length == 0 ? ""Enter a name."" : null, name.Input);
 form.OnSubmit(() => model.Validate());"),
 
-        new Entry("grid", "grid_view", "Grid",
-            "Columns and rows. A cell sets its span, and its span at each width.",
+        new Entry("grid", "grid_view", "Grid and Grid item",
+            "A twelve-column grid and its cells. Grid holds the cells; each Grid item takes columns at each screen width, from xs to xxl.",
             () => GridSpecimen(),
-            @"var grid = new Grid(12, ""12px"");
-grid.Add(new Card().Title(""Half"").Root, 6);
-grid.Add(new Card().Title(""Half"").Root, 6);
+            @"var grid = new Grid(3);
+grid.Add(new GridItem(first.Root).Xs(12).Sm(6));
+grid.Add(new GridItem(second.Root).Xs(12).Sm(6));
 page.Add(grid.Root);"),
-
-        new Entry("grid-item", "grid_view", "Grid item",
-            "One cell of a grid, with a span for each width.",
-            () => GridItemPreview(),
-            @"var cell = new GridItem(card.Root)
-    .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4);
-grid.Add(cell);"),
 
         new Entry("hide", "visibility_off", "Hide",
             "Hides a node above or below one breakpoint. No JavaScript.",
@@ -550,12 +539,6 @@ page.Add(done.Root);
 var waiting = new LinearProgress(0, indeterminate: true);
 page.Add(waiting.Root);"),
 
-        new Entry("list-item", "list", "List item",
-            "One row of a list: a headline, a line of support and an icon.",
-            () => new ListItem("Ada Lovelace", "Design", "person").Root,
-            @"var row = new ListItem(""Ada Lovelace"", ""Design"", ""person"");
-list.Add(row);"),
-
         new Entry("masked-field", "phone", "Masked field",
             "A field that keeps text in one shape, such as a phone number.",
             () => new MaskedField("Phone", "(000) 000-0000").Root,
@@ -571,8 +554,8 @@ page.Add(phone.Root);"),
     .OnSubmit(() => Aot.Log(""sent""));
 page.Add(form.Root);"),
 
-        new Entry("material-list", "list", "List",
-            "Rows with a headline, a supporting line and an icon.",
+        new Entry("material-list", "list", "List and List item",
+            "Rows with a headline, a supporting line and an icon. A List holds List item rows; each row can be pressed.",
             () => List(),
             @"var list = new MaterialList();
 list.Add(new ListItem(""Ada Lovelace"", ""Design"", ""person""));
@@ -707,14 +690,6 @@ nav.AddItem(""home"", ""Overview"", ""overview"", true);
 nav.AddItem(""search"", ""Components"", ""components"");
 page.Add(nav.Root);"),
 
-        new Entry("row-details", "expand_more", "Row details",
-            "An extra row of detail under one table row.",
-            () => RowDetailsPreview(),
-            @"var row = table.AddRow(""materialwasm"", ""Ada"");
-table.RowDetails(row, new DescriptionList()
-    .Add(""Licence"", ""MIT"")
-    .Root);"),
-
         new Entry("scroll-to-top", "arrow_upward", "Scroll to top",
             "A button that goes back to the top of the page.",
             () => ScrollToTopPreview(),
@@ -846,12 +821,14 @@ page.Add(steps.Root);"),
     on => Aot.Log(on ? ""on"" : ""off""));
 page.Add(density.Root);"),
 
-        new Entry("table", "table_chart", "Table",
-            "A header row and rows of text or nodes.",
-            () => TablePreview(),
-            @"var table = new Table(""Feature"", ""Type"", ""Default"")
-    .Sortable()
-    .AddRow(""Tabs"", ""Navigation"", ""0.3"");
+        new Entry("table", "table_chart", "Table and Row details",
+            "A table with a header row, rows of text or nodes, and a detail row under one row.",
+            () => RowDetailsPreview(),
+            @"var table = new Table(""Package"", ""Owner"");
+var row = table.AddRow(""materialwasm"", ""Ada"");
+table.RowDetails(row,
+    new DescriptionList().Add(""Licence"", ""MIT"").Root,
+    expanded: true);
 page.Add(table.Root);"),
 
         new Entry("table-of-contents", "list", "Table of contents",
@@ -931,15 +908,8 @@ page.Add(tip.Root);"),
 bar.AddAction(new IconButton(""settings"", ""Settings"").Root);
 page.Add(bar.Root);"),
 
-        new Entry("tree-item", "account_tree", "Tree item",
-            "One node of a tree, with an optional child list.",
-            () => new TreeItem("Components", "folder", true).Add("Button", "tab").Root,
-            @"var node = new TreeItem(""Components"", ""folder"", open: true);
-node.Add(""Button"", ""tab"");
-page.Add(node.Root);"),
-
-        new Entry("tree-view", "account_tree", "Tree view",
-            "A set of tree items that open and close.",
+        new Entry("tree-view", "account_tree", "Tree view and Tree item",
+            "A tree of nodes that open and close. A Tree view holds Tree item nodes; each node can have children.",
             () => Tree(),
             @"var tree = new TreeView();
 var folder = new TreeItem(""Components"", ""folder"", true);
@@ -1020,17 +990,9 @@ page.Add(note);"),
 
     private static DomNode GridSpecimen()
     {
-        var grid = new Grid(12, "12px");
-        grid.Add(new Card(CardVariant.Filled).Title("Half").Root, 6);
-        grid.Add(new Card(CardVariant.Filled).Title("Half").Root, 6);
-        return grid.Root;
-    }
-
-    private static DomNode GridItemPreview()
-    {
-        var grid = new Grid(12, "12px");
-        grid.Add(new GridItem(new Card(CardVariant.Outlined).Title("Six of twelve").Root)
-            .Span(12).Span(Breakpoint.Small, 12).Span(Breakpoint.Medium, 6));
+        var grid = new Grid(3);
+        grid.Add(new GridItem(new Card(CardVariant.Filled).Title("First cell").Root).Xs(12).Sm(6));
+        grid.Add(new GridItem(new Card(CardVariant.Outlined).Title("Second cell").Root).Xs(12).Sm(6));
         return grid.Root;
     }
 
@@ -1047,7 +1009,7 @@ page.Add(note);"),
     {
         var table = new Table("Package", "Owner");
         var row = table.AddRow("materialwasm", "Ada");
-        table.RowDetails(row, new DescriptionList().Add("Licence", "MIT").Root);
+        table.RowDetails(row, new DescriptionList().Add("Licence", "MIT").Root, expanded: true);
         return table.Root;
     }
 
@@ -1198,14 +1160,6 @@ page.Add(note);"),
         var copy = new string[items.Length];
         for (var i = 0; i < items.Length; i++) copy[i] = items[items.Length - 1 - i];
         return copy;
-    }
-
-    private static DomNode TablePreview()
-    {
-        var table = new Table("Feature", "Type", "Default").Sortable();
-        table.AddRow("Tabs", "Navigation", "0.3");
-        table.AddRow("Table", "Data", "0.4");
-        return table.Root;
     }
 
     private static DomNode Grid2()

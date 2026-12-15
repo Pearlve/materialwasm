@@ -1,16 +1,17 @@
-@* One card for each control, in the same order as the C# page: its name, a
-   line about it, the markup that puts it on a page, and the API of the control.
-   The live control is in the section above. *@
+@* One card for each control group, in the same order as the C# page: its name,
+   a line about it, the markup that puts the group on a page, and the API of the
+   controls. Controls that only work together share one card, such as Grid and
+   Grid item. The live control is in the section above. *@
 <div class="md-showcase">
     @foreach (var card in All)
     {
-        <CardTabs Id="@card.Id" Name="@card.Name" Description="@card.Description" Snippet="@card.Code" />
+        <CardTabs Id="@card.Id" Name="@card.Name" Description="@card.Description" Snippet="@card.Code" Controls="@card.Controls" />
     }
 </div>
 
 @code {
-    /// <summary>One control: its card id, its name, a line about it, and its markup.</summary>
-    public sealed record Card(string Id, string Name, string Description, string Code);
+    /// <summary>One control group: its card id, its name, a line about it, its markup, and its controls.</summary>
+    public sealed record Card(string Id, string Name, string Description, string Code, string[]? Controls = null);
 
     private static readonly Card[] All =
     {
@@ -46,8 +47,7 @@
         new("data-grid", "Data grid", "A table that pages, searches and sorts its rows.", "<DataGrid />"),
         new("date-picker", "Date picker", "A docked month calendar. A click reports the day.", "<DatePicker Label=\"Save\" EmptyText=\"Text\" />"),
         new("description-list", "Description list", "A label and a value, one pair per row.", "<DescriptionList />"),
-        new("dialog", "Dialog", "A modal window that holds one decision.", "<Dialog Title=\"Title\" Open=\"true\" />"),
-        new("dialog-action", "Dialog action", "One button of a dialog or a sheet, with a primary flag.", "<DialogAction Label=\"Save\" Primary=\"true\" />"),
+        new("dialog", "Dialog and Dialog action", "A modal window with its action buttons. Dialog holds the content; each Dialog action adds one button.", "<Dialog Title=\"Rename the file\" Open=\"true\">\n    <ChildContent>\n        <p class=\"md-text\">The new name shows in the list.</p>\n    </ChildContent>\n    <Actions>\n        <DialogAction Label=\"Save\" Primary=\"true\" />\n    </Actions>\n</Dialog>", new[] { "Dialog", "DialogAction" }),
         new("divider", "Divider", "A thin line between two groups.", "<Divider />"),
         new("empty-state", "Empty state", "A short note for a place that holds nothing yet.", "<EmptyState Title=\"Title\" Body=\"Text\" />"),
         new("error-provider", "Error provider", "One error line per control that you name.", "var errors = new ErrorProvider();\npage.Add(tags.Root);\npage.Add(errors.Root);\nerrors.SetError(tags.Root, tags.Values.Length == 0 ? \"Add a tag.\" : null);"),
@@ -57,15 +57,13 @@
         new("file-field", "File field", "A field that takes one or more files.", "<FileField Label=\"Work email\" Accept=\"image/*\" />"),
         new("for-each", "Keyed list", "One row per item. A filter or a sort keeps the rows that stay.", "var items = new Signal<string[]>(names);\nvar rows = Dom.Div(\"md-list\");\nvar list = new ForEach<string>(rows, items, name => name, name => new ListItem(name).Root);\nitems.Set(picked);      // the rows that stay keep their nodes\npage.Add(rows);"),
         new("form-model", "Form model", "Two-way binding between one model object and the fields.", "<MaterialForm NoValidate=\"true\" />"),
-        new("grid", "Grid", "Columns and rows. A cell sets its span, and its span at each width.", "<Grid Gap=\"Text\" />"),
-        new("grid-item", "Grid item", "One cell of a grid, with a span for each width.", "<GridItem />"),
+        new("grid", "Grid and Grid item", "A twelve-column grid and its cells. Grid holds the cells; each Grid item takes columns at each screen width, from xs to xxl.", "<Grid Spacing=\"2\">\n    <GridItem xs=\"12\" sm=\"6\">\n        <p class=\"md-text\">First cell</p>\n    </GridItem>\n    <GridItem xs=\"12\" sm=\"6\">\n        <p class=\"md-text\">Second cell</p>\n    </GridItem>\n</Grid>", new[] { "Grid", "GridItem" }),
         new("hide", "Hide", "Hides a node above or below one breakpoint. No JavaScript.", "<Hide Mode=\"dark\" Breakpoint=\"Text\" />"),
         new("icon-button", "Icon button", "A round button with an icon and a name for screen readers.", "<IconButton Label=\"Save\" Variant=\"filled\" />"),
         new("linear-progress", "Linear progress", "A bar that shows how much is done, or that work is running.", "<LinearProgress Indeterminate=\"true\" />"),
-        new("list-item", "List item", "One row of a list: a headline, a line of support and an icon.", "<ListItem Headline=\"Text\" />"),
         new("masked-field", "Masked field", "A field that keeps text in one shape, such as a phone number.", "<MaskedField Label=\"Work email\" Pattern=\"###-###-####\" />"),
         new("material-form", "Form", "A form that groups fields and runs one submit handler.", "<Form OnSubmit=\"Submit\">Text</Form>"),
-        new("material-list", "List", "Rows with a headline, a supporting line and an icon.", "<MaterialList Size=\"small\" />"),
+        new("material-list", "List and List item", "Rows with a headline, a supporting line and an icon. A List holds List item rows; each row can be pressed.", "<MaterialList>\n    <ListItem\n        Headline=\"Deploy the site\"\n        Supporting=\"Two minutes\"\n        LeadingIcon=\"Icons.Play\" />\n    <ListItem\n        Headline=\"Check the logs\"\n        Supporting=\"No errors\"\n        LeadingIcon=\"Icons.List\" />\n</MaterialList>", new[] { "MaterialList", "ListItem" }),
         new("menu", "Menu", "A list of actions under one trigger.", "<Menu Open=\"true\" />"),
         new("motion", "Motion", "Fades a node in when it first appears.", "page.Add(Motion.FadeUp(card.Root, 40));"),
         new("nav-menu", "Nav menu", "A vertical list of links, with optional groups that open and close.", "<NavMenu Title=\"Workspace\" />"),
@@ -84,7 +82,6 @@
         new("required-label", "Required label", "A label with the star that marks a required control.", "<RequiredLabel Text=\"Text\" Required=\"true\" />"),
         new("required-mark", "Required mark", "The star on its own, with a word for screen readers.", "<RequiredMark Required=\"true\" />"),
         new("responsive-nav", "Responsive nav", "A nav that folds into a menu button on a narrow page.", "<ResponsiveNav Label=\"Save\" />"),
-        new("row-details", "Row details", "An extra row of detail under one table row.", "<RowDetails Expanded=\"true\" />"),
         new("scroll-to-top", "Scroll to top", "A button that goes back to the top of the page.", "<ScrollToTop Icon=\"Icons.ArrowUpward\" />"),
         new("search-bar", "Search bar", "A field with a search icon and a round shape.", "<SearchBar Placeholder=\"Search\" />"),
         new("section", "Section", "A page part with an id, for a link or an anchor.", "<Section />"),
@@ -103,7 +100,7 @@
         new("stat", "Stat", "A big number with a label and a trend.", "<Stat Label=\"Save\" Value=\"Value\" />"),
         new("stepper", "Stepper", "The steps of one job, with the current step marked.", "<Stepper />"),
         new("switch", "Switch", "One setting that is on or off, and reports the change.", "<Switch Label=\"Save\" Value=\"true\" />"),
-        new("table", "Table", "A header row and rows of text or nodes.", "<Table Sortable=\"true\" SortAscending=\"true\" />"),
+        new("table", "Table and Row details", "A table with a header row, rows of text or nodes, and a detail row under one row.", "<div class=\"md-table-wrap\">\n    <table class=\"md-table\">\n        <thead>\n            <tr>\n                <th scope=\"col\">Name</th>\n                <th scope=\"col\">Status</th>\n            </tr>\n        </thead>\n        <tbody>\n            <tr class=\"md-table__row\">\n                <td>api-1</td>\n                <td>Healthy</td>\n            </tr>\n            <RowDetails Columns=\"2\" Expanded=\"true\">\n                <p class=\"md-text\">Two deploys today, no restarts.</p>\n            </RowDetails>\n        </tbody>\n    </table>\n</div>", new[] { "Table", "RowDetails" }),
         new("table-of-contents", "Table of contents", "A short list of the parts of one page.", "<TableOfContents Title=\"Title\" />"),
         new("tabs", "Tabs", "Two or more panels with one shown at a time.", "<Tabs />"),
         new("tag-input", "Tag input", "A field that collects words as tags.", "<TagInput Label=\"Save\" />"),
@@ -115,8 +112,7 @@
         new("toast-queue", "Toast queue", "Short messages that stack at the bottom and leave by themselves.", "<SnackbarHost />"),
         new("tooltip", "Tooltip", "A short note on hover and on keyboard focus.", "<Tooltip Text=\"Text\" />"),
         new("top-app-bar", "Top app bar", "The title bar at the top of a page, with actions on the right.", "<TopAppBar Title=\"Title\" />"),
-        new("tree-item", "Tree item", "One node of a tree, with an optional child list.", "<TreeItem Label=\"Save\" Open=\"true\" />"),
-        new("tree-view", "Tree view", "A set of tree items that open and close.", "<TreeView />"),
+        new("tree-view", "Tree view and Tree item", "A tree of nodes that open and close. A Tree view holds Tree item nodes; each node can have children.", "<TreeView>\n    <TreeItem Label=\"src\" Icon=\"Icons.Folder\" Open=\"true\">\n        <TreeItem Label=\"Program.cs\" Icon=\"Icons.List\" />\n        <TreeItem Label=\"Site.razor\" Icon=\"Icons.List\" />\n    </TreeItem>\n</TreeView>", new[] { "TreeView", "TreeItem" }),
         new("typography", "Typography", "Text in one Material type style, for headings and body copy.", "<Typography />"),
         new("validation-provider", "Validation provider", "Rules for the fields of one form, shown on submit.", "<FormRules />"),
         new("virtual-list", "Virtual list", "A long list that draws only the rows in view.", "<VirtualList Height=\"Text\" />"),

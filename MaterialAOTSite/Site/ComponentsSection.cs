@@ -460,13 +460,13 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "grid_view",
             "Grid, stack and columns",
-            "A twelve-column grid, equal columns and a wrapping stack. Each one folds to a single column on a narrow page, with no media query in your code.",
+            "A twelve-column flex grid, equal columns and a wrapping stack. The grid cells set their columns at each screen width, with no media query in your code.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
-        var grid = new Grid(12, "12px");
-        grid.Add(new Card(CardVariant.Filled).Title("4 columns").Root, 4);
-        grid.Add(new Card(CardVariant.Filled).Title("8 columns").Root, 8);
+        var grid = new Grid(3);
+        grid.Add(new GridItem(new Card(CardVariant.Filled).Title("4 columns").Root).Xs(4));
+        grid.Add(new GridItem(new Card(CardVariant.Filled).Title("8 columns").Root).Xs(8));
         demo.Add(grid.Root);
 
         var columns = new Columns(3, "12px");
@@ -481,22 +481,22 @@ internal static class ComponentsSection
         stack.Add(new Chip("Draft", null, true, true).Root);
         demo.Add(stack.Root);
 
-        // Three cards that sit in one row on a wide page, two on a medium page
-        // and one on a phone. The span belongs to the cell, so no media query
+        // Three cards that sit in one row on a wide page, two on a small page
+        // and one on a phone. The width belongs to the cell, so no media query
         // is needed in C#.
-        var responsive = new Grid(12, "12px");
+        var responsive = new Grid(3);
         responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("One").Root)
-            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+            .Xs(12).Sm(6).Md(4));
         responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Two").Root)
-            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+            .Xs(12).Sm(6).Md(4));
         responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Three").Root)
-            .Span(12).Span(Breakpoint.Small, 6).Span(Breakpoint.Medium, 4));
+            .Xs(12).Sm(6).Md(4));
         demo.Add(responsive.Root);
 
-        var rows = new Grid(12, "12px").Rows(1, "72px");
-        rows.Add(new Card(CardVariant.Filled).Title("Row height 72px").Root, 6);
-        rows.Add(new Card(CardVariant.Filled).Title("Same row").Root, 6);
-        demo.Add(rows.Root);
+        var centered = new Grid(3, Justify.Center);
+        centered.Add(new GridItem(new Card(CardVariant.Filled).Title("Centered").Root).Xs(4));
+        centered.Add(new GridItem(new Card(CardVariant.Filled).Title("Centered").Root).Xs(4));
+        demo.Add(centered.Root);
 
         return card.Root;
 }

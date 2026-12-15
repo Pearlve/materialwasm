@@ -1,28 +1,34 @@
-@* One cell of a Grid, as markup you own. The behavior stays in the package. *@
-<div class="@Css" style="@Style" @attributes="Attributes">
+@* One cell of a Grid, laid out as MudBlazor lays out its grid items. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">
     @ChildContent
 </div>
 
 @code {
-    /// <summary>The width of the cell in columns.</summary>
-    [Parameter] public int Span { get; set; } = 12;
+    /// <summary>The number of columns at every width, from 1 to 12. Zero leaves it unset.</summary>
+    [Parameter] public int xs { get; set; }
 
-    /// <summary>The breakpoint the span below starts at: "small", "medium" or "large".</summary>
-    [Parameter] public string? From { get; set; }
+    /// <summary>The number of columns from the small width, 600px and wider.</summary>
+    [Parameter] public int sm { get; set; }
 
-    /// <summary>The width in columns at the breakpoint and wider.</summary>
-    [Parameter] public int FromSpan { get; set; }
+    /// <summary>The number of columns from the medium width, 960px and wider.</summary>
+    [Parameter] public int md { get; set; }
 
-    /// <summary>Makes the cell take more than one row.</summary>
-    [Parameter] public int? RowSpan { get; set; }
+    /// <summary>The number of columns from the large width, 1280px and wider.</summary>
+    [Parameter] public int lg { get; set; }
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>The number of columns from the extra large width, 1920px and wider.</summary>
+    [Parameter] public int xl { get; set; }
+
+    /// <summary>The number of columns from the extra extra large width, 2560px and wider.</summary>
+    [Parameter] public int xxl { get; set; }
 
     /// <summary>The content of the cell.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -30,26 +36,14 @@
     {
         get
         {
-            // The span class is what the stylesheet reads to make the cell span.
-            var css = "md-grid__item md-grid__item--span";
-            if (From is not null && FromSpan > 0) css += " md-grid__item--from-" + Name(From);
-            return css + MaterialControl.SizeCss(Size);
+            var css = "md-grid__item";
+            if (xs != 0) css += " md-grid__item--xs-" + xs;
+            if (sm != 0) css += " md-grid__item--sm-" + sm;
+            if (md != 0) css += " md-grid__item--md-" + md;
+            if (lg != 0) css += " md-grid__item--lg-" + lg;
+            if (xl != 0) css += " md-grid__item--xl-" + xl;
+            if (xxl != 0) css += " md-grid__item--xxl-" + xxl;
+            return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
         }
     }
-
-    private string Style
-    {
-        get
-        {
-            var style = "--md-span:" + AtLeastOne(Span);
-            if (From is not null && FromSpan > 0) style += "; --md-span-" + Name(From) + ":" + AtLeastOne(FromSpan);
-            if (RowSpan is not null) style += "; grid-row: span " + AtLeastOne(RowSpan.Value);
-            return style;
-        }
-    }
-
-    private static int AtLeastOne(int count) => count < 1 ? 1 : count;
-
-    private static string Name(string breakpoint) =>
-        breakpoint is "small" or "large" ? breakpoint : "medium";
 }
