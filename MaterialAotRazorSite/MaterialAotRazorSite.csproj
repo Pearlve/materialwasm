@@ -82,6 +82,8 @@
   <Import Project="..\MaterialAOTWasm.Web\buildTransitive\MaterialAOTWasm.Web.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
+  <!-- The API table of each card, read from the .razor controls of the library. -->
+  <Import Project="ControlApi.targets" />
 
   <ItemGroup>
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />

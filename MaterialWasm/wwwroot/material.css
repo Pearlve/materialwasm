@@ -1742,6 +1742,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-catalog__card .md-tabs { margin-top: 4px; }
 .md-catalog__card .md-tabs__panels { padding: 0 4px 4px; }
 .md-catalog__card .md-code { max-height: 360px; }
+.md-catalog__api { padding: 16px 20px 20px; }
+.md-catalog__api td { vertical-align: top; }
 .md-specimen__head { padding: 20px 20px 0; }
 .md-specimen__tabs {
   display: flex;
