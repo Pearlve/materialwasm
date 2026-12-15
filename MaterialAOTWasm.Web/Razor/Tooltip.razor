@@ -2,11 +2,13 @@
 <span class="@Css" data-tooltip="@(Disabled ? null : Text)" style="@Style" @attributes="Attributes">@ChildContent</span>
 
 @code {
+    /// <summary>The text of the tip.</summary>
     [Parameter] public string Text { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The content the tip describes.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>"top", "bottom", "start" or "end": where the tip sits.</summary>
@@ -21,6 +23,7 @@
     /// <summary>True keeps the tip away.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

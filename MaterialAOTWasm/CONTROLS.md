@@ -94,10 +94,11 @@ Event handlers paint by themselves, so they need no `StateHasChanged()` call.
 `Detach` takes the element off the page and keeps its handlers, for a node that
 goes back on the page. `Remove` is for a node that is done.
 
-`Remove` takes the element off the page and frees the handlers on that node, so
-a control that goes away for good leaves nothing behind. Handlers on child
-nodes stay, so dispose those first. A node that you remove cannot go back on the
-page with its handlers: make a new one.
+`Remove` takes the element off the page and frees the handlers on that node and
+on every node under it, so a control that goes away for good leaves nothing
+behind. C# drops the handler of each of those listeners, so a child does not
+keep its control. A node that you remove cannot go back on the page with its
+handlers: make a new one.
 
 ## Sizes
 
@@ -145,6 +146,24 @@ page.Add(new Button("Cancel", ButtonVariant.Text).Root);
 
 Members: `OnClick(Action)`, `Disabled()`, `FullWidth()`, `Submit()`,
 `Size(ControlSize)`, `Small()`, `Large()`, `Id(string)`, `Tooltip(string)`.
+
+### ButtonGroup
+
+A row of buttons that share one variant and size, joined at the edges.
+
+```csharp
+public ButtonGroup(ButtonVariant variant = ButtonVariant.Outlined, bool vertical = false)
+```
+
+```csharp
+var group = new ButtonGroup(ButtonVariant.Outlined);
+group.Add("Save", () => Aot.Log("save"));
+group.Add("Publish", () => Aot.Log("publish"), "rocket_launch");
+page.Add(group.Root);
+```
+
+Members: `Add(string label, Action? onClick = null, string? icon = null)`,
+`FullWidth()`, `Size(ControlSize)`.
 
 ### IconButton
 
@@ -249,6 +268,24 @@ toggle.Sync();   // match the current theme when the page changes it
 
 ## Inputs
 
+### Field
+
+A label and a helper or error line around any node.
+
+```csharp
+public Field(string label, DomNode content, string? supporting = null,
+             string? error = null, string className = "")
+```
+
+```csharp
+var field = new Field("Notifications", new Switch("Email alerts").Root,
+                      "You can change this later.");
+page.Add(field.Root);
+```
+
+Members: `Root`, `Content`. An `error` takes the place of `supporting` and
+marks the line in the error colour.
+
 ### TextField
 
 One line of text, with a floating label.
@@ -333,7 +370,7 @@ Backspace in an empty field removes the last chip.
 
 ### NumberField
 
-A number with a minus button and a plus button.
+A number field with its minus and its plus inside the field, over its end, so the row holds one control and not three.
 
 ```csharp
 public NumberField(string label, double min = 0, double max = 100, double value = 0,
@@ -923,6 +960,27 @@ page.Add(nav.Root);
 Members: `AddItem(icon, label, targetId, active)`, `OnSelect(Action<string>)`,
 `Bar`, `Rail`, `Root`.
 
+### NavMenu
+
+A vertical menu of links, with optional groups that open and close.
+
+```csharp
+public NavMenu(string? title = null, string? icon = null)
+```
+
+```csharp
+var menu = new NavMenu("Workspace", "menu");
+menu.Add("home", "Overview", "overview", true);
+menu.Add("widgets", "Components", "components");
+var settings = menu.AddGroup("Settings", "settings");
+settings.Add("person", "Profile", "profile");
+page.Add(menu.Root);
+```
+
+Members: `Add(icon, label, targetId, active)`, `AddGroup(label, icon, open)`,
+`OnSelect(Action<string>)`, `SetActive(targetId)`. A group has `Add(...)`,
+`Open()`, `Close()`, `Toggle()`, `IsOpen`.
+
 ### TableOfContents
 
 A list of page links with a marked item.
@@ -992,6 +1050,21 @@ public Stepper(string[] steps, int active = 0)
 ```csharp
 page.Add(new Stepper(new[] { "Cart", "Address", "Payment" }, 1).Root);
 ```
+
+### ScrollToTop
+
+A button in the corner of the page. It shows after the page scrolls down, and
+takes the page back to the top.
+
+```csharp
+public ScrollToTop(string icon = "arrow_upward", string label = "Back to top")
+```
+
+```csharp
+page.Add(new ScrollToTop().Root);
+```
+
+Members: `Root`. A click goes to the top of the page with a smooth scroll.
 
 ## Data display
 
@@ -1166,7 +1239,7 @@ public DescriptionList()
 
 ```csharp
 var details = new DescriptionList()
-    .Add("Package", "MaterialAOTWasm 0.1.2")
+    .Add("Package", "MaterialAOTWasm 0.4.2")
     .Add("Runtime", "NativeAOT-LLVM, wasm32");
 page.Add(details.Root);
 ```
@@ -1198,7 +1271,7 @@ public enum CardVariant { Elevated, Filled, Outlined }
 
 ```csharp
 var card = new Card(CardVariant.Outlined)
-    .Title("Release 0.1.2")
+    .Title("Release 0.4.2")
     .Subtitle("Ahead-of-time package")
     .Body("One wasm module, no JavaScript framework.")
     .Actions(new Button("Open", ButtonVariant.Text, () => Aot.Log("open")).Root);
@@ -1288,7 +1361,7 @@ var table = new Table("Name", "Owner", "State");
 var row = table.AddRow("Site", "Pearlve", "Live");
 table.RowDetails(row, new DescriptionList()
     .Add("Built", "Today")
-    .Add("Size", "1.8 MB")
+    .Add("Size", "2.1 MB")
     .Root);
 ```
 
@@ -1439,6 +1512,19 @@ page.Add(new ExpansionCard("Details",
 ```
 
 Members: `OnToggle(Action<bool>)`, `Root`.
+
+### Typography
+
+```csharp
+page.Add(new Typography("Plan and billing", TextStyle.TitleLarge).Root);
+page.Add(new Typography("Body text for the copy under it.").Root);
+```
+
+`Typography(string text, TextStyle style = TextStyle.Body, string className = "")`.
+Styles: `Body`, `Display`, `Headline`, `TitleLarge`, `Title`, `Lead`,
+`Label`, `Small`, `Caption`. A display is an `h1`, a headline an `h2`, a
+title an `h3`, a label, small or caption a `span`, and the rest a `p`.
+Members: `Text(string)`, `Root`.
 
 ## Feedback
 
@@ -2111,6 +2197,50 @@ page.Add(Container.Create().Add(Dom.Paragraph("md-text", "Centred content.")));
 
 `Divider.Create(string className)` and `Container.Create(string className)`
 return a plain `DomNode`.
+
+### Spacer
+
+```csharp
+var row = new Stack(StackDirection.Horizontal);
+row.Add(first.Root);
+row.Add(Spacer.Create());
+row.Add(last.Root);
+page.Add(row.Root);
+```
+
+`Spacer.Create(string className)` returns a plain `DomNode` with `md-spacer`.
+It fills the free space of a flex parent, such as `Stack` or `Cluster`.
+
+### Paper
+
+```csharp
+var paper = new Paper(PaperVariant.Outlined)
+    .Add(Dom.Paragraph("md-text", "Content"));
+page.Add(paper.Root);
+```
+
+`Paper(PaperVariant variant = PaperVariant.Elevated, string className = "")`.
+Variants: `Elevated`, `Filled`, `Outlined`.
+Members: `Add(DomNode)` and `Add(params DomNode[])`.
+
+### Collapse
+
+A panel that opens and closes with a slide, for content that is not always
+needed. The page keeps the trigger button itself.
+
+```csharp
+public Collapse(DomNode content, bool open = false)
+```
+
+```csharp
+var panel = new Collapse(Dom.Paragraph("md-text", "More details."));
+var toggle = new Button("Show details", ButtonVariant.Outlined, () => panel.Toggle());
+page.Add(toggle.Root);
+page.Add(panel.Root);
+```
+
+Members: `Open()`, `Close()`, `Toggle()`, `IsOpen`, `Add(DomNode)`,
+`OnToggle(Action<bool>)`, `Root`.
 
 ## Pickers
 

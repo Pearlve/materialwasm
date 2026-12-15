@@ -14,6 +14,7 @@
 </details>
 
 @code {
+    /// <summary>The text on the header.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -22,13 +23,16 @@
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("expand_more"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>Shows the content when true.</summary>
     [Parameter] public bool Expanded { get; set; }
 
     /// <summary>Runs after the card opens or closes, with the new state.</summary>
     [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
 
+    /// <summary>The content that shows when the card is open.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

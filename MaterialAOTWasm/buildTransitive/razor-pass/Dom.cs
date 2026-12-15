@@ -17,4 +17,8 @@ public static class Dom
     }
 
     public static bool CopyText(string text) => false;
+
+    public static void ScrollToTop()
+    {
+    }
 }

@@ -19,7 +19,7 @@
   </PropertyGroup>
 
   <!--
-    Debug info is the largest part of a wasm module: 5 MB with it, 0.8 MB
+    Debug info is the largest part of a wasm module: 4.6 MB with it, 0.8 MB
     without it. Set MaterialAOTWasmDebugInfo to true to keep it.
 
     The AOT compiler works out its own setting (NativeDebugSymbols) when its

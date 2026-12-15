@@ -21,6 +21,20 @@
          C# AuthorizeView of MaterialWasm in the tests. -->
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\AuthorizeView.razor"
                        TargetPath="Razor\AuthorizeView.razor" />
+    <!-- The two service hosts and the controls they render, so a test can prove
+         that a host which leaves the page lets go of the service field. -->
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DialogHost.razor"
+                       TargetPath="Razor\DialogHost.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\SnackbarHost.razor"
+                       TargetPath="Razor\SnackbarHost.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Dialog.razor"
+                       TargetPath="Razor\Dialog.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DialogAction.razor"
+                       TargetPath="Razor\DialogAction.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Snackbar.razor"
+                       TargetPath="Razor\Snackbar.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MaterialControl.razor"
+                       TargetPath="Razor\MaterialControl.razor" />
   </ItemGroup>
 
   <ItemGroup>
@@ -34,6 +48,7 @@
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" LinkBase="Theme" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" Link="RowTable.cs" />
     <!-- The component model, the renderer and the tree it builds, so a test can
          paint a page with a child component and no browser. -->
     <Compile Include="..\MaterialAOTWasm\Razor\Components.cs" Link="Razor\Components.cs" />

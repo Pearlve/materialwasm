@@ -24,8 +24,10 @@
 
     private int _inputTicket;
 
+    /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
+    /// <summary>The number of lines the field shows.</summary>
     [Parameter] public int Rows { get; set; } = 4;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -34,16 +36,22 @@
     /// <summary>"outlined" or "filled".</summary>
     [Parameter] public string Variant { get; set; } = "outlined";
 
+    /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
+    /// <summary>The error text under the field. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
 
+    /// <summary>The text in the field.</summary>
     [Parameter] public string? Value { get; set; }
 
+    /// <summary>True marks the control as required, and the form does not submit it empty.</summary>
     [Parameter] public bool Required { get; set; }
 
+    /// <summary>True makes the control unavailable, so it cannot be used.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Runs with the text in the field when it changes.</summary>
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
@@ -64,6 +72,7 @@
     /// <summary>Milliseconds to wait after a keystroke before the value reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

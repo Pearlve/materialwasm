@@ -67,8 +67,10 @@
 </div>
 
 @code {
+    /// <summary>The text of each column heading.</summary>
     [Parameter] public IReadOnlyList<string> Headers { get; set; } = Array.Empty<string>();
 
+    /// <summary>The rows of the table, each a list of cell texts.</summary>
     [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -80,6 +82,7 @@
     /// <summary>The column in use, or -1 for none.</summary>
     [Parameter] public int SortColumn { get; set; } = -1;
 
+    /// <summary>True sorts the rows from the lowest value. False sorts from the highest.</summary>
     [Parameter] public bool SortAscending { get; set; } = true;
 
     /// <summary>Runs after a header sorts the rows, with the column and the direction.</summary>
@@ -91,6 +94,7 @@
     /// <summary>The rows whose checkbox is on, as row numbers.</summary>
     [Parameter] public IReadOnlyList<int> SelectedRows { get; set; } = Array.Empty<int>();
 
+    /// <summary>Runs with the row numbers whose checkbox is on.</summary>
     [Parameter] public EventCallback<IReadOnlyList<int>> OnSelectionChanged { get; set; }
 
     /// <summary>Row heights in pixels. 0 or less keeps the default.</summary>
@@ -102,8 +106,10 @@
     /// <summary>The row whose details are open, or -1.</summary>
     [Parameter] public int DetailsOpenRow { get; set; } = -1;
 
+    /// <summary>Runs when a detail row opens or closes, with the row number.</summary>
     [Parameter] public EventCallback<int> OnDetailsToggle { get; set; }
 
+    /// <summary>Runs when a row is clicked, with its number.</summary>
     [Parameter] public EventCallback<int> OnRowClick { get; set; }
 
     /// <summary>Runs on a double click of a row, with the row number.</summary>
@@ -112,6 +118,7 @@
     /// <summary>An icon you pass in for a closed detail row: <c>ChevronIcon="@((MarkupString)Icons.Svg("chevron_right"))"</c>.</summary>
     [Parameter] public MarkupString? ChevronIcon { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

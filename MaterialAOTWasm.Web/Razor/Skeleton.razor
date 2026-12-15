@@ -8,10 +8,13 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The width of the placeholder, as a CSS length.</summary>
     [Parameter] public string? Width { get; set; }
 
+    /// <summary>The height of the placeholder, as a CSS length.</summary>
     [Parameter] public string? Height { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

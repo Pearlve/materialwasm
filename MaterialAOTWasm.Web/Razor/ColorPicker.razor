@@ -44,6 +44,7 @@
     /// <summary>True shows the hex field beside the swatches.</summary>
     [Parameter] public bool ShowInput { get; set; } = true;
 
+    /// <summary>The text above the swatches.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -52,6 +53,7 @@
     /// <summary>True keeps the user from a swatch and from the field.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

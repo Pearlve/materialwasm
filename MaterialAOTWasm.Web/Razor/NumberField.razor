@@ -1,34 +1,53 @@
-@* A number with a minus button, a field and a plus button, as markup you own. *@
+@* A number field with its minus and its plus inside the field, as markup you own. *@
 <div class="md-number@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
-    <button class="md-icon-button" type="button" aria-label="Decrease" @onclick="e => Decrease()">
-        @if (MinusIcon is not null)
-        {
-            <span class="md-icon">@MinusIcon</span>
-        }
-    </button>
-
     <label class="@FieldCss">
         <div class="md-field__body">
-            <input class="md-field__input" type="number" min="@Min" max="@Max" step="@Step" placeholder=" " @bind="Text"
-                   @onkeydown="KeyDown" @onkeyup="KeyUp" />
-            @if (ShowClearButton)
-            {
-                <button class="md-icon md-icon-button md-icon-button--small md-field__clear" type="button" aria-label="Clear" @onclick="Clear">×</button>
-            }
+            @* The value goes to the page on each keystroke, as it does in a field of
+               text: a box that reports only a change says nothing when the user types
+               the number it already shows, and the page then holds the old one. *@
+            <input class="md-field__input" type="number" min="@Min" max="@Max" step="@Step" placeholder=" " value="@Text"
+                   @oninput="Input" @onchange="Input" @onkeydown="KeyDown" @onkeyup="KeyUp" />
+
+            @* The label stays beside the input, which is what floats it. *@
             <span class="md-field__label">@Label</span>
+
+            @* The two steps sit over the end of the field, so the row holds one
+               control and not three. *@
+            <span class="md-number__steps">
+                <button class="md-icon md-icon-button md-icon-button--small md-number__step" type="button"
+                        aria-label="Decrease" @onclick="e => Decrease()">
+                    @if (MinusIcon is not null)
+                    {
+                        <span class="md-icon">@MinusIcon</span>
+                    }
+                    else
+                    {
+                        <span class="md-icon" aria-hidden="true">−</span>
+                    }
+                </button>
+                @if (ShowClearButton)
+                {
+                    <button class="md-icon md-icon-button md-icon-button--small md-number__step md-field__clear" type="button"
+                            aria-label="Clear" @onclick="Clear">×</button>
+                }
+                <button class="md-icon md-icon-button md-icon-button--small md-number__step" type="button"
+                        aria-label="Increase" @onclick="e => Increase()">
+                    @if (PlusIcon is not null)
+                    {
+                        <span class="md-icon">@PlusIcon</span>
+                    }
+                    else
+                    {
+                        <span class="md-icon" aria-hidden="true">+</span>
+                    }
+                </button>
+            </span>
         </div>
         @if (Supporting is not null)
         {
             <span class="md-field__support">@Supporting</span>
         }
     </label>
-
-    <button class="md-icon-button" type="button" aria-label="Increase" @onclick="e => Increase()">
-        @if (PlusIcon is not null)
-        {
-            <span class="md-icon">@PlusIcon</span>
-        }
-    </button>
 </div>
 
 @code {
@@ -36,19 +55,25 @@
 
     private int _inputTicket;
 
+    /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The lowest number the field takes.</summary>
     [Parameter] public double Min { get; set; }
 
+    /// <summary>The highest number the field takes.</summary>
     [Parameter] public double Max { get; set; } = 100;
 
+    /// <summary>The amount each step adds or takes.</summary>
     [Parameter] public double Step { get; set; } = 1;
 
+    /// <summary>The number the field shows.</summary>
     [Parameter] public double Value { get; set; }
 
+    /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
     /// <summary>An icon you pass in: <c>MinusIcon="@((MarkupString)Icons.Svg("remove"))"</c>.</summary>
@@ -57,6 +82,7 @@
     /// <summary>An icon you pass in: <c>PlusIcon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
     [Parameter] public MarkupString? PlusIcon { get; set; }
 
+    /// <summary>Runs with the number in the field when it changes.</summary>
     [Parameter] public EventCallback<double> ValueChanged { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
@@ -77,10 +103,12 @@
     /// <summary>Milliseconds to wait after a keystroke before the value reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private static string FieldCss => "md-field md-field--outlined";
+    /// <summary>The field keeps room at its end for the steps, which sit over it.</summary>
+    private static string FieldCss => "md-field md-field--outlined md-field--steps";
 
     protected override void OnParametersSet() => _value = Clamp(Value);
 
@@ -122,6 +150,9 @@
         Set(Clamp(0));
         _ = OnClearButtonClick.InvokeAsync();
     }
+
+    /// <summary>Takes the text the box holds now, on each keystroke and on a pick.</summary>
+    private void Input(ChangeEventArgs args) => Text = args.Value?.ToString() ?? string.Empty;
 
     private Task KeyDown(KeyboardEventArgs args) => OnKeyDown.InvokeAsync(args);
 

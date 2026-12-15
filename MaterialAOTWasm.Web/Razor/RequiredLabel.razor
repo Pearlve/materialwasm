@@ -11,13 +11,16 @@
 </span>
 
 @code {
+    /// <summary>The text of the label.</summary>
     [Parameter] public string Text { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>True adds the star that marks a required control.</summary>
     [Parameter] public bool Required { get; set; } = true;
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

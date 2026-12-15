@@ -9,6 +9,7 @@
     /// <summary>The rules of the fields, in the order the page gives them.</summary>
     [Parameter] public MaterialControl.RuleSet? Rules { get; set; }
 
+    /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Runs on a submit, when every rule passes.</summary>
@@ -17,6 +18,7 @@
     /// <summary>Runs on a submit, when a rule breaks.</summary>
     [Parameter] public EventCallback OnInvalid { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

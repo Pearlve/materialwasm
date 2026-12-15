@@ -325,11 +325,55 @@ namespace Microsoft.AspNetCore.Components
         /// <summary>
         /// Paints the page again with the values the control now holds. A handler
         /// of an event paints by itself, so this call is for a change that comes
-        /// from elsewhere, such as a timer.
+        /// from elsewhere, such as a timer or the after-render step.
         /// </summary>
         protected void StateHasChanged()
         {
             MaterialWasm.PageRenderer.PaintIfMounted();
+        }
+
+        /// <summary>
+        /// True when the control wants to paint now. The renderer asks it before
+        /// every paint after the first, as Blazor does. False keeps the tree the
+        /// last paint showed, so a control that reports a change only sometimes
+        /// costs nothing in between.
+        /// </summary>
+        protected virtual bool ShouldRender() => true;
+
+        /// <summary>True when the control wants to paint now.</summary>
+        internal bool WantsPaint() => ShouldRender();
+
+        /// <summary>
+        /// Runs after the page holds the tree of this paint, so a control can read
+        /// the place of an element here and then ask for a paint with what it
+        /// read. The first paint of the control passes true. A paint that
+        /// ShouldRender refused does not reach this step.
+        /// </summary>
+        protected virtual void OnAfterRender(bool firstRender)
+        {
+        }
+
+        /// <summary>
+        /// The same step as OnAfterRender, for a control that writes it async.
+        /// This page has no task loop: the call runs up to its first await, and
+        /// the work after the await needs a screen that can run tasks.
+        /// </summary>
+        protected virtual Task OnAfterRenderAsync(bool firstRender) => Task.CompletedTask;
+
+        private bool _rendered;
+
+        /// <summary>
+        /// Runs the after-render step once for each paint that showed this
+        /// control, and gives back the task of the async part. The renderer takes
+        /// the task, so a failure shows in the page's console.
+        /// </summary>
+        internal Task NotifyAfterRender()
+        {
+            var first = !_rendered;
+            _rendered = true;
+
+            OnAfterRender(first);
+            return OnAfterRenderAsync(first);
         }
 
         private bool _initialized;
@@ -339,27 +383,49 @@ namespace Microsoft.AspNetCore.Components
         }
 
         /// <summary>
-        /// Runs the step a control takes once, when it enters the page. The
-        /// renderer calls it for the page and for every child, and it runs one
-        /// time for each instance, as Blazor has it.
+        /// Runs the step a control takes once, when it enters the page, and gives
+        /// back the task of the async part, or null when the step already ran. The
+        /// renderer takes the task, so a failure shows in the page's console.
         /// </summary>
-        internal void NotifyInitialized()
+        internal Task? NotifyInitialized()
         {
-            if (_initialized) return;
+            if (_initialized) return null;
             _initialized = true;
+
             OnInitialized();
+            return OnInitializedAsync();
         }
+
+        /// <summary>
+        /// The same step as OnInitialized, for a control that writes it async. A
+        /// control that overrides only this one still runs, and it runs after the
+        /// sync step. This page has no task loop: the call runs up to its first
+        /// await, and the work after the await needs a screen that can run tasks.
+        /// </summary>
+        protected virtual Task OnInitializedAsync() => Task.CompletedTask;
 
         protected virtual void OnParametersSet()
         {
         }
 
         /// <summary>
-        /// Runs the step a control takes after it gets its parameters. The renderer
-        /// calls it before each render, as Blazor does, so a control that copies a
-        /// value into its own state shows that value.
+        /// The same step as OnParametersSet, for a control that writes it async. A
+        /// control that overrides only this one still runs, and it runs after the
+        /// sync step and before the render.
         /// </summary>
-        internal void NotifyParametersSet() => OnParametersSet();
+        protected virtual Task OnParametersSetAsync() => Task.CompletedTask;
+
+        /// <summary>
+        /// Runs the step a control takes after it gets its parameters, and gives
+        /// back the task of the async part. The renderer calls it before each
+        /// render, as Blazor does, so a control that copies a value into its own
+        /// state shows that value.
+        /// </summary>
+        internal Task NotifyParametersSet()
+        {
+            OnParametersSet();
+            return OnParametersSetAsync();
+        }
     }
 }
 
@@ -437,7 +503,11 @@ namespace Microsoft.AspNetCore.Components.Rendering
         public string Markup { get; }
     }
 
-    public sealed class AttributeEntry
+    /// <summary>
+    /// One attribute of an element. It is a value, so a paint of a large page
+    /// makes no object for each attribute it walks.
+    /// </summary>
+    public readonly struct AttributeEntry
     {
         public AttributeEntry(string name, object? value)
         {

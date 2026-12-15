@@ -18,12 +18,16 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The control the panel opens from.</summary>
     [Parameter] public RenderFragment? Anchor { get; set; }
 
+    /// <summary>The content of the panel.</summary>
     [Parameter] public RenderFragment? Panel { get; set; }
 
+    /// <summary>Shows the panel when true.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Runs when the panel opens.</summary>
@@ -32,6 +36,7 @@
     /// <summary>Runs when the panel closes.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

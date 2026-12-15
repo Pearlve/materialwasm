@@ -9,7 +9,11 @@ namespace MaterialWasm;
 /// </summary>
 public sealed class DomNode : IDisposable
 {
-    private readonly List<IDisposable> _subscriptions = new();
+    // Made on the first handler, because most nodes have none. A page of a few
+    // thousand nodes then holds a few hundred lists and not a few thousand.
+    private List<IDisposable>? _subscriptions;
+
+    private List<IDisposable> Subscriptions => _subscriptions ??= new List<IDisposable>();
 
     /// <summary>The element in the page. Its type belongs to the build's back end.</summary>
     public object Handle { get; }
@@ -94,10 +98,10 @@ public sealed class DomNode : IDisposable
     }
 
     /// <summary>
-    /// Removes the element from the document and frees the handlers on this node,
-    /// so a control that closes for good leaves nothing behind. Handlers on child
-    /// nodes stay: dispose those before you remove the parent. A node that you
-    /// remove cannot go back on the page with its handlers, so make a new one.
+    /// Removes the element from the document and frees the handlers on this node
+    /// and on every node under it, so a control that closes for good leaves
+    /// nothing behind. A node that you remove cannot go back on the page with its
+    /// handlers, so make a new one.
     /// </summary>
     public DomNode Remove()
     {
@@ -123,51 +127,61 @@ public sealed class DomNode : IDisposable
     /// </summary>
     internal IDisposable Keep(IDisposable binding)
     {
-        _subscriptions.Add(binding);
+        Subscriptions.Add(binding);
         return binding;
     }
 
     public DomNode On(string eventName, Action handler)
     {
-        _subscriptions.Add(Dom.OnEvent(Handle, eventName, handler));
+        Subscriptions.Add(Dom.OnEvent(Handle, eventName, handler));
+        return this;
+    }
+
+    /// <summary>
+    /// Listens for one event, and gives the handler the fields of the event as
+    /// lines of "name=value". Dispose stops it.
+    /// </summary>
+    public DomNode OnEventData(string eventName, Action<string> handler)
+    {
+        Subscriptions.Add(Dom.OnEventData(Handle, eventName, handler));
         return this;
     }
 
     public DomNode OnValue(string eventName, Action<string> handler)
     {
-        _subscriptions.Add(Dom.OnValue(Handle, eventName, handler));
+        Subscriptions.Add(Dom.OnValue(Handle, eventName, handler));
         return this;
     }
 
     public DomNode OnChecked(string eventName, Action<bool> handler)
     {
-        _subscriptions.Add(Dom.OnChecked(Handle, eventName, handler));
+        Subscriptions.Add(Dom.OnChecked(Handle, eventName, handler));
         return this;
     }
 
     public DomNode OnSubmit(Action handler)
     {
-        _subscriptions.Add(Dom.OnSubmit(Handle, handler));
+        Subscriptions.Add(Dom.OnSubmit(Handle, handler));
         return this;
     }
 
     public DomNode OnEnter(Action handler)
     {
-        _subscriptions.Add(Dom.OnEnter(Handle, handler));
+        Subscriptions.Add(Dom.OnEnter(Handle, handler));
         return this;
     }
 
     /// <summary>Runs a handler with the key name for every keydown event.</summary>
     public DomNode OnKey(Action<string> handler)
     {
-        _subscriptions.Add(Dom.OnKey(Handle, handler));
+        Subscriptions.Add(Dom.OnKey(Handle, handler));
         return this;
     }
 
     /// <summary>Runs a handler when the key with this name is pressed.</summary>
     public DomNode OnKeyDown(string key, Action handler)
     {
-        _subscriptions.Add(Dom.OnKey(Handle, pressed =>
+        Subscriptions.Add(Dom.OnKey(Handle, pressed =>
         {
             if (pressed == key) handler();
         }));
@@ -216,8 +230,14 @@ public sealed class DomNode : IDisposable
 
     public void Dispose()
     {
-        foreach (var subscription in _subscriptions) subscription.Dispose();
-        _subscriptions.Clear();
+        // The field goes first, so a handler that disposes this node again finds
+        // nothing to run.
+        var subscriptions = _subscriptions;
+        if (subscriptions is null) return;
+        _subscriptions = null;
+
+        foreach (var subscription in subscriptions) subscription.Dispose();
+        subscriptions.Clear();
     }
 }
 
@@ -273,15 +293,24 @@ public static class Dom
     /// <summary>
     /// Lets the page make one row of a long list when the row comes into view.
     /// <paramref name="items"/> is the box the rows go in, and the handler gives
-    /// one row for a row number.
+    /// one row for a row number. Dispose the subscription, or keep it on a node,
+    /// so the handler and its control go when the list leaves the page.
     /// </summary>
-    public static void VirtualList(object items, int count, int hint, Func<int, object> row) =>
+    public static Subscription VirtualList(object items, int count, int hint, Func<int, object> row) =>
         DomBackend.VirtualList(items, count, hint, row);
 
     public static void Detach(object element) => DomBackend.Detach(element);
 
     public static Subscription OnEvent(object element, string eventName, Action handler) =>
         DomBackend.On(element, eventName, handler);
+
+    /// <summary>
+    /// Listens for one event, and gives the handler the fields of the event as
+    /// lines of "name=value": where a click happened, which key went down, and
+    /// the value of the box that changed.
+    /// </summary>
+    public static Subscription OnEventData(object element, string eventName, Action<string> handler) =>
+        DomBackend.OnData(element, eventName, handler);
 
     public static Subscription OnValue(object element, string eventName, Action<string> handler) =>
         DomBackend.OnValue(element, eventName, handler);
@@ -387,6 +416,9 @@ public static class Dom
     public static void SetAccent(string accent) => DomBackend.SetAccent(accent);
 
     public static void SetTitle(string title) => DomBackend.SetTitle(title);
+
+    /// <summary>Writes one error in the page's console.</summary>
+    public static void Error(string text) => DomBackend.Error(text);
 
     /// <summary>Copies text to the clipboard. False means the copy did not happen now.</summary>
     public static bool CopyText(string text) => DomBackend.CopyText(text);

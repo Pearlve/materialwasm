@@ -1,0 +1,19 @@
+@* A panel that opens and closes with a slide, as markup you own. The page keeps
+   the trigger and sets Expanded. *@
+<div class="@Css" aria-hidden="@(Expanded ? "false" : "true")" @attributes="Attributes">
+    <div class="md-collapse__inner">@ChildContent</div>
+</div>
+
+@code {
+    /// <summary>Shows the content when true.</summary>
+    [Parameter] public bool Expanded { get; set; }
+
+    /// <summary>The content that opens and closes.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css => Expanded ? "md-collapse md-collapse--open" : "md-collapse";
+}

@@ -77,7 +77,7 @@ code calls:
 
 | Type | Members the generated code uses |
 |---|---|
-| `ComponentBase` | `BuildRenderTree`, `StateHasChanged`, `OnInitialized(Async)`, `OnParametersSet(Async)`, `OnAfterRender(Async)`, `Dispose` |
+| `ComponentBase` | `BuildRenderTree`, `StateHasChanged`, `ShouldRender`, `OnInitialized(Async)`, `OnParametersSet(Async)`, `OnAfterRender(Async)`, `Dispose`, `IAsyncDisposable` |
 | `RenderTreeBuilder` | `OpenElement`, `AddAttribute`, `AddContent`, `AddMarkupContent`, `AddComponentParameter`, `SetKey`, `CloseElement`, `OpenComponent`, `CloseComponent` |
 | `RenderFragment`, `RenderFragment<T>` | `Render` |
 | `EventCallback`, `EventCallback<T>` | `InvokeAsync`, `HasDelegate`, and `Factory.Create` |
@@ -232,7 +232,7 @@ Blaizio user does not recognize it.
    user's edits, for a `.razor` file as for a C# file. A C# file and a `.razor`
    file may carry the same name: without `--razor` the C# file is copied, so
    `material add button` behaves as it did before this step.
-6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 115
+6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 119
    files: 111 controls that draw markup, on the same `md-*` classes the
    stylesheet has, and the four files they share (`_Imports`,
    `MaterialControl`, `DataForm` and `ValidationMessage`). The set compiles in
@@ -271,12 +271,12 @@ Blaizio user does not recognize it.
    `Confirm.razor`: a dialog with a title, a message and two answers, and Escape
    answers no.
 
-   `MaterialAotRazorSite/` shows the set on one page. It takes all 115 files
+   `MaterialAotRazorSite/` shows the set on one page. It takes all 119 files
    from the `MaterialAOTWasm.Web` library, which sets `MaterialRazorLibrary` and
    adds them to the Razor pass under `Components/Material`, so the site holds no
    copy. The page draws 109 of the 111 controls, in eleven section files and in
    `Site.razor`; `PageGate` and `FormRules` have no spot on the page. It
-   publishes as one module of 3,124,614 bytes (about 3.1 MB) with no
+   publishes as one module of 3,126,035 bytes (about 3.1 MB) with no
    `_framework` folder, and the page shows the controls with their icons. Two
    faults came out of it. A `MarkupString?` parameter arrived boxed, so
    `AddContent(int, object?)` escaped it and an icon showed as text. And the
@@ -285,6 +285,90 @@ Blaizio user does not recognize it.
    first one.
 7. **A registry.** `material build` writes per-item JSON from the source tree, so
    `material add` can read names and versions from a URL.
+
+## 5b. The real component model, behind the current path
+
+The spike in [spike/real-dll](spike/real-dll) shows that the real
+`Microsoft.AspNetCore.Components` runs in this build: one wasm module, no Mono,
+no `_framework`, a real `Renderer`, and a click that renders the page again.
+The migration now runs beside the model above, on branch `real-renderer`, so the
+site keeps working until the new path passes.
+
+| Piece | Where it is |
+|---|---|
+| The DOM layer, the icons, the signals, the AOT back end | `MaterialWasm.Runtime`, one project that both paths reference |
+| The model this repository owns | `MaterialAOTWasm/Razor`, on top of `MaterialAOTWasm.Base` |
+| The real model and its renderer | `MaterialAOTWasm.RealRenderer`, `FrameRenderer` |
+| The tests of the new renderer | `MaterialRealTests`, on the in-memory page |
+
+`FrameRenderer` applies the edits of each `RenderBatch`: insert, remove, text,
+markup, attribute and permutation. A place that no edit names keeps its node, so
+one paint touches only the part of the page that changed.
+
+A control keeps no node of its own. Its frames go where the control sits, so the
+page holds no wrapper element around a control. The edits of one diff are a part
+of the buffer of the batch, so read them through the segment and not from the
+start of the array: a diff after the first one names the wrong frames otherwise.
+
+A region keeps no node either. The markup a page passes into a control as
+`ChildContent` arrives in a region of that control, and the frames of a region
+take the places of their parent, one after another.
+
+An event handler is kept under the id that the component model gives it, and a
+click goes back through the model's own dispatch. That works for every shape of
+handler, including the `EventCallback<T>` that a `.razor` page writes, and the
+component that wrote the handler is the one that paints again.
+
+The arguments of an event are built from the fields that the page sends with it,
+as lines of `name=value`: where a click happened, the key of a key event, or the
+amount of a wheel. A click, a key event, a wheel, a focus and a box that changes
+give their own arguments. The value of a box arrives as text, so a page that
+reads a check as a bool must wait. A binder from `@bind` hides its arguments, so
+the name of the event says what it takes: `onchange` and `oninput` give
+`ChangeEventArgs`. The attributes that a control spreads with
+`@attributes` come as ordinary attributes, so the renderer needs nothing new for
+them; a later attribute of the same name still wins, as in Blazor.
+
+A control keeps no node of its own, so its content goes before the places that
+follow the control in its parent, not at the end of the parent. Without that
+rule a control in the middle of a page put its markup after its later siblings.
+
+A submit that the page handles stops the browser's own submit, in `dom.js`.
+Without that, the browser sent the form to the server and the page lost its
+state.
+
+`Binding` is the one type that cannot sit in `MaterialWasm.Runtime`: a partial
+type cannot span two assemblies, and the half that binds a control needs the
+controls. So each path compiles both files of `Binding` in its own assembly.
+
+Order of the rest:
+
+1. **`@bind-Value` between components: done, and the renderer needed nothing.**
+   A page that writes `@bind-Value` gives a control three parameters: `Value`,
+   the `ValueChanged` callback and a `ValueExpression`. The real component model
+   assigns them, and `FrameRenderer` never reads them, because a parameter is
+   not an attribute and no edit names it. So a `string` bind, a `double` bind and
+   a box that binds with plain `@bind` all work; the last one gets
+   `ChangeEventArgs`. `ABoundFieldOfTheSiteReadsWhatIsTyped` in
+   `MaterialRealTests` holds the whole chain: the control takes the three
+   parameters, typing reaches the page, and a button on the page puts the value
+   back in the control. The site's model form binds the same way: on port 8139,
+   a typed address and `12` seats plus a click on "Create account" show
+   "Sent for ada@pearlve.dev with 12 seats.".
+2. **Point `MaterialAotRazorSite` at `FrameRenderer`: done, both paths stay.**
+   `Program.cs` mounts `FrameRenderer` when the build sets
+   `MATERIAL_REAL_PATH`, and `build.sh --real` makes that build. Child content,
+   regions, `@attributes`, every shape of event handler, the arguments of every
+   event and now a bound parameter reach the page already. The default build
+   keeps our own model until every section matches in the browser.
+3. Remove the model this repository owns, and the Razor pass stub, when the site
+   no longer needs them.
+
+The size is settled enough: the real path publishes **5,174,633 bytes** (about
+5.2 MB) and the razor path **3,205,016 bytes** (about 3.2 MB). The 3.2 MB that
+trimming saved came from one line: a `TrimmerRootAssembly` for
+`Microsoft.AspNetCore.Components` kept code that no page calls. The six feature
+switches that remain are the defaults of the target and change no byte.
 
 ## 6. What stays true
 

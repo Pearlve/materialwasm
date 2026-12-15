@@ -7,6 +7,7 @@
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("menu"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>The name of the button for screen readers.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"standard", "filled", "tonal" or "outlined".</summary>
@@ -15,12 +16,16 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>True shows the button as selected.</summary>
     [Parameter] public bool Selected { get; set; }
 
+    /// <summary>True makes the control unavailable, so it cannot be used.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Runs when the button is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

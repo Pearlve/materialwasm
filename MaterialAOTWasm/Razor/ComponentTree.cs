@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 
@@ -14,23 +15,46 @@ namespace MaterialWasm;
 /// </summary>
 public sealed class ComponentTree
 {
-    // A child component keeps its instance between builds, so its own state stays.
-    private readonly Dictionary<string, ComponentBase> _children = new(StringComparer.Ordinal);
+    // A child component keeps its instance between builds, so its own state stays,
+    // with the nodes of the last paint that it showed.
+    private readonly Dictionary<string, Child> _children = new(StringComparer.Ordinal);
 
     // The controls the page visited in this paint. A control that no paint uses
     // has left the page, so its clean-up runs and the page drops it.
     private readonly HashSet<string> _used = new(StringComparer.Ordinal);
 
+    // The controls this paint showed, in the order the page found them. Each one
+    // gets its after-render step once the page holds the new tree.
+    private readonly List<ComponentBase> _rendered = new();
+
+    // The async work that has not ended yet: a step or a clean-up. The tree keeps
+    // each task, so one that ends later is checked, and its failure is reported.
+    private readonly List<Pending> _pending = new();
+
     // The parameters of each type, found once. The lookup walks the list because
     // an ahead-of-time build has no name index for GetProperty(name).
     private static readonly Dictionary<Type, Parameters> Writable = new();
+
+    // The nodes of each block of markup, read once. The markup of a page does not
+    // change between paints, so a paint reads no markup again. A control that
+    // builds markup from data, such as a chart, makes a new string on each paint,
+    // so the table stops at a limit and reads the rest without keeping it.
+    private static readonly Dictionary<string, List<RenderNode>> Parsed = new(StringComparer.Ordinal);
+
+    /// <summary>The most blocks of markup the table keeps.</summary>
+    private const int ParsedLimit = 1024;
 
     /// <summary>
     /// Starts a paint. Every control that the paint renders is marked as used.
     /// A control under an element is rendered while the page is filled, not in
     /// <see cref="Build"/>, so the mark must last for the whole paint.
     /// </summary>
-    public void BeginPaint() => _used.Clear();
+    public void BeginPaint()
+    {
+        _used.Clear();
+        _rendered.Clear();
+        CheckPending();
+    }
 
     /// <summary>
     /// Ends a paint. A control that the paint did not use has left the page: its
@@ -52,9 +76,139 @@ public sealed class ComponentTree
 
         foreach (var key in gone)
         {
-            if (!_children.Remove(key, out var instance)) continue;
-            if (instance is IDisposable disposable) disposable.Dispose();
+            if (!_children.Remove(key, out var child)) continue;
+            Stop(child.Instance);
         }
+    }
+
+    /// <summary>
+    /// Runs the page's own setup step, before its first paint. The page takes the
+    /// step the way a child does, so a failure shows in its console as well.
+    /// </summary>
+    public void Start(ComponentBase page)
+    {
+        Watch(page.NotifyInitialized(), "OnInitializedAsync", page);
+    }
+
+    /// <summary>
+    /// Runs the after-render step of every control that this paint showed,
+    /// after the page holds the new tree. A control that reads an element here
+    /// gets the element of this paint, as Blazor has it.
+    /// </summary>
+    public void AfterPaint()
+    {
+        if (_rendered.Count == 0) return;
+
+        foreach (var control in _rendered)
+        {
+            Watch(control.NotifyAfterRender(), "OnAfterRenderAsync", control);
+        }
+
+        _rendered.Clear();
+    }
+
+    /// <summary>
+    /// Runs the clean-up of every child control and drops them all, for a page
+    /// that leaves the screen. The instances are copied first, because a
+    /// clean-up may ask for a paint, and the tree must not change while it is
+    /// walked.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_children.Count == 0)
+        {
+            _used.Clear();
+            return;
+        }
+
+        var instances = new List<ComponentBase>(_children.Count);
+        foreach (var child in _children.Values) instances.Add(child.Instance);
+
+        _children.Clear();
+        _used.Clear();
+        _rendered.Clear();
+
+        foreach (var instance in instances) Stop(instance);
+        CheckPending();
+        _pending.Clear();
+    }
+
+    /// <summary>
+    /// Runs the clean-up of one control. A control that takes an async clean-up
+    /// uses that one, as Blazor does. This page has no task loop, so the call
+    /// runs up to its first await: keep the clean-up synchronous to be sure that
+    /// all of it runs.
+    /// </summary>
+    private void Stop(ComponentBase instance)
+    {
+        if (instance is IAsyncDisposable asynchronous)
+        {
+            Watch(asynchronous.DisposeAsync().AsTask(), "DisposeAsync", instance);
+            return;
+        }
+
+        if (instance is IDisposable disposable) disposable.Dispose();
+    }
+
+    /// <summary>
+    /// Takes the task of one async step. A step that failed is reported at once,
+    /// and one that is still running waits until a paint sees it end. A step that
+    /// ended well needs nothing, so it costs no object and no string.
+    /// </summary>
+    private void Watch(Task? work, string step, ComponentBase control)
+    {
+        if (work is null || work.IsCompletedSuccessfully) return;
+
+        if (!work.IsCompleted)
+        {
+            _pending.Add(new Pending(work, step, control));
+            return;
+        }
+
+        Report(work, step, control);
+    }
+
+    /// <summary>Reports the steps that ended since the last paint.</summary>
+    private void CheckPending()
+    {
+        if (_pending.Count == 0) return;
+
+        for (var i = _pending.Count - 1; i >= 0; i--)
+        {
+            var item = _pending[i];
+            if (!item.Work.IsCompleted) continue;
+
+            _pending.RemoveAt(i);
+            if (!item.Work.IsCompletedSuccessfully) Report(item.Work, item.Step, item.Control);
+        }
+    }
+
+    /// <summary>
+    /// Makes a failed step visible in the page's console. Without this a control
+    /// that throws in an async step changes nothing, and nobody sees why.
+    /// </summary>
+    private static void Report(Task work, string step, ComponentBase control)
+    {
+        var error = work.Exception?.GetBaseException();
+        var said = error is null ? "no error" : error.Message;
+        Dom.Error("[page] " + control.GetType().Name + "." + step + " failed: " + said);
+    }
+
+    /// <summary>One async step that has not ended: its task and the name to report.</summary>
+    private sealed class Pending
+    {
+        public Pending(Task work, string step, ComponentBase control)
+        {
+            Work = work;
+            Step = step;
+            Control = control;
+        }
+
+        public Task Work { get; }
+
+        public string Step { get; }
+
+        public ComponentBase Control { get; }
     }
 
     /// <summary>Builds the page and gives back the nodes it renders.</summary>
@@ -65,6 +219,10 @@ public sealed class ComponentTree
 
         var nodes = new List<RenderNode>();
         Flatten(builder.Root, nodes, string.Empty);
+
+        // The page itself has no ShouldRender: it paints on every request. Its
+        // after-render step runs once for each paint.
+        _rendered.Add(root);
         return nodes;
     }
 
@@ -77,12 +235,11 @@ public sealed class ComponentTree
         for (var i = 0; i < nodes.Count; i++)
         {
             var node = nodes[i];
-            var here = path + "/" + i;
 
             switch (node)
             {
                 case MarkupNode markup:
-                    if (!Blank(markup.Markup)) Flatten(MarkupParser.Parse(markup.Markup), into, here);
+                    if (!Blank(markup.Markup)) Flatten(ParseOnce(markup.Markup), into, path + "/" + i);
                     break;
 
                 case TextNode text:
@@ -90,8 +247,13 @@ public sealed class ComponentTree
                     break;
 
                 case ComponentNode component:
+                {
+                    // Only a control needs its place in the tree, so a plain node
+                    // of the page costs no string.
+                    var here = path + "/" + i;
                     Flatten(Rendered(component, here), into, here);
                     break;
+                }
 
                 default:
                     into.Add(node);
@@ -100,12 +262,27 @@ public sealed class ComponentTree
         }
     }
 
-    /// <summary>The nodes of a run of children, with the path they sit under.</summary>
-    public List<RenderNode> Flattened(List<RenderNode> nodes, string path)
+    /// <summary>The nodes of one block of markup, read on the first paint only.</summary>
+    private static List<RenderNode> ParseOnce(string markup)
     {
-        var list = new List<RenderNode>();
-        Flatten(nodes, list, path);
-        return list;
+        if (Parsed.TryGetValue(markup, out var found)) return found;
+
+        found = MarkupParser.Parse(markup);
+        if (Parsed.Count >= ParsedLimit) return found;
+
+        Parsed[markup] = found;
+        return found;
+    }
+
+    /// <summary>
+    /// The nodes of a run of children, with the path they sit under, written into
+    /// a list the caller gives. The renderer keeps one list for each depth, so a
+    /// paint makes no list for each element.
+    /// </summary>
+    public void Flattened(List<RenderNode> nodes, string path, List<RenderNode> into)
+    {
+        into.Clear();
+        Flatten(nodes, into, path);
     }
 
     /// <summary>Gives the component its parameters and asks it to render.</summary>
@@ -118,27 +295,48 @@ public sealed class ComponentTree
         var key = path + "|" + node.Type.Name + "|" + node.Sequence;
         _used.Add(key);
 
-        var known = _children.TryGetValue(key, out var instance);
-        if (!known || instance!.GetType() != node.Type)
+        var known = _children.TryGetValue(key, out var child);
+        if (!known || child!.Instance.GetType() != node.Type)
         {
-            instance = node.Create();
-            _children[key] = instance;
+            child = new Child(node.Create());
+            _children[key] = child;
         }
+
+        var instance = child.Instance;
 
         var properties = Properties(node);
         foreach (var parameter in node.Parameters) Set(instance, properties, parameter.Key, parameter.Value);
 
         // A control sets up once, here: a listener for the session, a timer, a
         // call to the API. The step runs one time for each instance.
-        instance.NotifyInitialized();
+        Watch(instance.NotifyInitialized(), "OnInitializedAsync", instance);
 
         // A control that keeps a copy of a parameter, such as a field's value, reads
         // it here. Without this step the control shows the default it started with.
-        instance.NotifyParametersSet();
+        Watch(instance.NotifyParametersSet(), "OnParametersSetAsync", instance);
+
+        // A control can keep the tree of its last paint, as Blazor's ShouldRender
+        // does. The page then shows that tree again, and the control gets no
+        // after-render step, because it did not paint.
+        if (child.Nodes is not null && !instance.WantsPaint()) return child.Nodes;
 
         var builder = new RenderTreeBuilder();
         instance.Render(builder);
-        return builder.Root;
+        child.Nodes = builder.Root;
+
+        _rendered.Add(instance);
+        return child.Nodes;
+    }
+
+    /// <summary>One control of the page: its instance, and the tree it showed last.</summary>
+    private sealed class Child
+    {
+        public Child(ComponentBase instance) => Instance = instance;
+
+        public ComponentBase Instance { get; }
+
+        /// <summary>The nodes of the last paint, so a paint it refuses still shows them.</summary>
+        public IReadOnlyList<RenderNode>? Nodes { get; set; }
     }
 
     /// <summary>The parameters of a component's type, found once.</summary>

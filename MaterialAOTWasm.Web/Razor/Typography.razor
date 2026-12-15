@@ -1,0 +1,105 @@
+@* A piece of text in one Material type style, as markup you own. The behavior stays in the package. *@
+@if (Variant == "display")
+{
+    <h1 class="@Css" @attributes="Attributes">
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            @Text
+        }
+    </h1>
+}
+else if (Variant == "headline")
+{
+    <h2 class="@Css" @attributes="Attributes">
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            @Text
+        }
+    </h2>
+}
+else if (Variant is "title-large" or "title")
+{
+    <h3 class="@Css" @attributes="Attributes">
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            @Text
+        }
+    </h3>
+}
+else if (Variant is "label" or "small" or "caption")
+{
+    <span class="@Css" @attributes="Attributes">
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            @Text
+        }
+    </span>
+}
+else
+{
+    <p class="@Css" @attributes="Attributes">
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            @Text
+        }
+    </p>
+}
+
+@code {
+    /// <summary>"body", "display", "headline", "title-large", "title", "lead", "label", "small" or "caption".</summary>
+    [Parameter] public string Variant { get; set; } = "body";
+
+    /// <summary>The text, when the page passes no child content.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>The content of the text.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var variant = Variant switch
+            {
+                "display" => " md-display",
+                "headline" => " md-headline",
+                "title-large" => " md-title-lg",
+                "title" => " md-title",
+                "lead" => " md-lead",
+                "label" => " md-label",
+                "small" => " md-text-sm",
+                "caption" => " md-text-xs",
+                _ => string.Empty,
+            };
+            var css = "md-typography" + variant;
+            return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
+        }
+    }
+}

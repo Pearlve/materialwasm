@@ -100,6 +100,15 @@
         <p class="site-note">@_buttonText</p>
         break;
 
+    case "Button group":
+        <ButtonGroup>
+            <Button Variant="outlined" OnClick="GroupSave">Save</Button>
+            <Button Variant="outlined" OnClick="GroupPreview">Preview</Button>
+            <Button Variant="outlined" OnClick="GroupPublish">Publish</Button>
+        </ButtonGroup>
+        <p class="site-note">@_groupText</p>
+        break;
+
     case "Calendar":
         <Calendar Month="@_month" Selected="@_day" OnPick="DayPicked" />
         <p class="site-note">Picked: @_day.ToString("d MMMM yyyy")</p>
@@ -133,6 +142,16 @@
 
     case "Circular progress":
         <CircularProgress Label="Loading" />
+        break;
+
+    case "Collapse":
+        <div style="width: 100%">
+            <Button Variant="outlined" OnClick="ToggleCollapse">@(_collapseOpen ? "Hide details" : "Show details")</Button>
+            <Collapse Expanded="_collapseOpen">
+                <p class="md-text">The extra details show when the panel is open.</p>
+            </Collapse>
+        </div>
+        <p class="site-note">Open: @(_collapseOpen ? "true" : "false")</p>
         break;
 
     case "Colour field":
@@ -222,6 +241,19 @@
     case "Floating action button":
         <Fab Icon="Icons.Add" Label="New item" OnClick="FabClicked" />
         <p class="site-note">@_fabText</p>
+        break;
+
+    case "Field":
+        <div style="width: 100%">
+            <Stack Gap="10px">
+                <Field Label="Notifications" Supporting="You can change this later.">
+                    <Switch Label="Email alerts" Value="true" />
+                </Field>
+                <Field Label="Two-step login" Error="Turn on email alerts first.">
+                    <Switch Label="Use an authenticator app" />
+                </Field>
+            </Stack>
+        </div>
         break;
 
     case "File field":
@@ -320,6 +352,14 @@
         <p class="site-note">This control is C# only. The card shows its code.</p>
         break;
 
+    case "Nav menu":
+        <div style="width: 240px">
+            <NavMenu Title="Workspace" Icon="Icons.Menu" Chevron="Icons.ExpandMore"
+                     Items="_menuItems" Groups="_menuGroups" OnSelect="MenuChosen" />
+        </div>
+        <p class="site-note">Chosen: @_menuTarget</p>
+        break;
+
     case "Navigation bar":
         <NavigationBar Items="@_barItems" OnSelect="BarChosen" />
         <p class="site-note">Chosen: @_navBar</p>
@@ -366,6 +406,15 @@
         <Pagination Pages="5" Current="@_page" CurrentChanged="PageChosen" PreviousIcon="Icons.ArrowForward"
                     NextIcon="Icons.ArrowForward" />
         <p class="site-note">Page @_page of 5</p>
+        break;
+
+    case "Paper":
+        <div style="width: 100%">
+            <Stack Gap="10px">
+                <Paper Variant="elevated"><p class="md-text">A raised panel for one group of content.</p></Paper>
+                <Paper Variant="outlined"><p class="md-text">An outlined panel.</p></Paper>
+            </Stack>
+        </div>
         break;
 
     case "Popover":
@@ -434,6 +483,12 @@
         </div>
         break;
 
+    case "Scroll to top":
+        <div class="md-scroll-top-demo">
+            <ScrollToTop Icon="Icons.ArrowUpward" />
+        </div>
+        break;
+
     case "Search bar":
         <SearchBar Placeholder="Search the catalog" Icon="Icons.Search" ClearIcon="Icons.Close"
                    Value="@_search" ValueChanged="SearchChanged" />
@@ -489,6 +544,16 @@
                       OnAction="SnackUndo" OpenChanged="SnackChanged" />
         }
         <p class="site-note">@_snackText</p>
+        break;
+
+    case "Spacer":
+        <div style="width: 100%">
+            <Stack Direction="horizontal" Gap="8px">
+                <Button Label="Back" Variant="text" />
+                <Spacer />
+                <Button Label="Save" Variant="filled" />
+            </Stack>
+        </div>
         break;
 
     case "Speed dial":
@@ -608,6 +673,17 @@
         </TreeView>
         break;
 
+    case "Typography":
+        <div style="width: 100%">
+            <Stack Gap="6px">
+                <Typography Variant="title-large">A title for a group</Typography>
+                <Typography Variant="body">Body text for the copy under it.</Typography>
+                <Typography Variant="label">Section label</Typography>
+                <Typography Variant="small">A small note below.</Typography>
+            </Stack>
+        </div>
+        break;
+
     case "Validation provider":
         <TextField Label="Work email" Type="email" Value="@_rulesValue" Error="@_rulesError" OnInput="RulesValue" />
         <Button Variant="outlined" OnClick="CheckRules">Check</Button>
@@ -724,6 +800,21 @@
         new AnchorBar.AnchorBarItem("Navigation", "navigation"),
     };
 
+    private static readonly IReadOnlyList<NavMenu.NavMenuLink> _menuItems = new[]
+    {
+        new NavMenu.NavMenuLink("Overview", "overview", Icons.Home, true),
+        new NavMenu.NavMenuLink("Components", "components", Icons.Grid),
+    };
+
+    private static readonly IReadOnlyList<NavMenu.NavMenuGroup> _menuGroups = new[]
+    {
+        new NavMenu.NavMenuGroup("Settings", new[]
+        {
+            new NavMenu.NavMenuLink("Profile", "profile", Icons.Person),
+            new NavMenu.NavMenuLink("Alerts", "alerts", Icons.Notifications),
+        }, Icons.Settings),
+    };
+
     private static readonly IReadOnlyList<NavigationBar.NavigationBarItem> _barItems = new[]
     {
         new NavigationBar.NavigationBarItem("Home", "home", Icons.Home, true),
@@ -814,6 +905,15 @@
     private string _buttonText = "Nothing pressed yet.";
 
     private void ButtonClicked(MouseEventArgs args) => _buttonText = "The button ran.";
+
+    // Button group.
+    private string _groupText = string.Empty;
+
+    private void GroupSave(MouseEventArgs args) => _groupText = "Save pressed.";
+
+    private void GroupPreview(MouseEventArgs args) => _groupText = "Preview pressed.";
+
+    private void GroupPublish(MouseEventArgs args) => _groupText = "Publish pressed.";
 
     // Calendar.
     private DateTime _month = new DateTime(2026, 12, 1);
@@ -1014,6 +1114,11 @@
 
     private void NavChosen(string target) => _nav = target;
 
+    // Nav menu.
+    private string _menuTarget = "overview";
+
+    private void MenuChosen(string target) => _menuTarget = target;
+
     // Number field.
     private double _seats = 8;
 
@@ -1119,6 +1224,11 @@
     private void AccordionChanged(bool value) => _accordionOpen = value;
 
     private void ExpansionChanged(bool value) => _expansionOpen = value;
+
+    // Collapse.
+    private bool _collapseOpen;
+
+    private void ToggleCollapse(MouseEventArgs args) => _collapseOpen = !_collapseOpen;
 
     // Switch.
     private bool _switch;

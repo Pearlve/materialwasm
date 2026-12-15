@@ -31,6 +31,7 @@
     /// <summary>A menu item: a label, an optional icon, and a divider line after it.</summary>
     public sealed record SplitButtonItem(string Label, MarkupString? Icon = null, bool Divider = false);
 
+    /// <summary>The text on the main button.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"filled", "tonal", "outlined", "text" or "elevated".</summary>
@@ -45,18 +46,22 @@
     /// <summary>Open state, when the page keeps it.</summary>
     [Parameter] public bool? Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    /// <summary>The actions in the menu.</summary>
     [Parameter] public IReadOnlyList<SplitButtonItem> Items { get; set; } = Array.Empty<SplitButtonItem>();
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Runs when the main button is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
     /// <summary>Gives the label of the menu item the user picked.</summary>
     [Parameter] public EventCallback<string> ItemClicked { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

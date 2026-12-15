@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The layer under everything: the DOM handles, the icons, the row makers of a
+    long list, the signals, and the ahead-of-time back end that dom.js answers.
+    No control, no component model, no renderer.
+
+    Both paths reference this project: the model this repository owns, through
+    MaterialAOTWasm.Base, and the real component model, through
+    MaterialAOTWasm.RealRenderer. The tests compile these files as source with an
+    in-memory page instead, because a DllImport needs a module.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>MaterialWasm.Runtime</AssemblyName>
+    <RootNamespace>MaterialWasm</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="AssemblyInfo.cs" />
+
+    <!-- The DOM layer: a handle, the calls on it, the icons and the row table. -->
+    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
+    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
+
+    <!-- The signals under the DOM layer: Subscription lives here. The two files
+         of Binding stay out: a partial type cannot span two assemblies, so the
+         half that binds a control brings both files to its own assembly. -->
+    <Compile Include="..\MaterialWasm\Reactive\**\*.cs"
+             Exclude="..\MaterialWasm\Reactive\Binding.cs;..\MaterialWasm\Reactive\BindingControls.cs" />
+
+    <!-- The ahead-of-time back end. dom.js joins the module at link time. -->
+    <Compile Include="..\MaterialAOTWasm\Dom\DomBackendAot.cs" />
+  </ItemGroup>
+
+</Project>

@@ -5,13 +5,16 @@
 </span>
 
 @code {
+    /// <summary>The text or count on the badge.</summary>
     [Parameter] public string Text { get; set; } = string.Empty;
 
+    /// <summary>The control the badge sits on.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

@@ -1,17 +1,57 @@
-@* One card: a live preview or the markup, chosen by two tabs. The card keeps its
-   own tab state, so a click does not need the page. *@
-<div class="md-card md-card--outlined md-catalog__card" id="control-@Id">
+@* One card: a live preview, the markup, or the API of the control, chosen by
+   three tabs. The card keeps its own tab state, so a click does not need the
+   page. The API tab lists the [Parameter] properties of the .razor control, as
+   the control library declares them; a card for a C#-only control has no API
+   tab. *@
+<div class="md-card md-card--outlined md-catalog__card@(ApiSpan)" id="control-@Id">
     <div class="md-specimen__head">
         <span class="md-specimen__title">@Name</span>
         <p class="md-specimen__desc">@Description</p>
     </div>
     <div class="md-specimen__tabs">
-        <button class="md-tab @(TabCss(false))" type="button" @onclick="PickPreview">Preview</button>
-        <button class="md-tab @(TabCss(true))" type="button" @onclick="PickCode">Code</button>
+        <button class="md-tab @(TabCss(0))" type="button" @onclick="PickPreview">Preview</button>
+        <button class="md-tab @(TabCss(1))" type="button" @onclick="PickCode">Code</button>
+        @if (Rows is not null)
+        {
+            <button class="md-tab @(TabCss(2))" type="button" @onclick="PickApi">API</button>
+        }
     </div>
-    @if (_code)
+    @if (_tab == 1)
     {
         <pre class="md-code"><code>@Snippet</code></pre>
+    }
+    else if (_tab == 2 && Rows is not null)
+    {
+        <div class="md-catalog__api">
+            <div class="md-table-wrap">
+                <table class="md-table md-size--small">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Default</th>
+                            <th scope="col">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Rows)
+                        {
+                            <tr>
+                                <td><code class="md-code-inline">@row.Name</code></td>
+                                <td><code class="md-code-inline">@row.Type</code></td>
+                                <td>
+                                    @if (row.Default.Length > 0)
+                                    {
+                                        <code class="md-code-inline">@row.Default</code>
+                                    }
+                                </td>
+                                <td>@row.Description</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
     }
     else
     {
@@ -34,19 +74,45 @@
     /// <summary>The markup that puts the control on a page.</summary>
     [Parameter] public string Snippet { get; set; } = string.Empty;
 
-    private bool _code;
-
-    private string TabCss(bool code) => code == _code ? "md-tab md-tab--active" : "md-tab";
-
-    private void PickPreview(MouseEventArgs args)
+    /// <summary>The .razor control of a card, where its name does not match the card name.</summary>
+    private static readonly Dictionary<string, string> ControlByCard = new()
     {
-        _code = false;
-        StateHasChanged();
+        ["color-field"] = "ColorField",
+        ["fab"] = "Fab",
+        ["form-model"] = "MaterialForm",
+        ["material-list"] = "MaterialList",
+        ["otp-field"] = "OtpField",
+        ["segmented"] = "Segmented",
+        ["toast-queue"] = "SnackbarHost",
+        ["validation-provider"] = "FormRules",
+    };
+
+    private int _tab;
+
+    /// <summary>The API rows of the control, or null when no .razor control has this card.</summary>
+    private ControlApi.Row[]? Rows
+    {
+        get
+        {
+            var control = ControlByCard.TryGetValue(Id, out var named) ? named : Name.Replace(" ", string.Empty);
+            return ControlApi.For(control);
+        }
     }
 
-    private void PickCode(MouseEventArgs args)
+    /// <summary>The card takes both columns while the API table is open, so the table fits.</summary>
+    private string ApiSpan => _tab == 2 ? " md-span-2" : string.Empty;
+
+    private string TabCss(int tab) => tab == _tab ? "md-tab md-tab--active" : "md-tab";
+
+    private void PickPreview(MouseEventArgs args) => Show(0);
+
+    private void PickCode(MouseEventArgs args) => Show(1);
+
+    private void PickApi(MouseEventArgs args) => Show(2);
+
+    private void Show(int tab)
     {
-        _code = true;
+        _tab = tab;
         StateHasChanged();
     }
 }

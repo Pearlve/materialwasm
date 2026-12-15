@@ -27,6 +27,7 @@
 </nav>
 
 @code {
+    /// <summary>The number of pages.</summary>
     [Parameter] public int Pages { get; set; } = 1;
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -41,8 +42,10 @@
     /// <summary>An icon you pass in: <c>PreviousIcon="@((MarkupString)Icons.Svg("arrow_back"))"</c>.</summary>
     [Parameter] public MarkupString? PreviousIcon { get; set; }
 
+    /// <summary>An icon you pass in for the next arrow.</summary>
     [Parameter] public MarkupString? NextIcon { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

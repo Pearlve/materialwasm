@@ -28,11 +28,13 @@
 
     private int _inputTicket;
 
+    /// <summary>The text above the boxes.</summary>
     [Parameter] public string Label { get; set; } = "Verification code";
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The number of boxes, one digit in each.</summary>
     [Parameter] public int Length { get; set; } = 6;
 
     /// <summary>The code to show first, as "123456".</summary>
@@ -41,8 +43,10 @@
     /// <summary>Shown under the boxes. Null shows nothing.</summary>
     [Parameter] public string? Message { get; set; }
 
+    /// <summary>True shows the error style on the boxes.</summary>
     [Parameter] public bool Error { get; set; }
 
+    /// <summary>Runs with the code when it changes.</summary>
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
@@ -63,6 +67,7 @@
     /// <summary>Milliseconds to wait after a keystroke before the code reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

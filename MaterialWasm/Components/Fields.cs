@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace MaterialWasm;
 
-/// <summary>A number with a minus button, a field and a plus button.</summary>
+/// <summary>A number field with its minus and its plus inside the field.</summary>
 public sealed class NumberField
 {
     private readonly TextField _field;
@@ -37,12 +37,14 @@ public sealed class NumberField
         Root = Dom.Div("md-number");
 
         _minus = new IconButton("remove", "Decrease");
+        _minus.Root.Class("md-icon-button--small").Class("md-number__step");
         _minus.Root.On("click", () => Set(_value - _step));
 
         _field = new TextField(label, "number", FieldVariant.Outlined, supporting)
             .Attribute("min", Numbers.Format(min))
             .Attribute("max", Numbers.Format(max))
             .Attribute("step", Numbers.Format(step));
+        _field.Root.Class("md-field--steps");
         _field.SetValue(Numbers.Format(_value));
         _field.OnInput(text =>
         {
@@ -50,9 +52,16 @@ public sealed class NumberField
         });
 
         _plus = new IconButton("add", "Increase");
+        _plus.Root.Class("md-icon-button--small").Class("md-number__step");
         _plus.Root.On("click", () => Set(_value + _step));
 
-        Root.Add(_minus.Root, _field.Root, _plus.Root);
+        // The two steps sit over the end of the field, so the row holds one
+        // control and not three.
+        var steps = Dom.Span("md-number__steps");
+        steps.Add(_minus.Root, _plus.Root);
+        _field.Trailing(steps);
+
+        Root.Add(_field.Root);
     }
 
     public double Value
@@ -69,10 +78,9 @@ public sealed class NumberField
         return this;
     }
 
+    /// <summary>Sets the size of the field. The two steps stay small, so they fit inside it.</summary>
     public NumberField Size(ControlSize size)
     {
-        _minus.Size(size);
-        _plus.Size(size);
         _field.Size(size);
         return this;
     }
@@ -185,5 +193,26 @@ public sealed class CopyButton
         _check.RemoveClass("md-copy__check--a").RemoveClass("md-copy__check--b");
         _check.Class(_flip ? "md-copy__check--a" : "md-copy__check--b");
         _copied?.Invoke();
+    }
+}
+
+/// <summary>A label and a helper or error line around any node.</summary>
+public sealed class Field
+{
+    public DomNode Root { get; }
+
+    public DomNode Content { get; }
+
+    public Field(string label, DomNode content, string? supporting = null, string? error = null, string className = "")
+    {
+        Root = Dom.Div(("md-field-wrap " + className).Trim());
+        Content = content;
+        if (!string.IsNullOrEmpty(label)) Root.Add(Dom.Span("md-field-wrap__label", label));
+        Root.Add(content);
+
+        var hasError = !string.IsNullOrEmpty(error);
+        if (hasError) Root.Class("md-field-wrap--error");
+        var text = hasError ? error : supporting;
+        if (!string.IsNullOrEmpty(text)) Root.Add(Dom.Span("md-field-wrap__support", text));
     }
 }

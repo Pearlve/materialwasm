@@ -14,18 +14,22 @@
 </div>
 
 @code {
+    /// <summary>The text of each choice.</summary>
     [Parameter] public IReadOnlyList<string> Labels { get; set; } = Array.Empty<string>();
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The choice chosen, counted from 0.</summary>
     [Parameter] public int Selected { get; set; }
 
+    /// <summary>Runs with the choice the user picked.</summary>
     [Parameter] public EventCallback<int> SelectedChanged { get; set; }
 
     /// <summary>An icon you pass in, shown on every item.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

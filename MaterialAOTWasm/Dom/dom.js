@@ -5,6 +5,19 @@ mergeInto(LibraryManager.library, {
   $domState: {
     elements: [null],
     subs: [null],
+    // The slots that a release or a stop gave back, ready for the next element
+    // or listener. A page that makes and removes nodes keeps its tables short.
+    freeElements: [],
+    freeSubs: [],
+    // The slot of each live listener, by its serial. A stop reads this table,
+    // so an id that a stop already used names nothing and cannot touch the
+    // listener that took its slot.
+    serials: {},
+    // The slot of each live element, by its handle. A release deletes the entry,
+    // so a handle that a release already used names nothing and cannot touch the
+    // element that took its slot.
+    elementSlots: {},
+    nextSerial: 1,
     scratch: 0,
     size: 0,
     // The bytes the last string needed, when it did not fit. C# reads it with
@@ -12,17 +25,34 @@ mergeInto(LibraryManager.library, {
     needed: 0,
   },
 
+  // The element of a handle, or null. The handle is a serial, so a handle that
+  // a release already used names no element, even when its slot is in use.
   $domGet: function (handle) {
-    return domState.elements[handle] || null;
+    var slot = domState.elementSlots[handle];
+    return slot === undefined ? null : (domState.elements[slot] || null);
   },
 
 
 
+  // Keeps one element in a slot that a release gave back when there is one, so a
+  // page that makes and removes nodes does not grow the table. The handle it
+  // gives back is a serial and not the slot, so a handle that C# still holds
+  // after a release never names the element that took its place.
+  $domPut__deps: ["$domState"],
   $domPut: function (element) {
+    var slot = domState.freeElements.pop();
+    if (slot === undefined) {
+      slot = domState.elements.length;
+      domState.elements.push(element);
+    } else {
+      domState.elements[slot] = element;
+    }
+
+    var handle = domState.nextSerial++;
+    domState.elementSlots[handle] = slot;
     // The element keeps its own handle, so a release can find its children.
-    element.__mdHandle = domState.elements.length;
-    domState.elements.push(element);
-    return element.__mdHandle;
+    element.__mdSerial = handle;
+    return handle;
   },
 
   // Copies a JS string into the buffer C# gave us and returns its address.
@@ -54,10 +84,37 @@ mergeInto(LibraryManager.library, {
       : "production";
   },
 
-  $domAddSub: function (element, eventName, listener) {
+  // Keeps one listener in the table, in a slot that a stop gave back when there
+  // is one, so a page that binds and unbinds does not grow the table. The id it
+  // gives back is a serial and not the slot, so an id that an old subscription
+  // still holds never names a newer listener.
+  $domAddEntry__deps: ["$domState"],
+  $domAddEntry: function (entry) {
+    var slot = domState.freeSubs.pop();
+    if (slot === undefined) {
+      slot = domState.subs.length;
+      domState.subs.push(entry);
+    } else {
+      domState.subs[slot] = entry;
+    }
+
+    var serial = domState.nextSerial++;
+    entry.serial = serial;
+    domState.serials[serial] = slot;
+    return serial;
+  },
+
+  $domAddSub__deps: ["$domAddEntry"],
+  $domAddSub: function (element, eventName, listener, handlerId) {
     element.addEventListener(eventName, listener);
-    domState.subs.push({ element: element, name: eventName, listener: listener });
-    return domState.subs.length - 1;
+    var serial = domAddEntry({ element: element, name: eventName, listener: listener, id: handlerId });
+
+    // The element keeps the ids of its listeners, so a release can stop them all
+    // when the subtree leaves the page. A listener of a menu has no handler of
+    // its own, so its id is 0.
+    if (!element.__mdSubs) element.__mdSubs = [];
+    element.__mdSubs.push(serial);
+    return serial;
   },
 
   // A Material ripple on the interactive surfaces, delegated once per page.
@@ -811,10 +868,23 @@ mergeInto(LibraryManager.library, {
     domRipple();
   },
 
-  dom_off__deps: ["$domState"],
-  dom_off: function (id) {
-    var sub = domState.subs[id];
-    if (!sub) return;
+  // Stops one listener: it leaves the element, its slot goes back, and C# drops
+  // the handler when the caller gives a forget function. The id is the serial
+  // that domAddEntry gave, so an id that a stop already used finds no slot: a
+  // second stop of an old subscription cannot remove the listener that took its
+  // place.
+  $domStopSub__deps: ["$domState"],
+  $domStopSub: function (serial, forget) {
+    var slot = domState.serials[serial];
+    if (slot === undefined) return;
+
+    delete domState.serials[serial];
+    var sub = domState.subs[slot];
+    if (!sub || sub.serial !== serial) return;
+
+    domState.subs[slot] = null;
+    domState.freeSubs.push(slot);
+
     sub.element.removeEventListener(sub.name, sub.listener);
     // A menu or a context menu also listens on the document. Leaving those
     // listeners behind would keep the removed menu in memory.
@@ -823,21 +893,77 @@ mergeInto(LibraryManager.library, {
         sub.extra[i][0].removeEventListener(sub.extra[i][1], sub.extra[i][2]);
       }
     }
-    domState.subs[id] = null;
+
+    // The id goes off the list of its element, so a release does not stop it
+    // again.
+    var ids = sub.element.__mdSubs;
+    if (ids) {
+      var at = ids.indexOf(serial);
+      if (at >= 0) ids.splice(at, 1);
+    }
+
+    // C# holds the handler, and only C# can drop it. A listener of a menu has no
+    // handler of its own, so it passes none.
+    if (forget && sub.id) forget(sub.id);
+  },
+
+  // Stops every listener of one element. A release walks the elements of a
+  // subtree and calls this for each one.
+  $domStopSubsOf__deps: ["$domStopSub"],
+  $domStopSubsOf: function (element, forget) {
+    var ids = element.__mdSubs;
+    if (!ids) return;
+
+    // The list changes under the loop, so each id leaves it before the stop runs.
+    while (ids.length > 0) domStopSub(ids.pop(), forget);
+    element.__mdSubs = undefined;
+  },
+
+  // Stops one listener of a live element, as a page does when it lets go of a
+  // control. The subscription drops its own handler in C#, so it passes none.
+  dom_off__deps: ["$domStopSub"],
+  dom_off: function (id) {
+    domStopSub(id, null);
   },
 
   // Lets go of the handles of one element and every element under it, so a
-  // subtree that leaves the page can be collected. C# never uses a released
-  // handle again.
-  dom_release__deps: ["$domState"],
-  dom_release: function (handle) {
-    var element = domState.elements[handle];
+  // subtree that leaves the page can be collected. The listeners of the subtree
+  // stop too: a child's listener would keep the child, and the handler in C#
+  // would keep the control that made it, for the life of the page. The forget
+  // function takes each handler id that C# must drop. The handle is a serial, so
+  // a handle that a release already used, or that C# calls again by mistake,
+  // finds no element and cannot give back the slot of the element that holds it
+  // now.
+  dom_release__deps: ["$domState", "$domStopSubsOf"],
+  dom_release: function (handle, forget) {
+    var slot = domState.elementSlots[handle];
+    if (slot === undefined) return;
+
+    delete domState.elementSlots[handle];
+    var element = domState.elements[slot];
     if (!element) return;
-    domState.elements[handle] = null;
+
+    domState.elements[slot] = null;
+    domState.freeElements.push(slot);
+    element.__mdSerial = undefined;
+
+    // The listeners of this element go while it still has its own slot.
+    domStopSubsOf(element, forget);
+
     var children = element.getElementsByTagName("*");
     for (var i = 0; i < children.length; i++) {
-      var h = children[i].__mdHandle;
-      if (h !== undefined) domState.elements[h] = null;
+      var h = children[i].__mdSerial;
+      if (h === undefined) continue;
+      var childSlot = domState.elementSlots[h];
+      if (childSlot === undefined) continue;
+      delete domState.elementSlots[h];
+      // A child that a release already let go has no element to give back.
+      if (domState.elements[childSlot]) {
+        domState.elements[childSlot] = null;
+        domState.freeElements.push(childSlot);
+      }
+      children[i].__mdSerial = undefined;
+      domStopSubsOf(children[i], forget);
     }
   },
 
@@ -1023,13 +1149,57 @@ mergeInto(LibraryManager.library, {
       });
   },
 
+  // The fields of an event, as lines of "name=value". A click carries where it
+  // happened, a key event carries the key, and a box carries its value.
+  $domEventText: function (event) {
+    var target = event.target || {};
+    function text(value) {
+      var out = value === undefined || value === null ? "" : String(value);
+      return out.replace(/[\r\n]+/g, " ");
+    }
+    return [
+      "type=" + text(event.type),
+      "clientX=" + text(event.clientX || 0),
+      "clientY=" + text(event.clientY || 0),
+      "deltaX=" + text(event.deltaX || 0),
+      "deltaY=" + text(event.deltaY || 0),
+      "key=" + text(event.key),
+      "code=" + text(event.code),
+      "repeat=" + (event.repeat ? 1 : 0),
+      "ctrlKey=" + (event.ctrlKey ? 1 : 0),
+      "shiftKey=" + (event.shiftKey ? 1 : 0),
+      "altKey=" + (event.altKey ? 1 : 0),
+      "metaKey=" + (event.metaKey ? 1 : 0),
+      // A check reports its state, as Blazor's change event does for a box:
+      // "true" or "false", not the value attribute, which is "on". The kind of
+      // box goes along, so the page reads a bool from a check and a text from
+      // every other box.
+      "value=" + (target.type === "checkbox" ? (target.checked ? "true" : "false") : text(target.value)),
+      "field=" + text(target.type),
+      "open=" + (target.open ? 1 : 0),
+    ].join("\n");
+  },
+
+  dom_onData__deps: ["$domGet", "$domAddSub", "$domWrite", "$domEventText"],
+  dom_onData: function (handle, namePtr, callback, id) {
+    var element = domGet(handle);
+    if (!element) return 0;
+    return domAddSub(element, UTF8ToString(namePtr), function (event) {
+      // A submit that the page handles must not also send the page to the server,
+      // which would throw away the page and everything it holds.
+      if (event.type === "submit") event.preventDefault();
+
+      wasmTable.get(callback)(id, domWrite(domEventText(event)));
+    }, id);
+  },
+
   dom_on__deps: ["$domGet", "$domAddSub"],
   dom_on: function (handle, namePtr, callback, id) {
     var element = domGet(handle);
     if (!element) return 0;
     return domAddSub(element, UTF8ToString(namePtr), function () {
       wasmTable.get(callback)(id);
-    });
+    }, id);
   },
 
   dom_onValue__deps: ["$domGet", "$domAddSub", "$domWrite"],
@@ -1041,7 +1211,7 @@ mergeInto(LibraryManager.library, {
       // "true" or "false", not the value attribute, which is "on" by default.
       var text = element.type === "checkbox" ? (element.checked ? "true" : "false") : element.value ?? "";
       wasmTable.get(callback)(id, domWrite(text));
-    });
+    }, id);
   },
 
   dom_onChecked__deps: ["$domGet", "$domAddSub"],
@@ -1050,7 +1220,7 @@ mergeInto(LibraryManager.library, {
     if (!element) return 0;
     return domAddSub(element, UTF8ToString(namePtr), function () {
       wasmTable.get(callback)(id, element.checked ? 1 : 0);
-    });
+    }, id);
   },
 
   // A details element changes its own open state, so the handler gets that state
@@ -1061,7 +1231,7 @@ mergeInto(LibraryManager.library, {
     if (!element) return 0;
     return domAddSub(element, UTF8ToString(namePtr), function () {
       wasmTable.get(callback)(id, element.open ? 1 : 0);
-    });
+    }, id);
   },
 
   dom_onEnter__deps: ["$domGet", "$domAddSub"],
@@ -1073,7 +1243,7 @@ mergeInto(LibraryManager.library, {
         event.preventDefault();
         wasmTable.get(callback)(id);
       }
-    });
+    }, id);
   },
 
   dom_onSubmit__deps: ["$domGet", "$domAddSub"],
@@ -1083,7 +1253,7 @@ mergeInto(LibraryManager.library, {
     return domAddSub(element, "submit", function (event) {
       event.preventDefault();
       wasmTable.get(callback)(id);
-    });
+    }, id);
   },
 
   dom_onKey__deps: ["$domGet", "$domAddSub", "$domWrite"],
@@ -1092,7 +1262,7 @@ mergeInto(LibraryManager.library, {
     if (!element) return 0;
     return domAddSub(element, "keydown", function (event) {
       wasmTable.get(callback)(id, domWrite(event.key ?? ""));
-    });
+    }, id);
   },
 
   dom_getValue__deps: ["$domGet", "$domWrite"],
@@ -1235,7 +1405,7 @@ mergeInto(LibraryManager.library, {
       dialog.close();
       if (callback) wasmTable.get(callback)(id);
     };
-    return domAddSub(dialog, "click", onBackdrop);
+    return domAddSub(dialog, "click", onBackdrop, id);
   },
 
   dom_showSnackbar__deps: ["$domGet"],
@@ -1264,7 +1434,7 @@ mergeInto(LibraryManager.library, {
     element.dispatchEvent(new CustomEvent("md-snackbar-hide"));
   },
 
-  dom_bindMenu__deps: ["$domGet"],
+  dom_bindMenu__deps: ["$domGet", "$domAddEntry"],
   dom_bindMenu: function (triggerHandle, menuHandle) {
     var trigger = domGet(triggerHandle);
     var menu = domGet(menuHandle);
@@ -1307,7 +1477,7 @@ mergeInto(LibraryManager.library, {
     trigger.addEventListener("click", onTrigger);
     document.addEventListener("click", onDocument);
     document.addEventListener("keydown", onKey);
-    domState.subs.push({
+    return domAddEntry({
       element: trigger,
       name: "click",
       listener: onTrigger,
@@ -1316,7 +1486,6 @@ mergeInto(LibraryManager.library, {
         [document, "keydown", onKey],
       ],
     });
-    return domState.subs.length - 1;
   },
 
   dom_closeMenu__deps: ["$domGet"],
@@ -1327,7 +1496,7 @@ mergeInto(LibraryManager.library, {
     menu.dispatchEvent(new CustomEvent("md-menu-close"));
   },
 
-  dom_bindContextMenu__deps: ["$domGet"],
+  dom_bindContextMenu__deps: ["$domGet", "$domAddEntry"],
   dom_bindContextMenu: function (targetHandle, menuHandle) {
     var target = domGet(targetHandle);
     var menu = domGet(menuHandle);
@@ -1358,7 +1527,7 @@ mergeInto(LibraryManager.library, {
     target.addEventListener("contextmenu", onOpen);
     document.addEventListener("pointerdown", onOutside);
     document.addEventListener("keydown", onKey);
-    domState.subs.push({
+    return domAddEntry({
       element: target,
       name: "contextmenu",
       listener: onOpen,
@@ -1367,10 +1536,9 @@ mergeInto(LibraryManager.library, {
         [document, "keydown", onKey],
       ],
     });
-    return domState.subs.length - 1;
   },
 
-  dom_bindOutside__deps: ["$domGet"],
+  dom_bindOutside__deps: ["$domGet", "$domAddEntry"],
   dom_bindOutside: function (panelHandle, exceptHandle) {
     var panel = domGet(panelHandle);
     var except = domGet(exceptHandle);
@@ -1383,8 +1551,7 @@ mergeInto(LibraryManager.library, {
     // This panel closes itself, so the markup close leaves it alone.
     panel.__mdBound = true;
     document.addEventListener("pointerdown", listener);
-    domState.subs.push({ element: document, name: "pointerdown", listener: listener });
-    return domState.subs.length - 1;
+    return domAddEntry({ element: document, name: "pointerdown", listener: listener });
   },
 
   dom_sortTable__deps: ["$domGet"],

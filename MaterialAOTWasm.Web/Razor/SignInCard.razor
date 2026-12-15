@@ -66,6 +66,7 @@
     /// <summary>Runs with the text of the card when the API says no.</summary>
     [Parameter] public EventCallback<string> OnError { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

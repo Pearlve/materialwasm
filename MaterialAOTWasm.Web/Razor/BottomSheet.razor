@@ -16,10 +16,13 @@
 </dialog>
 
 @code {
+    /// <summary>The text at the top of the sheet.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
+    /// <summary>Shows the sheet when true.</summary>
     [Parameter] public bool Open { get; set; }
 
+    /// <summary>Runs when the open state changes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     /// <summary>Runs when the sheet opens.</summary>
@@ -28,6 +31,7 @@
     /// <summary>Runs when the sheet closes.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>The content of the sheet.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>The footer buttons: one <c>DialogAction</c> for each.</summary>
@@ -36,6 +40,7 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

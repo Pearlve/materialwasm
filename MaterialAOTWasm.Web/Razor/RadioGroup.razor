@@ -19,27 +19,34 @@
 </div>
 
 @code {
+    /// <summary>The name the radio inputs share.</summary>
     [Parameter] public string Name { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The choices of the group.</summary>
     [Parameter] public IReadOnlyList<string> Options { get; set; } = Array.Empty<string>();
 
+    /// <summary>The choice picked.</summary>
     [Parameter] public string? Value { get; set; }
 
+    /// <summary>Runs with the choice the user picked.</summary>
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
 
+    /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
+    /// <summary>The error text under the group. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
 
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

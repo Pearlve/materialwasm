@@ -1,0 +1,33 @@
+@* A row of buttons joined at the edges, as markup you own. The buttons inside keep their own Variant and Size. *@
+<div class="@Css" @attributes="Attributes">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The buttons inside the group. Use the same Variant on each one.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>True stacks the buttons in one column.</summary>
+    [Parameter] public bool Vertical { get; set; }
+
+    /// <summary>True makes the group fill the width of its box. Each button shares the width.</summary>
+    [Parameter] public bool FullWidth { get; set; }
+
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-button-group";
+            if (Vertical) css += " md-button-group--vertical";
+            if (FullWidth) css += " md-button-group--full";
+            return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
+        }
+    }
+}

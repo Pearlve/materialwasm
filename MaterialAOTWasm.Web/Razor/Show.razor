@@ -13,8 +13,10 @@
     /// <summary>"small", "medium" or "large".</summary>
     [Parameter] public string Breakpoint { get; set; } = "medium";
 
+    /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

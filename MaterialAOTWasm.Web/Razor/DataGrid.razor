@@ -78,14 +78,16 @@
 </div>
 
 @code {
+    /// <summary>The text of each column heading.</summary>
     [Parameter] public IReadOnlyList<string> Headers { get; set; } = Array.Empty<string>();
 
+    /// <summary>The rows of the grid, each a list of cell texts.</summary>
     [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
 
-    /// <summary>0 shows every row on one page.</summary>
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The number of rows on one page. 0 shows every row.</summary>
     [Parameter] public int PageSize { get; set; } = 10;
 
     /// <summary>The numbers of rows per page the select offers. 0 is "All".</summary>
@@ -109,14 +111,19 @@
     /// <summary>A detail row under a row, with the values of that row.</summary>
     [Parameter] public RenderFragment<IReadOnlyList<string>>? Details { get; set; }
 
+    /// <summary>Runs when another page shows, with its number.</summary>
     [Parameter] public EventCallback<int> OnPage { get; set; }
 
+    /// <summary>Runs when the user types in the search field.</summary>
     [Parameter] public EventCallback<string> OnSearch { get; set; }
 
+    /// <summary>Runs when a row is clicked, with its number.</summary>
     [Parameter] public EventCallback<int> OnRowClick { get; set; }
 
+    /// <summary>Runs when a row is selected, with its number.</summary>
     [Parameter] public EventCallback<int> OnSelect { get; set; }
 
+    /// <summary>Runs when a detail row opens or closes, with the row number.</summary>
     [Parameter] public EventCallback<int> OnDetailsToggle { get; set; }
 
     /// <summary>Runs when the user picks another number of rows per page. 0 shows every row.</summary>
@@ -137,6 +144,7 @@
     /// <summary>Shows a filter row above the table, and reports each change with <c>OnFilter</c>.</summary>
     [Parameter] public bool Filterable { get; set; }
 
+    /// <summary>The hint text in the filter field.</summary>
     [Parameter] public string FilterPlaceholder { get; set; } = "Filter the rows";
 
     /// <summary>Runs with the filter text and the number of rows it keeps.</summary>
@@ -151,6 +159,7 @@
     /// <summary>Runs when the user saves an edited cell, with the old and the new value.</summary>
     [Parameter] public EventCallback<CellEditEventArgs> OnCellEdit { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

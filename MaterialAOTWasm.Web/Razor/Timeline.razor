@@ -34,11 +34,13 @@
     /// <summary>One step of the timeline. The C# control takes the same values.</summary>
     public sealed record TimelineItem(string Title, string? Time = null, string? Body = null, MarkupString? Icon = null, bool Done = false);
 
+    /// <summary>The events of the timeline, in order.</summary>
     [Parameter] public IReadOnlyList<TimelineItem> Items { get; set; } = Array.Empty<TimelineItem>();
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

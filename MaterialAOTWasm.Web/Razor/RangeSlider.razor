@@ -31,31 +31,40 @@
     private int _high;
     private string? _lastError;
 
+    /// <summary>The text above the slider.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The lowest value of the range.</summary>
     [Parameter] public int Min { get; set; }
 
+    /// <summary>The highest value of the range.</summary>
     [Parameter] public int Max { get; set; } = 100;
 
+    /// <summary>The value of the low handle.</summary>
     [Parameter] public int Low { get; set; }
 
+    /// <summary>The value of the high handle.</summary>
     [Parameter] public int High { get; set; } = 100;
 
+    /// <summary>The text after each value, such as %.</summary>
     [Parameter] public string Suffix { get; set; } = string.Empty;
 
     /// <summary>Runs on every move, with the two values.</summary>
     [Parameter] public EventCallback<(int Low, int High)> ValueChanged { get; set; }
 
+    /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
+    /// <summary>The error text under the slider. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
 
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

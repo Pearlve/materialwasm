@@ -11,6 +11,7 @@
 </ol>
 
 @code {
+    /// <summary>The name of each step.</summary>
     [Parameter] public IReadOnlyList<string> Steps { get; set; } = new List<string>();
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -34,6 +35,7 @@
     /// <summary>True keeps the user from every step.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

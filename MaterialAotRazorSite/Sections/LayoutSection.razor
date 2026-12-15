@@ -76,6 +76,23 @@
         </div>
 
         <div>
+            <h3>Paper and Spacer</h3>
+            <Stack Gap="10px">
+                <Paper Variant="elevated">
+                    <p class="md-text">A raised panel for one group of content.</p>
+                </Paper>
+                <Paper Variant="outlined">
+                    <p class="md-text">An outlined panel.</p>
+                </Paper>
+                <Stack Direction="horizontal" Gap="8px">
+                    <Button Label="Back" Variant="text" />
+                    <Spacer />
+                    <Button Label="Save" Variant="filled" />
+                </Stack>
+            </Stack>
+        </div>
+
+        <div>
             <h3>Show and Hide</h3>
             <Show Mode="above" Breakpoint="medium">
                 <p class="md-text">This line shows at medium width and wider.</p>

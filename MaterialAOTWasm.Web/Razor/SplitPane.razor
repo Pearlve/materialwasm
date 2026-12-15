@@ -11,10 +11,13 @@
     /// <summary>"small", "normal" or "large".</summary>
     [Parameter] public string Size { get; set; } = "normal";
 
+    /// <summary>The content of the first pane.</summary>
     [Parameter] public RenderFragment? Start { get; set; }
 
+    /// <summary>The content of the second pane.</summary>
     [Parameter] public RenderFragment? End { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

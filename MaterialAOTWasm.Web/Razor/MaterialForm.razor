@@ -4,6 +4,7 @@
 </form>
 
 @code {
+    /// <summary>The id of the form element.</summary>
     [Parameter] public string? Id { get; set; }
 
     /// <summary>"small", "normal" or "large".</summary>
@@ -12,8 +13,10 @@
     /// <summary>Stops the browser's own validation bubbles, so the page can report errors.</summary>
     [Parameter] public bool NoValidate { get; set; }
 
+    /// <summary>The fields and buttons of the form.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

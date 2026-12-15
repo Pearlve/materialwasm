@@ -40,6 +40,9 @@ internal sealed class FakeElement
 
     public List<Action> Clicks { get; } = new();
 
+    /// <summary>The handlers of an event that carries its own fields.</summary>
+    public List<Action<string>> Events { get; } = new();
+
     public List<Action<string>> ValueChanges { get; } = new();
 
     public List<Action<bool>> CheckedChanges { get; } = new();
@@ -54,10 +57,24 @@ internal sealed class FakeElement
         foreach (var handler in Clicks.ToArray()) handler();
     }
 
+    /// <summary>
+    /// Calls the click handlers at a place on the page, as a click with the mouse
+    /// there would. The handler reads the place from the fields of the event.
+    /// </summary>
+    public void ClickAt(long x, long y)
+    {
+        var data = "type=click\nclientX=" + x + "\nclientY=" + y;
+        foreach (var handler in Events.ToArray()) handler(data);
+    }
+
     /// <summary>Gives a value event a new value, as typing or a pick would.</summary>
     public void Input(string value)
     {
         foreach (var handler in ValueChanges.ToArray()) handler(value);
+
+        // A listener that takes the fields of the event reads the value from them.
+        var data = "type=input\nvalue=" + value;
+        foreach (var handler in Events.ToArray()) handler(data);
     }
 
     /// <summary>Gives a check event a new state, as a click on a box would.</summary>
@@ -66,10 +83,24 @@ internal sealed class FakeElement
         foreach (var handler in CheckedChanges.ToArray()) handler(value);
     }
 
+    /// <summary>
+    /// Gives a change event on a check box its new state, with the fields the
+    /// page reads: the box says it is a check, and what it holds now.
+    /// </summary>
+    public void Check(bool value)
+    {
+        var data = "type=change\nvalue=" + (value ? "true" : "false") + "\nfield=checkbox";
+        foreach (var handler in Events.ToArray()) handler(data);
+    }
+
     /// <summary>Gives a toggle event a new state, as a click on a summary would.</summary>
     public void Toggle(bool open)
     {
         foreach (var handler in OpenChanges.ToArray()) handler(open);
+
+        // A listener that takes the fields of the event reads the state from them.
+        var data = "type=toggle\nopen=" + (open ? 1 : 0);
+        foreach (var handler in Events.ToArray()) handler(data);
     }
 }
 
@@ -111,6 +142,15 @@ internal static class DomBackend
     private static List<FakeElement>? _created;
 
     internal static List<FakeElement> Created => _created ??= new List<FakeElement>();
+
+    /// <summary>
+    /// The row makers of the long lists. The list belongs to the thread too, so a
+    /// test sees only the row makers it made.
+    /// </summary>
+    [ThreadStatic]
+    private static RowTable? _rows;
+
+    internal static RowTable Rows => _rows ??= new RowTable();
 
     internal static object Create(string tag, string className)
     {
@@ -213,9 +253,30 @@ internal static class DomBackend
     internal static void Remove(object element)
     {
         var live = Live(element);
+
+        // The page stops the listener of every element in the subtree, and C#
+        // drops each handler, so a parent that leaves takes the handlers of its
+        // children with it.
+        Free(live);
+
         live.Parent?.Children.Remove(live);
         live.Parent = null;
         live.Removed = true;
+
+        // A box that leaves the page gives up the row maker of its list.
+        Rows.ForgetItems(live);
+    }
+
+    /// <summary>Drops every handler of one element and of the elements under it.</summary>
+    private static void Free(FakeElement element)
+    {
+        element.Clicks.Clear();
+        element.Events.Clear();
+        element.ValueChanges.Clear();
+        element.CheckedChanges.Clear();
+        element.OpenChanges.Clear();
+
+        foreach (var child in element.Children) Free(child);
     }
 
     /// <summary>
@@ -284,6 +345,26 @@ internal static class DomBackend
     internal static Subscription On(object element, string eventName, Action handler) =>
         Listen(Live(element).Clicks, handler);
 
+    /// <summary>
+    /// A listener that gives its handler the fields of the event. A plain click
+    /// gives the fields of a click at the corner of the page, so a test that only
+    /// presses the button needs no place.
+    /// </summary>
+    internal static Subscription OnData(object element, string eventName, Action<string> handler)
+    {
+        var live = Live(element);
+        void Press() => handler("type=click\nclientX=0\nclientY=0");
+
+        live.Clicks.Add(Press);
+        live.Events.Add(handler);
+
+        return new Subscription(() =>
+        {
+            live.Clicks.Remove(Press);
+            live.Events.Remove(handler);
+        });
+    }
+
     internal static Subscription OnValue(object element, string eventName, Action<string> handler) =>
         Listen(Live(element).ValueChanges, handler);
 
@@ -346,7 +427,11 @@ internal static class DomBackend
     internal static void ScrollTo(string id) { }
 
     /// <summary>A list with no page makes no row until the page asks for one.</summary>
-    internal static void VirtualList(object items, int count, int hint, System.Func<int, object> row) { }
+    internal static Subscription VirtualList(object items, int count, int hint, System.Func<int, object> row)
+    {
+        var id = Rows.Add(items, row);
+        return new Subscription(() => Rows.Forget(id));
+    }
 
     internal static void ScrollTop() { }
 
@@ -355,6 +440,14 @@ internal static class DomBackend
     internal static void SetAccent(string accent) { }
 
     internal static void SetTitle(string title) { }
+
+    /// <summary>The lines the page wrote to its console, for one test.</summary>
+    [ThreadStatic]
+    private static List<string>? _messages;
+
+    internal static List<string> Messages => _messages ??= new List<string>();
+
+    internal static void Error(string text) => Messages.Add("error: " + text);
 
     internal static bool CopyText(string text) => true;
 

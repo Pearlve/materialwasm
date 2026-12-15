@@ -45,11 +45,5 @@ public static partial class Binding
     public static IDisposable Style<T>(this IReadSignal<T> signal, DomNode node, string property, Func<T, string> format) =>
         node.Keep(signal.Subscribe(value => node.Style(property, format(value))));
 
-    /// <summary>One Dispose stops both halves of a two-way binding.</summary>
-    internal static IDisposable Pair(IDisposable fromControl, IDisposable toControl) =>
-        new Subscription(() =>
-        {
-            fromControl.Dispose();
-            toControl.Dispose();
-        });
+
 }

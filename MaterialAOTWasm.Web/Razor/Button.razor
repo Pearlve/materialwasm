@@ -23,12 +23,16 @@
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
+    /// <summary>True makes the control unavailable, so it cannot be used.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>True makes the button fill the width of its box.</summary>
     [Parameter] public bool FullWidth { get; set; }
 
+    /// <summary>The content of the button, in place of Label.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Runs when the button is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
