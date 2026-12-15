@@ -100,6 +100,15 @@
         <p class="site-note">@_buttonText</p>
         break;
 
+    case "Button group":
+        <ButtonGroup>
+            <Button Variant="outlined" OnClick="GroupSave">Save</Button>
+            <Button Variant="outlined" OnClick="GroupPreview">Preview</Button>
+            <Button Variant="outlined" OnClick="GroupPublish">Publish</Button>
+        </ButtonGroup>
+        <p class="site-note">@_groupText</p>
+        break;
+
     case "Calendar":
         <Calendar Month="@_month" Selected="@_day" OnPick="DayPicked" />
         <p class="site-note">Picked: @_day.ToString("d MMMM yyyy")</p>
@@ -857,6 +866,15 @@
     private string _buttonText = "Nothing pressed yet.";
 
     private void ButtonClicked(MouseEventArgs args) => _buttonText = "The button ran.";
+
+    // Button group.
+    private string _groupText = string.Empty;
+
+    private void GroupSave(MouseEventArgs args) => _groupText = "Save pressed.";
+
+    private void GroupPreview(MouseEventArgs args) => _groupText = "Preview pressed.";
+
+    private void GroupPublish(MouseEventArgs args) => _groupText = "Publish pressed.";
 
     // Calendar.
     private DateTime _month = new DateTime(2026, 12, 1);

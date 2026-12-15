@@ -82,7 +82,7 @@ internal static class Catalog
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 104 cards exist. Dom.After
+        // shows its heading and the drawer before the 105 cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +126,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 104 live controls
+        // The preview waits for the first open. A page of 105 live controls
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -274,6 +274,14 @@ page.Add(path.Root);"),
             @"var save = new Button(
     ""Save"", ButtonVariant.Filled, () => Ui.Notify(""Saved.""));
 page.Add(save.Root);"),
+
+        new Entry("button-group", "widgets", "Button group",
+            "A row of buttons joined at the edges with one shared variant and size.",
+            () => ButtonGroupPreview(),
+            @"var group = new ButtonGroup(ButtonVariant.Outlined);
+group.Add(""Save"", () => Ui.Notify(""Saved.""));
+group.Add(""Publish"", () => Ui.Notify(""Published.""));
+page.Add(group.Root);"),
 
         new Entry("calendar", "calendar_today", "Calendar",
             "A month grid for picking one day, with no time.",
@@ -1062,6 +1070,15 @@ page.Add(note);"),
         row.Add(Spacer.Create());
         row.Add(new Button("Save", ButtonVariant.Filled).Root);
         return row.Root;
+    }
+
+    private static DomNode ButtonGroupPreview()
+    {
+        var group = new ButtonGroup(ButtonVariant.Outlined);
+        group.Add("Save", () => Ui.Notify("Saved."));
+        group.Add("Preview", () => Ui.Notify("Preview opened."));
+        group.Add("Publish", () => Ui.Notify("Published."));
+        return group.Root;
     }
 
     private static DomNode FieldPreview()

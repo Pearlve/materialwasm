@@ -9,7 +9,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <!-- The 119 .razor files, 115 controls among them, come from
+    <!-- The 120 .razor files, 116 controls among them, come from
          MaterialAOTWasm.Web, not from copies. The real path lists them itself,
          because it references no assembly of this repository's model. -->
     <MaterialRazorLibrary Condition="'$(MaterialRealPath)' != 'true'">true</MaterialRazorLibrary>

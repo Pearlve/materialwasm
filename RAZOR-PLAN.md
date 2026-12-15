@@ -232,7 +232,7 @@ Blaizio user does not recognize it.
    user's edits, for a `.razor` file as for a C# file. A C# file and a `.razor`
    file may carry the same name: without `--razor` the C# file is copied, so
    `material add button` behaves as it did before this step.
-6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 115
+6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 116
    files: 111 controls that draw markup, on the same `md-*` classes the
    stylesheet has, and the four files they share (`_Imports`,
    `MaterialControl`, `DataForm` and `ValidationMessage`). The set compiles in
@@ -271,7 +271,7 @@ Blaizio user does not recognize it.
    `Confirm.razor`: a dialog with a title, a message and two answers, and Escape
    answers no.
 
-   `MaterialAotRazorSite/` shows the set on one page. It takes all 115 files
+   `MaterialAotRazorSite/` shows the set on one page. It takes all 116 files
    from the `MaterialAOTWasm.Web` library, which sets `MaterialRazorLibrary` and
    adds them to the Razor pass under `Components/Material`, so the site holds no
    copy. The page draws 109 of the 111 controls, in eleven section files and in
