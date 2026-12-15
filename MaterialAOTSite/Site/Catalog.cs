@@ -82,7 +82,7 @@ internal static class Catalog
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 102 cards exist. Dom.After
+        // shows its heading and the drawer before the 103 cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +126,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 102 live controls
+        // The preview waits for the first open. A page of 103 live controls
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -909,6 +909,12 @@ folder.Add(""Button"", ""tab"");
 tree.Add(folder);
 page.Add(tree.Root);"),
 
+        new Entry("typography", "edit_note", "Typography",
+            "Text in one Material type style, for headings and body copy.",
+            () => TypographyPreview(),
+            @"page.Add(new Typography(""A title for a group"", TextStyle.TitleLarge).Root);
+page.Add(new Typography(""Body text for the copy under it."").Root);"),
+
         new Entry("validation-provider", "rule", "Validation provider",
             "Rules for the fields of one form, shown on submit.",
             () => Rules(),
@@ -1021,6 +1027,16 @@ page.Add(note);"),
         stack.Add(new Button("Save", ButtonVariant.Filled).Root);
         stack.Add(new Button("Cancel", ButtonVariant.Text).Root);
         stack.Add(new Chip("Draft", null, true, true).Root);
+        return stack.Root;
+    }
+
+    private static DomNode TypographyPreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "6px");
+        stack.Add(new Typography("A title for a group", TextStyle.TitleLarge).Root);
+        stack.Add(new Typography("Body text for the copy under it.").Root);
+        stack.Add(new Typography("Section label", TextStyle.Label).Root);
+        stack.Add(new Typography("A small note below.", TextStyle.Small).Root);
         return stack.Root;
     }
 

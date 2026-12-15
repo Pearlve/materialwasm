@@ -65,7 +65,7 @@ also copies the menu that `SplitButton` opens.
   marks, and the markup writes it on the root element. Two such names both land
   there. A control without that property stops the build with the component and
   the name, so a wrong name cannot vanish.
-- **All the controls as `.razor`.** `MaterialAOTWasm.Web/Razor/` holds 113 control files,
+- **All the controls as `.razor`.** `MaterialAOTWasm.Web/Razor/` holds 114 control files,
   one per control that draws markup, each on the `md-*` classes the stylesheet has. The
   tool offers all of them, and the whole set compiles in one project with the
   Razor pass and the stub. The library carries the files: a project that sets

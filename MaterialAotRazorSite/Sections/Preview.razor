@@ -627,6 +627,17 @@
         </TreeView>
         break;
 
+    case "Typography":
+        <div style="width: 100%">
+            <Stack Gap="6px">
+                <Typography Variant="title-large">A title for a group</Typography>
+                <Typography Variant="body">Body text for the copy under it.</Typography>
+                <Typography Variant="label">Section label</Typography>
+                <Typography Variant="small">A small note below.</Typography>
+            </Stack>
+        </div>
+        break;
+
     case "Validation provider":
         <TextField Label="Work email" Type="email" Value="@_rulesValue" Error="@_rulesError" OnInput="RulesValue" />
         <Button Variant="outlined" OnClick="CheckRules">Check</Button>
