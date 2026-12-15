@@ -16,6 +16,7 @@ public sealed class PathParityTests
     /// <summary>
     /// The classes of the C# path with no .razor file of the same name. They are
     /// not controls: the size classes, the form model, the motion helper, the
+    /// group of a NavMenu, which the .razor NavMenu takes as a record, the
     /// record of a picked file, the two validation providers, and the queue
     /// behind the toasts. The .razor path does the same jobs with
     /// MaterialControl.SizeCss, DataForm, ValidationMessage, SnackbarHost and
@@ -27,6 +28,7 @@ public sealed class PathParityTests
         "ErrorProvider",
         "FormModel",
         "Motion",
+        "NavMenuGroup",
         "PickedFile",
         "ToastQueue",
         "ValidationProvider",

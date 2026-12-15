@@ -30,6 +30,7 @@ public sealed class StyleParityTests
         "md-fab__icon",
         "md-menu__item-label",
         "md-menu__surface",
+        "md-navmenu__title",
         "md-pagination__label",
         "md-palette__label",
         "md-rail__footer",

@@ -79,5 +79,7 @@
   </ItemGroup>
 
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
+  <!-- The API table of each card, read from the .razor controls of the library. -->
+  <Import Project="..\MaterialAotRazorSite\ControlApi.targets" />
 
 </Project>
