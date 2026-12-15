@@ -2113,6 +2113,31 @@ page.Add(Container.Create().Add(Dom.Paragraph("md-text", "Centred content.")));
 `Divider.Create(string className)` and `Container.Create(string className)`
 return a plain `DomNode`.
 
+### Spacer
+
+```csharp
+var row = new Stack(StackDirection.Horizontal);
+row.Add(first.Root);
+row.Add(Spacer.Create());
+row.Add(last.Root);
+page.Add(row.Root);
+```
+
+`Spacer.Create(string className)` returns a plain `DomNode` with `md-spacer`.
+It fills the free space of a flex parent, such as `Stack` or `Cluster`.
+
+### Paper
+
+```csharp
+var paper = new Paper(PaperVariant.Outlined)
+    .Add(Dom.Paragraph("md-text", "Content"));
+page.Add(paper.Root);
+```
+
+`Paper(PaperVariant variant = PaperVariant.Elevated, string className = "")`.
+Variants: `Elevated`, `Filled`, `Outlined`.
+Members: `Add(DomNode)` and `Add(params DomNode[])`.
+
 ## Pickers
 
 ### DatePicker

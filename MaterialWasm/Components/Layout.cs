@@ -219,6 +219,12 @@ public static class Divider
     public static DomNode Create(string className = "") => Dom.Div(("md-divider " + className).Trim());
 }
 
+/// <summary>A gap that fills the free space of a row or a stack.</summary>
+public static class Spacer
+{
+    public static DomNode Create(string className = "") => Dom.Div(("md-spacer " + className).Trim());
+}
+
 /// <summary>A padded page section with a consistent vertical rhythm.</summary>
 public sealed class Section
 {
@@ -241,6 +247,43 @@ public sealed class Section
 public static class Container
 {
     public static DomNode Create(string className = "") => Dom.Div(("md-container " + className).Trim());
+}
+
+public enum PaperVariant
+{
+    Elevated,
+    Filled,
+    Outlined,
+}
+
+/// <summary>A plain surface panel with padding, for one group of content.</summary>
+public sealed class Paper
+{
+    public DomNode Root { get; }
+
+    public Paper(PaperVariant variant = PaperVariant.Elevated, string className = "")
+    {
+        Root = Dom.Div(("md-paper md-paper--" + VariantClass(variant) + " " + className).Trim());
+    }
+
+    public Paper Add(DomNode node)
+    {
+        Root.Add(node);
+        return this;
+    }
+
+    public Paper Add(params DomNode[] nodes)
+    {
+        Root.Add(nodes);
+        return this;
+    }
+
+    private static string VariantClass(PaperVariant variant) => variant switch
+    {
+        PaperVariant.Filled => "filled",
+        PaperVariant.Outlined => "outlined",
+        _ => "elevated",
+    };
 }
 
 public enum StackDirection
