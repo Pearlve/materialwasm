@@ -62,13 +62,16 @@
                 <span class="md-nav-item__label">Theming</span>
             </a>
 
-            <span class="md-drawer__section">Controls</span>
-            @foreach (var control in SiteInfo.Controls)
+            @foreach (var group in SiteInfo.Groups)
             {
-                <a class="md-nav-item" href="#control-@control.Id">
-                    <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
-                    <span class="md-nav-item__label">@control.Name</span>
-                </a>
+                <span class="md-drawer__section">@group</span>
+                @foreach (var control in SiteInfo.InGroup(group))
+                {
+                    <a class="md-nav-item" href="#control-@control.Id">
+                        <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
+                        <span class="md-nav-item__label">@control.Name</span>
+                    </a>
+                }
             }
 
             <span class="md-drawer__section">Resources</span>

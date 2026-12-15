@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace MaterialTests;
@@ -64,8 +65,9 @@ public sealed class SiteTests
     {
         var root = Root();
         var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
-        var entries = Regex.Matches(info, "\\(\"([^\"]+)\", \"([a-z_]+)\", \"([a-z0-9-]+)\"\\),");
+        var entries = Regex.Matches(info, "\\(\"([^\"]+)\", \"([a-z_]+)\", \"([a-z0-9-]+)\", \"([^\"]+)\"\\),");
         var ids = new HashSet<string>();
+        var groups = new HashSet<string>();
 
         // The C# page lists 100 cards. The library holds 111 .razor controls, and
         // the page leaves some of them out and adds the helpers it draws itself,
@@ -74,7 +76,17 @@ public sealed class SiteTests
         foreach (Match entry in entries)
         {
             Assert.True(ids.Add(entry.Groups[3].Value), "Each control has its own card id: " + entry.Groups[3].Value);
+            groups.Add(entry.Groups[4].Value);
         }
+
+        // The drawer puts a heading above each group of CONTROLS.md, so the
+        // groups of the entries must be the headings the drawer shows.
+        var headings = new[]
+        {
+            "Actions", "Inputs", "Selection", "Navigation", "Data display",
+            "Feedback", "Layout", "Pickers", "Lists", "Motion",
+        };
+        Assert.Equal(headings.OrderBy(name => name), groups.OrderBy(name => name));
     }
 
     [Fact]
