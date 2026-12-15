@@ -82,7 +82,7 @@ internal static class Catalog
         container.Add(grid);
 
         // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 98 cards exist. Dom.After
+        // shows its heading and the drawer before the 102 cards exist. Dom.After
         // is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -126,7 +126,7 @@ internal static class Catalog
         card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 98 live controls
+        // The preview waits for the first open. A page of 102 live controls
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -614,6 +614,13 @@ page.Add(code.Root);"),
             @"var pages = new Pagination(5, 2, page => Aot.Log(page));
 page.Add(pages.Root);"),
 
+        new Entry("paper", "article", "Paper",
+            "A plain surface panel with padding for one group of content.",
+            () => PaperPreview(),
+            @"var paper = new Paper(PaperVariant.Outlined)
+    .Add(Dom.Paragraph(""md-text"", ""Content""));
+page.Add(paper.Root);"),
+
         new Entry("popover", "chat", "Popover",
             "A small panel that opens from one node.",
             () => new Popover(
@@ -739,6 +746,15 @@ page.Add(radius.Root);"),
     ""Saved to your library."", ""Dismiss"", () => Aot.Log(""dismissed""));
 bar.Show();
 page.Add(bar.Root);"),
+
+        new Entry("spacer", "space_dashboard", "Spacer",
+            "A gap that fills the free space in a row or a stack.",
+            () => SpacerPreview(),
+            @"var row = new Stack(StackDirection.Horizontal);
+row.Add(first.Root);
+row.Add(Spacer.Create());
+row.Add(last.Root);
+page.Add(row.Root);"),
 
         new Entry("speed-dial", "add", "Speed dial",
             "A FAB that opens a short list of actions.",
@@ -1006,6 +1022,23 @@ page.Add(note);"),
         stack.Add(new Button("Cancel", ButtonVariant.Text).Root);
         stack.Add(new Chip("Draft", null, true, true).Root);
         return stack.Root;
+    }
+
+    private static DomNode PaperPreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "10px");
+        stack.Add(new Paper(PaperVariant.Elevated).Add(Dom.Paragraph("md-text", "A raised panel for one group of content.")).Root);
+        stack.Add(new Paper(PaperVariant.Outlined).Add(Dom.Paragraph("md-text", "An outlined panel.")).Root);
+        return stack.Root;
+    }
+
+    private static DomNode SpacerPreview()
+    {
+        var row = new Stack(StackDirection.Horizontal, "10px");
+        row.Add(new Button("Back", ButtonVariant.Text).Root);
+        row.Add(Spacer.Create());
+        row.Add(new Button("Save", ButtonVariant.Filled).Root);
+        return row.Root;
     }
 
     private static DomNode ContainerPreview()

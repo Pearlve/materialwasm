@@ -69,10 +69,10 @@ public sealed class SiteTests
         var ids = new HashSet<string>();
         var groups = new HashSet<string>();
 
-        // The C# page lists 100 cards. The library holds 111 .razor controls, and
+        // The C# page lists 102 cards. The library holds 113 .razor controls, and
         // the page leaves some of them out and adds the helpers it draws itself,
         // such as the async job card that shows a timer.
-        Assert.Equal(100, entries.Count);
+        Assert.Equal(102, entries.Count);
         foreach (Match entry in entries)
         {
             Assert.True(ids.Add(entry.Groups[3].Value), "Each control has its own card id: " + entry.Groups[3].Value);

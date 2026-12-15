@@ -368,6 +368,15 @@
         <p class="site-note">Page @_page of 5</p>
         break;
 
+    case "Paper":
+        <div style="width: 100%">
+            <Stack Gap="10px">
+                <Paper Variant="elevated"><p class="md-text">A raised panel for one group of content.</p></Paper>
+                <Paper Variant="outlined"><p class="md-text">An outlined panel.</p></Paper>
+            </Stack>
+        </div>
+        break;
+
     case "Popover":
         <Popover Open="@_popOpen" OpenChanged="PopChanged">
             <Anchor>
@@ -489,6 +498,16 @@
                       OnAction="SnackUndo" OpenChanged="SnackChanged" />
         }
         <p class="site-note">@_snackText</p>
+        break;
+
+    case "Spacer":
+        <div style="width: 100%">
+            <Stack Direction="horizontal" Gap="8px">
+                <Button Label="Back" Variant="text" />
+                <Spacer />
+                <Button Label="Save" Variant="filled" />
+            </Stack>
+        </div>
         break;
 
     case "Speed dial":
