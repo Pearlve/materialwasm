@@ -195,3 +195,24 @@ public sealed class CopyButton
         _copied?.Invoke();
     }
 }
+
+/// <summary>A label and a helper or error line around any node.</summary>
+public sealed class Field
+{
+    public DomNode Root { get; }
+
+    public DomNode Content { get; }
+
+    public Field(string label, DomNode content, string? supporting = null, string? error = null, string className = "")
+    {
+        Root = Dom.Div(("md-field-wrap " + className).Trim());
+        Content = content;
+        if (!string.IsNullOrEmpty(label)) Root.Add(Dom.Span("md-field-wrap__label", label));
+        Root.Add(content);
+
+        var hasError = !string.IsNullOrEmpty(error);
+        if (hasError) Root.Class("md-field-wrap--error");
+        var text = hasError ? error : supporting;
+        if (!string.IsNullOrEmpty(text)) Root.Add(Dom.Span("md-field-wrap__support", text));
+    }
+}

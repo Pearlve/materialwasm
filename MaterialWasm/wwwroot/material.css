@@ -624,6 +624,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-field--filled.md-field--error .md-field__input,
 .md-field--filled.md-field--error .md-field__input:focus { border-bottom-color: var(--md-error); }
 
+/* A label and a helper or error line around any control. */
+.md-field-wrap { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; }
+.md-field-wrap__label { color: var(--md-on-surface-variant); font-size: 0.875rem; font-weight: 550; }
+.md-field-wrap__support { padding: 0 2px; color: var(--md-on-surface-variant); font-size: 0.75rem; line-height: 1.4; }
+.md-field-wrap--error .md-field-wrap__support { color: var(--md-error); }
+
 /* A required field marks its label with a star, before and after the float. */
 .md-field--required .md-field__label::after,
 .md-check--required .md-check__label::after,

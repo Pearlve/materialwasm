@@ -250,6 +250,24 @@ toggle.Sync();   // match the current theme when the page changes it
 
 ## Inputs
 
+### Field
+
+A label and a helper or error line around any node.
+
+```csharp
+public Field(string label, DomNode content, string? supporting = null,
+             string? error = null, string className = "")
+```
+
+```csharp
+var field = new Field("Notifications", new Switch("Email alerts").Root,
+                      "You can change this later.");
+page.Add(field.Root);
+```
+
+Members: `Root`, `Content`. An `error` takes the place of `supporting` and
+marks the line in the error colour.
+
 ### TextField
 
 One line of text, with a floating label.
