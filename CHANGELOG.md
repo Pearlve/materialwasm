@@ -7,6 +7,24 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.5
+
+- Both paths have eight new controls: `Spacer`, `Paper`, `Typography`, `Field`,
+  `ButtonGroup`, `NavMenu`, `Collapse` and `ScrollToTop`. Each one has a C#
+  class, a `.razor` file and a card on both sites.
+- The `.razor` controls document every parameter with an XML comment, and the
+  `.razor` site has an API tab that reads them. The drawer of the site groups
+  the controls like `CONTROLS.md`.
+- `NumberField` keeps its label and its step buttons inside one box, on both
+  paths.
+- The `.razor` renderer places the child content of a control where the
+  control sits, sends the arguments of a change event, stops the browser's
+  own submit when the page handles it, and reads a check box as a bool.
+- Both paths share the DOM layer, and the binding types stay out of the
+  runtime package.
+- The `.razor` site runs on the real ASP.NET Core component model through the
+  new `FrameRenderer`, and its hero shows the size of the published module.
+
 ## 0.4.4
 
 - The component model runs the steps a .razor control writes. `ShouldRender` is
