@@ -25,6 +25,7 @@ public sealed class DataGrid
     private readonly List<int> _sizes = new();
     private int[] _pageSizeChoices = { 10, 25, 50, 0 };
     private readonly int _columns;
+    private readonly List<string> _headers = new();
     private Func<string[], DomNode>? _details;
     private Action<string[]>? _onRowClick;
     private Action<string[]>? _onRowDoubleClick;
@@ -80,6 +81,7 @@ public sealed class DataGrid
         _headRow = Dom.Create("tr");
         foreach (var header in headers)
         {
+            _headers.Add(header);
             var cell = Dom.Create("th", string.Empty, header);
             cell.SetAttr("scope", "col");
             _headRow.Add(cell);
@@ -361,6 +363,8 @@ public sealed class DataGrid
                 var value = c - offset;
                 var on = value < values.Length;
                 cells[c].SetText(on ? values[value] : string.Empty);
+                if (on && value < _headers.Count && _headers[value].Length > 0) cells[c].SetAttr("data-label", _headers[value]);
+                else cells[c].RemoveAttr("data-label");
                 cells[c].Style("display", on ? string.Empty : "none");
             }
 

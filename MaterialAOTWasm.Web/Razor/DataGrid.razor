@@ -39,7 +39,7 @@
                     @for (var c = 0; c < values.Count; c++)
                     {
                         var column = c;
-                        <td class="@CellCss(slot, column)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
+                        <td class="@CellCss(slot, column)" data-label="@(column < Headers.Count ? Headers[column] : null)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
                             @if (Editing(slot, column))
                             {
                                 <input class="md-datagrid__edit" type="text" aria-label="Edit the cell" value="@_editText" @onchange="EditText" @onkeydown="EditKey" @onblur="CommitEdit" />
