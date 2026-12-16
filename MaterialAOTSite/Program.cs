@@ -68,11 +68,13 @@ public static unsafe class App
         var sections = new Func<DomNode>[]
         {
             Overview.Create,
+            InstallSection.Create,
             Catalog.CreateIndex,
             Catalog.Create,
             FormsSection.Create,
             DataSection.Create,
             ThemingSection.Create,
+            SizeSection.Create,
         };
         var next = 0;
 

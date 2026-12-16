@@ -42,13 +42,11 @@ internal static class Overview
         explore.Add(Dom.Span("md-button__label", "Explore components"));
         actions.Add(explore);
 
-        var docs = Dom.Create("a", "md-button md-button--outlined md-button--large");
-        docs.SetAttr("href", "https://github.com/Pearlve/materialwasm")
-            .SetAttr("target", "_blank")
-            .SetAttr("rel", "noreferrer");
-        docs.Add(Icons.Create("open_in_new", "md-icon md-button__icon"));
-        docs.Add(Dom.Span("md-button__label", "NuGet package"));
-        actions.Add(docs);
+        var install = Dom.Create("a", "md-button md-button--outlined md-button--large");
+        install.SetAttr("href", "install");
+        install.Add(Icons.Create("download", "md-icon md-button__icon"));
+        install.Add(Dom.Span("md-button__label", "Installation"));
+        actions.Add(install);
         copy.Add(actions);
 
         var stats = Dom.Div("md-hero__stats");

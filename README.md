@@ -417,6 +417,46 @@ override any `--md-*` custom property:
 }
 ```
 
+### Global control size
+
+`MaterialSize` sets one size for every control that does not set its own:
+
+```csharp
+MaterialSize.SetGlobal(ControlSize.Small); // every control with no size of its own
+MaterialSize.SetGlobal("large");            // the same, by name
+MaterialSize.Reset();                       // back to normal
+```
+
+A control keeps its own size with `.Size(ControlSize)` in C# or `Size="small"` in
+Razor:
+
+```csharp
+MaterialSize.SetGlobal(ControlSize.Small);
+page.Add(new Button("Save").Root);                             // small, from the global size
+page.Add(new TextField("Email").Size(ControlSize.Large).Root); // fixed large
+```
+
+```razor
+<Button Label="Save" />                 @* uses the global size *@
+<Button Label="Save" Size="small" />    @* keeps small *@
+```
+
+A change updates the controls that are already on the page. To keep the choice
+across pages and reloads, save it in browser storage and restore it before the
+page builds its controls:
+
+```csharp
+MaterialSize.SetGlobal(Dom.GetStorage("material-size"));
+```
+
+```csharp
+Dom.SetStorage("material-size", MaterialSize.Name(MaterialSize.Global));
+```
+
+Read the current value with `MaterialSize.Global`. `MaterialSize.Changed` runs
+with the new size after each change. A `.razor` page that changes the global
+size after it renders must render again to update its controls.
+
 ## Repository layout
 
 ```

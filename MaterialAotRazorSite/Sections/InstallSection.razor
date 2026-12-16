@@ -1,0 +1,74 @@
+@* Installation steps for a new or existing app. *@
+<Section Id="install" ClassName="md-doc-page">
+    <Container>
+        <p class="md-eyebrow">Get started</p>
+        <h2>Installation</h2>
+        <p>Add MaterialWasm to a new app or an existing one. Every app publishes to one WebAssembly module.</p>
+
+        <div class="md-card md-card--outlined md-theme-card" style="margin-top: 22px">
+            <div class="md-theme-label">
+                <strong>Requirements</strong>
+                <span>Use .NET SDK 11 for the .razor templates. The C# template works with .NET SDK 10 or 11. Install the wasm tools once. On Windows, run the publish script in Git Bash.</span>
+            </div>
+            <pre class="md-code"><code>@Code("dotnet workload install wasm-tools")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Start a new app</strong>
+                <span>Install the templates, create an app, and run it. dotnet run publishes the module and serves it at http://127.0.0.1:8123/.</span>
+            </div>
+            <pre class="md-code"><code>@Code("dotnet new install MaterialAOTWasm.Templates\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Choose a template</strong>
+                <span>mataotrazor makes a .razor page. matcontrols makes a .razor page whose controls come from one DLL. Install MaterialAOTWasm.Controls.Template before matcontrols.</span>
+            </div>
+            <pre class="md-code"><code>@Code("dotnet new mataotrazor -n MyApp\n\ndotnet new install MaterialAOTWasm.Controls.Template\ndotnet new matcontrols -n MyApp")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Publish to a folder</strong>
+                <span>publish.sh sets the Emscripten values and writes the static site to out/. serve.py serves it with the Wasm content type.</span>
+            </div>
+            <pre class="md-code"><code>@Code("bash publish.sh\npython serve.py")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Add to an existing C# app</strong>
+                <span>Add the control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux.</span>
+            </div>
+            <pre class="md-code"><code>@Code("dotnet add package MaterialAOTWasm\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Add to an existing .razor app</strong>
+                <span>MaterialAOTWasm.Web gives you the controls as .razor source. MaterialAOTWasm.Controls gives you the same controls as one DLL. Add the compiler packages above too.</span>
+            </div>
+            <pre class="md-code"><code>@Code("# .razor controls as source\ndotnet add package MaterialAOTWasm.Web\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Add the page shell</strong>
+                <span>An existing app needs index.html and material.css in the publish folder. The package targets add the rest of the wasm build.</span>
+            </div>
+            <pre class="md-code"><code>@Code("<Content Include=\"index.html\" CopyToPublishDirectory=\"PreserveNewest\" />\n<Content Include=\"$(MaterialAOTWasmCss)\" Link=\"material.css\"\n         CopyToPublishDirectory=\"PreserveNewest\" />")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Use a control in C#</strong>
+                <span>Build a control, add a handler, and put its root on the page.</span>
+            </div>
+            <pre class="md-code"><code>@Code("var button = new Button(\"Save\", ButtonVariant.Filled);\nbutton.OnClick(() => Aot.Log(\"Saved.\"));\npage.Add(button.Root);")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Use a control in Razor</strong>
+                <span>Name the control in markup. The .razor templates already set up the page and the renderer.</span>
+            </div>
+            <pre class="md-code"><code>@Code("<Button Variant=\"filled\" OnClick=\"Save\">Save</Button>")</code></pre>
+
+            <div class="md-row">
+                <a class="md-button md-button--filled" href="components">Explore controls</a>
+                <a class="md-button md-button--outlined" href="theming">Theming</a>
+                <a class="md-button md-button--outlined" href="size">Global size</a>
+            </div>
+        </div>
+    </Container>
+</Section>
+
+@code {
+    private static string Code(string text) => text;
+}

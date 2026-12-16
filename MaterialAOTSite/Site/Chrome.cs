@@ -16,10 +16,12 @@ internal static class Chrome
         bar.Leading.Add(Mark());
 
         Nav("Overview", "./");
+        Nav("Install", "install");
         Nav("Components", "components");
         Nav("Forms", "forms");
         Nav("Data", "data");
         Nav("Theming", "theming");
+        Nav("Size", "size");
 
         var github = Dom.Create("a", "md-button md-button--outlined md-button--small md-app-bar__github");
         github.SetAttr("href", ProjectUrl)
@@ -55,10 +57,12 @@ internal static class Chrome
 
         drawer.AddSection("Explore");
         PageItem("home", "Overview", "overview", "./", true);
+        PageItem("download", "Installation", "install", "install");
         PageItem("widgets", "Components", "components", "components");
         PageItem("edit_note", "Forms", "forms", "forms");
         PageItem("table_chart", "Data display", "data", "data");
         PageItem("palette", "Theming", "theming", "theming");
+        PageItem("tune", "Global size", "size", "size");
 
         // Every control, so one click jumps to its card and its code. The
         // search box in the header filters the list.
@@ -102,8 +106,8 @@ internal static class Chrome
 
         grid.Add(Column(
             "Explore",
-            new[] { "Overview", "Components", "Forms", "Data display", "Theming" },
-            new[] { "./", "components", "forms", "data", "theming" }));
+            new[] { "Overview", "Installation", "Components", "Forms", "Data display", "Theming", "Global size" },
+            new[] { "./", "install", "components", "forms", "data", "theming", "size" }));
 
         grid.Add(Column(
             "Project",

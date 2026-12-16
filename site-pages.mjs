@@ -15,6 +15,10 @@ import { fileURLToPath } from 'node:url';
 const root = dirname(fileURLToPath(import.meta.url));
 
 const staticPages = {
+  install: {
+    title: 'Installation — MaterialWasm',
+    description: 'Install the templates or packages, publish to one WebAssembly module, and add a first control.',
+  },
   components: {
     title: 'Components — MaterialWasm',
     description: 'Every control has its own page, with a live preview, markup and code.',
@@ -30,6 +34,10 @@ const staticPages = {
   theming: {
     title: 'Theming — MaterialWasm',
     description: 'Light and dark schemes, five accents, and the Material 3 tokens.',
+  },
+  size: {
+    title: 'Global size — MaterialWasm',
+    description: 'Set one size for every control, override it on one control, and keep the choice across pages.',
   },
   actions: {
     title: 'Actions — MaterialWasm',
@@ -64,7 +72,7 @@ const sites = {
       title: 'MaterialWasm — Material Design 3 in .razor',
       description: 'A Material Design 3 component library written in .razor and compiled ahead of time to one WebAssembly module.',
     },
-    pages: ['overview', 'components', 'forms', 'data', 'theming', 'actions', 'layout', 'inputs', 'choice', 'feedback', 'navigation'],
+    pages: ['overview', 'install', 'components', 'forms', 'data', 'theming', 'size', 'actions', 'layout', 'inputs', 'choice', 'feedback', 'navigation'],
     controls: controlsFromRazor,
   },
   aot: {
@@ -73,7 +81,7 @@ const sites = {
       title: 'MaterialWasm — Material Design 3 components for NativeAOT',
       description: 'A Material Design 3 component library written in C#, compiled ahead of time to one WebAssembly module.',
     },
-    pages: ['overview', 'components', 'forms', 'data', 'theming'],
+    pages: ['overview', 'install', 'components', 'forms', 'data', 'theming', 'size'],
     controls: controlsFromAot,
   },
 };

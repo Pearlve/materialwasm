@@ -1,0 +1,53 @@
+@* How to use the global size service: choose one size for every control and
+   keep it across pages and reloads. *@
+<Section Id="size" ClassName="md-doc-page">
+    <Container>
+        <p class="md-eyebrow">10 · Global size</p>
+        <h2>Global size</h2>
+        <p>Set one size for every control. Use the Small, Normal and Large switcher in the app bar, or call MaterialSize in code.</p>
+
+        <div class="md-card md-card--outlined md-theme-card" style="margin-top: 22px">
+            <div class="md-theme-row">
+                <div class="md-theme-label">
+                    <strong>Try it</strong>
+                    <span>Pick a size in the app bar. The site saves it in browser storage, so it survives page changes and reloads.</span>
+                </div>
+                <span class="md-pill md-pill--primary">Small · Normal · Large</span>
+            </div>
+
+            <div class="md-theme-label">
+                <strong>Set the global size</strong>
+                <span>Use the enum or a size name. Reset goes back to normal.</span>
+            </div>
+            <pre class="md-code"><code>@Code("MaterialSize.SetGlobal(ControlSize.Small);\nMaterialSize.SetGlobal(\"large\");\nMaterialSize.Reset();")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Keep one control at its own size</strong>
+                <span>A control with its own size ignores the global size.</span>
+            </div>
+            <pre class="md-code"><code>@Code("MaterialSize.SetGlobal(ControlSize.Small);\npage.Add(new Button(\"Save\").Root);                             // small, from the global size\npage.Add(new TextField(\"Email\").Size(ControlSize.Large).Root); // fixed large")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Razor controls</strong>
+                <span>An empty Size uses the global size. A size name keeps that size.</span>
+            </div>
+            <pre class="md-code"><code>@Code("<Button Label=\"Save\" />\n<Button Label=\"Save\" Size=\"small\" />")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Keep the choice across pages and reloads</strong>
+                <span>Restore the size before the page builds its controls, then save it when the size changes.</span>
+            </div>
+            <pre class="md-code"><code>@Code("// Restore before the page builds its controls.\nMaterialSize.SetGlobal(Dom.GetStorage(\"material-size\"));\n\n// Save when the user picks a size.\nDom.SetStorage(\"material-size\", MaterialSize.Name(MaterialSize.Global));")</code></pre>
+
+            <div class="md-theme-label">
+                <strong>Read and react to the size</strong>
+                <span>MaterialSize.Global holds the current value. MaterialSize.Changed runs after each change.</span>
+            </div>
+            <pre class="md-code"><code>@Code("var current = MaterialSize.Name(MaterialSize.Global);\nMaterialSize.Changed += size => Aot.Log(\"Size: \" + MaterialSize.Name(size));")</code></pre>
+        </div>
+    </Container>
+</Section>
+
+@code {
+    private static string Code(string text) => text;
+}

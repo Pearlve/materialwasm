@@ -13,10 +13,12 @@
         </Leading>
         <Nav>
             <a class="md-app-bar__link" href="./">Overview</a>
+            <a class="md-app-bar__link" href="install">Install</a>
             <a class="md-app-bar__link" href="components">Components</a>
             <a class="md-app-bar__link" href="forms">Forms</a>
             <a class="md-app-bar__link" href="data">Data</a>
             <a class="md-app-bar__link" href="theming">Theming</a>
+            <a class="md-app-bar__link" href="size">Size</a>
         </Nav>
         <Actions>
             <a class="md-button md-button--outlined md-button--small md-app-bar__github" href="https://github.com/Pearlve/materialwasm"
@@ -52,6 +54,10 @@
                 <span class="md-icon md-nav-item__icon">@Icons.Home</span>
                 <span class="md-nav-item__label">Overview</span>
             </a>
+            <a class="md-nav-item" href="install" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Download</span>
+                <span class="md-nav-item__label">Installation</span>
+            </a>
             <a class="md-nav-item" href="components" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Grid</span>
                 <span class="md-nav-item__label">Components</span>
@@ -67,6 +73,10 @@
             <a class="md-nav-item" href="theming" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Star</span>
                 <span class="md-nav-item__label">Theming</span>
+            </a>
+            <a class="md-nav-item" href="size" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Settings</span>
+                <span class="md-nav-item__label">Global size</span>
             </a>
 
             @foreach (var group in SiteInfo.Groups)
@@ -109,11 +119,13 @@
 
     <main class="md-main">
         <HeroSection />
+        <InstallSection />
         <ControlIndex />
         <ControlCards />
         <FormsSection />
         <DataSection />
         <ThemingSection />
+        <SizeSection />
         <ActionsSection />
         <LayoutSection />
         <InputsSection />
