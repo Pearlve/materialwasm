@@ -9,9 +9,9 @@
         // Shows one doc page at a time, based on the URL hash. The pages render
         // later from WebAssembly, so a watch applies the route as nodes arrive.
         (function () {
-            var frame = 0;
+            var timer = 0;
             function apply() {
-                frame = 0;
+                timer = 0;
                 var raw = location.hash.slice(1);
                 var hash = raw;
                 try { hash = decodeURIComponent(raw); } catch (e) {}
@@ -37,7 +37,7 @@
                 }
             }
             function schedule() {
-                if (!frame) frame = requestAnimationFrame(apply);
+                if (!timer) timer = setTimeout(apply, 0);
             }
             window.addEventListener("hashchange", function () {
                 apply();
