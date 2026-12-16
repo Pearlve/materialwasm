@@ -50,9 +50,16 @@
                             <input class="md-table__check" type="checkbox" aria-label="Select row" checked="@IsSelected(index)" @onchange="(e) => ToggleRow(index)" />
                         </td>
                     }
-                    @foreach (var value in values)
+                    @for (var c = 0; c < values.Count; c++)
                     {
-                        <td>@value</td>
+                        if (c < Headers.Count)
+                        {
+                            <td data-label="@Headers[c]">@values[c]</td>
+                        }
+                        else
+                        {
+                            <td>@values[c]</td>
+                        }
                     }
                 </tr>
                 @if (Details is not null && DetailsOpenRow == index)
