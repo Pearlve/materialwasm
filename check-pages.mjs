@@ -65,7 +65,14 @@ function findBrowser() {
 async function waitForFile(file, timeout) {
   const until = Date.now() + timeout;
   while (Date.now() < until) {
-    if (existsSync(file)) return readFileSync(file, 'utf8');
+    if (existsSync(file)) {
+      try {
+        const text = readFileSync(file, 'utf8');
+        if (/^\d+/.test(text)) return text;
+      } catch {
+        // Windows can hold the file while the browser is still writing it.
+      }
+    }
     await pause(100);
   }
   return null;
