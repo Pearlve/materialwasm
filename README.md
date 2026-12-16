@@ -15,7 +15,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.4.8  
+**Version:** 0.4.9  
 **License:** [MIT](LICENSE)
 
 ## What's included

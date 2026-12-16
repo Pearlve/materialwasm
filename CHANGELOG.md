@@ -7,6 +7,25 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.9
+
+- `.razor` `Tabs`, `Pagination`, `Stepper`, `SelectField`, `NumberField` and
+  `DataGrid` keep the value or page the user chose until the page sends a new
+  one, then follow the page again.
+- Error text on `.razor` fields has `aria-live="polite"`, `DataGrid` headers
+  expose `aria-sort`, and a disabled `Stepper` removes its items from the tab
+  order.
+- `Confirm` and `Snackbar` clear their open state before they run their
+  callbacks, so a later native close or timer does not run the action twice.
+- `Error(null)` removes the error line from `TextField`, `TextArea`,
+  `SelectField` and `Checkbox`. `TextField` shows its supporting hint again when
+  the error goes away.
+- `RuleSet.Clear(name?)` clears one validation message or every message. The
+  `.razor` demo forms clear their field messages, rules and result text when the
+  user edits a field.
+- The real frame renderer reads typed event arguments from the event name for a
+  plain `EventCallback`, and sets a select value again after its options exist.
+
 ## 0.4.8
 
 - `dotnet run` and `dotnet publish` find the Emscripten packs from `wasm-tools`
