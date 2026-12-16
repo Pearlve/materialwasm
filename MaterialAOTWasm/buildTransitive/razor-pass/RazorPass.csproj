@@ -69,8 +69,12 @@
     keeps each file's place in the app, so a file's namespace follows its
     place in the app, and a _Imports.razor tops up the files beside it and
     below it. The files stay where the user keeps them, so the C# the pass
-    writes names the real source file in its #line directives.
+    writes names the real source file in its #line directives. A direct build
+    of this project, without Sources.props, reads the files beside it.
   -->
   <Import Project="Sources.props" Condition="Exists('Sources.props')" />
+  <ItemGroup Condition="!Exists('Sources.props')">
+    <RazorComponent Include="**\*.razor" Exclude="bin\**;obj\**" />
+  </ItemGroup>
 
 </Project>
