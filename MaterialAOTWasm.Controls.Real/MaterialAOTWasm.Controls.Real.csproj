@@ -21,6 +21,7 @@
          session and the API. Env.cs holds the session and the API calls too. -->
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Dom.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Env.cs" />
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Theme.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
   </ItemGroup>
 
