@@ -279,10 +279,10 @@
 
     case "Grid and Grid item":
         <Grid Spacing="2">
-            <GridItem xs="12" sm="6">
+            <GridItem xs="12" sm="6" md="4" lg="3" xl="2" xxl="1">
                 <div class="md-card md-card--filled"><div class="md-card__content"><p class="md-card__body">First cell</p></div></div>
             </GridItem>
-            <GridItem xs="12" sm="6">
+            <GridItem xs="12" sm="6" md="4" lg="3" xl="2" xxl="1">
                 <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">Second cell</p></div></div>
             </GridItem>
         </Grid>
@@ -454,8 +454,8 @@
                 </thead>
                 <tbody>
                     <tr class="md-table__row">
-                        <td>api-1</td>
-                        <td>Healthy</td>
+                        <td data-label="Name">api-1</td>
+                        <td data-label="Status">Healthy</td>
                     </tr>
                     <RowDetails Columns="2" Expanded="true">
                         <p class="md-text">Two deploys today, no restarts.</p>

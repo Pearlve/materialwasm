@@ -277,10 +277,11 @@ public sealed class Table
         var row = Dom.Create("tr");
         if (_details) AddExpandCell(row);
         if (_selectable) AddCheckCell(row);
-        foreach (var value in cells)
+        for (var i = 0; i < cells.Length; i++)
         {
             var cell = Dom.Create("td");
-            cell.SetText(value);
+            if (i < _headers.Count) cell.SetAttr("data-label", _headers[i]);
+            cell.SetText(cells[i]);
             row.Add(cell);
         }
         Body.Add(row);
@@ -294,10 +295,11 @@ public sealed class Table
         var row = Dom.Create("tr");
         if (_details) AddExpandCell(row);
         if (_selectable) AddCheckCell(row);
-        foreach (var value in cells)
+        for (var i = 0; i < cells.Length; i++)
         {
             var cell = Dom.Create("td");
-            cell.Add(value);
+            if (i < _headers.Count) cell.SetAttr("data-label", _headers[i]);
+            cell.Add(cells[i]);
             row.Add(cell);
         }
         Body.Add(row);
