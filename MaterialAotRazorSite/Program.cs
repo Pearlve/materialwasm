@@ -20,6 +20,7 @@ public static unsafe class App
     private static void Start()
     {
         MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
+        MaterialSize.SetGlobal(Dom.GetStorage("material-size"));
 
         // The demo has no API, so the page answers the sign-in itself. A real
         // app removes this and sets AuthApi.BaseUrl, or API_URL in the settings.

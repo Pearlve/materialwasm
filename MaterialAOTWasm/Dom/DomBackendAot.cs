@@ -512,6 +512,32 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    public static string GetStorage(string key)
+    {
+        var a = Utf8(key);
+        try
+        {
+            var text = Read(DomGetStorage(a));
+            return Resolve(text, DomNeeded(), () => Read(DomGetStorage(a)));
+        }
+        finally
+        {
+            NativeMemory.Free(a);
+        }
+    }
+
+    public static void SetStorage(string key, string value)
+    {
+        var a = Utf8(key);
+        var b = Utf8(value);
+        try { DomSetStorage(a, b); }
+        finally
+        {
+            NativeMemory.Free(a);
+            NativeMemory.Free(b);
+        }
+    }
+
     public static void SetDialog(object dialog, bool open) => DomSetDialog(H(dialog), open ? 1 : 0);
 
     public static void ShowSnackbar(object element, int milliseconds) => DomShowSnackbar(H(element), milliseconds);
@@ -681,6 +707,8 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_setTheme")] private static extern void DomSetTheme(byte* theme);
     [DllImport(Library, EntryPoint = "dom_setAccent")] private static extern void DomSetAccent(byte* accent);
     [DllImport(Library, EntryPoint = "dom_setControlSize")] private static extern void DomSetControlSize(byte* size);
+    [DllImport(Library, EntryPoint = "dom_getStorage")] private static extern byte* DomGetStorage(byte* key);
+    [DllImport(Library, EntryPoint = "dom_setStorage")] private static extern void DomSetStorage(byte* key, byte* value);
     [DllImport(Library, EntryPoint = "dom_setDialog")] private static extern void DomSetDialog(int dialog, int open);
     [DllImport(Library, EntryPoint = "dom_showSnackbar")] private static extern void DomShowSnackbar(int element, int milliseconds);
     [DllImport(Library, EntryPoint = "dom_hideSnackbar")] private static extern void DomHideSnackbar(int element);

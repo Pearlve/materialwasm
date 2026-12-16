@@ -58,6 +58,14 @@ public sealed class MaterialSizeTests
     }
 
     [Fact]
+    public void StorageKeepsAValueForTheNextPage()
+    {
+        Dom.SetStorage("material-size-test", "large");
+        Assert.Equal("large", Dom.GetStorage("material-size-test"));
+        Assert.Equal(string.Empty, Dom.GetStorage("material-size-missing"));
+    }
+
+    [Fact]
     public void AGlobalSizeChangeUpdatesControlsThatHaveNoSizeOfTheirOwn()
     {
         try

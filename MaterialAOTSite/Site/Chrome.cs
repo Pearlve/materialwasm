@@ -32,6 +32,7 @@ internal static class Chrome
         var size = new Segmented(new[] { "Small", "Normal", "Large" }, (int)MaterialSize.Global, index =>
         {
             MaterialSize.SetGlobal((ControlSize)index);
+            Dom.SetStorage("material-size", MaterialSize.Name(MaterialSize.Global));
         }).Size(ControlSize.Small);
         size.Root.Class("md-size-switcher").Aria("label", "Global control size").SetAttr("title", "Global control size");
         bar.AddAction(size.Root);

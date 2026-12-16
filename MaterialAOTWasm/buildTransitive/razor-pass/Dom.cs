@@ -25,4 +25,10 @@ public static class Dom
     public static string CurrentHash() => string.Empty;
 
     public static string CurrentPath() => string.Empty;
+
+    public static string GetStorage(string key) => string.Empty;
+
+    public static void SetStorage(string key, string value)
+    {
+    }
 }

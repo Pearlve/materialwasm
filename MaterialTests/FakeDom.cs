@@ -447,6 +447,12 @@ internal static class DomBackend
 
     internal static void SetControlSize(string size) => LastControlSize = size;
 
+    private static readonly Dictionary<string, string> Storage = new();
+
+    internal static string GetStorage(string key) => Storage.TryGetValue(key, out var value) ? value : string.Empty;
+
+    internal static void SetStorage(string key, string value) => Storage[key] = value;
+
     internal static void SetTitle(string title) { }
 
     /// <summary>The lines the page wrote to its console, for one test.</summary>

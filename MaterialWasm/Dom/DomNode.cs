@@ -417,6 +417,12 @@ public static class Dom
     /// <summary>The path part of the page URL, such as "/components/button", or empty.</summary>
     public static string CurrentPath() => DomBackend.Path();
 
+    /// <summary>Reads a value from the browser's local storage, or an empty string.</summary>
+    public static string GetStorage(string key) => DomBackend.GetStorage(key);
+
+    /// <summary>Writes a value to the browser's local storage.</summary>
+    public static void SetStorage(string key, string value) => DomBackend.SetStorage(key, value);
+
     public static void SetTheme(string theme) => DomBackend.SetTheme(theme);
 
     /// <summary>Updates the size class of every control that follows the global size.</summary>

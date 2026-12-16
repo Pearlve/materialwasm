@@ -21,6 +21,7 @@ public static unsafe class App
     private static void Start()
     {
         MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
+        MaterialSize.SetGlobal(Dom.GetStorage("material-size"));
         Ui.UseNotifier(new Snackbar("Welcome to MaterialWasm.", "Dismiss"));
 
         // The demo has no API, so the page answers the sign-in itself. A real

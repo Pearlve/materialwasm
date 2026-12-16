@@ -1398,6 +1398,28 @@ mergeInto(LibraryManager.library, {
     }
   },
 
+  dom_getStorage__deps: ["$domWrite"],
+  dom_getStorage: function (keyPtr) {
+    var key = UTF8ToString(keyPtr);
+    var value = "";
+    try {
+      if (globalThis.localStorage) value = globalThis.localStorage.getItem(key) || "";
+    } catch (error) {
+      value = "";
+    }
+    return domWrite(value);
+  },
+
+  dom_setStorage: function (keyPtr, valuePtr) {
+    var key = UTF8ToString(keyPtr);
+    var value = UTF8ToString(valuePtr);
+    try {
+      if (globalThis.localStorage) globalThis.localStorage.setItem(key, value);
+    } catch (error) {
+      // Storage can be off, such as in a private window. The page still works.
+    }
+  },
+
   dom_setDialog__deps: ["$domGet"],
   dom_setDialog: function (handle, open) {
     var dialog = domGet(handle);

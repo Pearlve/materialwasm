@@ -26,7 +26,10 @@ https://www.nuget.org/packages/MaterialWasm
   `.Size(ControlSize)` method to override it. A change of the global size updates
   the C# controls already on the page. The .razor controls use the global size
   when `Size` is empty, which is the new default. Both demo sites have a small
-  Small/Normal/Large switcher in the app bar.
+  Small/Normal/Large switcher in the app bar, and they keep the selected size in
+  local storage across pages and reloads.
+- `Dom.GetStorage(key)` and `Dom.SetStorage(key, value)` read and write a value in
+  the browser's local storage.
 - The Deploy workflow runs `check-routes.mjs`, `check-pages.mjs` and
   `check-layout.mjs` after the site builds, so a route, page or layout break
   stops the deploy. `check-pages.mjs` opens every generated route page on both

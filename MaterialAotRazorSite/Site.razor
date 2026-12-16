@@ -158,6 +158,7 @@
     private void SetSize(string size)
     {
         MaterialWasm.MaterialSize.SetGlobal(size);
+        MaterialWasm.Dom.SetStorage("material-size", MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global));
         _size = MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global);
     }
 }
