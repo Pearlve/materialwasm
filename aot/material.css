@@ -163,7 +163,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .md-site { display: flex; flex-direction: column; min-height: 100vh; }
 
-.md-main { flex: 1 0 auto; margin-left: var(--md-drawer-width); }
+.md-main { flex: 1 0 auto; min-width: 0; margin-left: var(--md-drawer-width); }
 
 .md-divider {
   height: 1px;
@@ -2089,6 +2089,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 /* ---------- Theming ---------- */
 
 .md-theme-card { padding: 26px; display: flex; flex-direction: column; gap: 24px; }
+.md-theme-card > * { min-width: 0; }
 .md-theme-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .md-theme-label { display: flex; flex-direction: column; gap: 2px; }
 .md-theme-label strong { font-size: 0.95rem; font-weight: 650; }

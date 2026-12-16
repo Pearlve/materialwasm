@@ -3,6 +3,10 @@ window.MATERIAL_ROUTES = {
     "title": "MaterialWasm — Material Design 3 in .razor",
     "description": "A Material Design 3 component library written in .razor and compiled ahead of time to one WebAssembly module."
   },
+  "install": {
+    "title": "Installation — MaterialWasm",
+    "description": "Install the templates or packages, publish to one WebAssembly module, and add a first control."
+  },
   "components": {
     "title": "Components — MaterialWasm",
     "description": "Every control has its own page, with a live preview, markup and code."
@@ -18,6 +22,10 @@ window.MATERIAL_ROUTES = {
   "theming": {
     "title": "Theming — MaterialWasm",
     "description": "Light and dark schemes, five accents, and the Material 3 tokens."
+  },
+  "size": {
+    "title": "Global size — MaterialWasm",
+    "description": "Set one size for every control, override it on one control, and keep the choice across pages."
   },
   "actions": {
     "title": "Actions — MaterialWasm",

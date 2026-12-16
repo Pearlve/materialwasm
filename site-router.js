@@ -4,8 +4,8 @@
 (function () {
   var base = new URL(document.baseURI).pathname;
   var staticPages = {
-    overview: true, components: true, forms: true, data: true,
-    theming: true, actions: true, layout: true, inputs: true,
+    overview: true, install: true, components: true, forms: true, data: true,
+    theming: true, size: true, actions: true, layout: true, inputs: true,
     choice: true, feedback: true, navigation: true
   };
   var timer = 0;
