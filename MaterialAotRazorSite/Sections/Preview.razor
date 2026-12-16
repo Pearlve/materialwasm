@@ -1244,7 +1244,12 @@
     private string? _rulesError;
     private string _rulesText = "Nothing checked yet.";
 
-    private void RulesValue(ChangeEventArgs args) => _rulesValue = args.Value?.ToString() ?? string.Empty;
+    private void RulesValue(ChangeEventArgs args)
+    {
+        _rulesValue = args.Value?.ToString() ?? string.Empty;
+        _rulesError = null;
+        _rulesText = "Nothing checked yet.";
+    }
 
     private void CheckRules(MouseEventArgs args)
     {

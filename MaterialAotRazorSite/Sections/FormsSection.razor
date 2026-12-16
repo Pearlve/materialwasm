@@ -45,9 +45,9 @@
         <DataForm Rules="Rules" OnSubmit="Send" style="margin-top: 20px">
             <div class="md-form-grid">
                 <TextField Label="Account email" Type="email" @bind-Value="_account.Email"
-                           Error="@EmailError" />
-                <NumberField Label="Seats" Min="1" Max="50" @bind-Value="_account.Seats"
-                             Supporting="@SeatsError" />
+                           Error="@EmailError" OnInput="EmailInput" />
+                <NumberField Label="Seats" Min="1" Max="50" Value="@_account.Seats"
+                             ValueChanged="SeatsInput" Supporting="@SeatsError" />
             </div>
 
             <div class="md-row">
@@ -97,13 +97,41 @@
 
     private string _result = "Nothing sent yet.";
 
-    private void NameChanged(ChangeEventArgs args) => _name = args.Value?.ToString() ?? string.Empty;
+    private void NameChanged(ChangeEventArgs args)
+    {
+        _name = args.Value?.ToString() ?? string.Empty;
+        _nameError = null;
+        ClearResult();
+    }
 
-    private void EmailChanged(ChangeEventArgs args) => _email = args.Value?.ToString() ?? string.Empty;
+    private void EmailChanged(ChangeEventArgs args)
+    {
+        _email = args.Value?.ToString() ?? string.Empty;
+        _emailError = null;
+        ClearResult();
+    }
 
     private void PlanChanged(string value) => _plan = value;
 
-    private void SeatsChanged(double value) => _seats = value;
+    private void SeatsChanged(double value)
+    {
+        _seats = value;
+        _seatsError = null;
+        ClearResult();
+    }
+
+    private void ClearResult()
+    {
+        if (_result == "Check the fields above.") _result = "Nothing sent yet.";
+    }
+
+    private void EmailInput(ChangeEventArgs args) => Rules.Clear("Email");
+
+    private void SeatsInput(double value)
+    {
+        _account.Seats = value;
+        Rules.Clear("Seats");
+    }
 
     private void NewsChanged(bool value) => _news = value;
 
@@ -173,6 +201,7 @@
         _nameError = null;
         _emailError = null;
         _seatsError = null;
+        Rules.Clear();
         _result = "Nothing sent yet.";
     }
 }

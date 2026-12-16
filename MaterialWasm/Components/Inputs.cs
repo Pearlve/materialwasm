@@ -14,6 +14,7 @@ public enum FieldVariant
 public sealed class TextField
 {
     private readonly DomNode _body;
+    private readonly string _hint;
     private DomNode? _support;
 
     public DomNode Root { get; }
@@ -39,9 +40,10 @@ public sealed class TextField
 
         if (type is "date" or "time" or "month" or "datetime-local") Root.Class("md-field--fixed-label");
 
-        if (!string.IsNullOrEmpty(supporting))
+        _hint = supporting ?? string.Empty;
+        if (_hint.Length > 0)
         {
-            _support = Dom.Span("md-field__support", supporting);
+            _support = Dom.Span("md-field__support", _hint);
             Root.Add(_support);
         }
     }
@@ -133,7 +135,20 @@ public sealed class TextField
     {
         Root.ToggleClass("md-field--error", message is not null);
         Input.Aria("invalid", message is null ? "false" : "true");
-        if (message is null) return this;
+
+        if (message is null)
+        {
+            if (_support is null) return this;
+            if (_hint.Length == 0)
+            {
+                _support.Remove();
+                _support = null;
+                return this;
+            }
+
+            _support.SetText(_hint);
+            return this;
+        }
 
         if (_support is null)
         {
@@ -254,7 +269,13 @@ public sealed class TextArea
     {
         Root.ToggleClass("md-field--error", message is not null);
         Input.Aria("invalid", message is null ? "false" : "true");
-        if (message is null) return this;
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
         if (_support is null)
         {
             _support = Dom.Span("md-field__support");
@@ -635,7 +656,13 @@ public sealed class SelectField
     {
         Root.ToggleClass("md-field--error", message is not null);
         Select.Aria("invalid", message is null ? "false" : "true");
-        if (message is null) return this;
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
 
         if (_support is null)
         {

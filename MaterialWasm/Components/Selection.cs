@@ -48,7 +48,13 @@ public sealed class Checkbox
     {
         Root.ToggleClass("md-check--error", message is not null);
         Input.Aria("invalid", message is null ? "false" : "true");
-        if (message is null) return this;
+        if (message is null)
+        {
+            if (_error is null) return this;
+            _error.Remove();
+            _error = null;
+            return this;
+        }
 
         if (_error is null)
         {

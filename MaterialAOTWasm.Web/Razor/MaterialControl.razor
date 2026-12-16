@@ -81,6 +81,14 @@
         public string? Message(string name) =>
             name is not null && _messages.TryGetValue(name, out var message) ? message : null;
 
+        /// <summary>Removes the message of one field, or of every field when no name is given.</summary>
+        public RuleSet Clear(string? name = null)
+        {
+            if (name is null) _messages.Clear();
+            else _messages.Remove(name);
+            return this;
+        }
+
         /// <summary>The message of every field that broke a rule.</summary>
         public List<string> All()
         {
