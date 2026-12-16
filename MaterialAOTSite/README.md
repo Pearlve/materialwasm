@@ -121,31 +121,24 @@ page a pointer instead:
 
 ## How to build
 
-One command, from Git Bash, finds emscripten and publishes:
+The demo page keeps `build.sh`, because it also restores the pinned Emscripten
+pack when needed, stamps the page with the base path and mode, and writes the
+route pages:
 
 ```bash
 bash MaterialAOTSite/build.sh
 ```
 
-`dotnet run` in this folder does the same and then serves the page on
-`http://127.0.0.1:8123`, so it is the shorter loop while working on the page:
+For local work, `dotnet run` publishes the page and serves it on
+`http://127.0.0.1:8123`:
 
 ```bash
 dotnet run -c Release
 ```
 
-The script holds no path that fits only one machine. It copies `index.html` and
-`material.css` into `out/` through the project file, and prints the file sizes.
-Then run `python MaterialAOTSite/serve.py`.
-
-To do it by hand, run `bash -x MaterialAOTSite/build.sh` to see the four export
-lines it prints, run those four lines, then:
-
-```bash
-dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/"
-```
-
-Without those values, `emcc` stops with `LLVM_ROOT is set to empty value`.
+A plain `dotnet publish -c Release -o out` works without the script. The package
+finds the Emscripten packs from `wasm-tools` and sets the linker values. The
+demo route pages and page stamp still need `build.sh`.
 
 ## Files
 
@@ -155,8 +148,8 @@ Without those values, `emcc` stops with `LLVM_ROOT is set to empty value`.
 - `ConsoleShim.cs`: `Console`, which writes to the browser console.
 - `HttpSample.cs`: the HTTP card.
 - `fetchlib.js`: the `fetch` call and the callback for its answer.
-- `build.sh`: the publish, with the emscripten values.
-- `serve.py`: a static server that sends `application/wasm`.
+- `build.sh`: the demo publish, with the emscripten values, page stamp and routes.
+- `serve.py`: an optional static server for `out/`.
 - `index.html`: the page shell.
 - `nuget.config`: adds the feed that holds the NativeAOT-LLVM release candidate.
 - `Site/`: the page sections this site compiles.

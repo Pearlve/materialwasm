@@ -33,12 +33,11 @@ The template makes a complete project:
 dotnet new install MaterialAOTWasm.Templates
 dotnet new mataot -n MyApp
 cd MyApp
-bash publish.sh
-python serve.py
+dotnet run
 ```
 
-That project publishes to WebAssembly with one command. Look at its files to
-see every part.
+`dotnet run` publishes the app to WebAssembly and serves it at
+`http://127.0.0.1:8123/`. Look at its files to see every part.
 
 ## Development and production
 
@@ -68,10 +67,10 @@ A server page can override one value without a new build:
 ```
 
 In C#, `Env.Mode`, `Env.IsDevelopment` and `Env.IsProduction` read the mode, and
-`Env.Get("API_URL")` reads a value. A local host counts as development. The
-sample page also takes the mode from the build: run `MATERIAL_ENV=production
-bash build.sh` and the page says production. `CONTROLS.md` has the full list of
-members.
+`Env.Get("API_URL")` reads a value. A local host counts as development. A template
+page sets `window.MaterialMode` in `index.html`, or a server sets
+`window.MaterialEnv`. The demo site's build script also takes the mode from
+`MATERIAL_ENV`. `CONTROLS.md` has the full list of members.
 
 ## Add the package to an app you have
 
@@ -115,24 +114,14 @@ The project file then needs only this:
 
 ## Publish
 
-emcc, the linker step, reads four values from its config file, and the .NET SDK
-does not set them. So a script sets them and runs the publish:
+`dotnet publish` finds the Emscripten packs that the `wasm-tools` workload
+installs, sets the four values emcc reads, and writes the static site:
 
 ```bash
-#!/usr/bin/env bash
-packs="$(cd "$(dirname "$(command -v dotnet)")" && pwd)/packs"
-sdk="$(ls -d "$packs"/Microsoft.NET.Runtime.Emscripten.3.1.56.Sdk.* | head -1)"
-version="$(ls "$sdk" | sort -V | tail -1)"
-tools="$sdk/$version/tools"
-export DOTNET_EMSCRIPTEN_LLVM_ROOT="$tools/bin"
-export DOTNET_EMSCRIPTEN_BINARYEN_ROOT="$tools"
-export DOTNET_EMSCRIPTEN_NODE_JS="$(echo "$sdk" | sed 's/.Sdk./.Node./')/$version/tools/bin/node"
-export EM_CACHE="$(echo "$sdk" | sed 's/.Sdk./.Cache./')/$version/tools/emscripten/cache"
-dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$tools/"
+dotnet publish -c Release -o out
 ```
 
-The template project has `publish.sh`, which finds the newest pack for you.
-`EMSDK` also works: a full emscripten install carries its own paths, and the
+`EMSDK` also works: a full Emscripten install carries its own paths, and the
 compiler reads it before the packs.
 
 ## Controls
@@ -164,11 +153,26 @@ publish the app can run it too.
 
 `dotnet run` links the module on each start, so the first start takes about as
 long as a publish. To step through the C# code in the browser developer tools,
-keep debug info:
+set one switch:
 
 ```bash
-dotnet run -p:MaterialAOTWasmDebugInfo=true
+dotnet run --property:MaterialAOTWasmDebug=true
+dotnet publish --property:MaterialAOTWasmDebug=true   # the same switch for a publish
 ```
+
+The switch keeps the debug info of the module, so a breakpoint opens the source
+file, and it keeps method names in a stack trace.
+
+To rebuild and restart after a code change, use `dotnet watch` with
+`--no-hot-reload`. An ahead-of-time module cannot use hot reload, so each change
+does a full publish and restart:
+
+```bash
+dotnet watch --no-hot-reload run --property:MaterialAOTWasmDebug=true
+```
+
+Add `-- --no-open` to keep the browser shut, or `-c Release` for the release
+configuration.
 
 `MaterialAOTWasmDotnetRun=false` turns the support off and keeps the SDK's own
 Run step.
@@ -218,9 +222,12 @@ passed through `Aot.SetStart` does work.
 - Debug info is the largest part of a wasm module. For a `browser-wasm` build,
   the package turns debug info off and sets `StackTraceSupport=false`, so a
   small page is 0.8 MB instead of 4.6 MB. A library that uses the package keeps
-  its own debug info. To keep debug info in the module, set
-  `<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` in your project.
-  Set `StackTraceSupport` yourself to keep method names in a stack trace.
+  its own debug info. To debug the published module, set
+  `<MaterialAOTWasmDebug>true</MaterialAOTWasmDebug>` in your project, or pass
+  `-p:MaterialAOTWasmDebug=true` to a build, a run or a publish. This one switch
+  keeps the debug info and sets `StackTraceSupport` to true.
+  `<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` keeps the debug
+  info alone, without the stack-trace names.
 - `System.Console` writes nothing in this runtime. Use `Aot.Log` and
   `Aot.Error`, or keep a small shim.
 - Everything runs on one thread, on the event loop.

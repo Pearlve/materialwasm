@@ -8,7 +8,7 @@
         <div class="md-card md-card--outlined md-theme-card" style="margin-top: 22px">
             <div class="md-theme-label">
                 <strong>Requirements</strong>
-                <span>Use .NET SDK 11 for the .razor templates. The C# template works with .NET SDK 10 or 11. Install the wasm tools once. On Windows, run the publish script in Git Bash.</span>
+                <span>Use .NET SDK 11 for the .razor templates. The C# template works with .NET SDK 10 or 11. Install the wasm tools once.</span>
             </div>
             <pre class="md-code"><code>@Code("dotnet workload install wasm-tools")</code></pre>
 
@@ -19,6 +19,12 @@
             <pre class="md-code"><code>@Code("dotnet new install MaterialAOTWasm.Templates\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run")</code></pre>
 
             <div class="md-theme-label">
+                <strong>Debug with watch</strong>
+                <span>Add debug info, then restart the server after each change. dotnet watch does not hot reload the module; it does a full publish and restart.</span>
+            </div>
+            <pre class="md-code"><code>@Code("dotnet run --property:MaterialAOTWasmDebug=true\ndotnet watch --no-hot-reload run --property:MaterialAOTWasmDebug=true")</code></pre>
+
+            <div class="md-theme-label">
                 <strong>Choose a template</strong>
                 <span>mataotrazor makes a .razor page. matcontrols makes a .razor page whose controls come from one DLL. Install MaterialAOTWasm.Controls.Template before matcontrols.</span>
             </div>
@@ -26,9 +32,9 @@
 
             <div class="md-theme-label">
                 <strong>Publish to a folder</strong>
-                <span>publish.sh sets the Emscripten values and writes the static site to out/. serve.py serves it with the Wasm content type.</span>
+                <span>dotnet publish writes the static site to out/. Serve it with any static host that sends application/wasm.</span>
             </div>
-            <pre class="md-code"><code>@Code("bash publish.sh\npython serve.py")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet publish -c Release -o out")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Add to an existing C# app</strong>

@@ -37,7 +37,7 @@
              Exclude="..\MaterialAOTWasm.Templates\templates\matcontrols\bin\**;..\MaterialAOTWasm.Templates\templates\matcontrols\obj\**"
              Pack="true"
              PackagePath="content\templates\matcontrols\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Include="..\MaterialAOTWasm.Templates\templates\mataotrazor\appsettings.json;..\MaterialAOTWasm.Templates\templates\mataotrazor\appsettings.*.json;..\MaterialAOTWasm.Templates\templates\mataotrazor\nuget.config;..\MaterialAOTWasm.Templates\templates\mataotrazor\publish.sh;..\MaterialAOTWasm.Templates\templates\mataotrazor\serve.py;..\MaterialAOTWasm.Templates\templates\mataotrazor\settings.js"
+    <Content Include="..\MaterialAOTWasm.Templates\templates\mataotrazor\appsettings.json;..\MaterialAOTWasm.Templates\templates\mataotrazor\appsettings.*.json;..\MaterialAOTWasm.Templates\templates\mataotrazor\nuget.config;..\MaterialAOTWasm.Templates\templates\mataotrazor\settings.js"
              Pack="true"
              PackagePath="content\templates\matcontrols\"
              LinkBase="templates\matcontrols" />

@@ -64,21 +64,29 @@
           DestinationFolder="$(MaterialRazorWorkDir)\pass\%(RecursiveDir)" />
 
     <!--
-      The app's .razor files keep their folders in the pass, so a control lands in
-      the app's own namespace: a file in Components\Material\ becomes
-      <app>.Components.Material.<name>. The root namespace is the app's too.
+      The app's .razor files are not copied. The pass reads them where they are,
+      with Link set to their place in the app, so a control still lands in the
+      app's own namespace: a file in Components\Material\ becomes
+      <app>.Components.Material.<name>. The real path goes into the #line
+      directives of the C# the pass writes, so the debug line table names the
+      user's .razor file and a breakpoint opens that file.
     -->
     <ItemGroup>
-      <_MaterialRazorCopy Include="@(MaterialRazorFile)">
+      <_MaterialRazorSource Include="@(MaterialRazorFile)">
         <!-- A file from a control library names its own folder, so it lands in
              the namespace the page uses. A file of the app keeps its folder. -->
         <TargetPath Condition="'%(MaterialRazorFile.TargetPath)' != ''">%(MaterialRazorFile.TargetPath)</TargetPath>
         <TargetPath Condition="'%(MaterialRazorFile.TargetPath)' == ''">$([MSBuild]::MakeRelative($(MSBuildProjectDirectory), %(MaterialRazorFile.FullPath)))</TargetPath>
-      </_MaterialRazorCopy>
+      </_MaterialRazorSource>
     </ItemGroup>
 
-    <Copy SourceFiles="@(_MaterialRazorCopy)"
-          DestinationFiles="@(_MaterialRazorCopy->'$(MaterialRazorWorkDir)\pass\%(TargetPath)')" />
+    <!-- The list goes in a file beside the pass project, which imports it as it is. -->
+    <ItemGroup>
+      <_MaterialRazorSourceLine Include="    &lt;RazorComponent Include=&quot;%(_MaterialRazorSource.FullPath)&quot;&gt;&lt;Link&gt;%(_MaterialRazorSource.TargetPath)&lt;/Link&gt;&lt;/RazorComponent&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Sources.props"
+                      Overwrite="true"
+                      Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorSourceLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
 
     <!-- The generated C# is written again from scratch: a file that was renamed or
          left the project must not stay in the compile list with its old name. -->

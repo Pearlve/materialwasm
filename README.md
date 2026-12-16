@@ -139,12 +139,11 @@ To make a new app with every file it needs, use the template:
 dotnet new install MaterialAOTWasm.Templates
 dotnet new mataot -n MyApp
 cd MyApp
-bash publish.sh        # finds emscripten, then publish to out/
-python serve.py        # http://127.0.0.1:8123/
+dotnet run             # publishes and serves http://127.0.0.1:8123/
 ```
 
-The publish needs one script because emcc reads four values from its config
-file that the .NET SDK does not set. The package README shows the values.
+The package finds the Emscripten packs from `wasm-tools` and sets the linker
+values. `dotnet publish -c Release -o out` writes the static site.
 
 ## Quick start
 

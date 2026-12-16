@@ -13,8 +13,9 @@
 
     A fourth value, the DLLs a page names, comes in Refs.props beside this file.
 
-    The app also copies its .razor files beside this file, with their folders,
-    which is where the files below are read from.
+    The app's .razor files come in Sources.props beside this file, with their
+    real paths and a Link that gives their place in the app. The pass reads the
+    real files, so the #line directives name the user's source file.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -61,12 +62,15 @@
     <Compile Include="Env.cs" />
     <!-- The arguments of a details toggle, which the .razor rows name. -->
     <Compile Include="ToggleEventArgs.cs" />
-    <!--
-      The app's .razor files, copied beside this file with their folders. The
-      folder is kept, so a file's namespace follows its place in the app, and a
-      _Imports.razor tops up the files beside it and below it.
-    -->
-    <RazorComponent Include="**\*.razor" Exclude="bin\**;obj\**" />
   </ItemGroup>
+
+  <!--
+    The app's .razor files, as the app lists them in Sources.props. The Link
+    keeps each file's place in the app, so a file's namespace follows its
+    place in the app, and a _Imports.razor tops up the files beside it and
+    below it. The files stay where the user keeps them, so the C# the pass
+    writes names the real source file in its #line directives.
+  -->
+  <Import Project="Sources.props" Condition="Exists('Sources.props')" />
 
 </Project>

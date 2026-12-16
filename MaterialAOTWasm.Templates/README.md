@@ -37,19 +37,37 @@ dotnet new matcontrols -n MyApp
 dotnet run               # publishes, serves http://127.0.0.1:8123/ and opens it
 ```
 
-`dotnet run` publishes into `bin/Release/net10.0/browser-wasm/run` and serves
-that folder, so a change shows after a reload. Ctrl+C stops it. Add
+`dotnet run` publishes into `bin/<Configuration>/net10.0/browser-wasm/run` and
+serves that folder, so a change shows after a reload. Ctrl+C stops it. Add
 `-- --port 9000` for another port, or `-- --no-open` to keep the browser shut.
 
-To publish to a folder instead, use the script:
+To publish to a folder:
 
 ```bash
-bash publish.sh          # Git Bash on Windows, or bash on Linux
-python serve.py          # http://127.0.0.1:8123/
+dotnet publish -c Release -o out
 ```
 
-`publish.sh` finds emscripten in the .NET SDK packs, sets the four values emcc
-reads, and runs `dotnet publish -o out`. A failed publish exits non-zero.
+The package finds the Emscripten packs that `wasm-tools` installs and sets the
+linker values. Serve `out/` with any static server that sends `application/wasm`.
+
+## Run and debug
+
+Add debug info to the module with one switch. A breakpoint then opens the source
+file, and a stack trace keeps method names:
+
+```bash
+dotnet run --property:MaterialAOTWasmDebug=true
+```
+
+`dotnet watch` can rebuild and restart the server after a change, but the module
+has no hot reload. Use `--no-hot-reload` and the debug switch:
+
+```bash
+dotnet watch --no-hot-reload run --property:MaterialAOTWasmDebug=true
+```
+
+Each change does a full publish and restart, so it takes several seconds. Add
+`-- --no-open` to keep the browser shut.
 
 ## What is in the project
 
@@ -71,10 +89,9 @@ reads, and runs `dotnet publish -o out`. A failed publish exits non-zero.
   `settings.js` loads them before the page starts, and the page reads them with
   `Env.Get("API_URL")`. The page of the `.razor` templates shows the mode, the
   app name and the API address, so a new app starts with them. A local host
-  counts as development, and `MATERIAL_ENV=production bash publish.sh` makes a
-  production build.
-- `publish.sh`: the publish, with the emscripten values.
-- `serve.py`: a static server that sends `application/wasm`.
+  counts as development. To make the page production, set `window.MaterialMode`
+  to `"production"` in `index.html`, or set `window.MaterialEnv` before
+  `settings.js` runs.
 - `nuget.config`: adds the feed that holds the NativeAOT-LLVM release
   candidate.
 
@@ -83,4 +100,4 @@ reads, and runs `dotnet publish -o out`. A failed publish exits non-zero.
 - .NET SDK 10 or 11. The .razor template builds with C# 15, so use SDK 11 for
   it.
 - The wasm tools, which bring emscripten: `dotnet workload install wasm-tools`.
-- On Windows, Git Bash, because `publish.sh` is a shell script.
+- You do not need Git Bash or Python.
