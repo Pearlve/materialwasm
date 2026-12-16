@@ -435,6 +435,8 @@ internal static class DomBackend
 
     internal static void ScrollTop() { }
 
+    internal static string Hash() => string.Empty;
+
     internal static void SetTheme(string theme) { }
 
     internal static void SetAccent(string accent) { }

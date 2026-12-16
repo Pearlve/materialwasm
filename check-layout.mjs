@@ -26,11 +26,13 @@ const sites = [
   {
     name: 'Razor',
     page: 'MaterialAotRazorSite/out',
+    hash: '#control-table',
     ready: "!!document.querySelector('#app .md-catalog__card') && document.querySelectorAll('#app *').length > 1000",
   },
   {
     name: 'C#',
     page: 'MaterialAOTSite/out',
+    hash: '#control-table',
     ready: "document.querySelectorAll('#app .md-table').length > 0 && document.querySelectorAll('#app *').length > 500",
   },
 ];
@@ -324,7 +326,7 @@ async function main() {
 
       for (const site of sites) {
         const label = site.name + ' ' + width + 'px';
-        await send('Page.navigate', { url: site.base });
+        await send('Page.navigate', { url: site.base + site.hash });
         const ready = await waitUntil(evaluate, site.ready, 30000);
         if (!ready) {
           check(label + ' loads', false, 'the page did not finish loading in 30 s');

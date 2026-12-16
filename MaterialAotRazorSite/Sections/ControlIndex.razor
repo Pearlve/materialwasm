@@ -1,0 +1,22 @@
+@* The control index: every control in one place, with a link to its own page. *@
+<Section Id="components" ClassName="md-doc-page">
+    <Container>
+        <div class="md-section-head">
+            <p class="md-eyebrow">Component index</p>
+            <h2>Every control has its own page</h2>
+            <p>Pick a control to open its live preview, its markup and its API. Use the search box in the drawer to find one faster.</p>
+        </div>
+        <div class="md-index-grid">
+            @foreach (var card in ControlCards.All)
+            {
+                <a class="md-index-card" href="#control-@card.Id">
+                    <span class="md-icon md-index-card__icon">@SiteInfo.Icon(SiteInfo.IconName(card.Id))</span>
+                    <span class="md-index-card__body">
+                        <span class="md-index-card__name">@card.Name</span>
+                        <span class="md-index-card__desc">@card.Description</span>
+                    </span>
+                </a>
+            }
+        </div>
+    </Container>
+</Section>

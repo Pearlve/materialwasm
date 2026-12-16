@@ -30,7 +30,7 @@
 
     <NavigationDrawer Open="@_drawer" OnClose="CloseDrawer">
         <Header>
-            <a class="md-logo md-logo--drawer" href="#overview">
+            <a class="md-logo md-logo--drawer" href="#overview" @onclick="CloseDrawer">
                 <span class="md-logo__mark">@Icons.Grid</span>
                 <span class="md-logo__text">
                     <span class="md-logo__name">MaterialWasm</span>
@@ -38,40 +38,52 @@
                 </span>
             </a>
             <span class="md-pill md-pill--primary">v1.0 · Material 3</span>
+            <SearchBar Placeholder="Search controls" Icon="Icons.Search" ClearIcon="Icons.Close"
+                       Value="@_query" ValueChanged="SearchChanged" />
         </Header>
         <Items>
             <span class="md-drawer__section">Explore</span>
-            <a class="md-nav-item md-nav-item--active" href="#overview">
+            <a class="md-nav-item md-nav-item--active" href="#overview" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Home</span>
                 <span class="md-nav-item__label">Overview</span>
             </a>
-            <a class="md-nav-item" href="#components">
+            <a class="md-nav-item" href="#components" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Grid</span>
                 <span class="md-nav-item__label">Components</span>
             </a>
-            <a class="md-nav-item" href="#forms">
+            <a class="md-nav-item" href="#forms" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
                 <span class="md-nav-item__label">Forms</span>
             </a>
-            <a class="md-nav-item" href="#data">
+            <a class="md-nav-item" href="#data" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.List</span>
                 <span class="md-nav-item__label">Data display</span>
             </a>
-            <a class="md-nav-item" href="#theming">
+            <a class="md-nav-item" href="#theming" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Star</span>
                 <span class="md-nav-item__label">Theming</span>
             </a>
 
             @foreach (var group in SiteInfo.Groups)
             {
-                <span class="md-drawer__section">@group</span>
-                @foreach (var control in SiteInfo.InGroup(group))
+                if (SiteInfo.GroupMatches(group, _query))
                 {
-                    <a class="md-nav-item" href="#control-@control.Id">
-                        <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
-                        <span class="md-nav-item__label">@control.Name</span>
-                    </a>
+                    <span class="md-drawer__section">@group</span>
+                    @foreach (var control in SiteInfo.InGroup(group))
+                    {
+                        if (SiteInfo.Matches(control.Name, control.Id, group, _query))
+                        {
+                            <a class="md-nav-item" href="#control-@control.Id" @onclick="CloseDrawer">
+                                <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
+                                <span class="md-nav-item__label">@control.Name</span>
+                            </a>
+                        }
+                    }
                 }
+            }
+            @if (!SiteInfo.AnyMatches(_query))
+            {
+                <span class="md-drawer__empty">No controls match.</span>
             }
 
             <span class="md-drawer__section">Resources</span>
@@ -92,18 +104,17 @@
 
     <main class="md-main">
         <HeroSection />
-        <div id="components">
-            <ActionsSection />
-            <LayoutSection />
-            <InputsSection />
-            <ChoiceSection />
-            <FeedbackSection />
-            <DataSection />
-            <NavigationSection />
-            <ControlCards />
-        </div>
+        <ControlIndex />
+        <ControlCards />
         <FormsSection />
+        <DataSection />
         <ThemingSection />
+        <ActionsSection />
+        <LayoutSection />
+        <InputsSection />
+        <ChoiceSection />
+        <FeedbackSection />
+        <NavigationSection />
     </main>
 
     <SiteFooter />
@@ -112,10 +123,13 @@
 @code {
     private bool _drawer;
     private string _mode = "light";
+    private string _query = string.Empty;
 
     private void OpenDrawer(MouseEventArgs args) => _drawer = true;
 
     private void CloseDrawer(MouseEventArgs args) => _drawer = false;
+
+    private void SearchChanged(string value) => _query = value;
 
     /// <summary>The same call the C# page makes, so both pages switch alike.</summary>
     private void ToggleTheme(MouseEventArgs args)

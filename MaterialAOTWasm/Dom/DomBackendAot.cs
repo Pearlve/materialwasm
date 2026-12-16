@@ -568,6 +568,12 @@ internal static unsafe class DomBackend
 
     public static void ScrollTop() => DomScrollTop();
 
+    public static string Hash()
+    {
+        var text = Read(DomHash());
+        return Resolve(text, DomNeeded(), () => Read(DomHash()));
+    }
+
     public static void SetTitle(string title)
     {
         var a = Utf8(title);
@@ -674,6 +680,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_validate")] private static extern int DomValidate(int form);
     [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);
     [DllImport(Library, EntryPoint = "dom_scrollTop")] private static extern void DomScrollTop();
+    [DllImport(Library, EntryPoint = "dom_hash")] private static extern byte* DomHash();
     [DllImport(Library, EntryPoint = "dom_setTitle")] private static extern void DomSetTitle(byte* title);
     [DllImport(Library, EntryPoint = "dom_copyText")] private static extern int DomCopyText(byte* text);
 

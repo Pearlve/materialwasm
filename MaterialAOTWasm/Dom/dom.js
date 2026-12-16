@@ -1316,6 +1316,11 @@ mergeInto(LibraryManager.library, {
     window.scrollTo({ top: 0, behavior: "smooth" });
   },
 
+  dom_hash__deps: ["$domWrite"],
+  dom_hash: function () {
+    return domWrite(globalThis.location ? globalThis.location.hash || "" : "");
+  },
+
   // Copies text to the clipboard. A hidden textarea works without a secure
   // context, so it is tried first; the async API is the fallback.
   dom_copyText: function (textPtr) {

@@ -6,7 +6,7 @@ internal static class ThemingSection
 {
     public static DomNode Create()
     {
-        var section = new Section("theming");
+        var section = new Section("theming", "md-doc-page");
         var container = Container.Create();
         container.Add(Ui.SectionHead(
             "Theming",

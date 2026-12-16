@@ -6,7 +6,7 @@ internal static class Overview
 {
     public static DomNode Create()
     {
-        var section = new Section("overview", "md-hero");
+        var section = new Section("overview", "md-hero md-doc-page");
         var grid = Container.Create("md-hero__grid");
         grid.Add(Copy());
         grid.Add(Visual());
@@ -36,7 +36,11 @@ internal static class Overview
             "A complete Material 3 component library for C#, compiled ahead of time: buttons, fields, navigation, dialogs, data tables and theming. Compose it in C#, and ship a single wasm module."));
 
         var actions = Dom.Div("md-hero__actions");
-        actions.Add(new Button("Explore components", ButtonVariant.Filled, () => Dom.ScrollTo("components"), "widgets").Large().Root);
+        var explore = Dom.Create("a", "md-button md-button--filled md-button--large");
+        explore.SetAttr("href", "#components");
+        explore.Add(Icons.Create("widgets", "md-icon md-button__icon"));
+        explore.Add(Dom.Span("md-button__label", "Explore components"));
+        actions.Add(explore);
 
         var docs = Dom.Create("a", "md-button md-button--outlined md-button--large");
         docs.SetAttr("href", "https://github.com/Pearlve/materialwasm")

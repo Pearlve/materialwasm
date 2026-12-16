@@ -3,7 +3,7 @@
    page. The API tab lists the [Parameter] properties of the .razor control, as
    the control library declares them; a card for a C#-only control has no API
    tab. *@
-<div class="md-card md-card--outlined md-catalog__card@(ApiSpan)" id="control-@Id">
+<div class="md-card md-card--outlined md-catalog__card@(ApiSpan)">
     <div class="md-specimen__head">
         <span class="md-specimen__title">@Name</span>
         <p class="md-specimen__desc">@Description</p>
@@ -44,15 +44,15 @@
                                 @foreach (var row in table.Rows)
                                 {
                                     <tr>
-                                        <td><code class="md-code-inline">@row.Name</code></td>
-                                        <td><code class="md-code-inline">@row.Type</code></td>
-                                        <td>
+                                        <td data-label="Name"><code class="md-code-inline">@row.Name</code></td>
+                                        <td data-label="Type"><code class="md-code-inline">@row.Type</code></td>
+                                        <td data-label="Default">
                                             @if (row.Default.Length > 0)
                                             {
                                                 <code class="md-code-inline">@row.Default</code>
                                             }
                                         </td>
-                                        <td>@row.Description</td>
+                                        <td data-label="Description">@row.Description</td>
                                     </tr>
                                 }
                             </tbody>

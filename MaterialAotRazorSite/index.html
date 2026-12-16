@@ -5,6 +5,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MaterialWasm .razor site</title>
     <link rel="stylesheet" href="./material.css" />
+    <script>
+        // Shows one doc page at a time, based on the URL hash. The pages render
+        // later from WebAssembly, so a watch applies the route as nodes arrive.
+        (function () {
+            var frame = 0;
+            function apply() {
+                frame = 0;
+                var raw = location.hash.slice(1);
+                var hash = raw;
+                try { hash = decodeURIComponent(raw); } catch (e) {}
+                var pages = document.querySelectorAll(".md-doc-page");
+                var found = null;
+                if (hash) {
+                    for (var i = 0; i < pages.length; i++) {
+                        if (pages[i].id === hash) { found = pages[i]; break; }
+                    }
+                }
+                if (!found) found = document.getElementById("overview");
+                for (var j = 0; j < pages.length; j++) {
+                    pages[j].classList.toggle("md-doc-page--active", pages[j] === found);
+                }
+            }
+            function schedule() {
+                if (!frame) frame = requestAnimationFrame(apply);
+            }
+            window.addEventListener("hashchange", function () {
+                apply();
+                var raw = location.hash.slice(1);
+                var hash = raw;
+                try { hash = decodeURIComponent(raw); } catch (e) {}
+                var target = hash && document.getElementById(hash);
+                if (target) target.scrollIntoView({ block: "start" });
+            });
+            new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+            if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
+            else apply();
+        })();
+    </script>
 </head>
 <body style="margin: 0;">
     <div id="app"></div>

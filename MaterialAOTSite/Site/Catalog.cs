@@ -38,10 +38,11 @@ internal static class Catalog
     /// </summary>
     private static Action<string>? Flush;
 
-    /// <summary>Adds one drawer item per control, under its own heading.</summary>
-    public static void AddToDrawer(NavigationDrawer drawer)
+    /// <summary>Adds one drawer item per control, under its own heading, and returns the filter of the search box.</summary>
+    public static Action<string> AddToDrawer(NavigationDrawer drawer)
     {
-        drawer.AddSection("Controls");
+        var heading = drawer.AddSection("Controls");
+        var links = new List<(DomNode Item, string Name, string Id)>();
 
         foreach (var entry in Entries)
         {
@@ -60,45 +61,102 @@ internal static class Catalog
                 Pending.Add(id);
                 Flush?.Invoke(id);
             });
+            links.Add((item, entry.Name, entry.Id));
         }
+
+        var empty = Dom.Create("span", "md-drawer__empty", "No controls match.");
+        empty.SetAttr("hidden", string.Empty);
+        drawer.Items.Add(empty);
+
+        return query =>
+        {
+            var text = query.Trim();
+            var shown = 0;
+            foreach (var link in links)
+            {
+                var match = text.Length == 0
+                    || link.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+                    || link.Id.Contains(text, StringComparison.OrdinalIgnoreCase);
+                link.Item.SetAttr("hidden", match ? null : string.Empty);
+                if (match) shown++;
+            }
+
+            heading.SetAttr("hidden", shown == 0 ? string.Empty : null);
+            empty.SetAttr("hidden", shown > 0 ? string.Empty : null);
+        };
     }
 
-    /// <summary>The cards, with a preview tab and a code tab each.</summary>
-    public static DomNode Create()
+    /// <summary>The control index: every control links to its own page.</summary>
+    public static DomNode CreateIndex()
     {
+        var section = new Section("components", "md-doc-page");
         var container = Container.Create();
 
         var head = Dom.Div("md-section-head");
         var label = Dom.Span("md-eyebrow");
         label.Add(Icons.Create("list"));
-        label.Add(Dom.Span(string.Empty, "Control list"));
+        label.Add(Dom.Span(string.Empty, "Component index"));
         head.Add(label);
-        head.Add(Dom.Create("h2", "md-headline", "One card per control group."));
+        head.Add(Dom.Create("h2", "md-headline", "Every control has its own page"));
         head.Add(Dom.Paragraph(
             "md-lead",
-            "Pick a control group in the list on the left to jump to its card. The first tab shows the live controls, and the second shows the C# that makes them. A group builds when you open its card, so the page starts with less work."));
+            "Pick a control to open its live preview, its markup and its C# code. Use the search box in the drawer to find one faster."));
         container.Add(head);
 
-        var grid = Dom.Div("md-showcase");
+        var grid = Dom.Div("md-index-grid");
+        foreach (var entry in Entries)
+        {
+            var link = Dom.Create("a", "md-index-card");
+            link.SetAttr("href", "#control-" + entry.Id);
+            var id = entry.Id;
+            link.On("click", () =>
+            {
+                if (Builders.TryGetValue(id, out var build)) build();
+            });
+            link.Add(Icons.Create(entry.Icon, "md-icon md-index-card__icon"));
+            var body = Dom.Div("md-index-card__body");
+            body.Add(Dom.Span("md-index-card__name", entry.Name));
+            body.Add(Dom.Span("md-index-card__desc", entry.Description));
+            link.Add(body);
+            grid.Add(link);
+        }
         container.Add(grid);
 
-        // The cards arrive in small batches after the first paint, so the page
-        // shows its heading and the drawer before the 103 group cards exist. Dom.After
-        // is the same call in both back ends.
+        section.Add(container);
+        return section.Root;
+    }
+
+    /// <summary>One page per control, with a preview tab and a code tab each.</summary>
+    public static DomNode Create()
+    {
+        var pages = Dom.Div("md-doc-pages");
+
+        // The pages arrive in small batches after the first paint, so the page
+        // shows its overview and the drawer before the 103 control pages exist.
+        // Dom.After is the same call in both back ends.
         var entries = Entries;
         var next = 0;
 
         void BuildOne()
         {
             var entry = entries[next++];
-            grid.Add(Card(entry));
+            var page = new Section("control-" + entry.Id, "md-doc-page md-doc-page--control");
+            var container = Container.Create();
+            container.Add(Card(entry));
+            page.Add(container);
+            pages.Add(page.Root);
 
-            // A click that came before this card: build it now, and go to it,
+            // A click that came before this page: build it now, and go to it,
             // because the browser found no target at click time.
             if (Pending.Remove(entry.Id))
             {
                 if (Builders.TryGetValue(entry.Id, out var build)) build();
                 Dom.ScrollTo("control-" + entry.Id);
+            }
+            else if (Dom.CurrentHash() == "#control-" + entry.Id && Builders.TryGetValue(entry.Id, out var eager))
+            {
+                // A direct link to this control: build its preview now.
+                eager();
             }
         }
 
@@ -109,7 +167,7 @@ internal static class Catalog
             if (next < entries.Length) Dom.After(1, Batch);
         }
 
-        // A click on a card that is not there yet builds the cards up to it.
+        // A click on a page that is not there yet builds the pages up to it.
         Flush = id =>
         {
             var target = Array.FindIndex(entries, e => e.Id == id);
@@ -118,13 +176,12 @@ internal static class Catalog
         };
 
         Dom.After(1, Batch);
-        return container;
+        return pages;
     }
 
     private static DomNode Card(Entry entry)
     {
         var card = Ui.Specimen(entry.Icon, entry.Name, entry.Description, wide: true);
-        card.Id("control-" + entry.Id);
         card.Root.Class("md-catalog__card");
 
         // The preview waits for the first open. A page of 103 live groups
@@ -511,11 +568,11 @@ page.Add(rows);"),
 form.OnSubmit(() => model.Validate());"),
 
         new Entry("grid", "grid_view", "Grid and Grid item",
-            "A twelve-column grid and its cells. Grid holds the cells; each Grid item takes columns at each screen width, from xs to xxl.",
+            "A twelve-column grid and its cells. Grid holds the cells; each Grid item takes columns at each screen width, from xs to xxl. CSS applies the breakpoints when the layout width changes.",
             () => GridSpecimen(),
             @"var grid = new Grid(3);
-grid.Add(new GridItem(first.Root).Xs(12).Sm(6));
-grid.Add(new GridItem(second.Root).Xs(12).Sm(6));
+grid.Add(new GridItem(first.Root).Xs(12).Sm(6).Md(4).Lg(3).Xl(2).Xxl(1));
+grid.Add(new GridItem(second.Root).Xs(12).Sm(6).Md(4).Lg(3).Xl(2).Xxl(1));
 page.Add(grid.Root);"),
 
         new Entry("hide", "visibility_off", "Hide",
@@ -735,7 +792,10 @@ page.Add(plan.Root);"),
         new Entry("side-sheet", "view_sidebar", "Side sheet",
             "A panel that slides in from one side.",
             () => Sheet(),
-            @"var sheet = new SideSheet(""Filters"", body)
+            @"var sheet = new SideSheet(
+    ""Filters"", body,
+    new DialogAction(""Cancel""),
+    new DialogAction(""Apply"", () => Ui.Notify(""Filters applied.""), primary: true))
     .Side(SheetSide.Start);
 page.Add(sheet.Root);
 sheet.Open();"),
@@ -822,7 +882,7 @@ page.Add(steps.Root);"),
 page.Add(density.Root);"),
 
         new Entry("table", "table_chart", "Table and Row details",
-            "A table with a header row, rows of text or nodes, and a detail row under one row.",
+            "A table with a header row, rows of text or nodes, and a detail row under one row. At xs width each row stacks its cells one below the other; wider widths show a normal table.",
             () => RowDetailsPreview(),
             @"var table = new Table(""Package"", ""Owner"");
 var row = table.AddRow(""materialwasm"", ""Ada"");
@@ -991,8 +1051,8 @@ page.Add(note);"),
     private static DomNode GridSpecimen()
     {
         var grid = new Grid(3);
-        grid.Add(new GridItem(new Card(CardVariant.Filled).Title("First cell").Root).Xs(12).Sm(6));
-        grid.Add(new GridItem(new Card(CardVariant.Outlined).Title("Second cell").Root).Xs(12).Sm(6));
+        grid.Add(new GridItem(new Card(CardVariant.Filled).Title("First cell").Root).Xs(12).Sm(6).Md(4).Lg(3).Xl(2).Xxl(1));
+        grid.Add(new GridItem(new Card(CardVariant.Outlined).Title("Second cell").Root).Xs(12).Sm(6).Md(4).Lg(3).Xl(2).Xxl(1));
         return grid.Root;
     }
 

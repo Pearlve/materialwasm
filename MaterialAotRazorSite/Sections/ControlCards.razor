@@ -1,30 +1,32 @@
-@* One card for each control group, in the same order as the C# page: its name,
+@* One page for each control group, in the same order as the C# page: its name,
    a line about it, the markup that puts the group on a page, and the API of the
    controls. Controls that only work together share one card, such as Grid and
-   Grid item. The live control is in the section above. *@
-<div class="md-showcase">
-    @foreach (var card in All)
-    {
-        <CardTabs Id="@card.Id" Name="@card.Name" Description="@card.Description" Snippet="@card.Code" Controls="@card.Controls" />
-    }
-</div>
+   Grid item. *@
+@foreach (var card in All)
+{
+    <section class="md-section md-doc-page md-doc-page--control" id="control-@card.Id">
+        <div class="md-container">
+            <CardTabs Id="@card.Id" Name="@card.Name" Description="@card.Description" Snippet="@card.Code" Controls="@card.Controls" />
+        </div>
+    </section>
+}
 
 @code {
     /// <summary>One control group: its card id, its name, a line about it, its markup, and its controls.</summary>
     public sealed record Card(string Id, string Name, string Description, string Code, string[]? Controls = null);
 
-    private static readonly Card[] All =
+    public static readonly Card[] All =
     {
         new("accordion", "Accordion", "A titled section that opens and closes.", "<Accordion Title=\"Title\" Open=\"true\" />"),
         new("alert", "Alert", "A highlighted message inside the page.", "<Alert Title=\"Title\" Message=\"Message\" />"),
         new("anchor-bar", "Anchor bar", "A short row of links to parts of one page.", "<AnchorBar Label=\"Save\" />"),
-        new("app-shell", "App shell", "A top bar, an optional rail and the page content.", "<AppShell Flush=\"true\" Demo=\"true\" />"),
+        new("app-shell", "App shell", "A top bar, an optional rail and the page content.", "<AppShell Demo=\"true\">\n    <TopBar>\n        <TopAppBar Title=\"Shell\" MenuIcon=\"Icons.Menu\" />\n    </TopBar>\n    <ChildContent>\n        <p class=\"md-text\">The content sits here.</p>\n    </ChildContent>\n</AppShell>"),
         new("autocomplete", "Autocomplete", "A text field that suggests options as the user types.", "<Autocomplete Label=\"Save\" Multi=\"true\" />"),
         new("avatar", "Avatar", "One or two letters, or an icon, for a person.", "<Avatar Initials=\"Text\" />"),
-        new("badge", "Badge", "A small count on the corner of a control.", "<Badge Text=\"Text\" />"),
+        new("badge", "Badge", "A small count on the corner of a control.", "<Badge Text=\"3\">\n    <Button Variant=\"text\">Inbox</Button>\n</Badge>"),
         new("banner", "Banner", "A full-width message at the top of a page.", "<Banner Title=\"Title\" Message=\"Message\" />"),
-        new("bottom-app-bar", "Bottom app bar", "A bar at the bottom edge with up to five actions.", "<BottomAppBar />"),
-        new("bottom-sheet", "Bottom sheet", "A panel that rises from the bottom edge for one decision.", "<BottomSheet Title=\"Title\" Open=\"true\" />"),
+        new("bottom-app-bar", "Bottom app bar", "A bar at the bottom edge with up to five actions.", "<BottomAppBar>\n    <Actions>\n        <button class=\"md-icon-button md-bottom-app-bar__action\" type=\"button\" aria-label=\"Home\">@Icons.Home</button>\n        <button class=\"md-icon-button md-bottom-app-bar__action\" type=\"button\" aria-label=\"Mail\">@Icons.Mail</button>\n    </Actions>\n</BottomAppBar>"),
+        new("bottom-sheet", "Bottom sheet", "A panel that rises from the bottom edge for one decision.", "<BottomSheet Title=\"Share\" Open=\"true\">\n    <ChildContent>\n        <p class=\"md-text\">Send the link to a teammate.</p>\n    </ChildContent>\n    <Actions>\n        <DialogAction Label=\"Done\" Primary=\"true\" />\n    </Actions>\n</BottomSheet>"),
         new("breadcrumbs", "Breadcrumbs", "The path back to the page that a visitor came from.", "<Breadcrumbs Label=\"Save\" />"),
         new("button", "Button", "Five emphasis levels. A click calls the handler you give it.", "<Button Variant=\"filled\" Type=\"button\" />"),
         new("button-group", "Button group", "A row of buttons joined at the edges with one shared variant and size.", "<ButtonGroup>\n    <Button Label=\"Save\" Variant=\"outlined\" />\n    <Button Label=\"Publish\" Variant=\"outlined\" />\n</ButtonGroup>"),
@@ -33,7 +35,7 @@
         new("carousel", "Carousel", "Slides with previous and next controls.", "<Carousel ShowControls=\"true\" />"),
         new("checkbox", "Checkbox", "One item that is on or off.", "<Checkbox Label=\"Save\" Value=\"true\" />"),
         new("chip", "Chip", "A small label. It can filter, and it can be removed.", "<Chip Label=\"Save\" Selected=\"true\" />"),
-        new("chip-set", "Chip set", "A wrapping row of chips that keeps one active choice.", "<ChipSet />"),
+        new("chip-set", "Chip set", "A wrapping row of chips that keeps one active choice.", "<ChipSet>\n    <Chip Label=\"Design\" Filter=\"true\" Selected=\"true\" />\n    <Chip Label=\"Code\" Filter=\"true\" />\n</ChipSet>"),
         new("circular-progress", "Circular progress", "A ring that shows that work is running.", "<CircularProgress Label=\"Save\" />"),
         new("cluster", "Cluster", "A row that wraps its children on a narrow page.", "<Cluster Gap=\"Text\" />"),
         new("collapse", "Collapse", "A panel that opens and closes with a slide.", "<Collapse Expanded=\"true\">Text</Collapse>"),
@@ -53,18 +55,18 @@
         new("error-provider", "Error provider", "One error line per control that you name.", "var errors = new ErrorProvider();\npage.Add(tags.Root);\npage.Add(errors.Root);\nerrors.SetError(tags.Root, tags.Values.Length == 0 ? \"Add a tag.\" : null);"),
         new("expansion-card", "Expansion card", "A card that opens to show more content.", "<ExpansionCard Title=\"Title\" Expanded=\"true\" />"),
         new("fab", "Floating action button", "The main action of a page, with an optional label.", "<Fab Size=\"small\" Bottom=\"true\" />"),
-        new("field", "Field", "A label and a helper or error line around any control.", "<Field Label=\"Work address\">Text</Field>"),
+        new("field", "Field", "A label and a helper or error line around any control.", "<Field Label=\"Notifications\" Supporting=\"You can change this later.\">\n    <Switch Label=\"Email alerts\" Value=\"true\" />\n</Field>"),
         new("file-field", "File field", "A field that takes one or more files.", "<FileField Label=\"Work email\" Accept=\"image/*\" />"),
         new("for-each", "Keyed list", "One row per item. A filter or a sort keeps the rows that stay.", "var items = new Signal<string[]>(names);\nvar rows = Dom.Div(\"md-list\");\nvar list = new ForEach<string>(rows, items, name => name, name => new ListItem(name).Root);\nitems.Set(picked);      // the rows that stay keep their nodes\npage.Add(rows);"),
-        new("form-model", "Form model", "Two-way binding between one model object and the fields.", "<MaterialForm NoValidate=\"true\" />"),
-        new("grid", "Grid and Grid item", "A twelve-column grid and its cells. Grid holds the cells; each Grid item takes columns at each screen width, from xs to xxl.", "<Grid Spacing=\"2\">\n    <GridItem xs=\"12\" sm=\"6\">\n        <p class=\"md-text\">First cell</p>\n    </GridItem>\n    <GridItem xs=\"12\" sm=\"6\">\n        <p class=\"md-text\">Second cell</p>\n    </GridItem>\n</Grid>", new[] { "Grid", "GridItem" }),
+        new("form-model", "Form model", "Two-way binding between one model object and the fields.", "<MaterialForm Id=\"profile-form\">\n    <TextField Label=\"Full name\" />\n    <TextField Label=\"Work email\" Type=\"email\" />\n</MaterialForm>"),
+        new("grid", "Grid and Grid item", "A twelve-column grid and its cells. Grid holds the cells; each Grid item takes columns at each screen width, from xs to xxl. CSS applies the breakpoints when the layout width changes.", "<Grid Spacing=\"2\">\n    <GridItem xs=\"12\" sm=\"6\" md=\"4\" lg=\"3\" xl=\"2\" xxl=\"1\">\n        <p class=\"md-text\">First cell</p>\n    </GridItem>\n    <GridItem xs=\"12\" sm=\"6\" md=\"4\" lg=\"3\" xl=\"2\" xxl=\"1\">\n        <p class=\"md-text\">Second cell</p>\n    </GridItem>\n</Grid>", new[] { "Grid", "GridItem" }),
         new("hide", "Hide", "Hides a node above or below one breakpoint. No JavaScript.", "<Hide Mode=\"dark\" Breakpoint=\"Text\" />"),
         new("icon-button", "Icon button", "A round button with an icon and a name for screen readers.", "<IconButton Label=\"Save\" Variant=\"filled\" />"),
         new("linear-progress", "Linear progress", "A bar that shows how much is done, or that work is running.", "<LinearProgress Indeterminate=\"true\" />"),
         new("masked-field", "Masked field", "A field that keeps text in one shape, such as a phone number.", "<MaskedField Label=\"Work email\" Pattern=\"###-###-####\" />"),
-        new("material-form", "Form", "A form that groups fields and runs one submit handler.", "<Form OnSubmit=\"Submit\">Text</Form>"),
+        new("material-form", "Form", "A form that groups fields and runs one submit handler.", "<Form OnSubmit=\"Submit\">\n    <TextField Label=\"Full name\" />\n    <Button Label=\"Send\" Type=\"submit\" />\n</Form>"),
         new("material-list", "List and List item", "Rows with a headline, a supporting line and an icon. A List holds List item rows; each row can be pressed.", "<MaterialList>\n    <ListItem\n        Headline=\"Deploy the site\"\n        Supporting=\"Two minutes\"\n        LeadingIcon=\"Icons.Play\" />\n    <ListItem\n        Headline=\"Check the logs\"\n        Supporting=\"No errors\"\n        LeadingIcon=\"Icons.List\" />\n</MaterialList>", new[] { "MaterialList", "ListItem" }),
-        new("menu", "Menu", "A list of actions under one trigger.", "<Menu Open=\"true\" />"),
+        new("menu", "Menu", "A list of actions under one trigger.", "<Menu Open=\"true\">\n    <Trigger>\n        <Button Variant=\"outlined\">Actions</Button>\n    </Trigger>\n    <ChildContent>\n        <button class=\"md-menu__item\" type=\"button\">Rename</button>\n        <button class=\"md-menu__item\" type=\"button\">Delete</button>\n    </ChildContent>\n</Menu>"),
         new("motion", "Motion", "Fades a node in when it first appears.", "page.Add(Motion.FadeUp(card.Root, 40));"),
         new("nav-menu", "Nav menu", "A vertical list of links, with optional groups that open and close.", "<NavMenu Title=\"Workspace\" />"),
         new("navigation-bar", "Navigation bar", "The bottom bar of a phone layout, with three to five items.", "<NavigationBar Label=\"Save\" />"),
@@ -74,7 +76,7 @@
         new("otp-field", "One-time code field", "Boxes for a short code, one digit in each.", "<OtpField Label=\"Work email\" Error=\"true\" />"),
         new("pagination", "Pagination", "Pages of a long list, with the current page marked.", "<Pagination />"),
         new("paper", "Paper", "A plain surface panel with padding for one group of content.", "<Paper />"),
-        new("popover", "Popover", "A small panel that opens from one node.", "<Popover Open=\"true\" />"),
+        new("popover", "Popover", "A small panel that opens from one node.", "<Popover Open=\"true\">\n    <Anchor>\n        <Button Variant=\"text\">Show the panel</Button>\n    </Anchor>\n    <Panel>\n        <p class=\"md-text\">A panel under the anchor.</p>\n    </Panel>\n</Popover>"),
         new("progress-button", "Progress button", "A button that shows a spinner while its work runs.", "<ProgressButton Label=\"Save\" Variant=\"filled\" />"),
         new("radio-group", "Radio group", "One choice out of a short list.", "<RadioGroup Name=\"Name\" />"),
         new("range-slider", "Range slider", "Two handles for the low and the high end of a range.", "<RangeSlider Label=\"Save\" Suffix=\"%\" />"),
@@ -88,19 +90,19 @@
         new("segmented", "Segmented button", "Two to five short choices in one row.", "<Segmented />"),
         new("select-field", "Select field", "A list of options with one choice.", "<SelectField Label=\"Region\" Variant=\"filled\" />"),
         new("show", "Show", "Shows a node above or below one breakpoint. No JavaScript.", "<Show Mode=\"dark\" Breakpoint=\"Text\" />"),
-        new("side-sheet", "Side sheet", "A panel that slides in from one side.", "<SideSheet Title=\"Title\" Side=\"Text\" />"),
+        new("side-sheet", "Side sheet", "A panel that slides in from one side.", "<SideSheet Title=\"Filters\" Side=\"end\" Open=\"true\">\n    <ChildContent>\n        <p class=\"md-text\">Pick the rows the table shows.</p>\n    </ChildContent>\n    <Actions>\n        <DialogAction Label=\"Apply\" Primary=\"true\" />\n    </Actions>\n</SideSheet>"),
         new("skeleton", "Skeleton", "A placeholder that shimmers while content loads.", "<Skeleton Shape=\"Text\" />"),
         new("slider", "Slider", "A number in a range, with a readout.", "<Slider Label=\"Save\" Suffix=\"%\" />"),
         new("snackbar", "Snackbar", "A short message at the bottom of the page, with one action.", "<Snackbar Message=\"Message\" Open=\"true\" />"),
         new("spacer", "Spacer", "A gap that fills the free space in a row or a stack.", "<Spacer />"),
         new("speed-dial", "Speed dial", "A FAB that opens a short list of actions.", "<SpeedDial Label=\"Save\" Size=\"small\" />"),
         new("split-button", "Split button", "A main action and a menu of more actions.", "<SplitButton Label=\"Save\" Variant=\"filled\" />"),
-        new("split-pane", "Split pane", "Two panes side by side that stack on a narrow page.", "<SplitPane />"),
+        new("split-pane", "Split pane", "Two panes side by side that stack on a narrow page.", "<SplitPane Ratio=\"0.4\">\n    <Start>\n        <div class=\"md-text\">Start pane</div>\n    </Start>\n    <End>\n        <div class=\"md-text\">End pane</div>\n    </End>\n</SplitPane>"),
         new("stack", "Stack", "A group with one gap between its children.", "<Stack Direction=\"Text\" Gap=\"Text\" />"),
         new("stat", "Stat", "A big number with a label and a trend.", "<Stat Label=\"Save\" Value=\"Value\" />"),
         new("stepper", "Stepper", "The steps of one job, with the current step marked.", "<Stepper />"),
         new("switch", "Switch", "One setting that is on or off, and reports the change.", "<Switch Label=\"Save\" Value=\"true\" />"),
-        new("table", "Table and Row details", "A table with a header row, rows of text or nodes, and a detail row under one row.", "<div class=\"md-table-wrap\">\n    <table class=\"md-table\">\n        <thead>\n            <tr>\n                <th scope=\"col\">Name</th>\n                <th scope=\"col\">Status</th>\n            </tr>\n        </thead>\n        <tbody>\n            <tr class=\"md-table__row\">\n                <td>api-1</td>\n                <td>Healthy</td>\n            </tr>\n            <RowDetails Columns=\"2\" Expanded=\"true\">\n                <p class=\"md-text\">Two deploys today, no restarts.</p>\n            </RowDetails>\n        </tbody>\n    </table>\n</div>", new[] { "Table", "RowDetails" }),
+        new("table", "Table and Row details", "A table with a header row, rows of text or nodes, and a detail row under one row. At xs width each row stacks its cells one below the other; wider widths show a normal table.", "<div class=\"md-table-wrap\">\n    <table class=\"md-table\">\n        <thead>\n            <tr>\n                <th scope=\"col\">Name</th>\n                <th scope=\"col\">Status</th>\n            </tr>\n        </thead>\n        <tbody>\n            <tr class=\"md-table__row\">\n                <td data-label=\"Name\">api-1</td>\n                <td data-label=\"Status\">Healthy</td>\n            </tr>\n            <RowDetails Columns=\"2\" Expanded=\"true\">\n                <p class=\"md-text\">Two deploys today, no restarts.</p>\n            </RowDetails>\n        </tbody>\n    </table>\n</div>", new[] { "Table", "RowDetails" }),
         new("table-of-contents", "Table of contents", "A short list of the parts of one page.", "<TableOfContents Title=\"Title\" />"),
         new("tabs", "Tabs", "Two or more panels with one shown at a time.", "<Tabs />"),
         new("tag-input", "Tag input", "A field that collects words as tags.", "<TagInput Label=\"Save\" />"),
@@ -110,11 +112,11 @@
         new("time-picker", "Time picker", "A clock dial for an hour and a minute.", "<TimePicker Label=\"Save\" Required=\"true\" />"),
         new("timeline", "Timeline", "Events in order, with a dot for each one.", "<Timeline />"),
         new("toast-queue", "Toast queue", "Short messages that stack at the bottom and leave by themselves.", "<SnackbarHost />"),
-        new("tooltip", "Tooltip", "A short note on hover and on keyboard focus.", "<Tooltip Text=\"Text\" />"),
+        new("tooltip", "Tooltip", "A short note on hover and on keyboard focus.", "<Tooltip Text=\"Delete the draft\">\n    <Button Variant=\"text\">Hover me</Button>\n</Tooltip>"),
         new("top-app-bar", "Top app bar", "The title bar at the top of a page, with actions on the right.", "<TopAppBar Title=\"Title\" />"),
         new("tree-view", "Tree view and Tree item", "A tree of nodes that open and close. A Tree view holds Tree item nodes; each node can have children.", "<TreeView>\n    <TreeItem Label=\"src\" Icon=\"Icons.Folder\" Open=\"true\">\n        <TreeItem Label=\"Program.cs\" Icon=\"Icons.List\" />\n        <TreeItem Label=\"Site.razor\" Icon=\"Icons.List\" />\n    </TreeItem>\n</TreeView>", new[] { "TreeView", "TreeItem" }),
         new("typography", "Typography", "Text in one Material type style, for headings and body copy.", "<Typography />"),
-        new("validation-provider", "Validation provider", "Rules for the fields of one form, shown on submit.", "<FormRules />"),
+        new("validation-provider", "Validation provider", "Rules for the fields of one form, shown on submit.", "var error = FormRules.First(\n    FormRules.Required(email, \"Work email\"),\n    FormRules.Email(email, \"Work email\"));"),
         new("virtual-list", "Virtual list", "A long list that draws only the rows in view.", "<VirtualList Height=\"Text\" />"),
         new("wizard", "Wizard", "Pages of one job, one at a time, with Back and Next.", "<Wizard />"),
         new("async-job", "Async job", "A button starts a job with a timer, shows busy, then shows the result.", "<Button Label=\"Start the job\" Variant=\"filled\" />\n<LinearProgress Indeterminate=\"true\" />"),

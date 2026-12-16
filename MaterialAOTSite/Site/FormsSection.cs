@@ -6,7 +6,7 @@ internal static class FormsSection
 {
     public static DomNode Create()
     {
-        var section = new Section("forms");
+        var section = new Section("forms", "md-doc-page");
         var container = Container.Create();
         container.Add(Ui.SectionHead(
             "Form controls",

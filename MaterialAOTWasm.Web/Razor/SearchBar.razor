@@ -4,7 +4,7 @@
     {
         <span class="md-icon md-search__icon">@Icon</span>
     }
-    <input class="md-search__input" type="search" placeholder="@Placeholder" aria-label="@Placeholder" @bind="Text"
+    <input class="md-search__input" type="search" placeholder="@Placeholder" aria-label="@Placeholder" @bind="Text" @bind:event="oninput"
            @onkeydown="KeyDown" @onkeyup="KeyUp" />
     @if (ShowClearButton)
     {
@@ -59,7 +59,7 @@
     /// <summary>Milliseconds to wait after a keystroke before the search reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

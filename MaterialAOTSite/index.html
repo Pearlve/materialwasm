@@ -8,6 +8,44 @@
   <meta name="theme-color" content="#fef7ff">
   <link rel="stylesheet" href="./material.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236750a4'/%3E%3Cpath d='M16 20h8l8 13 8-13h8v24h-7V32l-7 11h-4l-7-11v12h-7z' fill='white'/%3E%3C/svg%3E">
+  <script>
+    // Shows one doc page at a time, based on the URL hash. The pages render
+    // later from WebAssembly, so a watch applies the route as nodes arrive.
+    (function () {
+      var frame = 0;
+      function apply() {
+        frame = 0;
+        var raw = location.hash.slice(1);
+        var hash = raw;
+        try { hash = decodeURIComponent(raw); } catch (e) {}
+        var pages = document.querySelectorAll(".md-doc-page");
+        var found = null;
+        if (hash) {
+          for (var i = 0; i < pages.length; i++) {
+            if (pages[i].id === hash) { found = pages[i]; break; }
+          }
+        }
+        if (!found) found = document.getElementById("overview");
+        for (var j = 0; j < pages.length; j++) {
+          pages[j].classList.toggle("md-doc-page--active", pages[j] === found);
+        }
+      }
+      function schedule() {
+        if (!frame) frame = requestAnimationFrame(apply);
+      }
+      window.addEventListener("hashchange", function () {
+        apply();
+        var raw = location.hash.slice(1);
+        var hash = raw;
+        try { hash = decodeURIComponent(raw); } catch (e) {}
+        var target = hash && document.getElementById(hash);
+        if (target) target.scrollIntoView({ block: "start" });
+      });
+      new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
+      else apply();
+    })();
+  </script>
 </head>
 <body>
   <div id="app"></div>

@@ -21,4 +21,6 @@ public static class Dom
     public static void ScrollToTop()
     {
     }
+
+    public static string CurrentHash() => string.Empty;
 }

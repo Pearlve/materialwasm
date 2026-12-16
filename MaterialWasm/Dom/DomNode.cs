@@ -411,6 +411,9 @@ public static class Dom
 
     public static void ScrollToTop() => DomBackend.ScrollTop();
 
+    /// <summary>The hash part of the page URL, such as "#control-table", or empty.</summary>
+    public static string CurrentHash() => DomBackend.Hash();
+
     public static void SetTheme(string theme) => DomBackend.SetTheme(theme);
 
     public static void SetAccent(string accent) => DomBackend.SetAccent(accent);

@@ -7,6 +7,16 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.6
+
+- Both demo sites show one control on each page. A new Components page lists all
+  103 controls, and a URL hash opens one control directly, also after a reload.
+- The search box in the drawer filters the control list on both sites as you type,
+  and shows a message when no control matches.
+- The `.razor` `SearchBar` updates its text on each input event.
+- `Dom.CurrentHash()` returns the hash part of the page URL, such as
+  `#control-table`, or an empty string.
+
 ## 0.4.5
 
 - Both paths have eight new controls: `Spacer`, `Paper`, `Typography`, `Field`,

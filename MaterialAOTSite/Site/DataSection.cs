@@ -7,7 +7,7 @@ internal static class DataSection
 {
     public static DomNode Create()
     {
-        var section = new Section("data");
+        var section = new Section("data", "md-doc-page");
         var container = Container.Create();
         container.Add(Ui.SectionHead(
             "Data display",

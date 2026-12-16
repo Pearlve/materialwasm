@@ -146,4 +146,48 @@
 
     /// <summary>The icon of one control, as the C# page draws it.</summary>
     public static MarkupString Icon(string name) => Icons.Svg(name);
+
+    /// <summary>The icon name of the control with this card id.</summary>
+    public static string IconName(string id)
+    {
+        foreach (var control in Controls)
+        {
+            if (control.Id == id) return control.Icon;
+        }
+
+        return "widgets";
+    }
+
+    /// <summary>True when one control fits the search text in the drawer.</summary>
+    public static bool Matches(string name, string id, string group, string query)
+    {
+        var text = query.Trim();
+        if (text.Length == 0) return true;
+
+        return name.Contains(text, StringComparison.OrdinalIgnoreCase)
+            || id.Contains(text, StringComparison.OrdinalIgnoreCase)
+            || group.Contains(text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>True when at least one control of a group fits the search text.</summary>
+    public static bool GroupMatches(string group, string query)
+    {
+        foreach (var control in Controls)
+        {
+            if (control.Group == group && Matches(control.Name, control.Id, control.Group, query)) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>True when any control fits the search text.</summary>
+    public static bool AnyMatches(string query)
+    {
+        foreach (var control in Controls)
+        {
+            if (Matches(control.Name, control.Id, control.Group, query)) return true;
+        }
+
+        return false;
+    }
 }
