@@ -48,7 +48,7 @@
     }
     @if (Error is not null)
     {
-        <span class="md-field__support md-field__support--error">@Error</span>
+        <span class="md-field__support md-field__support--error" aria-live="polite">@Error</span>
     }
 </label>
 
@@ -57,6 +57,7 @@
     private string _selected = string.Empty;
     private bool _open;
     private bool? _givenOpen;
+    private string? _givenSelected;
     private IReadOnlyList<string>? _givenValues;
 
     /// <summary>The text above the field.</summary>
@@ -114,7 +115,13 @@
 
     protected override void OnParametersSet()
     {
-        if (Selected is not null) _selected = Selected;
+        // The given value rule: a Selected the page changes is news, the same
+        // one means the page has not answered the pick yet, and the pick stays.
+        if (Selected is not null && Selected != _givenSelected)
+        {
+            _givenSelected = Selected;
+            _selected = Selected;
+        }
 
         // A value the page gives again is news; the same one means the page has
         // not answered yet, so the control keeps what the user picked.

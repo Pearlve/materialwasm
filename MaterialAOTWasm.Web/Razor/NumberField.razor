@@ -110,7 +110,25 @@
     /// <summary>The field keeps room at its end for the steps, which sit over it.</summary>
     private static string FieldCss => "md-field md-field--outlined md-field--steps";
 
-    protected override void OnParametersSet() => _value = Clamp(Value);
+    private double? _givenValue;
+    private double _givenMin;
+    private double _givenMax;
+
+    /// <summary>
+    /// The value of the page is copied in when it is news. The same value means
+    /// the page has not answered the typed number yet, and the typed number
+    /// stays instead of being clamped back to the old one.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_givenValue is not null && _givenValue == Value && _givenMin == Min && _givenMax == Max)
+            return;
+
+        _givenValue = Value;
+        _givenMin = Min;
+        _givenMax = Max;
+        _value = Clamp(Value);
+    }
 
     private string Text
     {

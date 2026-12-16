@@ -6,6 +6,7 @@
             <span class="md-icon md-field__leading">@LeadingIcon</span>
         }
         <input class="md-field__input" type="@Type" placeholder=" " value="@Value" required="@Required" disabled="@Disabled"
+               aria-invalid="@(Error is not null ? "true" : null)"
                @oninput="Input" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes" />
         @if (ShowClearButton)
         {
@@ -19,7 +20,7 @@
     }
     @if (Error is not null)
     {
-        <span class="md-field__support">@Error</span>
+        <span class="md-field__support" aria-live="polite">@Error</span>
     }
 </label>
 

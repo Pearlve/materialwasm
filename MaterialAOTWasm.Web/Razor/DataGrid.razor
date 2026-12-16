@@ -20,7 +20,7 @@
                 @for (var c = 0; c < Headers.Count; c++)
                 {
                     var column = c;
-                    <th scope="col" class="@HeadCss(column)" @onclick="(e) => Sort(column)">@Headers[column]<span class="md-table__arrow">@Arrow(column)</span></th>
+                    <th scope="col" class="@HeadCss(column)" aria-sort="@AriaSort(column)" @onclick="(e) => Sort(column)">@Headers[column]<span class="md-table__arrow">@Arrow(column)</span></th>
                 }
             </tr>
         </thead>
@@ -167,6 +167,7 @@
     private int _sort = -1;
     private bool _ascending = true;
     private int _page;
+    private int _givenPage;
     private string _query = string.Empty;
     private string _sizeText = string.Empty;
     private string _filterText = string.Empty;
@@ -176,11 +177,18 @@
     private string _editText = string.Empty;
 
     /// <summary>
-    /// Takes the filter text of the page as the one that keeps the rows, so a
-    /// new value shows at once. The filter row of the grid uses the same field.
+    /// Takes the filter text and the page of the page as news when they change.
+    /// The same value means the page has not answered the user yet, so what the
+    /// user typed or turned stays. The filter row of the grid uses the same field.
     /// </summary>
     protected override void OnParametersSet()
     {
+        if (Page != _givenPage)
+        {
+            _givenPage = Page;
+            _page = Page;
+        }
+
         var query = (Query ?? string.Empty).Trim();
         if (query == _queryAtStart) return;
 
@@ -314,6 +322,12 @@
 
     private string Arrow(int column) =>
         _sort != column ? string.Empty : _ascending ? " ↑" : " ↓";
+
+    private string AriaSort(int column)
+    {
+        if (!Sortable || _sort != column) return "none";
+        return _ascending ? "ascending" : "descending";
+    }
 
     private static bool Matches(IReadOnlyList<string> row, string query)
     {

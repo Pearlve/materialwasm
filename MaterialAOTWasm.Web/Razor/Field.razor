@@ -7,7 +7,7 @@
     @ChildContent
     @if (!string.IsNullOrEmpty(Error))
     {
-        <span class="md-field-wrap__support">@Error</span>
+        <span class="md-field-wrap__support" aria-live="polite">@Error</span>
     }
     else if (!string.IsNullOrEmpty(Supporting))
     {

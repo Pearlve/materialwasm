@@ -45,6 +45,19 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private int? _selected;
+    private int? _givenIndex;
+
+    /// <summary>
+    /// A SelectedIndex the page changes is news, and the tab follows it. The same
+    /// value means the page has not answered yet, so the choice the user made
+    /// stays. This is the rule the field controls keep for their values.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_givenIndex is not null && _givenIndex == SelectedIndex) return;
+        _givenIndex = SelectedIndex;
+        _selected = SelectedIndex;
+    }
 
     private int Current => _selected ?? SelectedIndex;
 

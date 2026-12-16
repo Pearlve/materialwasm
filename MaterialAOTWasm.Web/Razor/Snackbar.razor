@@ -49,6 +49,10 @@
         Dom.After(Timeout, async () =>
         {
             _timing = false;
+
+            // The flag goes false here as well as in the report, so a page that
+            // takes no OpenChanged still sees the message leave the page.
+            Open = false;
             await OpenChanged.InvokeAsync(false);
             await OnDismiss.InvokeAsync();
             StateHasChanged();
@@ -57,6 +61,7 @@
 
     private async Task ActionClicked(MouseEventArgs args)
     {
+        Open = false;
         await OnAction.InvokeAsync(args);
         await OpenChanged.InvokeAsync(false);
         await OnDismiss.InvokeAsync();

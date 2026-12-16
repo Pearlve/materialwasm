@@ -46,6 +46,10 @@
 
     private async Task Answer(bool yes)
     {
+        // The flag goes false before the report, so a native close that follows
+        // an Escape key does not answer the question a second time.
+        Open = false;
+
         if (yes) await OnConfirm.InvokeAsync();
         else await OnCancel.InvokeAsync();
 

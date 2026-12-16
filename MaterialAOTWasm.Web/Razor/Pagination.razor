@@ -50,6 +50,18 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private int? _current;
+    private int? _givenCurrent;
+
+    /// <summary>
+    /// A Current the page changes is news, and the bar follows it. The same value
+    /// means the page has not answered yet, so the page the user chose stays.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_givenCurrent is not null && _givenCurrent == Current) return;
+        _givenCurrent = Current;
+        _current = Current;
+    }
 
     private int Page => _current ?? Current;
 

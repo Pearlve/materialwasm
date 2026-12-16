@@ -3,7 +3,7 @@
     @for (var i = 0; i < Steps.Count; i++)
     {
         var index = i;
-        <li class="@CssFor(index)" role="button" tabindex="0" aria-current="@(index == Active ? "step" : null)" @onclick="e => Pick(index)" @onkeydown="e => KeyDown(index, e)">
+        <li class="@CssFor(index)" role="button" tabindex="@(Disabled ? -1 : 0)" aria-current="@(index == Current ? "step" : null)" @onclick="e => Pick(index)" @onkeydown="e => KeyDown(index, e)">
             <span class="md-stepper__marker">@MarkerFor(index)</span>
             <span class="md-stepper__label">@Steps[index]</span>
         </li>
@@ -50,14 +50,32 @@
         }
     }
 
-    private bool IsDone(int index) => index < Active;
+    private int? _active;
+    private int? _givenActive;
+
+    /// <summary>
+    /// An Active the page changes is news, and the steps follow it. The same
+    /// value means the page has not answered the pick yet, so the step the user
+    /// chose stays lit.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (_givenActive is not null && _givenActive == Active) return;
+        _givenActive = Active;
+        _active = Active;
+    }
+
+    private int Current => _active ?? Active;
+
+    private bool IsDone(int index) => index < Current;
 
     private bool IsBroken(int index) => index == ErrorStep;
 
     private void Pick(int index)
     {
-        if (Disabled || index == Active) return;
-        if (Linear && index > Active + 1) return;
+        if (Disabled || index == Current) return;
+        if (Linear && index > Current + 1) return;
+        _active = index;
         StepChanged.InvokeAsync(index);
     }
 
@@ -71,7 +89,7 @@
         var css = "md-stepper__item";
         if (IsDone(index)) css += " md-stepper__item--done";
         if (IsBroken(index)) css += " md-stepper__item--error";
-        if (index == Active) css += " md-stepper__item--active";
+        if (index == Current) css += " md-stepper__item--active";
         return css;
     }
 

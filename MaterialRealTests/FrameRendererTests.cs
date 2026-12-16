@@ -506,6 +506,107 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void TabsFollowAPageThatMovesThemAfterAUserPick()
+    {
+        var page = new Tabbed();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var root = host.Children[0];
+        var bar = root.Children[0];
+
+        Assert.Equal("true", bar.Children[0].Attributes["aria-selected"]);
+
+        // The user moves to the second tab.
+        bar.Children[1].Click();
+        Assert.True(page.Echo == 1, "echo=" + page.Echo + " sel=" + bar.Children[1].Attributes.GetValueOrDefault("aria-selected"));
+        Assert.Equal("true", bar.Children[1].Attributes["aria-selected"]);
+
+        // A paint that names no new SelectedIndex keeps the tab the user chose.
+        page.Ping();
+        Assert.Equal("true", bar.Children[1].Attributes["aria-selected"]);
+
+        // A SelectedIndex the page names again is news, and the tabs follow it.
+        page.Rewind();
+        Assert.Equal("true", bar.Children[0].Attributes["aria-selected"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void PaginationFollowsAPageThatMovesItAfterAUserPick()
+    {
+        var page = new Pager();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        // The bar holds the previous button, three page numbers, and the next.
+        var bar = host.Children[0];
+        Assert.Equal("page", bar.Children[1].Attributes["aria-current"]);
+
+        bar.Children[3].Click();
+        Assert.Equal("page", bar.Children[3].Attributes["aria-current"]);
+
+        page.Rewind();
+        Assert.Equal("page", bar.Children[1].Attributes["aria-current"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void AStepperFollowsAPageThatMovesItAfterAUserPick()
+    {
+        var page = new Walk();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var steps = host.Children[0];
+        Assert.True(steps.Children[0].HasClass("md-stepper__item--active"));
+
+        steps.Children[1].Click();
+        Assert.True(steps.Children[1].HasClass("md-stepper__item--active"));
+
+        page.Rewind();
+        Assert.True(steps.Children[0].HasClass("md-stepper__item--active"));
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void ANumberFieldKeepsTheNumberTypedWhenThePageStaysSilent()
+    {
+        var page = new SilentNumber();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var box = Find(host, "input")!;
+        Assert.Equal("3", box.Attributes["value"]);
+
+        // The page never answers the typed number, so the field keeps it on the
+        // next paint instead of clamping back to the value the page still holds.
+        box.Input("12");
+        Assert.Equal("12", box.Attributes["value"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void ASelectFieldKeepsTheChoiceMadeWhenThePageStaysSilent()
+    {
+        var page = new Choice();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var box = Find(host, "select")!;
+        Assert.Equal("Red", box.Attributes["value"]);
+
+        box.Input("Green");
+        Assert.Equal("Green", box.Attributes["value"]);
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -1029,6 +1130,122 @@ public sealed class FrameRendererTests
             builder.CloseElement();
             builder.AddContent(4, ChildContent);
             builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page with the tab bar, and two buttons that move it.</summary>
+    private sealed class Tabbed : ComponentBase
+    {
+        private int _index;
+        private int _pings;
+
+        public int Echo;
+
+        public void Ping()
+        {
+            _pings++;
+            StateHasChanged();
+        }
+
+        public void Rewind()
+        {
+            _index = 0;
+            StateHasChanged();
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tabs>(0);
+            builder.AddComponentParameter(1, "Labels", new string[] { "One", "Two" });
+            builder.AddComponentParameter(2, "Panels", new RenderFragment[]
+            {
+                inner =>
+                {
+                    inner.OpenElement(0, "span");
+                    inner.AddContent(1, "One");
+                    inner.CloseElement();
+                },
+                inner =>
+                {
+                    inner.OpenElement(0, "span");
+                    inner.AddContent(1, "Two");
+                    inner.CloseElement();
+                },
+            });
+            builder.AddComponentParameter(3, "SelectedIndex", _index);
+            builder.AddComponentParameter(4, "SelectedIndexChanged", EventCallback.Factory.Create<int>(this, index => { _index = index; Echo = index; }));
+            builder.CloseComponent();
+
+            builder.OpenElement(5, "p");
+            builder.AddContent(6, "Pings: " + _pings + " Index: " + _index);
+            builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page with the pagination bar and a button that rewinds it.</summary>
+    private sealed class Pager : ComponentBase
+    {
+        private int _current = 1;
+
+        public void Rewind()
+        {
+            _current = 1;
+            StateHasChanged();
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Pagination>(0);
+            builder.AddComponentParameter(1, "Pages", 3);
+            builder.AddComponentParameter(2, "Current", _current);
+            builder.AddComponentParameter(3, "CurrentChanged", EventCallback.Factory.Create<int>(this, value => _current = value));
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with the stepper and a button that rewinds it.</summary>
+    private sealed class Walk : ComponentBase
+    {
+        private int _active;
+
+        public void Rewind()
+        {
+            _active = 0;
+            StateHasChanged();
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Stepper>(0);
+            builder.AddComponentParameter(1, "Steps", new string[] { "Start", "End" });
+            builder.AddComponentParameter(2, "Active", _active);
+            builder.AddComponentParameter(3, "StepChanged", EventCallback.Factory.Create<int>(this, value => _active = value));
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a number field whose value the page never takes back.</summary>
+    private sealed class SilentNumber : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<NumberField>(0);
+            builder.AddComponentParameter(1, "Label", "Seats");
+            builder.AddComponentParameter(2, "Value", 3.0);
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a select whose choice the page never takes back.</summary>
+    private sealed class Choice : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<SelectField>(0);
+            builder.AddComponentParameter(1, "Label", "Color");
+            builder.AddComponentParameter(2, "Options", new string[] { "Red", "Green" });
+            builder.AddComponentParameter(3, "Selected", "Red");
+            builder.CloseComponent();
         }
     }
 
