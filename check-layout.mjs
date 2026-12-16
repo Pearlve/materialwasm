@@ -10,6 +10,8 @@
 // protocol, so no package is installed. It serves the repository folder with
 // serve.js and opens the built pages:
 //   MaterialAotRazorSite/out/ and MaterialAOTSite/out/
+// It reads each page's <base href> and serves the page under that path prefix,
+// so a build with MATERIAL_BASE runs at its real base path.
 // Build both sites first: bash MaterialAotRazorSite/build.sh and
 // bash MaterialAOTSite/build.sh.
 
@@ -92,10 +94,20 @@ async function waitUntil(evaluate, expression, timeout) {
   return false;
 }
 
+// The path prefix of a built page, from its <base href>, such as /materialwasm/.
+function basePathOf(site) {
+  const html = readFileSync(join(repo, site.page, 'index.html'), 'utf8');
+  const match = html.match(/<base\s+href="([^"]*)"/i);
+  let base = match ? match[1] : '/';
+  if (!base.startsWith('/')) base = '/' + base;
+  if (!base.endsWith('/')) base += '/';
+  return base;
+}
+
 // Starts serve.js on a free port and reads the port the server picked.
-function startServer(root, port) {
+function startServer(root, port, base) {
   return new Promise((started, failed) => {
-    const server = spawn(process.execPath, [serveScript, '--root', resolve(repo, root), '--port', String(port), '--no-open'], {
+    const server = spawn(process.execPath, [serveScript, '--root', resolve(repo, root), '--port', String(port), '--base', base, '--no-open'], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 
@@ -249,9 +261,10 @@ async function main() {
 
   try {
     for (let i = 0; i < sites.length; i++) {
-      const started = await startServer(sites[i].page, 8142 + i);
+      const basePath = basePathOf(sites[i]);
+      const started = await startServer(sites[i].page, 8142 + i, basePath);
       servers.push(started.server);
-      sites[i].base = started.base;
+      sites[i].base = started.base.replace(/\/$/, '') + basePath;
     }
 
     browser = spawn(browserPath, [

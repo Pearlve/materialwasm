@@ -27,6 +27,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # The check scripts need Node 22 or later, for `fetch` and `WebSocket`.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Install the wasm workload when emscripten is missing
         run: |
           root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
@@ -58,6 +63,12 @@ jobs:
           bash MaterialAOTSite/build.sh
           test -f MaterialAOTSite/out/MaterialAOTSite.wasm
 
+      # Checks both built sites in a headless browser before anything goes live.
+      - name: Check routes and layout in a browser
+        run: |
+          node check-routes.mjs
+          node check-layout.mjs
+
       - name: Put the ahead-of-time page under /aot/
         run: |
           mkdir -p stage
@@ -72,6 +83,8 @@ jobs:
           cp MaterialAOTSite/out/settings.js stage/aot/settings.js
           cp MaterialAOTSite/out/appsettings*.json stage/aot/
           cp MaterialAOTSite/out/material.css stage/aot/material.css
+          cp MaterialAOTSite/out/site-router.js stage/aot/site-router.js
+          cp MaterialAOTSite/out/site-routes.js stage/aot/site-routes.js
           cp MaterialAOTSite/out/MaterialAOTSite.js stage/aot/MaterialAOTSite.js
           cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm
           # The path routes, so a shared link such as /aot/components/button

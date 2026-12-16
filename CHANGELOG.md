@@ -15,7 +15,11 @@ https://www.nuget.org/packages/MaterialWasm
 - Link clicks use the browser history, so Back and Forward move between pages
   without a reload, and a shared path opens the same control directly.
 - Both demo builds write an `index.html` for each route, under the base path set
-  by `MATERIAL_BASE`.
+  by `MATERIAL_BASE`. Each route page has its own title and description, and
+  the page title and description follow route changes in the browser.
+- Both demo sites share one router script, `site-router.js`.
+- The Deploy workflow runs `check-routes.mjs` and `check-layout.mjs` after the
+  site builds, so a route or layout break stops the deploy.
 - `Dom.CurrentPath()` returns the path part of the page URL, such as
   `/components/button`, or an empty string.
 

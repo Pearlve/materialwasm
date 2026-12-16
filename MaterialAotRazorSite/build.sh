@@ -114,20 +114,11 @@ if grep -q "__MATERIAL_BUILD__\|__MATERIAL_BASE__" "$outdir/index.html"; then
   exit 1
 fi
 
-# Each page has its own URL path, such as /components/button. Copy the stamped
-# page into each route folder, so a shared link loads on a static host.
-ids="$(grep -oE 'new\("[a-z0-9-]+"' Sections/ControlCards.razor | sed -E 's/^new\("([^"]+)"$/\1/' | sort -u)"
-if [ -z "$ids" ]; then
-  echo "no control ids found in Sections/ControlCards.razor" >&2
-  exit 1
-fi
-for page in overview components forms data theming actions layout inputs choice feedback navigation; do
-  mkdir -p "$outdir/$page"
-  cp "$outdir/index.html" "$outdir/$page/index.html"
-done
-for id in $ids; do
-  mkdir -p "$outdir/components/$id"
-  cp "$outdir/index.html" "$outdir/components/$id/index.html"
-done
+# Each route gets its own page, with its own title and description, and the
+# shared router goes beside it. The helper finds the control cards in the site
+# source, so the route list follows the cards.
+node_tool="$(command -v node || true)"
+if [ -z "$node_tool" ]; then node_tool="$node_bin"; fi
+"$node_tool" ../site-pages.mjs --site razor --out "$outdir"
 
-ls -l "$outdir/index.html" "$outdir/materialaotrazorsite.js" "$outdir/materialaotrazorsite.wasm" "$outdir/material.css"
+ls -l "$outdir/index.html" "$outdir/materialaotrazorsite.js" "$outdir/materialaotrazorsite.wasm" "$outdir/material.css" "$outdir/site-router.js" "$outdir/site-routes.js"

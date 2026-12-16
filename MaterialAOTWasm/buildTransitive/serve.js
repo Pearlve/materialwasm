@@ -3,7 +3,10 @@
 // browser. It sends application/wasm for .wasm files, which a browser needs to
 // stream-compile the module, and no-store, so a rebuild shows up on reload.
 //
-//   node serve.js --root <folder> [--port 8123] [--no-open]
+//   node serve.js --root <folder> [--port 8123] [--base /materialwasm/] [--no-open]
+//
+// --base serves the page under a path prefix, as GitHub Pages does, so a
+// check can open the page at its real base path.
 //
 // The Node binary comes from the emscripten pack that the wasm-tools workload
 // installs, so a machine that can publish this app also has Node.
@@ -23,7 +26,13 @@ function arg(name, fallback) {
 
 const root = path.resolve(arg('root', '.'));
 const firstPort = Number(arg('port', '8123')) || 8123;
+const base = arg('base', '/');
 const open = !process.argv.includes('--no-open');
+
+if (base.charAt(0) !== '/' || base.charAt(base.length - 1) !== '/') {
+  console.error('serve.js: --base must start and end with /');
+  process.exit(1);
+}
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -39,7 +48,18 @@ const types = {
 };
 
 const server = http.createServer((request, response) => {
-  const asked = decodeURIComponent(request.url.split('?')[0]);
+  let asked = decodeURIComponent(request.url.split('?')[0]);
+  if (base !== '/') {
+    if (asked === base.slice(0, -1)) {
+      response.writeHead(302, { location: base }).end();
+      return;
+    }
+    if (asked.indexOf(base) !== 0) {
+      response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found: ' + asked + '\nThe page is served under ' + base + '\n');
+      return;
+    }
+    asked = '/' + asked.slice(base.length);
+  }
   let file = path.resolve(root, '.' + asked);
 
   if (file !== root && !file.startsWith(root + path.sep)) {

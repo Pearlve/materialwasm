@@ -117,20 +117,11 @@ if grep -q "__MATERIAL_ENV__\|__MATERIAL_BASE__" out/index.html; then
 fi
 echo "mode: $environment"
 
-# Each page has its own URL path, such as /components/button. Copy the stamped
-# page into each route folder, so a shared link loads on a static host.
-ids="$(grep -oE 'new Entry\("[a-z0-9-]+"' Site/Catalog.cs | sed -E 's/^new Entry\("([^"]+)"$/\1/' | sort -u)"
-if [ -z "$ids" ]; then
-  echo "no control ids found in Site/Catalog.cs" >&2
-  exit 1
-fi
-for page in overview components forms data theming; do
-  mkdir -p "out/$page"
-  cp out/index.html "out/$page/index.html"
-done
-for id in $ids; do
-  mkdir -p "out/components/$id"
-  cp out/index.html "out/components/$id/index.html"
-done
+# Each route gets its own page, with its own title and description, and the
+# shared router goes beside it. The helper finds the control cards in the site
+# source, so the route list follows the cards.
+node_tool="$(command -v node || true)"
+if [ -z "$node_tool" ]; then node_tool="$node_bin"; fi
+"$node_tool" ../site-pages.mjs --site aot --out out
 
-ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css
+ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css out/site-router.js out/site-routes.js
