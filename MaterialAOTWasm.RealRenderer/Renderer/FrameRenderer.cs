@@ -252,6 +252,11 @@ public sealed class FrameRenderer : Renderer
 
                 for (var k = first; k < slot.Children.Count; k++) Attach(slot.Dom!, slot.Children[k], null);
 
+                // A select takes its value only after its options exist. The value
+                // went in before them, so it goes in again now.
+                if (frame.ElementName == "select" && slot.Attributes.TryGetValue("value", out var chosen))
+                    Dom.SetAttribute(slot.Dom.Handle, "value", chosen);
+
                 into.Insert(at, slot);
                 return 1;
             }
@@ -485,11 +490,19 @@ public sealed class FrameRenderer : Renderer
             return parameters.Length == 1 ? parameters[0].ParameterType : typeof(EventArgs);
         }
 
-        // A binder from @bind keeps its arguments to itself, so the name of the
-        // event says what it takes: a box that changes sends the value it holds.
-        if (name == "onchange" || name == "oninput") return typeof(ChangeEventArgs);
-
-        return typeof(EventArgs);
+        // A plain EventCallback and a binder from @bind keep their arguments to
+        // themselves, so the name of the event says what they take.
+        return name switch
+        {
+            "onclick" or "ondblclick" or "onmousedown" or "onmouseup" or "onmousemove"
+                or "onmouseover" or "onmouseout" or "onmouseenter" or "onmouseleave"
+                or "oncontextmenu" => typeof(MouseEventArgs),
+            "onkeydown" or "onkeyup" or "onkeypress" => typeof(KeyboardEventArgs),
+            "onwheel" => typeof(WheelEventArgs),
+            "onchange" or "oninput" => typeof(ChangeEventArgs),
+            "onfocus" or "onblur" => typeof(FocusEventArgs),
+            _ => typeof(EventArgs),
+        };
     }
 
     /// <summary>

@@ -181,18 +181,26 @@ internal static class DomBackend
         var live = Write(element);
 
         // A browser drops a select's value when the options are not there yet, so
-        // the fake page does the same. A test then proves the renderer sets it again.
-        if (live.Tag == "select" && name == "value")
-        {
-            if (live.Children.Count > 0) live.Value = value;
-            return;
-        }
+        // the fake page does the same. The attribute still lands, as setAttribute
+        // does on the page, and the renderer sets the value again after the options.
+        if (live.Tag == "select" && name == "value" && live.Children.Count > 0) live.Value = value;
 
         live.Attributes[name] = value;
+
+        if (name == "class")
+        {
+            live.Classes.Clear();
+            foreach (var part in value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                live.Classes.Add(part);
+        }
     }
 
-    internal static void RemoveAttribute(object element, string name) =>
-        Write(element).Attributes.Remove(name);
+    internal static void RemoveAttribute(object element, string name)
+    {
+        var live = Write(element);
+        live.Attributes.Remove(name);
+        if (name == "class") live.Classes.Clear();
+    }
 
     internal static void SetStyle(object element, string property, string value) =>
         Write(element).Styles[property] = value;
