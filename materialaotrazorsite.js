@@ -3711,6 +3711,18 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
+  function _dom_getStorage(keyPtr) {
+      var key = UTF8ToString(keyPtr);
+      var value = "";
+      try {
+        if (globalThis.localStorage) value = globalThis.localStorage.getItem(key) || "";
+      } catch (error) {
+        value = "";
+      }
+      return domWrite(value);
+    }
+
+  
   
   function domRipple() {
       document.addEventListener("pointerdown", function (event) {
@@ -3956,6 +3968,28 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         return;
       }
       element.setAttribute(name, value);
+    }
+
+  function _dom_setControlSize(sizePtr) {
+      var size = UTF8ToString(sizePtr);
+      var nodes = document.querySelectorAll("[data-md-size-auto]");
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        node.classList.remove("md-size--small", "md-size--large", "md-size--normal");
+        if (size === "small") node.classList.add("md-size--small");
+        else if (size === "large") node.classList.add("md-size--large");
+        else node.classList.add("md-size--normal");
+      }
+    }
+
+  function _dom_setStorage(keyPtr, valuePtr) {
+      var key = UTF8ToString(keyPtr);
+      var value = UTF8ToString(valuePtr);
+      try {
+        if (globalThis.localStorage) globalThis.localStorage.setItem(key, value);
+      } catch (error) {
+        // Storage can be off, such as in a private window. The page still works.
+      }
     }
 
   
@@ -5823,6 +5857,8 @@ var wasmImports = {
   /** @export */
   dom_fetch: _dom_fetch,
   /** @export */
+  dom_getStorage: _dom_getStorage,
+  /** @export */
   dom_init: _dom_init,
   /** @export */
   dom_insertAfter: _dom_insertAfter,
@@ -5858,6 +5894,10 @@ var wasmImports = {
   dom_setAccent: _dom_setAccent,
   /** @export */
   dom_setAttr: _dom_setAttr,
+  /** @export */
+  dom_setControlSize: _dom_setControlSize,
+  /** @export */
+  dom_setStorage: _dom_setStorage,
   /** @export */
   dom_setText: _dom_setText,
   /** @export */
@@ -5898,8 +5938,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1181359;
-var ___stop_em_js = Module['___stop_em_js'] = 1184378;
+var ___start_em_js = Module['___start_em_js'] = 1186935;
+var ___stop_em_js = Module['___stop_em_js'] = 1189954;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

@@ -3846,6 +3846,18 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
+  function _dom_getStorage(keyPtr) {
+      var key = UTF8ToString(keyPtr);
+      var value = "";
+      try {
+        if (globalThis.localStorage) value = globalThis.localStorage.getItem(key) || "";
+      } catch (error) {
+        value = "";
+      }
+      return domWrite(value);
+    }
+
+  
   function _dom_getValue(handle) {
       var element = domGet(handle);
       return domWrite(element ? element.value ?? "" : "");
@@ -4130,6 +4142,18 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element) element.checked = !!value;
     }
 
+  function _dom_setControlSize(sizePtr) {
+      var size = UTF8ToString(sizePtr);
+      var nodes = document.querySelectorAll("[data-md-size-auto]");
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        node.classList.remove("md-size--small", "md-size--large", "md-size--normal");
+        if (size === "small") node.classList.add("md-size--small");
+        else if (size === "large") node.classList.add("md-size--large");
+        else node.classList.add("md-size--normal");
+      }
+    }
+
   function _dom_setDialog(handle, open) {
       var dialog = domGet(handle);
       if (!dialog) return;
@@ -4149,6 +4173,16 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   function _dom_setHtml(handle, htmlPtr) {
       var element = domGet(handle);
       if (element) element.innerHTML = UTF8ToString(htmlPtr);
+    }
+
+  function _dom_setStorage(keyPtr, valuePtr) {
+      var key = UTF8ToString(keyPtr);
+      var value = UTF8ToString(valuePtr);
+      try {
+        if (globalThis.localStorage) globalThis.localStorage.setItem(key, value);
+      } catch (error) {
+        // Storage can be off, such as in a private window. The page still works.
+      }
     }
 
   
@@ -6102,6 +6136,8 @@ var wasmImports = {
   /** @export */
   dom_getChecked: _dom_getChecked,
   /** @export */
+  dom_getStorage: _dom_getStorage,
+  /** @export */
   dom_getValue: _dom_getValue,
   /** @export */
   dom_hasClass: _dom_hasClass,
@@ -6156,11 +6192,15 @@ var wasmImports = {
   /** @export */
   dom_setChecked: _dom_setChecked,
   /** @export */
+  dom_setControlSize: _dom_setControlSize,
+  /** @export */
   dom_setDialog: _dom_setDialog,
   /** @export */
   dom_setDisabled: _dom_setDisabled,
   /** @export */
   dom_setHtml: _dom_setHtml,
+  /** @export */
+  dom_setStorage: _dom_setStorage,
   /** @export */
   dom_setText: _dom_setText,
   /** @export */
@@ -6213,8 +6253,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 739303;
-var ___stop_em_js = Module['___stop_em_js'] = 742322;
+var ___start_em_js = Module['___start_em_js'] = 741703;
+var ___stop_em_js = Module['___stop_em_js'] = 744722;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
