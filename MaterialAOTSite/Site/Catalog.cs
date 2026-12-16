@@ -142,6 +142,7 @@ internal static class Catalog
             var entry = entries[next++];
             var page = new Section("control-" + entry.Id, "md-doc-page md-doc-page--control");
             var container = Container.Create();
+            container.Add(PageHead(entry));
             container.Add(Card(entry));
             page.Add(container);
             pages.Add(page.Root);
@@ -177,6 +178,17 @@ internal static class Catalog
 
         Dom.After(1, Batch);
         return pages;
+    }
+
+    private static DomNode PageHead(Entry entry)
+    {
+        var head = Dom.Div("md-doc-head");
+        var back = Dom.Create("a", "md-doc-head__back", "All components");
+        back.SetAttr("href", "#components");
+        head.Add(back);
+        head.Add(Dom.Create("h1", "md-headline", entry.Name));
+        head.Add(Dom.Paragraph("md-lead", entry.Description));
+        return head;
     }
 
     private static DomNode Card(Entry entry)

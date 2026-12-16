@@ -7,6 +7,15 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.7
+
+- A control page now has its own heading and description above the tabs, and a
+  link back to the Components page.
+- The active sidebar item and top bar link follow the current page.
+- The footer stays at the bottom of the page on short pages.
+- The `.razor` site stamps its script, stylesheet and module URLs with the build
+  time, so a new deploy does not stay behind a cached copy.
+
 ## 0.4.6
 
 - Both demo sites show one control on each page. A new Components page lists all

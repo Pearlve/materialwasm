@@ -161,9 +161,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .md-section + .md-section { border-top: 1px solid var(--md-outline-variant); }
 
-.md-site { min-height: 100vh; }
+.md-site { display: flex; flex-direction: column; min-height: 100vh; }
 
-.md-main { margin-left: var(--md-drawer-width); }
+.md-main { flex: 1 0 auto; margin-left: var(--md-drawer-width); }
 
 .md-divider {
   height: 1px;
@@ -298,7 +298,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: 0.875rem;
   font-weight: 550;
 }
-.md-app-bar__link:hover { background: var(--md-surface-container-high); color: var(--md-on-surface); }
+.md-app-bar__link:hover,
+.md-app-bar__link--active { background: var(--md-surface-container-high); color: var(--md-on-surface); }
+.md-app-bar__link--active { font-weight: 650; }
 
 /* ---------- Drawer ---------- */
 
@@ -1909,12 +1911,28 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-span-2 { grid-column: span 2; }
 .md-showcase .md-specimen { height: 100%; }
 
-/* Each page of the docs: only the target page shows. The overview shows when
-   the address names no page. */
+/* Each page of the docs: only the active page shows. */
 .md-doc-page { display: none; }
 .md-doc-page.md-doc-page--active { display: block; }
 .md-section.md-doc-page { border-top: 0; }
+.md-doc-page--control { padding: 32px 0 56px; }
 .md-doc-page--control .md-catalog__card { max-width: 980px; margin: 0 auto; }
+.md-doc-page--control .md-specimen__head { display: none; }
+.md-doc-page--control .md-specimen__tabs { margin-top: 0; padding-top: 8px; }
+.md-doc-head { max-width: 980px; margin: 0 auto 20px; }
+.md-doc-head__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: var(--md-primary);
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.md-doc-head__back:hover { text-decoration: underline; }
+.md-doc-head .md-headline { margin: 0 0 8px; }
+.md-doc-head .md-lead { margin: 0; font-size: 1rem; max-width: 72ch; }
 
 .md-index-grid {
   display: grid;
@@ -3104,6 +3122,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 @media (max-width: 680px) {
   .md-container { width: calc(100% - 32px); }
+  .md-doc-page--control { padding: 20px 0 40px; }
   .md-index-grid { grid-template-columns: 1fr; }
   .md-app-bar { padding: 0 10px; gap: 6px; }
   .md-app-bar__title { font-size: 0.95rem; }

@@ -101,4 +101,12 @@ dotnet publish -c Release -o "$outdir" $real -p:EmscriptenSdkToolsPath="$sdk_too
   exit 1
 }
 
+stamp="$(date +%Y%m%d%H%M%S)"
+sed -e "s/__MATERIAL_BUILD__/$stamp/g" "$outdir/index.html" > "$outdir/index.html.stamp"
+mv "$outdir/index.html.stamp" "$outdir/index.html"
+if grep -q "__MATERIAL_BUILD__" "$outdir/index.html"; then
+  echo "the build stamp is missing from $outdir/index.html" >&2
+  exit 1
+fi
+
 ls -l "$outdir/index.html" "$outdir/materialaotrazorsite.js" "$outdir/materialaotrazorsite.wasm" "$outdir/material.css"

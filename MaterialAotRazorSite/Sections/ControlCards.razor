@@ -6,6 +6,11 @@
 {
     <section class="md-section md-doc-page md-doc-page--control" id="control-@card.Id">
         <div class="md-container">
+            <header class="md-doc-head">
+                <a class="md-doc-head__back" href="#components">All components</a>
+                <h1 class="md-headline">@card.Name</h1>
+                <p class="md-lead">@card.Description</p>
+            </header>
             <CardTabs Id="@card.Id" Name="@card.Name" Description="@card.Description" Snippet="@card.Code" Controls="@card.Controls" />
         </div>
     </section>
