@@ -18,8 +18,10 @@ https://www.nuget.org/packages/MaterialWasm
   by `MATERIAL_BASE`. Each route page has its own title and description, and
   the page title and description follow route changes in the browser.
 - Both demo sites share one router script, `site-router.js`.
-- The Deploy workflow runs `check-routes.mjs` and `check-layout.mjs` after the
-  site builds, so a route or layout break stops the deploy.
+- The Deploy workflow runs `check-routes.mjs`, `check-pages.mjs` and
+  `check-layout.mjs` after the site builds, so a route, page or layout break
+  stops the deploy. `check-pages.mjs` opens every generated route page on both
+  sites and checks its title, description and active page.
 - `Dom.CurrentPath()` returns the path part of the page URL, such as
   `/components/button`, or an empty string.
 
