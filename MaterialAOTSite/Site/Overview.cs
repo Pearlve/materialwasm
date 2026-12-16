@@ -37,7 +37,7 @@ internal static class Overview
 
         var actions = Dom.Div("md-hero__actions");
         var explore = Dom.Create("a", "md-button md-button--filled md-button--large");
-        explore.SetAttr("href", "#components");
+        explore.SetAttr("href", "components");
         explore.Add(Icons.Create("widgets", "md-icon md-button__icon"));
         explore.Add(Dom.Span("md-button__label", "Explore components"));
         actions.Add(explore);

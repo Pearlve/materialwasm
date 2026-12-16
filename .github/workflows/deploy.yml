@@ -42,6 +42,8 @@ jobs:
           dotnet test MaterialRealTests -c Release
 
       - name: Build the .razor control site
+        env:
+          MATERIAL_BASE: /materialwasm/
         run: |
           bash MaterialAotRazorSite/build.sh
           test -f MaterialAotRazorSite/out/materialaotrazorsite.wasm
@@ -51,6 +53,7 @@ jobs:
         env:
           # The live page says production, so Env.IsProduction is true there.
           MATERIAL_ENV: production
+          MATERIAL_BASE: /materialwasm/aot/
         run: |
           bash MaterialAOTSite/build.sh
           test -f MaterialAOTSite/out/MaterialAOTSite.wasm
@@ -71,6 +74,11 @@ jobs:
           cp MaterialAOTSite/out/material.css stage/aot/material.css
           cp MaterialAOTSite/out/MaterialAOTSite.js stage/aot/MaterialAOTSite.js
           cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm
+          # The path routes, so a shared link such as /aot/components/button
+          # loads the page on GitHub Pages.
+          for route in overview components forms data theming; do
+            cp -r "MaterialAOTSite/out/$route" "stage/aot/$route"
+          done
           touch stage/.nojekyll
 
       - name: Deploy to gh-pages

@@ -437,6 +437,8 @@ internal static class DomBackend
 
     internal static string Hash() => string.Empty;
 
+    internal static string Path() => string.Empty;
+
     internal static void SetTheme(string theme) { }
 
     internal static void SetAccent(string accent) { }

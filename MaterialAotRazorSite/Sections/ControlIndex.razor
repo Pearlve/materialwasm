@@ -9,7 +9,7 @@
         <div class="md-index-grid">
             @foreach (var card in ControlCards.All)
             {
-                <a class="md-index-card" href="#control-@card.Id">
+                <a class="md-index-card" href="components/@card.Id">
                     <span class="md-icon md-index-card__icon">@SiteInfo.Icon(SiteInfo.IconName(card.Id))</span>
                     <span class="md-index-card__body">
                         <span class="md-index-card__name">@card.Name</span>

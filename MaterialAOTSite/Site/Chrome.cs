@@ -15,11 +15,11 @@ internal static class Chrome
         var bar = new TopAppBar("MaterialWasm", drawer.Toggle);
         bar.Leading.Add(Mark());
 
-        bar.AddNav("Overview", "overview");
-        bar.AddNav("Components", "components");
-        bar.AddNav("Forms", "forms");
-        bar.AddNav("Data", "data");
-        bar.AddNav("Theming", "theming");
+        Nav("Overview", "./");
+        Nav("Components", "components");
+        Nav("Forms", "forms");
+        Nav("Data", "data");
+        Nav("Theming", "theming");
 
         var github = Dom.Create("a", "md-button md-button--outlined md-button--small md-app-bar__github");
         github.SetAttr("href", ProjectUrl)
@@ -32,6 +32,11 @@ internal static class Chrome
         Toggle = new ThemeToggle();
         bar.AddAction(Toggle.Button.Root);
         return bar;
+
+        void Nav(string label, string href)
+        {
+            bar.Nav.Add(Dom.Link("md-app-bar__link", href, label));
+        }
     }
 
     public static NavigationDrawer Drawer()
@@ -41,11 +46,11 @@ internal static class Chrome
         drawer.Header.Add(Ui.Pill("v1.0 · Material 3", "md-pill--primary"));
 
         drawer.AddSection("Explore");
-        drawer.AddItem("home", "Overview", "overview", true);
-        drawer.AddItem("widgets", "Components", "components");
-        drawer.AddItem("edit_note", "Forms", "forms");
-        drawer.AddItem("table_chart", "Data display", "data");
-        drawer.AddItem("palette", "Theming", "theming");
+        PageItem("home", "Overview", "overview", "./", true);
+        PageItem("widgets", "Components", "components", "components");
+        PageItem("edit_note", "Forms", "forms", "forms");
+        PageItem("table_chart", "Data display", "data", "data");
+        PageItem("palette", "Theming", "theming", "theming");
 
         // Every control, so one click jumps to its card and its code. The
         // search box in the header filters the list.
@@ -62,6 +67,12 @@ internal static class Chrome
         note.Add(Dom.Span("md-text-xs md-muted", "C# → WebAssembly · no JS runtime"));
         drawer.Footer.Add(note);
         return drawer;
+
+        void PageItem(string icon, string label, string targetId, string href, bool active = false)
+        {
+            var item = drawer.AddItem(icon, label, targetId, active);
+            item.SetAttr("href", href);
+        }
     }
 
     public static DomNode Footer()
@@ -84,7 +95,7 @@ internal static class Chrome
         grid.Add(Column(
             "Explore",
             new[] { "Overview", "Components", "Forms", "Data display", "Theming" },
-            new[] { "#overview", "#components", "#forms", "#data", "#theming" }));
+            new[] { "./", "components", "forms", "data", "theming" }));
 
         grid.Add(Column(
             "Project",
@@ -100,7 +111,7 @@ internal static class Chrome
         grid.Add(Column(
             "Built with",
             new[] { "Material 3 tokens", "Inline SVG icons", "Native dialog", "CSS color-mix" },
-            new[] { "#theming", "#components", "#components", "#components" }));
+            new[] { "theming", "components", "components", "components" }));
 
         container.Add(grid);
 
@@ -123,7 +134,7 @@ internal static class Chrome
     private static DomNode Logo(bool drawer)
     {
         var logo = Dom.Create("a", drawer ? "md-logo md-logo--drawer" : "md-logo");
-        logo.SetAttr("href", "#overview");
+        logo.SetAttr("href", "./");
         logo.Add(Mark());
 
         var text = Dom.Div("md-logo__text");

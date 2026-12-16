@@ -100,16 +100,37 @@ dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build
 # The page also carries the mode. Env.Mode reads it, so a local build says
 # development and a deploy that sets MATERIAL_ENV=production says production.
 environment="${MATERIAL_ENV:-development}"
+base="${MATERIAL_BASE:-/}"
+case "$base" in
+  /|/*/) ;;
+  *) echo "MATERIAL_BASE must start and end with /" >&2; exit 1 ;;
+esac
 stamp="$(date +%Y%m%d%H%M%S)"
-sed -e "s/__MATERIAL_BUILD__/$stamp/" -e "s/__MATERIAL_ENV__/$environment/" index.html > out/index.html
+sed -e "s|__MATERIAL_BUILD__|$stamp|g" -e "s|__MATERIAL_ENV__|$environment|g" -e "s|__MATERIAL_BASE__|$base|g" index.html > out/index.html
 grep -q "$stamp" out/index.html || {
   echo "the build stamp is missing from out/index.html" >&2
   exit 1
 }
-if grep -q "__MATERIAL_ENV__" out/index.html; then
-  echo "the mode is missing from out/index.html" >&2
+if grep -q "__MATERIAL_ENV__\|__MATERIAL_BASE__" out/index.html; then
+  echo "the mode or base is missing from out/index.html" >&2
   exit 1
 fi
 echo "mode: $environment"
+
+# Each page has its own URL path, such as /components/button. Copy the stamped
+# page into each route folder, so a shared link loads on a static host.
+ids="$(grep -oE 'new Entry\("[a-z0-9-]+"' Site/Catalog.cs | sed -E 's/^new Entry\("([^"]+)"$/\1/' | sort -u)"
+if [ -z "$ids" ]; then
+  echo "no control ids found in Site/Catalog.cs" >&2
+  exit 1
+fi
+for page in overview components forms data theming; do
+  mkdir -p "out/$page"
+  cp out/index.html "out/$page/index.html"
+done
+for id in $ids; do
+  mkdir -p "out/components/$id"
+  cp out/index.html "out/components/$id/index.html"
+done
 
 ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css

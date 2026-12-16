@@ -101,12 +101,33 @@ dotnet publish -c Release -o "$outdir" $real -p:EmscriptenSdkToolsPath="$sdk_too
   exit 1
 }
 
+base="${MATERIAL_BASE:-/}"
+case "$base" in
+  /|/*/) ;;
+  *) echo "MATERIAL_BASE must start and end with /" >&2; exit 1 ;;
+esac
 stamp="$(date +%Y%m%d%H%M%S)"
-sed -e "s/__MATERIAL_BUILD__/$stamp/g" "$outdir/index.html" > "$outdir/index.html.stamp"
+sed -e "s|__MATERIAL_BUILD__|$stamp|g" -e "s|__MATERIAL_BASE__|$base|g" "$outdir/index.html" > "$outdir/index.html.stamp"
 mv "$outdir/index.html.stamp" "$outdir/index.html"
-if grep -q "__MATERIAL_BUILD__" "$outdir/index.html"; then
-  echo "the build stamp is missing from $outdir/index.html" >&2
+if grep -q "__MATERIAL_BUILD__\|__MATERIAL_BASE__" "$outdir/index.html"; then
+  echo "the build stamp or base is missing from $outdir/index.html" >&2
   exit 1
 fi
+
+# Each page has its own URL path, such as /components/button. Copy the stamped
+# page into each route folder, so a shared link loads on a static host.
+ids="$(grep -oE 'new\("[a-z0-9-]+"' Sections/ControlCards.razor | sed -E 's/^new\("([^"]+)"$/\1/' | sort -u)"
+if [ -z "$ids" ]; then
+  echo "no control ids found in Sections/ControlCards.razor" >&2
+  exit 1
+fi
+for page in overview components forms data theming actions layout inputs choice feedback navigation; do
+  mkdir -p "$outdir/$page"
+  cp "$outdir/index.html" "$outdir/$page/index.html"
+done
+for id in $ids; do
+  mkdir -p "$outdir/components/$id"
+  cp "$outdir/index.html" "$outdir/components/$id/index.html"
+done
 
 ls -l "$outdir/index.html" "$outdir/materialaotrazorsite.js" "$outdir/materialaotrazorsite.wasm" "$outdir/material.css"

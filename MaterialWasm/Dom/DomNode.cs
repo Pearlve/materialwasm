@@ -414,6 +414,9 @@ public static class Dom
     /// <summary>The hash part of the page URL, such as "#control-table", or empty.</summary>
     public static string CurrentHash() => DomBackend.Hash();
 
+    /// <summary>The path part of the page URL, such as "/components/button", or empty.</summary>
+    public static string CurrentPath() => DomBackend.Path();
+
     public static void SetTheme(string theme) => DomBackend.SetTheme(theme);
 
     public static void SetAccent(string accent) => DomBackend.SetAccent(accent);

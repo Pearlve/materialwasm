@@ -7,6 +7,18 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## Unreleased
+
+- Each control page has its own URL path on both demo sites, such as
+  `/components/button`, instead of only a hash. Old `#control-button` links move
+  to the new path.
+- Link clicks use the browser history, so Back and Forward move between pages
+  without a reload, and a shared path opens the same control directly.
+- Both demo builds write an `index.html` for each route, under the base path set
+  by `MATERIAL_BASE`.
+- `Dom.CurrentPath()` returns the path part of the page URL, such as
+  `/components/button`, or an empty string.
+
 ## 0.4.7
 
 - A control page now has its own heading and description above the tabs, and a

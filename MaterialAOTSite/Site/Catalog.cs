@@ -47,6 +47,7 @@ internal static class Catalog
         foreach (var entry in Entries)
         {
             var item = drawer.AddItem(entry.Icon, entry.Name, "control-" + entry.Id);
+            item.SetAttr("href", "components/" + entry.Id);
             var id = entry.Id;
             item.On("click", () =>
             {
@@ -107,7 +108,7 @@ internal static class Catalog
         foreach (var entry in Entries)
         {
             var link = Dom.Create("a", "md-index-card");
-            link.SetAttr("href", "#control-" + entry.Id);
+            link.SetAttr("href", "components/" + entry.Id);
             var id = entry.Id;
             link.On("click", () =>
             {
@@ -152,9 +153,8 @@ internal static class Catalog
             if (Pending.Remove(entry.Id))
             {
                 if (Builders.TryGetValue(entry.Id, out var build)) build();
-                Dom.ScrollTo("control-" + entry.Id);
             }
-            else if (Dom.CurrentHash() == "#control-" + entry.Id && Builders.TryGetValue(entry.Id, out var eager))
+            else if (IsCurrentRoute("components/" + entry.Id) && Builders.TryGetValue(entry.Id, out var eager))
             {
                 // A direct link to this control: build its preview now.
                 eager();
@@ -180,11 +180,19 @@ internal static class Catalog
         return pages;
     }
 
+    private static bool IsCurrentRoute(string route)
+    {
+        var path = Dom.CurrentPath();
+        if (string.IsNullOrEmpty(path)) return false;
+        path = path.TrimEnd('/');
+        return path == route || path.EndsWith("/" + route, StringComparison.Ordinal);
+    }
+
     private static DomNode PageHead(Entry entry)
     {
         var head = Dom.Div("md-doc-head");
         var back = Dom.Create("a", "md-doc-head__back", "All components");
-        back.SetAttr("href", "#components");
+        back.SetAttr("href", "components");
         head.Add(back);
         head.Add(Dom.Create("h1", "md-headline", entry.Name));
         head.Add(Dom.Paragraph("md-lead", entry.Description));

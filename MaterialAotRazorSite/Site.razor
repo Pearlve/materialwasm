@@ -12,11 +12,11 @@
             <span class="md-logo__mark">@Icons.Grid</span>
         </Leading>
         <Nav>
-            <a class="md-app-bar__link" href="#overview">Overview</a>
-            <a class="md-app-bar__link" href="#components">Components</a>
-            <a class="md-app-bar__link" href="#forms">Forms</a>
-            <a class="md-app-bar__link" href="#data">Data</a>
-            <a class="md-app-bar__link" href="#theming">Theming</a>
+            <a class="md-app-bar__link" href="./">Overview</a>
+            <a class="md-app-bar__link" href="components">Components</a>
+            <a class="md-app-bar__link" href="forms">Forms</a>
+            <a class="md-app-bar__link" href="data">Data</a>
+            <a class="md-app-bar__link" href="theming">Theming</a>
         </Nav>
         <Actions>
             <a class="md-button md-button--outlined md-button--small" href="https://github.com/Pearlve/materialwasm"
@@ -30,7 +30,7 @@
 
     <NavigationDrawer Open="@_drawer" OnClose="CloseDrawer">
         <Header>
-            <a class="md-logo md-logo--drawer" href="#overview" @onclick="CloseDrawer">
+            <a class="md-logo md-logo--drawer" href="./" @onclick="CloseDrawer">
                 <span class="md-logo__mark">@Icons.Grid</span>
                 <span class="md-logo__text">
                     <span class="md-logo__name">MaterialWasm</span>
@@ -43,23 +43,23 @@
         </Header>
         <Items>
             <span class="md-drawer__section">Explore</span>
-            <a class="md-nav-item md-nav-item--active" href="#overview" @onclick="CloseDrawer">
+            <a class="md-nav-item md-nav-item--active" href="./" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Home</span>
                 <span class="md-nav-item__label">Overview</span>
             </a>
-            <a class="md-nav-item" href="#components" @onclick="CloseDrawer">
+            <a class="md-nav-item" href="components" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Grid</span>
                 <span class="md-nav-item__label">Components</span>
             </a>
-            <a class="md-nav-item" href="#forms" @onclick="CloseDrawer">
+            <a class="md-nav-item" href="forms" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
                 <span class="md-nav-item__label">Forms</span>
             </a>
-            <a class="md-nav-item" href="#data" @onclick="CloseDrawer">
+            <a class="md-nav-item" href="data" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.List</span>
                 <span class="md-nav-item__label">Data display</span>
             </a>
-            <a class="md-nav-item" href="#theming" @onclick="CloseDrawer">
+            <a class="md-nav-item" href="theming" @onclick="CloseDrawer">
                 <span class="md-icon md-nav-item__icon">@Icons.Star</span>
                 <span class="md-nav-item__label">Theming</span>
             </a>
@@ -73,7 +73,7 @@
                     {
                         if (SiteInfo.Matches(control.Name, control.Id, group, _query))
                         {
-                            <a class="md-nav-item" href="#control-@control.Id" @onclick="CloseDrawer">
+                            <a class="md-nav-item" href="components/@control.Id" @onclick="CloseDrawer">
                                 <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
                                 <span class="md-nav-item__label">@control.Name</span>
                             </a>

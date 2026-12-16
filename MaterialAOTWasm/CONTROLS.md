@@ -38,8 +38,8 @@ Three rules apply to every control:
 - A control is set up at creation. Most settings are chainable methods
   (`Size`, `Name`, `Required`), and each returns the control.
 - `Dom` has the plain helpers: `Div`, `Span`, `Paragraph`, `Link`, `Icon`,
-  `Create`, `Mount`, `AppendToBody`, `ScrollTo`, `CurrentHash`, `SetTheme`,
-  `SetAccent`, `SetTitle`.
+  `Create`, `Mount`, `AppendToBody`, `ScrollTo`, `CurrentHash`, `CurrentPath`,
+  `SetTheme`, `SetAccent`, `SetTitle`.
 
 A control reports what the user did through chainable `On*` methods. Each one
 returns the control, so the calls sit with the settings, and the handler gets
