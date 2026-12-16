@@ -29,6 +29,13 @@ internal static class Chrome
         github.Add(Dom.Span("md-button__label", "GitHub"));
         bar.Actions.Add(github);
 
+        var size = new Segmented(new[] { "Small", "Normal", "Large" }, (int)MaterialSize.Global, index =>
+        {
+            MaterialSize.SetGlobal((ControlSize)index);
+        }).Size(ControlSize.Small);
+        size.Root.Class("md-size-switcher").Aria("label", "Global control size").SetAttr("title", "Global control size");
+        bar.AddAction(size.Root);
+
         Toggle = new ThemeToggle();
         bar.AddAction(Toggle.Button.Root);
         return bar;

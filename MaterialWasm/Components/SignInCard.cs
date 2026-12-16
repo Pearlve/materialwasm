@@ -46,6 +46,7 @@ public sealed class SignInCard
     public SignInCard(string title = "Sign in", string action = "Sign in")
     {
         Root = Dom.Div("md-signin");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Role("form");
 
         _title = Dom.Create("h2", "md-signin__title", title);

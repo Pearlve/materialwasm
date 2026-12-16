@@ -106,12 +106,35 @@ handlers: make a new one.
 public enum ControlSize { Small, Normal, Large }
 ```
 
-Every control with a `Size` method takes one of these:
+Every control takes the global size unless it sets its own. A control with a `Size`
+method also takes one of these to set its own size:
 
 ```csharp
 page.Add(new Button("Small", ButtonVariant.Filled).Small().Root);
 page.Add(new Button("Large", ButtonVariant.Filled).Large().Root);
 ```
+
+Set one global size for the controls that set no size of their own:
+
+```csharp
+MaterialSize.Global;                        // ControlSize.Normal at the start
+MaterialSize.SetGlobal(ControlSize.Small);  // every control without a size of its own
+MaterialSize.SetGlobal("large");            // the same, by name
+MaterialSize.Reset();                       // back to normal
+MaterialSize.Changed += size => Aot.Log("size changed");
+```
+
+A control with `.Size(...)`, `.Small()` or `.Large()` keeps that size instead of
+the global size:
+
+```csharp
+MaterialSize.SetGlobal(ControlSize.Small);
+page.Add(new Button("Small", ButtonVariant.Filled).Root);             // uses small
+page.Add(new TextField("Email").Size(ControlSize.Large).Root);      // stays large
+```
+
+A change of the global size updates the controls that are already on the page
+and the controls made after it. A control that sets its own size keeps that size.
 
 ## Theme
 
@@ -864,6 +887,8 @@ page.Add(new Breadcrumbs(new[] { "Home", "Products", "Detail" },
                          new[] { "#home", "#products", null }).Root);
 ```
 
+Members: `Size(ControlSize)`.
+
 ### Tabs
 
 ```csharp
@@ -903,7 +928,7 @@ public Accordion(string title, DomNode content, bool open = false)
 page.Add(new Accordion("Shipping", Dom.Paragraph("md-text", "Ships in 2 days.")).Root);
 ```
 
-Members: `OnToggle(Action<bool>)`, `Root`.
+Members: `OnToggle(Action<bool>)`, `Size(ControlSize)`, `Root`.
 
 ### NavigationRail
 
@@ -921,7 +946,7 @@ page.Add(rail.Root);
 ```
 
 Members: `AddItem(string icon, string label, string targetId, bool active)`,
-`OnSelect(Action<string>)`, `Header`, `Items`, `Footer`.
+`OnSelect(Action<string>)`, `Size(ControlSize)`, `Header`, `Items`, `Footer`.
 
 ### NavigationBar
 
@@ -939,7 +964,7 @@ page.Add(bar.Root);
 ```
 
 Members: `AddItem(string icon, string label, string targetId, bool active)`,
-`OnSelect(Action<string>)`.
+`OnSelect(Action<string>)`, `Size(ControlSize)`.
 
 ### ResponsiveNav
 
@@ -997,7 +1022,7 @@ var contents = new TableOfContents()
 page.Add(contents.Root);
 ```
 
-Members: `Add(label, targetId)`, `SetActive(targetId)`, `Root`. A click marks
+Members: `Add(label, targetId)`, `SetActive(targetId)`, `Size(ControlSize)`, `Root`. A click marks
 its own link. The list does not follow the scroll position: call `SetActive`
 when the page knows which section is on screen.
 
@@ -1036,7 +1061,7 @@ page.Add(wizard.Root);
 
 Members: `Add(DomNode page)`, `Next()`, `Back()`, `GoTo(int)`, `Cancel()`,
 `OnStep(Action<int>)`, `OnBack(Action)`, `OnCancel(Action)`, `Step`, `Count`,
-`Body`, `Root`. `Cancel()` tells the page that the user left the wizard. Add one page for each title. On the last page Next calls the
+`Body`, `Size(ControlSize)`, `Root`. `Cancel()` tells the page that the user left the wizard. Add one page for each title. On the last page Next calls the
 finish action instead of moving on.
 
 ### Stepper
@@ -1050,6 +1075,8 @@ public Stepper(string[] steps, int active = 0)
 ```csharp
 page.Add(new Stepper(new[] { "Cart", "Address", "Payment" }, 1).Root);
 ```
+
+Members: `Size(ControlSize)`.
 
 ### ScrollToTop
 
@@ -1228,6 +1255,8 @@ page.Add(new Stat("Downloads", "12,404", "+8% this week", StatTone.Positive).Roo
 
 A positive tone colours the trend green, a negative tone red.
 
+Members: `Size(ControlSize)`.
+
 ### DescriptionList
 
 Label and value pairs, in two columns. Under 600px the value moves below the
@@ -1280,7 +1309,7 @@ page.Add(card.Root);
 
 Members: `Content`, `Media(DomNode)`, `Image(string src, string alt)`,
 `Title(string)`, `Subtitle(string)`, `Body(string | DomNode)`,
-`Actions(params DomNode[])`, `Id(string)`.
+`Actions(params DomNode[])`, `Id(string)`, `Size(ControlSize)`.
 
 ### ListItem
 
@@ -1498,7 +1527,8 @@ timeline.Add("Shipped", "11:40", "Left the warehouse.", "local_shipping");
 page.Add(timeline.Root);
 ```
 
-Members: `Add(string title, string? time, string? body, string? icon, bool done)`.
+Members: `Add(string title, string? time, string? body, string? icon, bool done)`,
+`Size(ControlSize)`.
 
 ### ExpansionCard
 
@@ -1511,7 +1541,7 @@ page.Add(new ExpansionCard("Details",
                            Dom.Paragraph("md-text", "Built with NativeAOT-LLVM.")).Root);
 ```
 
-Members: `OnToggle(Action<bool>)`, `Root`.
+Members: `OnToggle(Action<bool>)`, `Size(ControlSize)`, `Root`.
 
 ### Typography
 
@@ -1545,7 +1575,7 @@ var dialog = new Dialog("Delete item?",
 page.Add(new Button("Delete", ButtonVariant.Filled, dialog.Open).Root);
 ```
 
-Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Body`. A dialog
+Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Size(ControlSize)`, `Body`. A dialog
 puts itself on the page body when you make it, so do not add `Root` yourself.
 `OnClose` runs for any close. `Remove` closes the dialog, takes it off the page
 and frees its handlers and the handlers of its buttons; call it when the dialog
@@ -1567,7 +1597,7 @@ snack.SetMessage("Item deleted.").Show(6000);
 ```
 
 Members: `Show(int milliseconds = 4200)`, `Hide()`, `SetMessage(string)`,
-`OnDismiss(Action)`, `Remove()`. The snackbar adds itself to the page body when you make it.
+`OnDismiss(Action)`, `Remove()`, `Size(ControlSize)`. The snackbar adds itself to the page body when you make it.
 `Remove` hides it, takes it off the page and frees its handler.
 
 ### Tooltip
@@ -1587,7 +1617,7 @@ page.Add(save.Root);
 ```
 
 `Tooltip.Attach(node, text)` does the same and returns the node, for code that
-used it before the control existed.
+used it before the control existed. Members: `Size(ControlSize)`.
 
 ### Popover
 
@@ -1717,7 +1747,8 @@ page.Add(menu.Root);
 ```
 
 Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
-`Close()`, `OnOpen(Action)`, `OnClose(Action)`, `Remove()`, `MenuNode`. `Remove` frees the open and close binding and
+`Close()`, `OnOpen(Action)`, `OnClose(Action)`, `Remove()`, `Size(ControlSize)`,
+`MenuNode`. `Remove` frees the open and close binding and
 the handlers of the items, then takes the menu off the page; the trigger inside
 the anchor goes with it.
 
@@ -1737,7 +1768,8 @@ page.Add(target).Add(context.Root);
 ```
 
 Members: `AddItem(string label, string? icon, Action)`, `AddDivider()`,
-`Close()`, `OnOpen(Action)`, `OnClose(Action)`, `Remove()`. The menu adds itself
+`Close()`, `OnOpen(Action)`, `OnClose(Action)`, `Remove()`, `Size(ControlSize)`.
+The menu adds itself
 to the page body when you make it.
 `Remove` takes it off the page and frees the handlers of its items.
 
@@ -1780,6 +1812,8 @@ page.Add(new Alert("Saved", "The page is published.", AlertSeverity.Success).Roo
 page.Add(new Alert("Careful", "This removes the file.", AlertSeverity.Warning).Root);
 ```
 
+Members: `Size(ControlSize)`.
+
 ### Banner
 
 A message across the page top, with one action.
@@ -1795,7 +1829,7 @@ var banner = new Banner("Trial ends soon", "Add a payment method.", AlertSeverit
 page.Add(banner.Root);
 ```
 
-Members: `Action(string, Action)`, `Dismiss(Action?)`.
+Members: `Action(string, Action)`, `Dismiss(Action?)`, `Size(ControlSize)`.
 
 ### Badge
 
@@ -1809,7 +1843,7 @@ public Badge(DomNode child, string text)
 page.Add(new Badge(new IconButton("notifications", "Alerts").Root, "3").Root);
 ```
 
-Members: `Badge.Attach(DomNode node, string text)` for a tooltip on any node.
+Members: `Size(ControlSize)`.
 
 ### Avatar
 
@@ -1821,6 +1855,8 @@ public Avatar(string initials, string? icon = null)
 page.Add(new Avatar("MW").Root);
 page.Add(new Avatar(string.Empty, "person").Root);
 ```
+
+Members: `Size(ControlSize)`.
 
 ### Skeleton
 
@@ -1851,6 +1887,8 @@ page.Add(new EmptyState("inbox", "Nothing here",
                         new Button("Refresh", ButtonVariant.Tonal, () => Aot.Log("refresh")).Root).Root);
 ```
 
+Members: `Size(ControlSize)`.
+
 ### BottomSheet
 
 A sheet that slides up from the bottom.
@@ -1868,7 +1906,7 @@ page.Add(sheet.Root);
 page.Add(new Button("Share", ButtonVariant.Filled, sheet.Open).Root);
 ```
 
-Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Body`. A sheet
+Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Size(ControlSize)`, `Body`. A sheet
 puts itself on the page body when you make it. `Remove` closes the sheet, takes
 it off the page and frees the handlers of the sheet and its buttons; call it
 from `OnClose` when you make a sheet for each open.
@@ -1890,7 +1928,7 @@ page.Add(new Button("Filters", ButtonVariant.Outlined, side.Open).Root);
 ```
 
 Members: `Side(SheetSide)`, `Open()`, `Close()`, `OnClose(Action)`, `Remove()`,
-`Body`. `OnClose` and `Remove` work as they do on `BottomSheet`.
+`Size(ControlSize)`, `Body`. `OnClose` and `Remove` work as they do on `BottomSheet`.
 
 ## Layout
 
@@ -2127,7 +2165,7 @@ page.Add(appBar.Root);
 
 Members: `Brand(DomNode)`, `AddNav(string label, string targetId)`,
 `AddNavExternal(string label, string href)`, `AddAction(DomNode)`,
-`Leading`, `Title`, `Nav`, `Actions`.
+`Size(ControlSize)`, `Leading`, `Title`, `Nav`, `Actions`.
 
 ### BottomAppBar
 
@@ -2165,7 +2203,7 @@ page.Add(drawer.Root);
 
 Members: `AddSection(string)`, `AddItem(string icon, string label, string targetId, bool active)`,
 `AddExternalItem(string icon, string label, string href)`, `Open()`, `Close()`,
-`Toggle()`, `RemoveScrim()`, `Header`, `Items`, `Footer`. `OnToggle(Action<bool>)` runs
+`Toggle()`, `RemoveScrim()`, `Size(ControlSize)`, `Header`, `Items`, `Footer`. `OnToggle(Action<bool>)` runs
 with the new state when the drawer opens or closes, and `IsOpen` reads that state.
 The drawer puts a mobile
 scrim on the page body. `RemoveScrim` takes it off and frees its handler, for a

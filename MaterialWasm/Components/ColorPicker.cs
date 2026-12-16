@@ -49,6 +49,7 @@ public sealed class ColorPicker
         _text = value ?? string.Empty;
 
         Root = Dom.Div("md-color-picker");
+        ControlSizeCss.ApplyDefault(Root);
 
         if (!string.IsNullOrEmpty(label))
         {

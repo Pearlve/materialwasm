@@ -14,9 +14,21 @@ Every control takes one size name:
 
 `Size` is `"small"`, `"normal"` or `"large"`. The control puts `md-size--small` or
 `md-size--large` on its root, and `material.css` gives those classes a height, a
-padding and a text size. `"normal"` puts no class on the root, and the control
-keeps the size it has by default. `DataGrid` keeps `PageSize` for its rows, so
-`Size` is free for its look.
+padding and a text size. `"normal"` keeps the base size. `DataGrid` keeps
+`PageSize` for its rows, so `Size` is free for its look.
+
+When `Size` is empty, which is the default, the control uses the global size from
+`MaterialSize`:
+
+```csharp
+MaterialSize.SetGlobal(ControlSize.Small); // or MaterialSize.SetGlobal("small")
+MaterialSize.Reset();                      // back to normal
+```
+
+Set the global size in `Program.cs` before the app starts, or in a page. A page
+that changes the global size later must render again, and the controls then use
+the new size. `Size="normal"` or any other size name on one control overrides
+the global size for that control.
 
 A control with a size rule of its own, such as the field, the table or the list,
 keeps it. Those rules name the control and the size class together, so they win

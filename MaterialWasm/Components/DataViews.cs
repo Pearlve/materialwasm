@@ -21,6 +21,7 @@ public sealed class TreeItem
     public TreeItem(string label, string? icon = null, bool open = false)
     {
         Root = Dom.Create("li", "md-tree__item");
+        ControlSizeCss.ApplyDefault(Root);
         Children = Dom.Create("ul", "md-tree__group");
         Children.Role("group");
 
@@ -105,6 +106,7 @@ public sealed class TreeView
     public TreeView(string className = "")
     {
         Root = Dom.Create("ul", ("md-tree " + className).Trim());
+        ControlSizeCss.ApplyDefault(Root);
         Root.Role("tree");
     }
 
@@ -166,6 +168,7 @@ public sealed class Stat
     public Stat(string label, string value, string? trend = null, StatTone tone = StatTone.Neutral)
     {
         Root = Dom.Div("md-stat");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(Dom.Span("md-stat__label", label));
         Root.Add(Dom.Span("md-stat__value", value));
 
@@ -177,6 +180,14 @@ public sealed class Stat
             Root.Add(trendNode);
         }
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Stat Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>Label and value pairs, in two columns.</summary>
@@ -187,6 +198,7 @@ public sealed class DescriptionList
     public DescriptionList()
     {
         Root = Dom.Create("dl", "md-desc");
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     public DescriptionList Add(string label, string value) => Add(label, Dom.Create("span", string.Empty, value));
@@ -234,6 +246,7 @@ public sealed class Calendar
         _picked = onPick;
 
         Root = Dom.Div("md-calendar");
+        ControlSizeCss.ApplyDefault(Root);
 
         var head = Dom.Div("md-calendar__head");
         var previous = new IconButton("chevron_right", "Previous month", () => Move(-1));

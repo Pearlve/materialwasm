@@ -17,8 +17,8 @@
     /// <summary>"button" or "submit".</summary>
     [Parameter] public string Type { get; set; } = "button";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
@@ -45,12 +45,7 @@
         {
             var css = "md-button md-button--" + (Variant is "tonal" or "outlined" or "text" or "elevated" ? Variant : "filled");
             if (FullWidth) css += " md-button--full";
-            css += Size switch
-            {
-                "small" => " md-size--small",
-                "large" => " md-size--large",
-                _ => " md-size--normal",
-            };
+            css += " md-size--" + MaterialSize.Name(MaterialSize.Resolve(Size));
             return css;
         }
     }

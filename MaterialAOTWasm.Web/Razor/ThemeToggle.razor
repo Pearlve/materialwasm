@@ -7,8 +7,8 @@
     /// <summary>"light" or "dark".</summary>
     [Parameter] public string Mode { get; set; } = "light";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>An icon you pass in: the button shows it as the target theme.</summary>
     [Parameter] public MarkupString? Icon { get; set; }

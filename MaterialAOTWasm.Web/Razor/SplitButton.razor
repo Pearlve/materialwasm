@@ -52,8 +52,8 @@
     /// <summary>The actions in the menu.</summary>
     [Parameter] public IReadOnlyList<SplitButtonItem> Items { get; set; } = Array.Empty<SplitButtonItem>();
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>Runs when the main button is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
@@ -69,12 +69,7 @@
 
     private bool IsOpen => Open ?? _open;
 
-    private string SizeCss => Size switch
-    {
-        "small" => "md-size--small",
-        "large" => "md-size--large",
-        _ => "md-size--normal",
-    };
+    private string SizeCss => "md-size--" + MaterialSize.Name(MaterialSize.Resolve(Size));
 
     private Task Clicked(MouseEventArgs args) => OnClick.InvokeAsync(args);
 

@@ -16,8 +16,8 @@
     /// <summary>The heading of the note.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The text under the heading.</summary>
     [Parameter] public string Body { get; set; } = string.Empty;

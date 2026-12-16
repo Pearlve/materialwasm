@@ -18,6 +18,7 @@ public sealed class Popover
     public Popover(DomNode anchor, DomNode content)
     {
         Root = Dom.Div("md-popover-anchor");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(anchor);
 
         Panel = Dom.Div("md-popover");
@@ -110,6 +111,7 @@ public sealed class ToastQueue
         _milliseconds = milliseconds < 500 ? 500 : milliseconds;
 
         _root = Dom.Div("md-toasts");
+        ControlSizeCss.ApplyDefault(_root);
         _root.Role("status");
         _root.Aria("live", "polite");
         Dom.AppendToBody(_root);
@@ -190,6 +192,7 @@ public sealed class CommandPalette
     public CommandPalette(string placeholder = "Type a command")
     {
         Root = Dom.Create("dialog", "md-palette");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", placeholder);
 
         var box = Dom.Div("md-palette__box");
@@ -355,6 +358,7 @@ public sealed class Overlay
     public Overlay(DomNode content)
     {
         Root = Dom.Div("md-overlay");
+        ControlSizeCss.ApplyDefault(Root);
 
         // The dim is a sibling of the content, not its parent, so a click on the
         // content never reaches the handler of the dim.

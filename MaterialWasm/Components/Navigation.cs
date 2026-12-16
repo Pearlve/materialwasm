@@ -11,6 +11,7 @@ public sealed class Breadcrumbs
     public Breadcrumbs(string[] labels, string?[]? targets = null)
     {
         Root = Dom.Create("nav", "md-breadcrumbs");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", "Breadcrumb");
         var list = Dom.Create("ol", "md-breadcrumbs__list");
 
@@ -35,6 +36,14 @@ public sealed class Breadcrumbs
 
         Root.Add(list);
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Breadcrumbs Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>Tab bar and panels that switch together.</summary>
@@ -50,6 +59,7 @@ public sealed class Tabs
     public Tabs(string[] labels, DomNode[] contents, int selected = 0)
     {
         Root = Dom.Div("md-tabs");
+        ControlSizeCss.ApplyDefault(Root);
         var bar = Dom.Create("div", "md-tabs__bar");
         bar.SetAttr("role", "tablist");
         var panels = Dom.Div("md-tabs__panels");
@@ -127,6 +137,7 @@ public sealed class Pagination
     {
         _onSelect = onSelect;
         Root = Dom.Create("nav", "md-pagination");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", "Pagination");
         _pages = new DomNode[pages];
 
@@ -194,6 +205,7 @@ public sealed class Accordion
     {
         _open = open;
         Root = Dom.Create("details", "md-accordion");
+        ControlSizeCss.ApplyDefault(Root);
         if (open) Root.SetAttr("open", "");
 
         var summary = Dom.Create("summary", "md-accordion__summary");
@@ -222,6 +234,14 @@ public sealed class Accordion
         });
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Accordion Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A compact vertical navigation rail for medium widths.</summary>
@@ -241,6 +261,7 @@ public sealed class NavigationRail
     public NavigationRail()
     {
         Root = Dom.Create("nav", "md-rail");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", "Navigation rail");
         Header = Dom.Div("md-rail__header");
         Items = Dom.Div("md-rail__items");
@@ -277,6 +298,14 @@ public sealed class NavigationRail
         active.Class("md-rail__item--active");
         _onSelect?.Invoke(targetId);
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public NavigationRail Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A bottom navigation bar for compact, phone-sized layouts.</summary>
@@ -290,6 +319,7 @@ public sealed class NavigationBar
     public NavigationBar()
     {
         Root = Dom.Create("nav", "md-bottom-nav");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", "Bottom navigation");
     }
 
@@ -322,6 +352,14 @@ public sealed class NavigationBar
         active.Class("md-bottom-nav__item--active");
         _onSelect?.Invoke(targetId);
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public NavigationBar Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A list of anchored steps.</summary>
@@ -332,6 +370,7 @@ public sealed class Stepper
     public Stepper(string[] steps, int active = 0)
     {
         Root = Dom.Create("ol", "md-stepper");
+        ControlSizeCss.ApplyDefault(Root);
         for (var i = 0; i < steps.Length; i++)
         {
             var item = Dom.Create("li", "md-stepper__item");
@@ -342,6 +381,14 @@ public sealed class Stepper
             Root.Add(item);
         }
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Stepper Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A button in the corner of the page that shows after a scroll and goes back to the top.</summary>
@@ -352,6 +399,7 @@ public sealed class ScrollToTop
     public ScrollToTop(string icon = "arrow_upward", string label = "Back to top")
     {
         Root = Dom.Create("button", "md-scroll-top");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("type", "button").Aria("label", label).SetAttr("title", label);
         Root.Add(Icons.Create(icon));
         Root.On("click", () => Dom.ScrollToTop());
@@ -369,6 +417,7 @@ public sealed class NavMenu
     public NavMenu(string? title = null, string? icon = null)
     {
         Root = Dom.Create("nav", "md-navmenu");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", string.IsNullOrEmpty(title) ? "Navigation" : title);
 
         if (!string.IsNullOrEmpty(title))
@@ -445,6 +494,7 @@ public sealed class NavMenuGroup
         _menu = menu;
         _open = open;
         Root = Dom.Div("md-navmenu__group");
+        ControlSizeCss.ApplyDefault(Root);
 
         _toggle = Dom.Create("button", "md-navmenu__group-toggle");
         _toggle.SetAttr("type", "button");

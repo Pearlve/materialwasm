@@ -4,8 +4,8 @@
 <Snackbar Message="@_message" ActionLabel="@_action" Open="@_open" OpenChanged="Changed" Size="@Size" />
 
 @code {
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     private static SnackbarHost? _current;
 

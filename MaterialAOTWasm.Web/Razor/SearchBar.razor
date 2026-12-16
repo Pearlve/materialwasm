@@ -26,8 +26,8 @@
     /// <summary>The hint text in the field.</summary>
     [Parameter] public string Placeholder { get; set; } = "Search";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The text in the field.</summary>
     [Parameter] public string? Value { get; set; }

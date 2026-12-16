@@ -33,6 +33,7 @@ public sealed class Card
     public Card(CardVariant variant = CardVariant.Elevated, string tag = "article")
     {
         Root = Dom.Create(tag, "md-card md-card--" + VariantClass(variant));
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     public Card Media(DomNode media)
@@ -94,6 +95,14 @@ public sealed class Card
         CardVariant.Outlined => "outlined",
         _ => "elevated",
     };
+
+    /// <summary>Sets the size of the control.</summary>
+    public Card Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A single list row with optional leading icon and trailing node.</summary>
@@ -104,6 +113,7 @@ public sealed class ListItem
     public ListItem(string headline, string? supporting = null, string? leadingIcon = null, DomNode? trailing = null, Action? onClick = null)
     {
         Root = Dom.Create(onClick is not null ? "button" : "div", "md-list-item");
+        ControlSizeCss.ApplyDefault(Root);
         if (onClick is not null)
         {
             Root.SetAttr("type", "button");
@@ -129,6 +139,7 @@ public sealed class MaterialList
     public MaterialList()
     {
         Root = Dom.Div("md-list");
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     public MaterialList Add(ListItem item)
@@ -192,6 +203,7 @@ public sealed class Table
     {
         Root = Dom.Div("md-table-wrap");
         Element = Dom.Create("table", "md-table");
+        ControlSizeCss.ApplyDefault(Element);
 
         var head = Dom.Create("thead");
         _headRow = Dom.Create("tr");
@@ -583,6 +595,7 @@ public sealed class RowDetails
 
         var id = table.NextDetailId();
         Root = Dom.Create("tr", "md-table__details");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Id(id);
 
         Content = Dom.Create("td", "md-table__details-cell");
@@ -651,6 +664,7 @@ public sealed class Carousel
     public Carousel(DomNode[] slides, bool controls = true)
     {
         Root = Dom.Div("md-carousel");
+        ControlSizeCss.ApplyDefault(Root);
         var viewport = Dom.Div("md-carousel__viewport");
         _slides = new DomNode[slides.Length];
 
@@ -741,6 +755,7 @@ public sealed class Timeline
     public Timeline()
     {
         Root = Dom.Create("ol", "md-timeline");
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     public Timeline Add(string title, string? time = null, string? body = null, string? icon = null, bool done = false)
@@ -763,6 +778,14 @@ public sealed class Timeline
         Root.Add(item);
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Timeline Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>An expandable card for grouping secondary content.</summary>
@@ -778,6 +801,7 @@ public sealed class ExpansionCard
     {
         _open = open;
         Root = Dom.Create("details", "md-card md-card--outlined md-expansion");
+        ControlSizeCss.ApplyDefault(Root);
         if (open) Root.SetAttr("open", "");
         var summary = Dom.Create("summary", "md-expansion__summary");
         summary.Add(Dom.Span("md-expansion__title", title));
@@ -803,4 +827,12 @@ public sealed class ExpansionCard
         });
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public ExpansionCard Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }

@@ -13,8 +13,8 @@
     /// <summary>"standard", "filled", "tonal" or "outlined".</summary>
     [Parameter] public string Variant { get; set; } = "standard";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>True shows the button as selected.</summary>
     [Parameter] public bool Selected { get; set; }
@@ -36,12 +36,7 @@
             var css = "md-icon-button";
             if (Variant is "filled" or "tonal" or "outlined") css += " md-icon-button--" + Variant;
             if (Selected) css += " md-icon-button--selected";
-            css += Size switch
-            {
-                "small" => " md-size--small",
-                "large" => " md-size--large",
-                _ => " md-size--normal",
-            };
+            css += " md-size--" + MaterialSize.Name(MaterialSize.Resolve(Size));
             return css;
         }
     }

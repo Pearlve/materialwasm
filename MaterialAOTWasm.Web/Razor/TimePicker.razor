@@ -34,8 +34,8 @@
     /// <summary>The step in seconds: 60 for whole minutes.</summary>
     [Parameter] public int Step { get; set; } = 60;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>True marks the control as required, and the form does not submit it empty.</summary>
     [Parameter] public bool Required { get; set; }

@@ -57,6 +57,10 @@ public sealed class NumberField
 
         // The two steps sit over the end of the field, so the row holds one
         // control and not three.
+        // The steps stay at their own small size, whatever the global size is.
+        ControlSizeCss.Apply(_minus.Root, ControlSize.Normal);
+        ControlSizeCss.Apply(_plus.Root, ControlSize.Normal);
+
         var steps = Dom.Span("md-number__steps");
         steps.Add(_minus.Root, _plus.Root);
         _field.Trailing(steps);
@@ -108,6 +112,7 @@ public sealed class TagInput
         _changed = onChange;
 
         Root = Dom.Div("md-tags");
+        ControlSizeCss.ApplyDefault(Root);
         _field = new TextField(label, supporting: "Press Enter to add a tag");
         _list = Dom.Div("md-tags__list md-cluster");
         Root.Add(_field.Root, _list);
@@ -206,6 +211,7 @@ public sealed class Field
     public Field(string label, DomNode content, string? supporting = null, string? error = null, string className = "")
     {
         Root = Dom.Div(("md-field-wrap " + className).Trim());
+        ControlSizeCss.ApplyDefault(Root);
         Content = content;
         if (!string.IsNullOrEmpty(label)) Root.Add(Dom.Span("md-field-wrap__label", label));
         Root.Add(content);

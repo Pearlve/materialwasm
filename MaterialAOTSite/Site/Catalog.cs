@@ -218,6 +218,8 @@ internal static class Catalog
             built = true;
             waiting.Detach();
             slot.Add(entry.Preview());
+            var sizes = SizeSamples.Build(entry.Id);
+            if (sizes is not null) slot.Add(sizes);
         }
 
         waiting.Add(new Button("Build the preview", ButtonVariant.Text, Build).Root);

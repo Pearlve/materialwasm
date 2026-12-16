@@ -18,6 +18,15 @@ https://www.nuget.org/packages/MaterialWasm
   by `MATERIAL_BASE`. Each route page has its own title and description, and
   the page title and description follow route changes in the browser.
 - Both demo sites share one router script, `site-router.js`.
+- Control pages on both demo sites show small, normal and large samples under
+  the preview when the control has a `Size` API and a sample in the catalog.
+- `MaterialSize` sets one global size for every C# and .razor control, with
+  `SetGlobal(ControlSize.Small)` or `SetGlobal("small")` and `Reset()`. Every C#
+  control now takes the global size, and the controls with size styles have a
+  `.Size(ControlSize)` method to override it. A change of the global size updates
+  the C# controls already on the page. The .razor controls use the global size
+  when `Size` is empty, which is the new default. Both demo sites have a small
+  Small/Normal/Large switcher in the app bar.
 - The Deploy workflow runs `check-routes.mjs`, `check-pages.mjs` and
   `check-layout.mjs` after the site builds, so a route, page or layout break
   stops the deploy. `check-pages.mjs` opens every generated route page on both

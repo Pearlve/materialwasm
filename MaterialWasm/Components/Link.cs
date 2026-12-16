@@ -16,6 +16,7 @@ public sealed class Link
     public Link(string text, string href)
     {
         Root = Dom.Create("a", "md-link");
+        ControlSizeCss.ApplyDefault(Root);
         _href = href ?? string.Empty;
         Root.SetAttr("href", _href);
         Root.SetText(text ?? string.Empty);

@@ -20,8 +20,8 @@
     /// <summary>The text at the top of the dialog.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>True while the dialog shows. The flag opens the native dialog element.</summary>
     [Parameter] public bool Open { get; set; }

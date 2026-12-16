@@ -505,6 +505,13 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    public static void SetControlSize(string size)
+    {
+        var a = Utf8(size);
+        try { DomSetControlSize(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
     public static void SetDialog(object dialog, bool open) => DomSetDialog(H(dialog), open ? 1 : 0);
 
     public static void ShowSnackbar(object element, int milliseconds) => DomShowSnackbar(H(element), milliseconds);
@@ -673,6 +680,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_scrollIntoView")] private static extern void DomScrollIntoView(int element);
     [DllImport(Library, EntryPoint = "dom_setTheme")] private static extern void DomSetTheme(byte* theme);
     [DllImport(Library, EntryPoint = "dom_setAccent")] private static extern void DomSetAccent(byte* accent);
+    [DllImport(Library, EntryPoint = "dom_setControlSize")] private static extern void DomSetControlSize(byte* size);
     [DllImport(Library, EntryPoint = "dom_setDialog")] private static extern void DomSetDialog(int dialog, int open);
     [DllImport(Library, EntryPoint = "dom_showSnackbar")] private static extern void DomShowSnackbar(int element, int milliseconds);
     [DllImport(Library, EntryPoint = "dom_hideSnackbar")] private static extern void DomHideSnackbar(int element);

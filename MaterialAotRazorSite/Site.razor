@@ -19,11 +19,16 @@
             <a class="md-app-bar__link" href="theming">Theming</a>
         </Nav>
         <Actions>
-            <a class="md-button md-button--outlined md-button--small" href="https://github.com/Pearlve/materialwasm"
+            <a class="md-button md-button--outlined md-button--small md-app-bar__github" href="https://github.com/Pearlve/materialwasm"
                target="_blank" rel="noreferrer">
                 <span class="md-icon md-button__icon">@Icons.Link</span>
                 <span class="md-button__label">GitHub</span>
             </a>
+            <div class="md-segmented md-size--small md-size-switcher" role="tablist" aria-label="Global control size" title="Global control size">
+                <button class="@SizeItemCss("small")" type="button" role="tab" aria-selected="@SizeAria("small")" title="Small" @onclick="SetSmall">Small</button>
+                <button class="@SizeItemCss("normal")" type="button" role="tab" aria-selected="@SizeAria("normal")" title="Normal" @onclick="SetNormal">Normal</button>
+                <button class="@SizeItemCss("large")" type="button" role="tab" aria-selected="@SizeAria("large")" title="Large" @onclick="SetLarge">Large</button>
+            </div>
             <ThemeToggle Mode="@_mode" Icon="@(_mode == "dark" ? Icons.Sun : Icons.Moon)" OnToggle="ToggleTheme" />
         </Actions>
     </TopAppBar>
@@ -124,6 +129,7 @@
     private bool _drawer;
     private string _mode = "light";
     private string _query = string.Empty;
+    private string _size = MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global);
 
     private void OpenDrawer(MouseEventArgs args) => _drawer = true;
 
@@ -136,5 +142,22 @@
     {
         MaterialWasm.MaterialTheme.ToggleMode();
         _mode = MaterialWasm.MaterialTheme.Mode == MaterialWasm.ThemeMode.Dark ? "dark" : "light";
+    }
+
+    private string SizeItemCss(string size) =>
+        size == _size ? "md-segmented__item md-segmented__item--selected" : "md-segmented__item";
+
+    private string SizeAria(string size) => size == _size ? "true" : "false";
+
+    private void SetSmall(MouseEventArgs args) => SetSize("small");
+
+    private void SetNormal(MouseEventArgs args) => SetSize("normal");
+
+    private void SetLarge(MouseEventArgs args) => SetSize("large");
+
+    private void SetSize(string size)
+    {
+        MaterialWasm.MaterialSize.SetGlobal(size);
+        _size = MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global);
     }
 }

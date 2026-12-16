@@ -11,6 +11,7 @@ public sealed class RequiredMark
     public RequiredMark(bool required = true)
     {
         Root = Dom.Span("md-required");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(Dom.Create("span", "md-required__star", "*"));
         Root.Add(Dom.Create("span", "md-required__text", " required"));
         Show(required);
@@ -37,6 +38,7 @@ public sealed class RequiredLabel
     public RequiredLabel(string text, bool required = true)
     {
         Root = Dom.Span("md-required-label", text);
+        ControlSizeCss.ApplyDefault(Root);
         Mark = new RequiredMark(required);
         Root.Add(Mark.Root);
     }
@@ -65,6 +67,7 @@ public sealed class ErrorProvider
     public ErrorProvider()
     {
         Root = Dom.Create("ul", "md-errors");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Role("status").Aria("live", "polite");
     }
 

@@ -22,8 +22,8 @@
     /// <summary>The name the radio inputs share.</summary>
     [Parameter] public string Name { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The choices of the group.</summary>
     [Parameter] public IReadOnlyList<string> Options { get; set; } = Array.Empty<string>();

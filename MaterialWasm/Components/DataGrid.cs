@@ -76,6 +76,7 @@ public sealed class DataGrid
 
         Root = Dom.Div("md-table-wrap");
         Element = Dom.Create("table", "md-table");
+        ControlSizeCss.ApplyDefault(Element);
 
         var head = Dom.Create("thead");
         _headRow = Dom.Create("tr");
@@ -604,6 +605,7 @@ public sealed class VirtualList
         Count = count < 0 ? 0 : count;
 
         Root = Dom.Div("md-vlist");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Style("height", height);
         Root.Role("list");
 

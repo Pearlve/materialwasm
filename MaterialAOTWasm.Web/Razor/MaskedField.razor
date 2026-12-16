@@ -21,8 +21,8 @@
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>A <c>#</c> is a digit, and any other character is a literal.</summary>
     [Parameter] public string Pattern { get; set; } = string.Empty;

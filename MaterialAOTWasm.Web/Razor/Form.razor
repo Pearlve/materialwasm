@@ -7,8 +7,8 @@
     /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>Runs on a submit. The page checks its fields, then sends.</summary>
     [Parameter] public EventCallback OnSubmit { get; set; }

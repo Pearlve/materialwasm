@@ -20,6 +20,7 @@ public sealed class Button
     public Button(string label, ButtonVariant variant = ButtonVariant.Filled, Action? onClick = null, string? icon = null)
     {
         Root = Dom.Create("button", "md-button " + VariantClass(variant));
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("type", "button");
         if (icon is not null) Root.Add(Icons.Create(icon, "md-icon md-button__icon"));
         Root.Add(Dom.Span("md-button__label", label));
@@ -100,6 +101,7 @@ public sealed class IconButton
     public IconButton(string icon, string label, Action? onClick = null, IconButtonVariant variant = IconButtonVariant.Standard)
     {
         Root = Dom.Create("button", "md-icon-button" + VariantClass(variant));
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("type", "button").SetAttr("aria-label", label).SetAttr("title", label);
         _icon = Icons.Create(icon);
         Root.Add(_icon);
@@ -158,6 +160,7 @@ public sealed class Fab
     public Fab(string icon, string? label = null, Action? onClick = null)
     {
         Root = Dom.Create("button", label is null ? "md-fab" : "md-fab md-fab--extended");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("type", "button").SetAttr("aria-label", label ?? icon);
         Root.Add(Icons.Create(icon, "md-icon md-fab__icon"));
         if (label is not null) Root.Add(Dom.Span("md-fab__label", label));
@@ -184,6 +187,9 @@ public sealed class Fab
 /// <summary>A primary action joined to a menu of related actions.</summary>
 public sealed class SplitButton
 {
+    private readonly Button _main;
+    private readonly Button _toggle;
+
     public DomNode Root { get; }
 
     public Menu Menu { get; }
@@ -191,15 +197,16 @@ public sealed class SplitButton
     public SplitButton(string label, Action? onClick = null, string? icon = null, ButtonVariant variant = ButtonVariant.Filled)
     {
         Root = Dom.Div("md-split");
+        ControlSizeCss.ApplyDefault(Root);
 
-        var main = new Button(label, variant, onClick, icon);
-        main.Root.Class("md-split__main");
-        Root.Add(main.Root);
+        _main = new Button(label, variant, onClick, icon);
+        _main.Root.Class("md-split__main");
+        Root.Add(_main.Root);
 
-        var toggle = new Button(string.Empty, variant, null, "expand_more");
-        toggle.Root.Class("md-split__toggle").SetAttr("aria-label", "More actions").SetAttr("title", "More actions");
+        _toggle = new Button(string.Empty, variant, null, "expand_more");
+        _toggle.Root.Class("md-split__toggle").SetAttr("aria-label", "More actions").SetAttr("title", "More actions");
 
-        Menu = new Menu(toggle.Root);
+        Menu = new Menu(_toggle.Root);
         Menu.Root.Class("md-split__anchor");
         Menu.MenuNode.Class("md-split__menu");
         Root.Add(Menu.Root);
@@ -220,6 +227,8 @@ public sealed class SplitButton
     public SplitButton Size(ControlSize size)
     {
         ControlSizeCss.Apply(Root, size);
+        _main.Size(size);
+        _toggle.Size(size);
         return this;
     }
 }
@@ -276,6 +285,7 @@ public sealed class SpeedDial
     public SpeedDial(string icon = "add", string label = "Quick actions")
     {
         Root = Dom.Div("md-speed-dial");
+        ControlSizeCss.ApplyDefault(Root);
         _actions = Dom.Div("md-speed-dial__actions");
         Root.Add(_actions);
 

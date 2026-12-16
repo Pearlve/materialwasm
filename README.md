@@ -88,6 +88,10 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `Icons` — 122 inline Material Symbols (outlined) rendered as SVG.
 - `ControlSize` — `Small`, `Normal` or `Large`. `Size(ControlSize)` on every
   control scales its height, padding, icon and text together.
+- `MaterialSize` — one global size for every control (`SetGlobal(ControlSize.Small)`,
+  `SetGlobal("large")` or `Reset()`). Every C# and .razor control takes the
+  global size, and a change updates the controls already on the page. A control
+  with `.Size(ControlSize)` keeps its own size.
 - `Motion` — `FadeUp` and `FadeIn` entrance animations for any node. Cards rise
   on hover, dialogs and sheets fade in, and the clock hand and tab panels move
   between states. All motion stops under `prefers-reduced-motion`.

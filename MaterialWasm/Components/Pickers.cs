@@ -36,6 +36,7 @@ public sealed class DatePicker
         if (onChange is not null) _changed.Add(onChange);
 
         Root = Dom.Div("md-datepicker");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "group").Aria("label", "Date picker");
 
         // The Material 3 docked picker opens with the day in a headline, so the
@@ -183,6 +184,7 @@ public sealed class TimePicker
         _changed = onChange;
 
         Root = Dom.Div("md-clock");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "group").Aria("label", "Time picker");
 
         var head = Dom.Div("md-clock__head");
@@ -345,6 +347,7 @@ public sealed class DateRangePicker
         if (onChange is not null) _changed.Add(onChange);
 
         Root = Dom.Div("md-range");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "group").Aria("label", fromLabel + " to " + toLabel);
 
         Root.Add(Field(fromLabel, out _from));

@@ -33,6 +33,7 @@ public sealed class PageGate
     public PageGate()
     {
         Root = Dom.Div("md-pagegate");
+        ControlSizeCss.ApplyDefault(Root);
 
         // A guest sees this card, and the gate swaps it for the page when the
         // API lets the person in.

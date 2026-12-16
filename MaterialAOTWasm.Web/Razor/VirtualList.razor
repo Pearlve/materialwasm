@@ -22,8 +22,8 @@
     /// <summary>The number of rows.</summary>
     [Parameter] public int Count { get; set; }
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The height of the list, as a CSS length.</summary>
     [Parameter] public string Height { get; set; } = "360px";

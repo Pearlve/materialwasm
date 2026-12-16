@@ -15,8 +15,8 @@
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The file types the picker offers, such as image/*.</summary>
     [Parameter] public string Accept { get; set; } = "*/*";

@@ -15,8 +15,8 @@
     /// <summary>The label and value pairs of the list.</summary>
     [Parameter] public IReadOnlyList<DescriptionItem> Items { get; set; } = Array.Empty<DescriptionItem>();
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>More pairs of your own markup: <c>&lt;dt&gt;</c> and <c>&lt;dd&gt;</c>.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

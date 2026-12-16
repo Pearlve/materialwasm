@@ -7,8 +7,8 @@
     /// <summary>"above" shows the content at the breakpoint and wider; "below" shows it under the breakpoint.</summary>
     [Parameter] public string Mode { get; set; } = "above";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>"small", "medium" or "large".</summary>
     [Parameter] public string Breakpoint { get; set; } = "medium";

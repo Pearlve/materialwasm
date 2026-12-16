@@ -1,0 +1,552 @@
+@* Small, normal and large samples of one control. A control without a Size API
+   sample draws nothing. Popups, dialogs and sheets use inline rules so the three
+   sizes show in the card without covering the page. *@
+@using MaterialWasm
+@using System.Collections.Generic
+@if (HasSample)
+{
+    <div class="md-size-samples@(Wide ? " md-size-samples--wide" : "")" aria-label="@Name sizes">
+        @foreach (var size in _sizes)
+        {
+            <div class="md-size-samples__item">
+                <span class="md-size-samples__label">@LabelFor(size)</span>
+                @switch (Name)
+                {
+                    case "Accordion":
+                        <Accordion Title="Shipping" Open="true" Size="@size">
+                            <p class="md-text">Ships in two working days.</p>
+                        </Accordion>
+                        break;
+                    case "Alert":
+                        <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" Icon="Icons.Info" Size="@size" />
+                        break;
+                    case "Anchor bar":
+                        <AnchorBar Items="@_anchorItems" Size="@size" />
+                        break;
+                    case "App shell":
+                        <div style="height: 170px; width: 100%">
+                            <AppShell Demo="true" Size="@size">
+                                <TopBar>
+                                    <TopAppBar Title="Shell" MenuIcon="Icons.Menu" Size="@size" />
+                                </TopBar>
+                                <ChildContent>
+                                    <div style="padding: 12px" class="md-text">The main area of the shell.</div>
+                                </ChildContent>
+                            </AppShell>
+                        </div>
+                        break;
+                    case "Avatar":
+                        <div class="md-row">
+                            <Avatar Initials="AD" Size="@size" />
+                        </div>
+                        break;
+                    case "Badge":
+                        <Badge Text="3" Size="@size">
+                            <Button Variant="text" Size="@size">Inbox</Button>
+                        </Badge>
+                        break;
+                    case "Banner":
+                        <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success" Icon="Icons.Check" Size="@size" />
+                        break;
+                    case "Bottom app bar":
+                        <BottomAppBar Size="@size">
+                            <Actions>
+                                <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Home">
+                                    <span class="md-icon">@Icons.Home</span>
+                                </button>
+                                <button class="md-icon-button md-bottom-app-bar__action" type="button" aria-label="Mail">
+                                    <span class="md-icon">@Icons.Mail</span>
+                                </button>
+                            </Actions>
+                        </BottomAppBar>
+                        break;
+                    case "Bottom sheet":
+                        <BottomSheet Title="Share" Open="true" Size="@size">
+                            <ChildContent>
+                                <p class="md-text">Send the link to a teammate.</p>
+                            </ChildContent>
+                        </BottomSheet>
+                        break;
+                    case "Breadcrumbs":
+                        <Breadcrumbs Labels="@_trail" Targets="@_trailTargets" Separator="Icons.ArrowForward" Size="@size" />
+                        break;
+                    case "Calendar":
+                        <Calendar Month="@_month" Selected="@_day" Size="@size" />
+                        break;
+                    case "Card":
+                        <Card Variant="outlined" Title="Ship faster" Subtitle="Material 3" Body="The markup is yours." Size="@size" />
+                        break;
+                    case "Carousel":
+                        <Carousel Slides="@_slides" ActiveIndex="0" Size="@size" />
+                        break;
+                    case "Chip set":
+                        <ChipSet Size="@size">
+                            <Chip Label="Design" Filter="true" Selected="true" />
+                            <Chip Label="Code" Filter="true" />
+                        </ChipSet>
+                        break;
+                    case "Circular progress":
+                        <CircularProgress Label="Loading" Size="@size" />
+                        break;
+                    case "Cluster":
+                        <Cluster Gap="6px" Size="@size">
+                            <span class="md-pill">Design</span>
+                            <span class="md-pill">Code</span>
+                        </Cluster>
+                        break;
+                    case "Colour field":
+                        <ColorField Label="Accent" Value="#6750a4" Size="@size" />
+                        break;
+                    case "Columns":
+                        <Columns Count="2" Gap="8px" Size="@size">
+                            <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">One</p></div></div>
+                            <div class="md-card md-card--outlined"><div class="md-card__content"><p class="md-card__body">Two</p></div></div>
+                        </Columns>
+                        break;
+                    case "Command palette":
+                        <CommandPalette Open="true" Placeholder="Type a command" Items="@_paletteItems"
+                                         SearchIcon="Icons.Search" Size="@size" />
+                        break;
+                    case "Confirm":
+                        <dialog class="md-dialog@(SizeCss(size))" open="open" aria-label="Delete the draft?">
+                            <div class="md-dialog__content">
+                                <h2 class="md-dialog__title">Delete the draft?</h2>
+                                <div class="md-dialog__body"><p class="md-text">This cannot be undone.</p></div>
+                            </div>
+                            <div class="md-dialog__actions">
+                                <DialogAction Label="Cancel" Size="@size" />
+                                <DialogAction Label="Confirm" Primary="true" Size="@size" />
+                            </div>
+                        </dialog>
+                        break;
+                    case "Container":
+                        <Container Size="@size">
+                            <p class="md-text">A centred page width.</p>
+                        </Container>
+                        break;
+                    case "Context menu":
+                        <ContextMenu Open="true" Size="@size">
+                            <button class="md-menu__item" type="button">Copy</button>
+                            <button class="md-menu__item" type="button">Paste</button>
+                        </ContextMenu>
+                        break;
+                    case "Date picker":
+                        <DatePicker Label="Start date" Value="@_date" Size="@size" />
+                        break;
+                    case "Description list":
+                        <DescriptionList Items="@_details" Size="@size" />
+                        break;
+                    case "Dialog and Dialog action":
+                        <dialog class="md-dialog@(SizeCss(size))" open="open" aria-label="Rename the file">
+                            <div class="md-dialog__content">
+                                <h2 class="md-dialog__title">Rename the file</h2>
+                                <div class="md-dialog__body"><p class="md-text">The new name shows in the list.</p></div>
+                            </div>
+                            <div class="md-dialog__actions">
+                                <DialogAction Label="Close" Primary="true" Size="@size" />
+                            </div>
+                        </dialog>
+                        break;
+                    case "Divider":
+                        <Divider Size="@size" />
+                        break;
+                    case "Empty state":
+                        <EmptyState Title="No drafts" Body="A draft you start shows here." Icon="Icons.Folder" Size="@size" />
+                        break;
+                    case "Expansion card":
+                        <ExpansionCard Title="What is inside" Icon="Icons.ExpandMore" Expanded="true" Size="@size">
+                            <p class="md-text">Any markup you put here shows when the card opens.</p>
+                        </ExpansionCard>
+                        break;
+                    case "Form model":
+                        <MaterialForm Id="@("size-form-" + size)" Size="@size">
+                            <Stack Gap="8px">
+                                <TextField Label="Full name" Value="Ada Lovelace" Size="@size" />
+                            </Stack>
+                        </MaterialForm>
+                        break;
+                    case "Hide":
+                        <Hide Mode="below" Breakpoint="small" Size="@size">
+                            <p class="md-text">This line hides on a small screen.</p>
+                        </Hide>
+                        break;
+                    case "Linear progress":
+                        <LinearProgress Value="40" Label="Upload" Size="@size" />
+                        break;
+                    case "Masked field":
+                        <MaskedField Label="Phone" Pattern="###-###-####" Value="5551234567" Size="@size" />
+                        break;
+                    case "Form":
+                        <Form Size="@size">
+                            <Stack Gap="8px">
+                                <TextField Label="Full name" Value="Ada Lovelace" Size="@size" />
+                                <Button Label="Send" Type="button" Size="@size" />
+                            </Stack>
+                        </Form>
+                        break;
+                    case "Menu":
+                        <Menu Open="true" Size="@size">
+                            <Trigger>
+                                <Button Variant="outlined" Size="@size">Actions</Button>
+                            </Trigger>
+                            <ChildContent>
+                                <button class="md-menu__item" type="button">Rename</button>
+                                <button class="md-menu__item" type="button">Delete</button>
+                            </ChildContent>
+                        </Menu>
+                        break;
+                    case "Navigation bar":
+                        <NavigationBar Items="@_barItems" Size="@size" />
+                        break;
+                    case "Navigation drawer":
+                        <div style="position: relative; height: 210px; overflow: hidden; border: 1px solid var(--md-outline-variant); border-radius: 12px; width: 100%">
+                            <NavigationDrawer Open="false" Size="@size" style="position: absolute; top: 0; height: 100%; width: 100%">
+                                <Header>
+                                    <span class="md-text-sm">Material</span>
+                                </Header>
+                                <Items>
+                                    <a class="md-nav-item md-nav-item--active" href="#components">
+                                        <span class="md-icon md-nav-item__icon">@Icons.Home</span>
+                                        <span class="md-nav-item__label">Home</span>
+                                    </a>
+                                    <a class="md-nav-item" href="#components">
+                                        <span class="md-icon md-nav-item__icon">@Icons.Search</span>
+                                        <span class="md-nav-item__label">Search</span>
+                                    </a>
+                                </Items>
+                            </NavigationDrawer>
+                        </div>
+                        break;
+                    case "Navigation rail":
+                        <div style="height: 180px; display: flex">
+                            <NavigationRail Items="@_railItems" Size="@size" />
+                        </div>
+                        break;
+                    case "Popover":
+                        <Popover Open="true" Size="@size">
+                            <Anchor>
+                                <Button Variant="text" Size="@size">Show the panel</Button>
+                            </Anchor>
+                            <Panel>
+                                <p class="md-text">A panel under the anchor.</p>
+                            </Panel>
+                        </Popover>
+                        break;
+                    case "Progress button":
+                        <ProgressButton Label="Save" Size="@size" />
+                        break;
+                    case "Range slider":
+                        <RangeSlider Label="Budget" Min="0" Max="100" Low="20" High="80" Suffix="%" Size="@size" />
+                        break;
+                    case "Required label":
+                        <RequiredLabel Text="Filters" Required="true" Size="@size" />
+                        break;
+                    case "Required mark":
+                        <RequiredMark Required="true" Size="@size" />
+                        break;
+                    case "Responsive nav":
+                        <ResponsiveNav Items="@_navItems" Size="@size" />
+                        break;
+                    case "Section":
+                        <Section Size="@size">
+                            <p class="md-text">A section gives its content padding.</p>
+                        </Section>
+                        break;
+                    case "Show":
+                        <Show Mode="above" Breakpoint="small" Size="@size">
+                            <p class="md-text">This line shows on a wider screen.</p>
+                        </Show>
+                        break;
+                    case "Side sheet":
+                        <SideSheet Title="Filters" Side="end" Open="true" Size="@size">
+                            <ChildContent>
+                                <p class="md-text">Pick the rows the table shows.</p>
+                            </ChildContent>
+                        </SideSheet>
+                        break;
+                    case "Skeleton":
+                        <Skeleton Width="140px" Height="16px" Size="@size" />
+                        break;
+                    case "Snackbar":
+                        <Snackbar Message="The site is published." ActionLabel="Undo" Open="true" Timeout="0"
+                                  Size="@size" />
+                        break;
+                    case "Split pane":
+                        <SplitPane Ratio="0.5" Size="@size">
+                            <Start>
+                                <div class="md-text" style="padding: 8px">Start</div>
+                            </Start>
+                            <End>
+                                <div class="md-text" style="padding: 8px">End</div>
+                            </End>
+                        </SplitPane>
+                        break;
+                    case "Stack":
+                        <Stack Direction="horizontal" Gap="8px" Size="@size">
+                            <Button Label="Back" Variant="text" Size="@size" />
+                            <Button Label="Save" Variant="filled" Size="@size" />
+                        </Stack>
+                        break;
+                    case "Stat":
+                        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="positive" Size="@size" />
+                        break;
+                    case "Stepper":
+                        <Stepper Steps="@_steps" Active="1" Size="@size" />
+                        break;
+                    case "Table of contents":
+                        <TableOfContents Items="@_tocItems" Size="@size" />
+                        break;
+                    case "Tag input":
+                        <TagInput Label="Labels" Initial="@_tags" Size="@size" AddIcon="Icons.Add" />
+                        break;
+                    case "Theme toggle":
+                        <ThemeToggle Mode="light" Icon="Icons.Moon" Size="@size" />
+                        break;
+                    case "Time picker":
+                        <TimePicker Label="Start time" Value="@_time" Size="@size" />
+                        break;
+                    case "Timeline":
+                        <Timeline Items="@_events" Size="@size" />
+                        break;
+                    case "Toast queue":
+                        <Snackbar Message="Saved." ActionLabel="Undo" Open="true" Timeout="0"
+                                  Size="@size" />
+                        break;
+                    case "Tooltip":
+                        <Tooltip Text="Delete the draft" Size="@size">
+                            <Button Variant="text" Size="@size">Hover me</Button>
+                        </Tooltip>
+                        break;
+                    case "Top app bar":
+                        <TopAppBar Title="Dashboard" MenuIcon="Icons.Menu" Size="@size" />
+                        break;
+                    case "Tree view and Tree item":
+                        <TreeView Size="@size">
+                            <TreeItem Label="src" Icon="Icons.Folder" Open="true" Size="@size">
+                                <TreeItem Label="Program.cs" Icon="Icons.List" Size="@size" />
+                            </TreeItem>
+                        </TreeView>
+                        break;
+                    case "Virtual list":
+                        <VirtualList Count="20" Height="130px" RowHeight="36" Size="@size">
+                            <ItemTemplate Context="index">
+                                <span class="md-vlist__text">@("Row " + (index + 1).ToString())</span>
+                            </ItemTemplate>
+                        </VirtualList>
+                        break;
+                    case "Wizard":
+                        <Wizard Titles="@_wizardTitles" Pages="@_wizardPages" Step="0" Size="@size" />
+                        break;
+                    case "Button":
+                        <Button Size="@size">Button</Button>
+                        break;
+                    case "Icon button":
+                        <IconButton Icon="Icons.Search" Label="Search" Size="@size" />
+                        break;
+                    case "Floating action button":
+                        <Fab Icon="Icons.Add" Label="New item" Size="@size" />
+                        break;
+                    case "Split button":
+                        <SplitButton Label="Deploy" Icon="Icons.Play" Chevron="Icons.ExpandMore" Size="@size" />
+                        break;
+                    case "Speed dial":
+                        <SpeedDial Icon="Icons.Add" Label="Quick actions" Size="@size" />
+                        break;
+                    case "Checkbox":
+                        <Checkbox Label="Release notes" Value="true" Size="@size" />
+                        break;
+                    case "Radio group":
+                        <RadioGroup Name="@("plan-" + size)" Options="@_plans" Value="Team" Size="@size" />
+                        break;
+                    case "Switch":
+                        <Switch Label="Auto-deploy" Value="true" Size="@size" />
+                        break;
+                    case "Slider":
+                        <Slider Label="Replicas" Min="1" Max="9" Value="5" Suffix=" pods" Size="@size" />
+                        break;
+                    case "Chip":
+                        <Chip Label="Design" Filter="true" Selected="true" Icon="Icons.Tag" Size="@size" />
+                        break;
+                    case "Rating":
+                        <Rating Label="Score" Value="3" StarIcon="Icons.Star" Size="@size" />
+                        break;
+                    case "Segmented button":
+                        <Segmented Labels="@_views" Selected="1" Icon="Icons.Calendar" Size="@size" />
+                        break;
+                    case "Tabs":
+                        <Tabs Labels="@_tabLabels" Panels="@_tabPanels" Size="@size" />
+                        break;
+                    case "Pagination":
+                        <Pagination Pages="5" Current="2" PreviousIcon="Icons.ArrowForward" NextIcon="Icons.ArrowForward" Size="@size" />
+                        break;
+                    case "Text field":
+                        <TextField Label="Work email" LeadingIcon="Icons.Mail" Size="@size" />
+                        break;
+                    case "Text area":
+                        <TextArea Label="Notes" Rows="3" Size="@size" />
+                        break;
+                    case "Autocomplete":
+                        <Autocomplete Label="Find a component" Options="@_teams" Size="@size" />
+                        break;
+                    case "Select field":
+                        <SelectField Label="Region" Options="@_regions" Selected="Team" Size="@size" />
+                        break;
+                    case "Search bar":
+                        <SearchBar Placeholder="Search the catalog" Icon="Icons.Search" Size="@size" />
+                        break;
+                    case "File field":
+                        <FileField Label="Attachment" Size="@size" />
+                        break;
+                    case "One-time code field":
+                        <OtpField Label="Verification code" Length="6" Size="@size" />
+                        break;
+                    case "Number field":
+                        <NumberField Label="Seats" Min="1" Max="50" Value="4" Size="@size" />
+                        break;
+                    case "Copy button":
+                        <CopyButton Label="Copy the link" Text="dotnet new mataot" Icon="Icons.Link" Size="@size" />
+                        break;
+                    case "Data grid":
+                        <DataGrid Headers="@_headers" Rows="@_rows" PageSize="2" Size="@size" />
+                        break;
+                    case "List and List item":
+                        <MaterialList Size="@size">
+                            <ListItem Headline="Deploy the site" Supporting="Two minutes" LeadingIcon="Icons.Play" Size="@size" />
+                        </MaterialList>
+                        break;
+                    case "Table and Row details":
+                        <Table Headers="@_headers" Rows="@_rows" Size="@size" />
+                        break;
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The control name that picks the size sample.</summary>
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    private static readonly string[] _sizes = { "small", "normal", "large" };
+    private static readonly string[] _plans = { "Starter", "Team", "Enterprise" };
+    private static readonly string[] _views = { "Day", "Week", "Month" };
+    private static readonly string[] _teams = { "Button", "Card", "Dialog" };
+    private static readonly string[] _regions = { "Free", "Team", "Company" };
+    private static readonly string[] _headers = { "Name", "Status" };
+    private static readonly string[] _steps = { "Account", "Address", "Pay" };
+    private static readonly string[] _trail = { "Home", "Controls", "Navigation" };
+    private static readonly string[] _trailTargets = { "home", "controls", "navigation" };
+    private static readonly string[] _tags = { "design" };
+    private static readonly DateTime _month = new DateTime(2026, 12, 1);
+    private static readonly DateTime _day = new DateTime(2026, 12, 11);
+    private static readonly DateTime _date = new DateTime(2026, 12, 11);
+    private static readonly TimeSpan _time = new TimeSpan(9, 30, 0);
+    private static readonly string[][] _rows =
+    {
+        new[] { "api-1", "Healthy" },
+        new[] { "api-2", "Paused" },
+    };
+    private static readonly IReadOnlyList<string> _tabLabels = new[] { "Overview", "Details" };
+    private static readonly IReadOnlyList<RenderFragment> _tabPanels = new List<RenderFragment>
+    {
+        b => b.AddMarkupContent(0, "<p>The overview panel.</p>"),
+        b => b.AddMarkupContent(0, "<p>The details panel.</p>"),
+    };
+    private static readonly IReadOnlyList<string> _wizardTitles = new[] { "Account", "Address", "Pay" };
+    private static readonly IReadOnlyList<RenderFragment> _wizardPages = new List<RenderFragment>
+    {
+        b => b.AddMarkupContent(0, "<p>Who are you?</p>"),
+        b => b.AddMarkupContent(0, "<p>Where do we send it?</p>"),
+        b => b.AddMarkupContent(0, "<p>How do you pay?</p>"),
+    };
+    private static readonly IReadOnlyList<RenderFragment> _slides = new RenderFragment[]
+    {
+        b => b.AddContent(0, "Slide one: the overview."),
+        b => b.AddContent(0, "Slide two: the details."),
+        b => b.AddContent(0, "Slide three: the end."),
+    };
+    private static readonly IReadOnlyList<AnchorBar.AnchorBarItem> _anchorItems = new[]
+    {
+        new AnchorBar.AnchorBarItem("Layout", "layout"),
+        new AnchorBar.AnchorBarItem("Inputs", "inputs"),
+    };
+    private static readonly IReadOnlyList<NavigationBar.NavigationBarItem> _barItems = new[]
+    {
+        new NavigationBar.NavigationBarItem("Home", "home", Icons.Home, true),
+        new NavigationBar.NavigationBarItem("Search", "search", Icons.Search),
+        new NavigationBar.NavigationBarItem("Mail", "mail", Icons.Mail),
+    };
+    private static readonly IReadOnlyList<NavigationRail.NavigationRailItem> _railItems = new[]
+    {
+        new NavigationRail.NavigationRailItem("Home", "home", Icons.Home, true),
+        new NavigationRail.NavigationRailItem("Search", "search", Icons.Search),
+        new NavigationRail.NavigationRailItem("Mail", "mail", Icons.Mail),
+    };
+    private static readonly IReadOnlyList<ResponsiveNav.ResponsiveNavItem> _navItems = new[]
+    {
+        new ResponsiveNav.ResponsiveNavItem("Home", "home", Icons.Home, true),
+        new ResponsiveNav.ResponsiveNavItem("Search", "search", Icons.Search),
+    };
+    private static readonly IReadOnlyList<TableOfContents.TableOfContentsItem> _tocItems = new[]
+    {
+        new TableOfContents.TableOfContentsItem("Layout", "layout", true),
+        new TableOfContents.TableOfContentsItem("Inputs", "inputs"),
+    };
+    private static readonly IReadOnlyList<DescriptionList.DescriptionItem> _details = new[]
+    {
+        new DescriptionList.DescriptionItem("Region", "eu-west-1"),
+        new DescriptionList.DescriptionItem("Size", "1.5 MB"),
+    };
+    private static readonly IReadOnlyList<Timeline.TimelineItem> _events = new[]
+    {
+        new Timeline.TimelineItem("Build", "09:12", "The pass wrote the C#.", Icons.Check, true),
+        new Timeline.TimelineItem("Deploy", "09:20", "The site is live."),
+    };
+    private static readonly IReadOnlyList<CommandPalette.PaletteItem> _paletteItems = new[]
+    {
+        new CommandPalette.PaletteItem("New file", Icons.Add),
+        new CommandPalette.PaletteItem("Search", Icons.Search),
+    };
+
+    private static readonly HashSet<string> _known = new()
+    {
+        "Accordion", "Alert", "Anchor bar", "App shell", "Autocomplete", "Avatar", "Badge",
+        "Banner", "Bottom app bar", "Bottom sheet", "Breadcrumbs", "Button", "Calendar", "Card",
+        "Carousel", "Checkbox", "Chip", "Chip set", "Circular progress", "Cluster", "Colour field",
+        "Columns", "Command palette", "Confirm", "Container", "Context menu", "Copy button",
+        "Data grid", "Date picker", "Description list", "Dialog and Dialog action", "Divider",
+        "Empty state", "Expansion card", "File field", "Floating action button", "Form",
+        "Form model", "Hide", "Icon button", "Linear progress", "List and List item",
+        "Masked field", "Menu", "Navigation bar", "Navigation drawer", "Navigation rail",
+        "Number field", "One-time code field", "Pagination", "Popover", "Progress button",
+        "Radio group", "Range slider", "Rating", "Required label", "Required mark",
+        "Responsive nav", "Search bar", "Section", "Segmented button", "Select field", "Show",
+        "Side sheet", "Skeleton", "Slider", "Snackbar", "Speed dial", "Split button", "Split pane",
+        "Stack", "Stat", "Stepper", "Switch", "Table and Row details", "Table of contents",
+        "Tabs", "Tag input", "Text area", "Text field", "Theme toggle", "Time picker", "Timeline",
+        "Toast queue", "Tooltip", "Top app bar", "Tree view and Tree item", "Virtual list", "Wizard",
+    };
+
+    private static readonly HashSet<string> _wide = new()
+    {
+        "Dialog and Dialog action", "Confirm",
+    };
+
+    private bool HasSample => _known.Contains(Name);
+
+    private bool Wide => _wide.Contains(Name);
+
+    private static string LabelFor(string size) => size switch
+    {
+        "small" => "Small",
+        "large" => "Large",
+        _ => "Normal",
+    };
+
+    private static string SizeCss(string size) => size switch
+    {
+        "small" => " md-size--small",
+        "large" => " md-size--large",
+        _ => string.Empty,
+    };
+}

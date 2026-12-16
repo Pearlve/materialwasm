@@ -15,16 +15,17 @@ public sealed class PathParityTests
 {
     /// <summary>
     /// The classes of the C# path with no .razor file of the same name. They are
-    /// not controls: the size classes, the form model, the motion helper, the
-    /// group of a NavMenu, which the .razor NavMenu takes as a record, the
-    /// record of a picked file, the two validation providers, and the queue
-    /// behind the toasts. The .razor path does the same jobs with
-    /// MaterialControl.SizeCss, DataForm, ValidationMessage, SnackbarHost and
-    /// the motion of the stylesheet.
+    /// not controls: the size service and its class helper, the form model, the
+    /// motion helper, the group of a NavMenu, which the .razor NavMenu takes as
+    /// a record, the record of a picked file, the two validation providers, and
+    /// the queue behind the toasts. The .razor path does the same jobs with
+    /// MaterialControl.SizeCss (which reads MaterialSize), DataForm,
+    /// ValidationMessage, SnackbarHost and the motion of the stylesheet.
     /// </summary>
     private static readonly string[] CsharpOnly =
     {
         "ControlSizeCss",
+        "MaterialSize",
         "ErrorProvider",
         "FormModel",
         "Motion",

@@ -7,8 +7,8 @@
     /// <summary>"vertical" or "horizontal".</summary>
     [Parameter] public string Direction { get; set; } = "vertical";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The space between the children, as a CSS length.</summary>
     [Parameter] public string Gap { get; set; } = "12px";

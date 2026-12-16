@@ -419,6 +419,9 @@ public static class Dom
 
     public static void SetTheme(string theme) => DomBackend.SetTheme(theme);
 
+    /// <summary>Updates the size class of every control that follows the global size.</summary>
+    public static void SetControlSize(string size) => DomBackend.SetControlSize(size);
+
     public static void SetAccent(string accent) => DomBackend.SetAccent(accent);
 
     public static void SetTitle(string title) => DomBackend.SetTitle(title);

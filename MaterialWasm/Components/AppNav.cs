@@ -23,6 +23,7 @@ public sealed class ResponsiveNav
     public ResponsiveNav()
     {
         Root = Dom.Div("md-responsive-nav");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(Show.Above(Breakpoint.Medium, _rail.Root));
         Root.Add(Show.Below(Breakpoint.Medium, _bar.Root));
     }
@@ -57,6 +58,7 @@ public sealed class TableOfContents
     public TableOfContents(string title = "On this page")
     {
         Root = Dom.Create("nav", "md-toc");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", title);
         Root.Add(Dom.Span("md-toc__title", title));
 
@@ -83,6 +85,14 @@ public sealed class TableOfContents
         foreach (var pair in _links) pair.Value.ToggleClass("md-toc__link--active", pair.Key == targetId);
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public TableOfContents Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A sticky row of anchors, with a horizontal scroll on a narrow page.</summary>
@@ -93,6 +103,7 @@ public sealed class AnchorBar
     public AnchorBar(string label = "On this page")
     {
         Root = Dom.Create("nav", "md-anchorbar");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", label);
     }
 
@@ -132,6 +143,7 @@ public sealed class Wizard
         _finish = onFinish;
 
         Root = Dom.Div("md-wizard");
+        ControlSizeCss.ApplyDefault(Root);
         _steps = Dom.Div("md-wizard__steps");
         var body = Dom.Div("md-wizard__body");
         var footer = Dom.Div("md-wizard__footer");
@@ -233,4 +245,12 @@ public sealed class Wizard
         _back.SetDisabled(_step == 0);
         _next.SetDisabled(_pages.Count == 0);
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Wizard Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }

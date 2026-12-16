@@ -30,6 +30,7 @@ public sealed class AuthorizeView
     public AuthorizeView()
     {
         Root = Dom.Div("md-authview");
+        ControlSizeCss.ApplyDefault(Root);
         Allowed = Fits();
 
         // One listener for the life of the control, so every sign-in and every

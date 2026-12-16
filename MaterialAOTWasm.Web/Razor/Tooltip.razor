@@ -5,8 +5,8 @@
     /// <summary>The text of the tip.</summary>
     [Parameter] public string Text { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The content the tip describes.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

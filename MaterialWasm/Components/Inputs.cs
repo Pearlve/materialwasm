@@ -23,6 +23,7 @@ public sealed class TextField
     public TextField(string label, string type = "text", FieldVariant variant = FieldVariant.Outlined, string? supporting = null, string? leadingIcon = null)
     {
         Root = Dom.Create("label", "md-field " + VariantClass(variant));
+        ControlSizeCss.ApplyDefault(Root);
         _body = Dom.Div("md-field__body");
         if (leadingIcon is not null)
         {
@@ -188,6 +189,7 @@ public sealed class TextArea
     public TextArea(string label, int rows = 4, FieldVariant variant = FieldVariant.Outlined)
     {
         Root = Dom.Create("label", "md-field md-field--textarea " + (variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined"));
+        ControlSizeCss.ApplyDefault(Root);
         var body = Dom.Div("md-field__body");
         Input = Dom.Create("textarea", "md-field__input");
         Input.SetAttr("rows", rows.ToString()).SetAttr("placeholder", " ");
@@ -295,6 +297,7 @@ public sealed class Autocomplete
     private int _max;
     private int _active = -1;
     private int _shown;
+    private ControlSize? _size;
 
     public DomNode Root { get; }
 
@@ -304,6 +307,7 @@ public sealed class Autocomplete
         _changed = onChange;
 
         Root = Dom.Div("md-combo");
+        ControlSizeCss.ApplyDefault(Root);
         _field = new TextField(label, leadingIcon: leadingIcon).Autocomplete("off");
         Root.Add(_field.Root);
 
@@ -364,7 +368,10 @@ public sealed class Autocomplete
 
     public Autocomplete Size(ControlSize size)
     {
+        _size = size;
         ControlSizeCss.Apply(Root, size);
+        _field.Size(size);
+        foreach (var chip in _chipList) chip.Size(size);
         return this;
     }
 
@@ -524,6 +531,7 @@ public sealed class Autocomplete
 
         _picked.Add(value);
         var chip = new Chip(value, null, false, false, true, null, () => RemovePick(value));
+        if (_size is not null) chip.Size(_size.Value);
         _chips.Add(chip.Root);
         _chipList.Add(chip);
 
@@ -565,6 +573,7 @@ public sealed class SelectField
     public SelectField(string label, string[] options, string? selected = null, Action<string>? onChange = null, FieldVariant variant = FieldVariant.Outlined)
     {
         Root = Dom.Create("label", "md-field md-field--select " + (variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined"));
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(Dom.Span("md-field__label", label));
         var body = Dom.Div("md-field__body");
         Select = Dom.Create("select", "md-field__input");
@@ -661,6 +670,7 @@ public sealed class SearchBar
     public SearchBar(string placeholder = "Search", Action<string>? onInput = null, Action? onSubmit = null)
     {
         Root = Dom.Div("md-search");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "search");
         Root.Add(Icons.Create("search", "md-icon md-search__icon"));
         Input = Dom.Create("input", "md-search__input");
@@ -706,6 +716,7 @@ public sealed class FileField
     public FileField(string label, string accept = "*/*", bool multiple = false, Action<string[]>? onChange = null)
     {
         Root = Dom.Create("label", "md-upload");
+        ControlSizeCss.ApplyDefault(Root);
         Input = Dom.Create("input", "md-upload__input");
         Input.SetAttr("type", "file").SetAttr("accept", accept);
         if (multiple) Input.SetAttr("multiple", "");
@@ -830,6 +841,7 @@ public sealed class OtpField
         _complete = onComplete;
 
         Root = Dom.Div("md-otp");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Role("group").Aria("label", label);
         Root.Add(Dom.Span("md-otp__label", label));
 
@@ -1022,6 +1034,7 @@ public sealed class MaterialForm
     public MaterialForm(string? id = null)
     {
         Root = Dom.Create("form", "md-form");
+        ControlSizeCss.ApplyDefault(Root);
         if (id is not null) Root.Id(id);
     }
 

@@ -2,8 +2,8 @@
 <div class="@Css" @attributes="Attributes"></div>
 
 @code {
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>Any extra class, as the package helper takes one.</summary>
     [Parameter] public string? ClassName { get; set; }

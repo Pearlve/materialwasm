@@ -18,8 +18,8 @@
     /// <summary>The text at the top of the sheet.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>"end" or "start". A start sheet opens at the leading edge.</summary>
     [Parameter] public string Side { get; set; } = "end";

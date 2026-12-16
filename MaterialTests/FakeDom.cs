@@ -443,6 +443,10 @@ internal static class DomBackend
 
     internal static void SetAccent(string accent) { }
 
+    internal static string? LastControlSize { get; private set; }
+
+    internal static void SetControlSize(string size) => LastControlSize = size;
+
     internal static void SetTitle(string title) { }
 
     /// <summary>The lines the page wrote to its console, for one test.</summary>

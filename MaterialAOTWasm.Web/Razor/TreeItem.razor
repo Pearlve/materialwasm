@@ -31,8 +31,8 @@
     /// <summary>Shows the children when true.</summary>
     [Parameter] public bool Open { get; set; }
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>Runs when the row opens or closes, with the new state.</summary>
     [Parameter] public EventCallback<bool> OnToggle { get; set; }

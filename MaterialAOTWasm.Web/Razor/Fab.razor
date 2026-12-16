@@ -14,8 +14,8 @@
     /// <summary>The text beside the icon. Null keeps the button round.</summary>
     [Parameter] public string? Label { get; set; }
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>True puts the button in the bottom corner of the page, on top of the content.</summary>
     [Parameter] public bool Bottom { get; set; }
@@ -36,12 +36,7 @@
         {
             var css = Label is null ? "md-fab" : "md-fab md-fab--extended";
             if (Bottom) css += " md-fab--bottom";
-            css += Size switch
-            {
-                "small" => " md-size--small",
-                "large" => " md-size--large",
-                _ => " md-size--normal",
-            };
+            css += " md-size--" + MaterialSize.Name(MaterialSize.Resolve(Size));
             return css;
         }
     }

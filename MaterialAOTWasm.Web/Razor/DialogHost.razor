@@ -18,8 +18,8 @@
     private string _action = "Close";
     private bool _open;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>Shows a dialog with a title, one line of text and one button.</summary>
     public static void Show(string title, string body, string action = "Close")

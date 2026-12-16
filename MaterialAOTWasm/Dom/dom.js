@@ -1386,6 +1386,18 @@ mergeInto(LibraryManager.library, {
     document.documentElement.dataset.accent = UTF8ToString(accentPtr);
   },
 
+  dom_setControlSize: function (sizePtr) {
+    var size = UTF8ToString(sizePtr);
+    var nodes = document.querySelectorAll("[data-md-size-auto]");
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      node.classList.remove("md-size--small", "md-size--large", "md-size--normal");
+      if (size === "small") node.classList.add("md-size--small");
+      else if (size === "large") node.classList.add("md-size--large");
+      else node.classList.add("md-size--normal");
+    }
+  },
+
   dom_setDialog__deps: ["$domGet"],
   dom_setDialog: function (handle, open) {
     var dialog = domGet(handle);

@@ -125,6 +125,7 @@ public sealed class RangeSlider
         }
 
         Root = Dom.Div("md-range");
+        ControlSizeCss.ApplyDefault(Root);
 
         _low = new Slider(label + " low", min, max, _lowValue, value =>
         {
@@ -189,6 +190,7 @@ public sealed class ColorField
         _changed = onChange;
 
         Root = Dom.Div("md-color-field");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(Dom.Span("md-color-field__label", label));
 
         var row = Dom.Div("md-colors");
@@ -228,6 +230,7 @@ public sealed class ProgressButton
     public ProgressButton(string label, Action work, ButtonVariant variant = ButtonVariant.Filled)
     {
         Root = Dom.Create("button", "md-button md-button--filled md-progress-button");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("type", "button");
 
         _spinner = Dom.Span("md-progress-button__spinner");

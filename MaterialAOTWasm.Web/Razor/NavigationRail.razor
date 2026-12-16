@@ -32,8 +32,8 @@
     /// <summary>The name of the rail for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "Navigation rail";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The content at the top of the rail.</summary>
     [Parameter] public RenderFragment? Header { get; set; }

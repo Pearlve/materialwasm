@@ -19,6 +19,7 @@ public sealed class TopAppBar
     public TopAppBar(string title, Action? onMenu = null)
     {
         Root = Dom.Create("header", "md-app-bar");
+        ControlSizeCss.ApplyDefault(Root);
         Leading = Dom.Div("md-app-bar__leading");
         Title = Dom.Div("md-app-bar__title");
         Title.Add(Dom.Span("md-app-bar__title-text", title));
@@ -60,6 +61,14 @@ public sealed class TopAppBar
         Actions.Add(action);
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public TopAppBar Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A bar of icon actions at the bottom edge, with a slot for a FAB.</summary>
@@ -72,6 +81,7 @@ public sealed class BottomAppBar
     public BottomAppBar()
     {
         Root = Dom.Create("nav", "md-bottom-app-bar");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", "Bottom actions");
         Actions = Dom.Div("md-bottom-app-bar__actions");
         Root.Add(Actions);
@@ -117,6 +127,7 @@ public sealed class NavigationDrawer
     public NavigationDrawer()
     {
         Root = Dom.Create("aside", "md-drawer");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", "Site navigation");
         Header = Dom.Div("md-drawer__header");
         Items = Dom.Create("nav", "md-drawer__items");
@@ -212,6 +223,14 @@ public sealed class NavigationDrawer
         foreach (var item in _items) item.RemoveClass("md-nav-item--active");
         active.Class("md-nav-item--active");
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public NavigationDrawer Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 public static class Divider
@@ -233,6 +252,7 @@ public sealed class Section
     public Section(string id, string className = "")
     {
         Root = Dom.Create("section", ("md-section " + className).Trim());
+        ControlSizeCss.ApplyDefault(Root);
         Root.Id(id);
     }
 
@@ -264,6 +284,7 @@ public sealed class Paper
     public Paper(PaperVariant variant = PaperVariant.Elevated, string className = "")
     {
         Root = Dom.Div(("md-paper md-paper--" + VariantClass(variant) + " " + className).Trim());
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     public Paper Add(DomNode node)
@@ -299,6 +320,7 @@ public sealed class Collapse
     {
         _open = open;
         Root = Dom.Div(open ? "md-collapse md-collapse--open" : "md-collapse");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("hidden", open ? "false" : "true");
 
         _inner = Dom.Div("md-collapse__inner");
@@ -365,6 +387,7 @@ public sealed class Stack
     public Stack(StackDirection direction = StackDirection.Vertical, string gap = "12px")
     {
         Root = Dom.Div(direction == StackDirection.Horizontal ? "md-stack md-stack--row" : "md-stack");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Style("gap", gap);
     }
 
@@ -396,6 +419,7 @@ public sealed class Cluster
     public Cluster(string gap = "8px")
     {
         Root = Dom.Div("md-cluster");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Style("gap", gap);
     }
 
@@ -420,6 +444,7 @@ public sealed class Columns
     public Columns(int count = 2, string gap = "16px")
     {
         Root = Dom.Div("md-columns");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Style("--md-columns", (count < 1 ? 1 : count).ToString());
         Root.Style("gap", gap);
     }
@@ -447,6 +472,7 @@ public sealed class GridItem
     public GridItem(DomNode content)
     {
         Root = Dom.Div("md-grid__item");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(content);
     }
 
@@ -558,6 +584,7 @@ public sealed class SplitPane
         var share = ratio < 0.1 ? 10 : (ratio > 0.9 ? 90 : (long)(ratio * 100));
 
         Root = Dom.Div("md-split-pane");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Style("--md-split-start", Numbers.Digits(share) + "%");
 
         Start = Dom.Div("md-split-pane__start");
@@ -585,6 +612,7 @@ public sealed class AppShell
     public AppShell(DomNode topBar, DomNode? content = null)
     {
         Root = Dom.Div("md-shell");
+        ControlSizeCss.ApplyDefault(Root);
         Body = Dom.Div("md-shell__body");
         _railSlot = Dom.Div("md-shell__rail-slot");
         Content = Dom.Create("main", "md-shell__main");
@@ -663,6 +691,7 @@ public sealed class Grid
     public Grid(int spacing = 6, Justify justify = MaterialWasm.Justify.FlexStart)
     {
         Root = Dom.Div("md-grid");
+        ControlSizeCss.ApplyDefault(Root);
         SetSpacing(spacing);
         SetJustify(justify);
     }

@@ -11,8 +11,8 @@
     /// <summary>"violet", "blue", "green", "orange" or "rose".</summary>
     [Parameter] public string Accent { get; set; } = "violet";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The content that takes the scheme.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

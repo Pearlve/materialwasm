@@ -30,8 +30,8 @@
     /// <summary>The number of lines the field shows.</summary>
     [Parameter] public int Rows { get; set; } = 4;
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>"outlined" or "filled".</summary>
     [Parameter] public string Variant { get; set; } = "outlined";

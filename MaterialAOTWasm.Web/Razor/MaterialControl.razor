@@ -5,14 +5,9 @@
 @using System.ComponentModel.DataAnnotations
 
 @code {
-    /// <summary>The size class a control puts on its root.</summary>
-    /// <param name="size">"small", "normal" or "large".</param>
-    public static string SizeCss(string? size) => size switch
-    {
-        "small" => " md-size--small",
-        "large" => " md-size--large",
-        _ => string.Empty,
-    };
+    /// <summary>The size class a control puts on its root. An empty size uses the global size from MaterialSize.</summary>
+    /// <param name="size">"small", "normal", "large" or empty for the global size.</param>
+    public static string SizeCss(string? size) => MaterialSize.Css(size);
 
     /// <summary>
     /// The rules of a form, one set for each field. A rule gives the message of a

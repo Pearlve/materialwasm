@@ -25,8 +25,8 @@
     /// <summary>The name of the button for screen readers.</summary>
     [Parameter] public string Label { get; set; } = "Quick actions";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The actions the dial lists.</summary>
     [Parameter] public IReadOnlyList<SpeedDialAction> Actions { get; set; } = Array.Empty<SpeedDialAction>();
@@ -48,12 +48,7 @@
 
     private bool IsOpen => Open ?? _open;
 
-    private string SizeCss => Size switch
-    {
-        "small" => "md-size--small",
-        "large" => "md-size--large",
-        _ => "md-size--normal",
-    };
+    private string SizeCss => "md-size--" + MaterialSize.Name(MaterialSize.Resolve(Size));
 
     private async Task Toggle(MouseEventArgs args)
     {

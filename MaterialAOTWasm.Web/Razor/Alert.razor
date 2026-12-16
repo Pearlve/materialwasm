@@ -30,8 +30,8 @@
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("info"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>"text", "filled" or "outlined".</summary>
     [Parameter] public string Variant { get; set; } = "text";

@@ -19,6 +19,7 @@ public sealed class Highlighter
     public Highlighter(string text, string? term = null)
     {
         Root = Dom.Span("md-highlight");
+        ControlSizeCss.ApplyDefault(Root);
         _text = text ?? string.Empty;
         _term = term ?? string.Empty;
         Split();
@@ -117,6 +118,7 @@ public sealed class Image
     public Image(string src, string alt = "")
     {
         Root = Dom.Create("img", "md-image md-image--normal");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("src", src).SetAttr("alt", alt).SetAttr("loading", "lazy");
     }
 
@@ -187,6 +189,7 @@ public sealed class Element
     public Element(string? href = null)
     {
         Root = href is null ? Dom.Div("md-element") : Dom.Create("a", "md-element").SetAttr("href", href);
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     /// <summary>The content inside the box.</summary>
@@ -258,6 +261,7 @@ public sealed class AvatarGroup
     public AvatarGroup()
     {
         Root = Dom.Div("md-avatar-group");
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     /// <summary>Adds an avatar to the row, before the count.</summary>
@@ -344,6 +348,7 @@ public sealed class ToolBar
     public ToolBar(string? label = null)
     {
         Root = Dom.Div("md-toolbar");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Role("toolbar");
         if (!string.IsNullOrEmpty(label)) Root.Aria("label", label!);
 
@@ -446,6 +451,7 @@ public sealed class Typography
     public Typography(string text, TextStyle style = TextStyle.Body, string className = "")
     {
         Root = Dom.Create(Tag(style), Css(style, className), text ?? string.Empty);
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     /// <summary>Sets the text to show.</summary>

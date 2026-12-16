@@ -32,6 +32,7 @@ public sealed class Chart
     public Chart(params double[] values)
     {
         Root = Dom.Div("md-chart");
+        ControlSizeCss.ApplyDefault(Root);
         _plot = Dom.Div("md-chart__plot");
         _plot.Role("img");
         _plot.Aria("label", "Chart");

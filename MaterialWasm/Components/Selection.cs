@@ -15,6 +15,7 @@ public sealed class Checkbox
     public Checkbox(string label, bool isChecked = false, Action<bool>? onChange = null)
     {
         Root = Dom.Create("label", "md-check");
+        ControlSizeCss.ApplyDefault(Root);
         Input = Dom.Create("input", "md-check__input");
         Input.SetAttr("type", "checkbox");
         Input.Checked = isChecked;
@@ -74,6 +75,7 @@ public sealed class RadioGroup
     public RadioGroup(string name, string[] options, string? selected = null, Action<string>? onChange = null)
     {
         Root = Dom.Div("md-radio-group");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "radiogroup");
 
         foreach (var option in options)
@@ -115,6 +117,7 @@ public sealed class Switch
     public Switch(string label, bool isChecked = false, Action<bool>? onChange = null)
     {
         Root = Dom.Create("label", "md-switch");
+        ControlSizeCss.ApplyDefault(Root);
         Input = Dom.Create("input", "md-switch__input");
         Input.SetAttr("type", "checkbox").SetAttr("role", "switch");
         Input.Checked = isChecked;
@@ -163,6 +166,7 @@ public sealed class Slider
         _max = max;
         _suffix = suffix;
         Root = Dom.Div("md-slider-field");
+        ControlSizeCss.ApplyDefault(Root);
         var head = Dom.Div("md-slider-field__head");
         head.Add(Dom.Span("md-slider-field__label", label));
         _output = Dom.Span("md-slider-field__value", value + suffix);
@@ -258,6 +262,7 @@ public sealed class Chip
         _onToggle = onToggle;
 
         Root = Dom.Create("span", "md-chip");
+        ControlSizeCss.ApplyDefault(Root);
         _action = Dom.Create("button", "md-chip__action");
         _action.SetAttr("type", "button");
         if (icon is not null) _action.Add(Icons.Create(icon, "md-icon md-chip__icon"));
@@ -328,6 +333,7 @@ public sealed class ChipSet
     public ChipSet()
     {
         Root = Dom.Div("md-chip-set");
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     public ChipSet Add(Chip chip)
@@ -358,6 +364,7 @@ public sealed class Rating
         _stars = new DomNode[_max];
 
         Root = Dom.Div("md-rating");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "radiogroup").Aria("label", "Rating");
 
         // The stars are reversed so CSS can fill the hovered star and every star
@@ -427,6 +434,7 @@ public sealed class Segmented
     {
         _onSelect = onSelect;
         Root = Dom.Div("md-segmented");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "tablist");
         _items = new DomNode[labels.Length];
 

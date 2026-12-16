@@ -35,6 +35,7 @@ public sealed class Dialog
     public Dialog(string title, DomNode content, params DialogAction[] actions)
     {
         Root = Dom.Create("dialog", "md-dialog");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", title);
         var wrap = Dom.Div("md-dialog__content");
         wrap.Add(Dom.Create("h2", "md-dialog__title", title));
@@ -113,6 +114,15 @@ public sealed class Dialog
         Root.Remove();
         return this;
     }
+
+    /// <summary>Sets the size of the dialog and its actions.</summary>
+    public Dialog Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        foreach (var button in _buttons) ControlSizeCss.Apply(button, size);
+        return this;
+    }
+
 }
 
 /// <summary>A transient status message fixed to the bottom of the page.</summary>
@@ -128,6 +138,7 @@ public sealed class Snackbar
     public Snackbar(string message, string? actionLabel = null, Action? onAction = null)
     {
         Root = Dom.Div("md-snackbar");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "status").Aria("live", "polite");
         _message = Dom.Span("md-snackbar__message", message);
         Root.Add(_message);
@@ -183,6 +194,14 @@ public sealed class Snackbar
         Root.Remove();
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Snackbar Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A menu that opens beside its trigger and closes on outside clicks.</summary>
@@ -203,6 +222,7 @@ public sealed class Menu
         Root = Dom.Div("md-menu-anchor");
         Root.Add(trigger);
         MenuNode = Dom.Div("md-menu");
+        ControlSizeCss.ApplyDefault(MenuNode);
         MenuNode.SetAttr("role", "menu");
         Root.Add(MenuNode);
         _subscription = Dom.BindMenu(trigger.Handle, MenuNode.Handle);
@@ -276,6 +296,14 @@ public sealed class Menu
         MenuNode.On("md-menu-open", () => _opened?.Invoke());
         MenuNode.On("md-menu-close", () => _closed?.Invoke());
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Menu Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(MenuNode, size);
+        return this;
+    }
+
 }
 
 /// <summary>A menu that opens at the pointer when a target is right-clicked.</summary>
@@ -292,6 +320,7 @@ public sealed class ContextMenu
     public ContextMenu(DomNode target)
     {
         Root = Dom.Div("md-menu md-menu--context");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "menu");
         Dom.AppendToBody(Root);
         _subscription = Dom.BindContextMenu(target.Handle, Root.Handle);
@@ -360,6 +389,14 @@ public sealed class ContextMenu
         Root.Remove();
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public ContextMenu Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A determinate or indeterminate linear progress bar.</summary>
@@ -372,6 +409,7 @@ public sealed class LinearProgress
     public LinearProgress(int value = 0, bool indeterminate = false)
     {
         Root = Dom.Div(indeterminate ? "md-progress md-progress--indeterminate" : "md-progress");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "progressbar");
         if (indeterminate)
         {
@@ -403,6 +441,7 @@ public sealed class CircularProgress
     public CircularProgress(string label = "Loading")
     {
         Root = Dom.Div("md-spinner");
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "progressbar").Aria("label", label);
     }
 }
@@ -423,6 +462,7 @@ public sealed class Alert
     public Alert(string title, string message, AlertSeverity severity = AlertSeverity.Info)
     {
         Root = Dom.Div("md-alert md-alert--" + SeverityClass(severity));
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(Icons.Create(IconFor(severity), "md-icon md-alert__icon"));
         var text = Dom.Div("md-alert__text");
         text.Add(Dom.Create("strong", "md-alert__title", title));
@@ -445,6 +485,14 @@ public sealed class Alert
         AlertSeverity.Error => "error",
         _ => "info",
     };
+
+    /// <summary>Sets the size of the control.</summary>
+    public Alert Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A full-width message that stays in the page flow.</summary>
@@ -457,6 +505,7 @@ public sealed class Banner
     public Banner(string title, string message, AlertSeverity severity = AlertSeverity.Info)
     {
         Root = Dom.Div("md-banner md-banner--" + SeverityName(severity));
+        ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", severity == AlertSeverity.Error ? "alert" : "status");
         Root.Add(Icons.Create(IconName(severity), "md-icon md-banner__icon"));
 
@@ -502,6 +551,14 @@ public sealed class Banner
         AlertSeverity.Error => "error",
         _ => "info",
     };
+
+    /// <summary>Sets the size of the control.</summary>
+    public Banner Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>Places a count badge over a child node.</summary>
@@ -512,9 +569,18 @@ public sealed class Badge
     public Badge(DomNode child, string text)
     {
         Root = Dom.Span("md-badge-wrap");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Add(child);
         Root.Add(Dom.Span("md-badge", text));
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Badge Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A circular initials or icon avatar.</summary>
@@ -525,9 +591,18 @@ public sealed class Avatar
     public Avatar(string initials, string? icon = null)
     {
         Root = Dom.Span("md-avatar");
+        ControlSizeCss.ApplyDefault(Root);
         if (icon is not null) Root.Add(Icons.Create(icon));
         else Root.SetText(initials);
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public Avatar Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A tip on hover and on focus. Attach stays for code that used it.</summary>
@@ -538,9 +613,18 @@ public sealed class Tooltip
     public Tooltip(DomNode node, string text)
     {
         Root = node.WithTooltip(text);
+        ControlSizeCss.ApplyDefault(Root);
     }
 
     public static DomNode Attach(DomNode node, string text) => node.WithTooltip(text);
+
+    /// <summary>Sets the size of the control.</summary>
+    public Tooltip Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 public enum SkeletonShape
@@ -558,6 +642,7 @@ public sealed class Skeleton
     public Skeleton(SkeletonShape shape = SkeletonShape.Text, string? width = null, string? height = null)
     {
         Root = Dom.Create("span", "md-skeleton md-skeleton--" + ShapeName(shape));
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("hidden", "true");
         if (width is not null) Root.Style("width", width);
         if (height is not null) Root.Style("height", height);
@@ -595,6 +680,7 @@ public sealed class EmptyState
     public EmptyState(string icon, string title, string body, DomNode? action = null)
     {
         Root = Dom.Div("md-empty");
+        ControlSizeCss.ApplyDefault(Root);
 
         var badge = Dom.Div("md-empty__icon");
         badge.Add(Icons.Create(icon));
@@ -609,6 +695,14 @@ public sealed class EmptyState
             Root.Add(row);
         }
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public EmptyState Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+
 }
 
 /// <summary>A modal sheet that slides up from the bottom edge.</summary>
@@ -625,6 +719,7 @@ public sealed class BottomSheet
     public BottomSheet(string title, DomNode content, params DialogAction[] actions)
     {
         Root = Dom.Create("dialog", "md-sheet");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", title);
         Root.Add(Dom.Div("md-sheet__handle"));
 
@@ -702,6 +797,15 @@ public sealed class BottomSheet
         Root.Remove();
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public BottomSheet Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        foreach (var button in _buttons) ControlSizeCss.Apply(button, size);
+        return this;
+    }
+
 }
 
 public enum SheetSide
@@ -724,6 +828,7 @@ public sealed class SideSheet
     public SideSheet(string title, DomNode content, params DialogAction[] actions)
     {
         Root = Dom.Create("dialog", "md-side-sheet");
+        ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", title);
 
         var wrap = Dom.Div("md-side-sheet__content");
@@ -806,4 +911,13 @@ public sealed class SideSheet
         Root.Remove();
         return this;
     }
+
+    /// <summary>Sets the size of the control.</summary>
+    public SideSheet Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        foreach (var button in _buttons) ControlSizeCss.Apply(button, size);
+        return this;
+    }
+
 }

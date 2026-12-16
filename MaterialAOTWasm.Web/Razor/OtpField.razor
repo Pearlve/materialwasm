@@ -31,8 +31,8 @@
     /// <summary>The text above the boxes.</summary>
     [Parameter] public string Label { get; set; } = "Verification code";
 
-    /// <summary>"small", "normal" or "large".</summary>
-    [Parameter] public string Size { get; set; } = "normal";
+    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
+    [Parameter] public string Size { get; set; } = string.Empty;
 
     /// <summary>The number of boxes, one digit in each.</summary>
     [Parameter] public int Length { get; set; } = 6;
