@@ -7,8 +7,17 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
-## Unreleased
+## 0.4.8
 
+- `dotnet run` and `dotnet publish` find the Emscripten packs from `wasm-tools`
+  and set the linker paths, so apps no longer need `publish.sh` or `serve.py`.
+  `dotnet watch --no-hot-reload` rebuilds and restarts the server after a change.
+- The templates reference the current package version and set `SelfContained`
+  and `PublishTrimmed` before restore, so a fresh app restores the linker task
+  package and publishes.
+- `MaterialAOTWasmDebug=true` keeps the debug line table and stack-trace method
+  names. `dotnet run --property:MaterialAOTWasmDebug=true` passes the switch to
+  its publish, and the Razor pass names the real `.razor` file in the line table.
 - Each control page has its own URL path on both demo sites, such as
   `/components/button`, instead of only a hash. Old `#control-button` links move
   to the new path.
