@@ -12,9 +12,9 @@
     // Shows one doc page at a time, based on the URL hash. The pages render
     // later from WebAssembly, so a watch applies the route as nodes arrive.
     (function () {
-      var frame = 0;
+      var timer = 0;
       function apply() {
-        frame = 0;
+        timer = 0;
         var raw = location.hash.slice(1);
         var hash = raw;
         try { hash = decodeURIComponent(raw); } catch (e) {}
@@ -40,7 +40,7 @@
         }
       }
       function schedule() {
-        if (!frame) frame = requestAnimationFrame(apply);
+        if (!timer) timer = setTimeout(apply, 0);
       }
       window.addEventListener("hashchange", function () {
         apply();
@@ -73,7 +73,7 @@
     // The build stamps this value, and the page asks for the module and the
     // glue with it. A new build therefore fetches new files, and a browser
     // cache cannot show an old module.
-    var MATERIAL_BUILD = "20261216011105";
+    var MATERIAL_BUILD = "20261216012409";
 
     var Module = {
       // The glue asks this for every file it loads.

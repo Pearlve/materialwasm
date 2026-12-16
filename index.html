@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MaterialWasm .razor site</title>
-    <link rel="stylesheet" href="./material.css?v=20261216011050" />
+    <link rel="stylesheet" href="./material.css?v=20261216012354" />
     <script>
         // Shows one doc page at a time, based on the URL hash. The pages render
         // later from WebAssembly, so a watch applies the route as nodes arrive.
         (function () {
-            var frame = 0;
+            var timer = 0;
             function apply() {
-                frame = 0;
+                timer = 0;
                 var raw = location.hash.slice(1);
                 var hash = raw;
                 try { hash = decodeURIComponent(raw); } catch (e) {}
@@ -37,7 +37,7 @@
                 }
             }
             function schedule() {
-                if (!frame) frame = requestAnimationFrame(apply);
+                if (!timer) timer = setTimeout(apply, 0);
             }
             window.addEventListener("hashchange", function () {
                 apply();
@@ -361,7 +361,7 @@
             }, 4000);
         }
 
-        var MATERIAL_BUILD = "20261216011050";
+        var MATERIAL_BUILD = "20261216012354";
         var Module = {
             onMaterialStart: function (start) { start(); },
             locateFile: function (path) { return "./" + path + "?v=" + MATERIAL_BUILD; },
@@ -369,6 +369,6 @@
             printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
         };
     </script>
-    <script src="./materialaotrazorsite.js?v=20261216011050"></script>
+    <script src="./materialaotrazorsite.js?v=20261216012354"></script>
 </body>
 </html>
