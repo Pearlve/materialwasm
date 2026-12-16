@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MaterialWasm .razor site</title>
-    <link rel="stylesheet" href="./material.css" />
+    <link rel="stylesheet" href="./material.css?v=20261216011050" />
     <script>
         // Shows one doc page at a time, based on the URL hash. The pages render
         // later from WebAssembly, so a watch applies the route as nodes arrive.
@@ -25,6 +25,15 @@
                 if (!found) found = document.getElementById("overview");
                 for (var j = 0; j < pages.length; j++) {
                     pages[j].classList.toggle("md-doc-page--active", pages[j] === found);
+                }
+                var current = "#" + (found ? found.id : "overview");
+                var navs = document.querySelectorAll(".md-drawer__items a.md-nav-item[href^='#']");
+                for (var k = 0; k < navs.length; k++) {
+                    navs[k].classList.toggle("md-nav-item--active", navs[k].getAttribute("href") === current);
+                }
+                var top = document.querySelectorAll(".md-app-bar__nav a.md-app-bar__link[href^='#']");
+                for (var n = 0; n < top.length; n++) {
+                    top[n].classList.toggle("md-app-bar__link--active", top[n].getAttribute("href") === current);
                 }
             }
             function schedule() {
@@ -352,13 +361,14 @@
             }, 4000);
         }
 
+        var MATERIAL_BUILD = "20261216011050";
         var Module = {
             onMaterialStart: function (start) { start(); },
-            locateFile: function (path) { return "./" + path; },
+            locateFile: function (path) { return "./" + path + "?v=" + MATERIAL_BUILD; },
             print: function (text) { document.getElementById("log").textContent += text + "\n"; },
             printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
         };
     </script>
-    <script src="./materialaotrazorsite.js"></script>
+    <script src="./materialaotrazorsite.js?v=20261216011050"></script>
 </body>
 </html>

@@ -29,6 +29,15 @@
         for (var j = 0; j < pages.length; j++) {
           pages[j].classList.toggle("md-doc-page--active", pages[j] === found);
         }
+        var current = "#" + (found ? found.id : "overview");
+        var navs = document.querySelectorAll(".md-drawer__items a.md-nav-item[href^='#']");
+        for (var k = 0; k < navs.length; k++) {
+          navs[k].classList.toggle("md-nav-item--active", navs[k].getAttribute("href") === current);
+        }
+        var top = document.querySelectorAll(".md-app-bar__nav a.md-app-bar__link[href^='#']");
+        for (var n = 0; n < top.length; n++) {
+          top[n].classList.toggle("md-app-bar__link--active", top[n].getAttribute("href") === current);
+        }
       }
       function schedule() {
         if (!frame) frame = requestAnimationFrame(apply);
@@ -64,7 +73,7 @@
     // The build stamps this value, and the page asks for the module and the
     // glue with it. A new build therefore fetches new files, and a browser
     // cache cannot show an old module.
-    var MATERIAL_BUILD = "20261216005400";
+    var MATERIAL_BUILD = "20261216011105";
 
     var Module = {
       // The glue asks this for every file it loads.
