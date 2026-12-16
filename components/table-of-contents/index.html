@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="violet">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MaterialWasm .razor site</title>
+    <base href="/materialwasm/" />
+    <link rel="stylesheet" href="./material.css?v=20261216015214" />
+    <script>
+        // Shows one doc page at a time, from the URL path. Each control has its
+        // own path, such as /components/button. The pages render later from
+        // WebAssembly, so a watch applies the route as nodes arrive.
+        (function () {
+            var base = new URL(document.baseURI).pathname;
+            var staticPages = {
+                overview: true, components: true, forms: true, data: true,
+                theming: true, actions: true, layout: true, inputs: true,
+                choice: true, feedback: true, navigation: true
+            };
+            var timer = 0;
+            var shown = "";
+            if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+            function decode(part) {
+                try { return decodeURIComponent(part); } catch (e) { return part; }
+            }
+            function routeFromPath(pathname) {
+                var path = pathname;
+                if (base !== "/" && path.indexOf(base) === 0) path = path.slice(base.length);
+                else if (path === base) path = "";
+                else if (base === "/" && path.charAt(0) === "/") path = path.slice(1);
+                return path.replace(/^\/+|\/+$/g, "");
+            }
+            function pageFromRoute(route) {
+                var text = decode(route);
+                if (!text || text === "overview") return "overview";
+                if (text === "components") return "components";
+                if (text.indexOf("components/") === 0) return "control-" + text.slice("components/".length);
+                if (staticPages[text]) return text;
+                if (text.indexOf("control-") === 0) return text;
+                return null;
+            }
+            function routeForPage(id) {
+                if (!id || id === "overview") return "";
+                if (id.indexOf("control-") === 0) return "components/" + id.slice("control-".length);
+                return id;
+            }
+            function pathForPage(id) {
+                return base + routeForPage(id);
+            }
+            function pageIdFromHash(hash) {
+                var text = decode(hash || "");
+                if (!text) return null;
+                if (text === "overview") return "overview";
+                if (text.indexOf("control-") === 0) return text;
+                return staticPages[text] ? text : null;
+            }
+            function normalizePath(path) {
+                return path.replace(/\/+$/, "") || "/";
+            }
+            function setActive(pageId) {
+                var pages = document.querySelectorAll(".md-doc-page");
+                var found = document.getElementById(pageId);
+                if (!found || !found.classList || !found.classList.contains("md-doc-page")) {
+                    found = document.getElementById("overview");
+                }
+                for (var i = 0; i < pages.length; i++) {
+                    pages[i].classList.toggle("md-doc-page--active", pages[i] === found);
+                }
+                var wanted = normalizePath(pathForPage(pageId));
+                var navs = document.querySelectorAll(".md-drawer__items a.md-nav-item[href], .md-app-bar__nav a.md-app-bar__link[href]");
+                for (var n = 0; n < navs.length; n++) {
+                    var link = navs[n];
+                    var url;
+                    try { url = new URL(link.getAttribute("href"), document.baseURI); } catch (e) { continue; }
+                    if (url.origin !== location.origin) continue;
+                    var active = normalizePath(url.pathname) === wanted
+                        && (!url.hash || url.hash === "#" + pageId);
+                    if (link.classList.contains("md-nav-item")) link.classList.toggle("md-nav-item--active", active);
+                    else link.classList.toggle("md-app-bar__link--active", active);
+                }
+                return found ? found.id : "";
+            }
+            function apply() {
+                timer = 0;
+                var id = pageFromRoute(routeFromPath(location.pathname)) || "overview";
+                var active = setActive(id);
+                if (active === id) {
+                    var want = pathForPage(id);
+                    if (location.pathname !== want) {
+                        history.replaceState(null, "", want + location.search);
+                    }
+                }
+                if (active && active !== shown) {
+                    shown = active;
+                    window.scrollTo(0, 0);
+                }
+            }
+            function schedule() {
+                if (!timer) timer = setTimeout(apply, 0);
+            }
+            function navigate(id, path) {
+                history.pushState({ page: id }, "", path);
+                shown = "";
+                apply();
+            }
+            function goHash(id) {
+                var target = pathForPage(id);
+                if (location.pathname === target && !location.hash) {
+                    window.scrollTo(0, 0);
+                    return;
+                }
+                navigate(id, target);
+            }
+            // Old share links with a hash move to the path form.
+            (function () {
+                var current = pageFromRoute(routeFromPath(location.pathname));
+                if (location.hash && (!current || current === "overview")) {
+                    var id = pageIdFromHash(location.hash.slice(1));
+                    if (id) history.replaceState(null, "", pathForPage(id) + location.search);
+                }
+            })();
+            document.addEventListener("click", function (event) {
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                var node = event.target;
+                while (node && node !== document && !(node.tagName && node.tagName.toLowerCase() === "a")) node = node.parentNode;
+                if (!node || node === document) return;
+                if (node.target && node.target !== "_self") return;
+                if (node.hasAttribute("download")) return;
+                var href = node.getAttribute("href");
+                if (!href) return;
+                if (href.charAt(0) === "#") {
+                    event.preventDefault();
+                    var hashId = pageIdFromHash(href.slice(1));
+                    if (hashId) {
+                        goHash(hashId);
+                        return;
+                    }
+                    var targetId = decode(href.slice(1));
+                    var anchor = targetId && document.getElementById(targetId);
+                    if (anchor) anchor.scrollIntoView({ block: "start" });
+                    return;
+                }
+                var url;
+                try { url = new URL(href, document.baseURI); } catch (e) { return; }
+                if (url.origin !== location.origin) return;
+                var id = pageFromRoute(routeFromPath(url.pathname));
+                if (!id) return;
+                event.preventDefault();
+                goHash(id);
+            });
+            window.addEventListener("popstate", function () {
+                shown = "";
+                apply();
+            });
+            window.addEventListener("hashchange", function () {
+                var current = pageFromRoute(routeFromPath(location.pathname));
+                if (!current || current === "overview") {
+                    var id = pageIdFromHash(location.hash.slice(1));
+                    if (id) {
+                        history.replaceState(null, "", pathForPage(id) + location.search);
+                        shown = "";
+                    }
+                }
+                apply();
+            });
+            new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+            if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule);
+            else schedule();
+        })();
+    </script>
+</head>
+<body style="margin: 0;">
+    <div id="app"></div>
+    <pre id="log" style="font: 12px monospace; color: #555; padding: 16px;"></pre>
+    <script>
+        // The headless check types into the email field: open with ?type.
+        if (location.search.indexOf("type") >= 0) {
+            var typetries = 0;
+            var typertimer = setInterval(function () {
+                var field = document.querySelector("#app input[type=email]");
+                if (field) {
+                    clearInterval(typertimer);
+                    field.focus();
+                    field.value = "typed@example.com";
+                    field.dispatchEvent(new Event("input", { bubbles: true }));
+                    setTimeout(function () {
+                        document.getElementById("log").textContent +=
+                            "[page] typed, field now: " + field.value + "\n";
+                    }, 1500);
+                } else if (++typetries > 100) {
+                    clearInterval(typertimer);
+                }
+            }, 100);
+        }
+
+        // The headless check clicks the theme switch with ?theme, then reads the
+        // theme the document element carries.
+        if (location.search.indexOf("theme") >= 0) {
+            setTimeout(function () {
+                // The body fades its colours, and a headless capture does not
+                // wait for that, so the check turns the fade off first.
+                document.body.style.transition = "none";
+                var button = document.querySelector('#app button[aria-label*="theme"]');
+                if (button) { button.click(); }
+                setTimeout(function () {
+                    document.getElementById("log").textContent +=
+                        "[page] theme now: " + document.documentElement.dataset.theme + "\n";
+                }, 800);
+            }, 4000);
+        }
+
+        // The headless check sends the form with ?submit, then reads the note under it.
+        if (location.search.indexOf("submit") >= 0) {
+            var submittries = 0;
+            var submittimer = setInterval(function () {
+                var button = document.querySelector('#app form button[type="submit"]');
+                if (button) {
+                    clearInterval(submittimer);
+                    setTimeout(function () {
+                        button.click();
+                        var note = document.querySelector("#app .site-note");
+                        console.log("[page] form: " + (note ? note.textContent : "no note") + "\n");
+                    }, 300);
+                } else if (++submittries > 100) {
+                    clearInterval(submittimer);
+                }
+            }, 100);
+        }
+
+        // ?menuopen opens the Feedback menu and says "ready", so a real keyboard
+        // driver can press the arrow keys through the browser input pipeline.
+        if (location.search.indexOf("menuopen") >= 0) {
+            var menutries = 0;
+            var menutimer = setInterval(function () {
+                var anchor = document.querySelector("#app .md-menu-anchor");
+                var trigger = anchor ? anchor.querySelector("button") : null;
+                if (!trigger) {
+                    if (++menutries > 150) clearInterval(menutimer);
+                    return;
+                }
+                clearInterval(menutimer);
+                trigger.focus();
+                trigger.click();
+                setTimeout(function () { document.title = "ready"; }, 400);
+            }, 100);
+        }
+
+        // ?tabsopen puts the keyboard on the first tab of the Tabs card and says
+        // "ready", so a real keyboard driver can press the arrow keys.
+        if (location.search.indexOf("tabsopen") >= 0) {
+            var tabtries = 0;
+            var tabtimer = setInterval(function () {
+                var tab = document.querySelector("#control-tabs .md-tabs__bar [role='tab']");
+                if (!tab) {
+                    if (++tabtries > 150) clearInterval(tabtimer);
+                    return;
+                }
+                clearInterval(tabtimer);
+                tab.focus();
+                setTimeout(function () { document.title = "ready"; }, 300);
+            }, 100);
+        }
+
+        // ?paletteopen opens the command palette of its card and says "ready", so
+        // a real keyboard driver can press the arrow keys.
+        if (location.search.indexOf("paletteopen") >= 0) {
+            var paltries = 0;
+            var paltimer = setInterval(function () {
+                var card = document.querySelector("#control-command-palette");
+                var buttons = card ? card.querySelectorAll("button") : [];
+                var opener = null;
+                for (var i = 0; i < buttons.length; i++) {
+                    if ((buttons[i].textContent || "").trim() === "Open the palette") opener = buttons[i];
+                }
+                if (!opener) {
+                    if (++paltries > 150) clearInterval(paltimer);
+                    return;
+                }
+                clearInterval(paltimer);
+                opener.focus();
+                opener.click();
+                setTimeout(function () { document.title = "ready"; }, 500);
+            }, 100);
+        }
+
+        // ?trapopen only opens the dialog and says "ready", so a real keyboard
+        // driver can press Tab and Escape through the browser input pipeline.
+        if (location.search.indexOf("trapopen") >= 0) {
+            var opentries = 0;
+            var opentimer = setInterval(function () {
+                var buttons = document.querySelectorAll("#app button");
+                for (var i = 0; i < buttons.length; i++) {
+                    if ((buttons[i].textContent || "").trim() === "Open dialog") {
+                        clearInterval(opentimer);
+                        buttons[i].focus();
+                        buttons[i].click();
+                        setTimeout(function () { document.title = "ready"; }, 400);
+                        return;
+                    }
+                }
+                if (++opentries > 150) clearInterval(opentimer);
+            }, 100);
+        }
+
+        // The headless check with ?trap clicks "Open dialog" in the Feedback section,
+        // presses Tab six times, then Escape, and writes the answers in the title.
+        if (location.search.indexOf("trap") >= 0) {
+            var traptries = 0;
+            var traptimer = setInterval(function () {
+                var buttons = document.querySelectorAll("#app button");
+                var target = null;
+                for (var i = 0; i < buttons.length; i++) {
+                    if ((buttons[i].textContent || "").trim() === "Open dialog") { target = buttons[i]; break; }
+                }
+                if (!target) {
+                    if (++traptries > 150) clearInterval(traptimer);
+                    return;
+                }
+                clearInterval(traptimer);
+                target.focus();
+                target.click();
+                setTimeout(function () {
+                    var steps = [];
+                    for (var i = 0; i < 6; i++) {
+                        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+                        var a = document.activeElement;
+                        steps.push(a ? (a.textContent || a.tagName).trim().slice(0, 12) : "none");
+                    }
+                    var box = document.querySelector("dialog[open]");
+                    var inside = box && box.contains(document.activeElement) ? "inside" : "outside";
+                    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+                    setTimeout(function () {
+                        var closed = document.querySelector("dialog[open]") ? "no" : "yes";
+                        var now = document.activeElement ? (document.activeElement.textContent || "").trim().slice(0, 14) : "-";
+                        document.title = "trap: " + inside + " " + steps.join("|") + " | esc closed: " + closed + ", focus: " + now;
+                    }, 400);
+                }, 700);
+            }, 100);
+        }
+
+        // The headless check proves the flip with ?flip: it pins the Feedback menu
+        // trigger near the top of the window, opens the menu, then pins the same
+        // trigger near the bottom and opens it again. It writes both answers in the title.
+        if (location.search.indexOf("flip") >= 0) {
+            var fliptries = 0;
+            var fliptimer = setInterval(function () {
+                var anchor = document.querySelector("#app .md-menu-anchor");
+                var trigger = anchor ? anchor.querySelector("button") : null;
+                if (!trigger) {
+                    if (++fliptries > 150) clearInterval(fliptimer);
+                    return;
+                }
+                clearInterval(fliptimer);
+
+                anchor.style.position = "fixed";
+                anchor.style.left = "220px";
+                anchor.style.zIndex = "60";
+                anchor.style.top = "40px";
+                trigger.click();
+
+                setTimeout(function () {
+                    var panel = anchor.querySelector(".md-menu");
+                    var nearTop = panel ? (panel.getAttribute("data-placement") || "none") : "no panel";
+                    trigger.click();
+
+                    setTimeout(function () {
+                        anchor.style.top = "720px";
+                        trigger.click();
+
+                        setTimeout(function () {
+                            var lower = anchor.querySelector(".md-menu");
+                            var nearBottom = lower ? (lower.getAttribute("data-placement") || "none") : "no panel";
+                            document.title = "flip: near top " + nearTop + ", near bottom " + nearBottom;
+                        }, 500);
+                    }, 500);
+                }, 500);
+            }, 100);
+        }
+
+        // The headless check opens the last menu with ?popover, then reads where
+        // the panel landed. Add ?offset= to move that trigger near a screen edge.
+        if (location.search.indexOf("popover") >= 0) {
+            var poptries = 0;
+            var poptimer = setInterval(function () {
+                var anchors = document.querySelectorAll("#app .md-menu-anchor, #app .md-popover-anchor");
+                if (!anchors.length) {
+                    if (++poptries > 100) clearInterval(poptimer);
+                    return;
+                }
+                clearInterval(poptimer);
+                var anchor = anchors[anchors.length - 1];
+                var trigger = anchor.querySelector("button");
+                if (trigger) trigger.click();
+                setTimeout(function () {
+                    var panel = document.querySelector("[data-placement]");
+                    document.title = "popover: " + (panel
+                        ? panel.getAttribute("data-placement") + " top " + panel.style.top + " left " + panel.style.left
+                        : "none");
+                }, 400);
+            }, 100);
+        }
+
+        // The headless check works the two services with ?service: it opens the
+        // dialog, closes it, then shows the snackbar, and writes the result in the title.
+        if (location.search.indexOf("service") >= 0) {
+            var servicetries = 0;
+            var servicetimer = setInterval(function () {
+                var buttons = document.querySelectorAll("#app button");
+                var opener = null;
+                for (var i = 0; i < buttons.length; i++) {
+                    if (buttons[i].textContent.indexOf("Open a dialog") >= 0) opener = buttons[i];
+                }
+                if (!opener) {
+                    if (++servicetries > 100) clearInterval(servicetimer);
+                    return;
+                }
+                clearInterval(servicetimer);
+                opener.click();
+                setTimeout(function () {
+                    var dialog = document.querySelector(".md-dialog[open]");
+                    var title = dialog ? dialog.querySelector(".md-dialog__title").textContent : "none";
+                    var action = dialog ? dialog.querySelector(".md-dialog__actions button") : null;
+                    if (action && location.search.indexOf("keep") < 0) action.click();
+                    setTimeout(function () {
+                        var list = document.querySelectorAll("#app button");
+                        var toaster = null;
+                        for (var j = 0; j < list.length; j++) {
+                            if (list[j].textContent.indexOf("Show a snackbar") >= 0) toaster = list[j];
+                        }
+                        if (toaster) toaster.click();
+                        setTimeout(function () {
+                            var open = document.querySelector(".md-dialog[open]");
+                            var snack = document.querySelector(".md-snackbar--open");
+                            document.title = "service: dialog " + title + ", closed: " + (open ? "no" : "yes") +
+                                ", snack: " + (snack ? snack.textContent : "none");
+                        }, 400);
+                    }, 400);
+                }, 400);
+            }, 100);
+        }
+
+        // The headless check works the data grid with ?grid: it sorts, turns the
+        // page and picks a row, then writes the result in the title.
+        if (location.search.indexOf("grid") >= 0) {
+            var gridtries = 0;
+            var gridtimer = setInterval(function () {
+                var head = document.querySelector('#app .md-table__head--sortable');
+                if (head) {
+                    clearInterval(gridtimer);
+                    head.click();
+                    setTimeout(function () {
+                        var next = document.querySelector('#app .md-datagrid__footer button:last-of-type');
+                        if (next) next.click();
+                        setTimeout(function () {
+                            var table = head.closest("table");
+                            var row = table ? table.querySelector("tbody tr") : null;
+                            if (row) row.click();
+                            setTimeout(function () {
+                                var count = document.querySelector('#app .md-datagrid__count');
+                                var chosen = document.querySelector('#app .md-table__row--selected');
+                                document.title = "grid: " + (count ? count.textContent : "?") +
+                                    " chosen: " + (chosen ? chosen.textContent : "none");
+                            }, 300);
+                        }, 300);
+                    }, 300);
+                } else if (++gridtries > 100) {
+                    clearInterval(gridtimer);
+                }
+            }, 100);
+        }
+
+        // The headless check reads a lower part of the page with ?offset=<pixels>.
+        var offsetMatch = location.search.match(/offset=(\d+)/);
+        if (offsetMatch) {
+            setTimeout(function () {
+                document.getElementById("app").style.marginTop = "-" + offsetMatch[1] + "px";
+            }, 4000);
+        }
+
+        var MATERIAL_BUILD = "20261216015214";
+        var Module = {
+            onMaterialStart: function (start) { start(); },
+            locateFile: function (path) { return "./" + path + "?v=" + MATERIAL_BUILD; },
+            print: function (text) { document.getElementById("log").textContent += text + "\n"; },
+            printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
+        };
+    </script>
+    <script src="./materialaotrazorsite.js?v=20261216015214"></script>
+</body>
+</html>

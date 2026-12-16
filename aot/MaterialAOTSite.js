@@ -3857,10 +3857,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return element && element.classList.contains(UTF8ToString(namePtr)) ? 1 : 0;
     }
 
-  function _dom_hash() {
-      return domWrite(globalThis.location ? globalThis.location.hash || "" : "");
-    }
-
   function _dom_hideSnackbar(handle) {
       var element = domGet(handle);
       if (!element) return;
@@ -4033,6 +4029,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       }, id);
     }
 
+  function _dom_path() {
+      return domWrite(globalThis.location ? globalThis.location.pathname || "" : "");
+    }
+
   function _dom_prepend(parentHandle, childHandle) {
       var parent = domGet(parentHandle);
       var child = domGet(childHandle);
@@ -4100,11 +4100,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   function _dom_reset(handle) {
       var form = domGet(handle);
       if (form) form.reset();
-    }
-
-  function _dom_scrollToId(idPtr) {
-      var target = document.getElementById(UTF8ToString(idPtr));
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
   function _dom_scrollTop() {
@@ -6111,8 +6106,6 @@ var wasmImports = {
   /** @export */
   dom_hasClass: _dom_hasClass,
   /** @export */
-  dom_hash: _dom_hash,
-  /** @export */
   dom_hideSnackbar: _dom_hideSnackbar,
   /** @export */
   dom_init: _dom_init,
@@ -6141,6 +6134,8 @@ var wasmImports = {
   /** @export */
   dom_onValue: _dom_onValue,
   /** @export */
+  dom_path: _dom_path,
+  /** @export */
   dom_prepend: _dom_prepend,
   /** @export */
   dom_release: _dom_release,
@@ -6152,8 +6147,6 @@ var wasmImports = {
   dom_removeClass: _dom_removeClass,
   /** @export */
   dom_reset: _dom_reset,
-  /** @export */
-  dom_scrollToId: _dom_scrollToId,
   /** @export */
   dom_scrollTop: _dom_scrollTop,
   /** @export */
@@ -6220,8 +6213,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 739375;
-var ___stop_em_js = Module['___stop_em_js'] = 742394;
+var ___start_em_js = Module['___start_em_js'] = 739303;
+var ___stop_em_js = Module['___stop_em_js'] = 742322;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
