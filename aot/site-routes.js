@@ -193,7 +193,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-form-model": {
     "title": "Form model — MaterialWasm",
-    "description": "Two-way binding between one model object and the fields."
+    "description": "Two-way binding between one model object and the fields, with data annotations as the rules."
   },
   "control-grid": {
     "title": "Grid and Grid item — MaterialWasm",
