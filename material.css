@@ -513,7 +513,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 .md-fab:hover { background: color-mix(in srgb, var(--md-primary-container) 88%, var(--md-primary)); box-shadow: var(--md-shadow-3); }
-.md-fab--extended { width: auto; padding: 0 22px; font-size: 20px; }
+.md-fab--extended { width: fit-content; padding: 0 22px; font-size: 20px; }
 .md-fab__label { font-size: 0.9rem; font-weight: 650; white-space: nowrap; }
 .md-fab--bottom { position: fixed; right: 28px; bottom: 28px; z-index: 55; }
 
@@ -3012,8 +3012,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 .md-size--small.md-fab { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; }
 .md-size--large.md-fab { width: 68px; height: 68px; border-radius: 20px; font-size: 28px; }
-.md-size--small.md-fab--extended { width: auto; padding: 0 18px; }
-.md-size--large.md-fab--extended { width: auto; padding: 0 28px; }
+.md-size--small.md-fab--extended { width: fit-content; padding: 0 18px; }
+.md-size--large.md-fab--extended { width: fit-content; padding: 0 28px; }
 .md-size--small.md-fab .md-fab__label { font-size: 0.82rem; }
 .md-size--large.md-fab .md-fab__label { font-size: 1rem; }
 
