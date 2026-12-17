@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using MaterialWasm;
 
 namespace MaterialSite;
@@ -581,12 +582,17 @@ items.Set(picked);      // the rows that stay keep their nodes
 page.Add(rows);"),
 
         new Entry("form-model", "sync_alt", "Form model",
-            "Two-way binding between one model object and the fields.",
+            "Two-way binding between one model object and the fields, with data annotations as the rules.",
             () => Model(),
             @"var model = new FormModel<Profile>(new Profile())
     .Errors(errors)
     .Bind(name, m => m.Name, (m, value) => m.Name = value)
-    .Rule(m => m.Name.Length == 0 ? ""Enter a name."" : null, name.Input);
+    .Bind(seats, m => m.Seats, (m, value) => m.Seats = value)
+    .Annotations(m => m.Name, name.Input,
+        new RequiredAttribute { ErrorMessage = ""Enter a name."" },
+        new MinLengthAttribute(2) { ErrorMessage = ""Use two letters or more."" })
+    .Annotations(m => m.Seats, seats.Input,
+        new RangeAttribute(1, 50) { ErrorMessage = ""Seats must be 1 to 50."" });
 form.OnSubmit(() => model.Validate());"),
 
         new Entry("grid", "grid_view", "Grid and Grid item",
@@ -1489,11 +1495,13 @@ page.Add(note);"),
     private sealed class Profile
     {
         public string Name = "Ada Lovelace";
+        public double Seats = 3;
     }
 
     private static DomNode Model()
     {
         var name = new TextField("Your name").Required();
+        var seats = new NumberField("Seats", 1, 50, 3);
         var summary = Dom.Div("md-text-sm");
         var errors = new ErrorProvider();
         var form = new MaterialForm().NoValidate();
@@ -1501,12 +1509,18 @@ page.Add(note);"),
         var model = new FormModel<Profile>(new Profile())
             .Errors(errors)
             .Bind(name, m => m.Name, (m, value) => m.Name = value)
-            .Rule(m => string.IsNullOrWhiteSpace(m.Name) ? "Enter your name." : null, name.Input)
-            .OnChange(m => summary.SetText("Model name: " + m.Name));
+            .Bind(seats, m => m.Seats, (m, value) => m.Seats = value)
+            .Annotations(m => m.Name, name.Input,
+                new RequiredAttribute { ErrorMessage = "Enter your name." },
+                new MinLengthAttribute(2) { ErrorMessage = "Use two letters or more." })
+            .Annotations(m => m.Seats, seats.Input,
+                new RangeAttribute(1, 50) { ErrorMessage = "Seats must be 1 to 50." })
+            .OnChange(m => summary.SetText("Model name: " + m.Name + ", seats: " + (int)m.Seats));
 
-        summary.SetText("Model name: " + model.Value.Name);
+        summary.SetText("Model name: " + model.Value.Name + ", seats: " + (int)model.Value.Seats);
 
         form.Add(name.Root);
+        form.Add(seats.Root);
         form.Add(summary);
         form.Add(errors.Root);
         form.Add(new Button("Check the model", ButtonVariant.Filled).Submit().Root);

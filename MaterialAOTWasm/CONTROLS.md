@@ -694,8 +694,9 @@ value changes.
 
 Two-way binding between one model object and the controls of a form. A `Bind`
 call reads the model into the control now, and writes the control back into
-the model when the user changes it. `Rule` adds validation and `Validate`
-shows it through an `ErrorProvider`.
+the model when the user changes it. `Rule` adds a rule as a lambda,
+`Annotations` adds .NET data annotations, and `Validate` shows the messages
+through an `ErrorProvider`.
 
 ```csharp
 public FormModel(T model) where T : class
@@ -708,7 +709,9 @@ var model = new FormModel<Profile>(new Profile())
     .Bind(name, m => m.Name, (m, value) => m.Name = value)
     .Bind(plan, m => m.Plan, (m, value) => m.Plan = value)
     .Bind(news, m => m.News, (m, value) => m.News = value)
-    .Rule(m => m.Name.Length == 0 ? "Enter your name." : null, name.Root)
+    .Annotations(m => m.Name, name.Input,
+        new RequiredAttribute { ErrorMessage = "Enter your name." },
+        new MinLengthAttribute(2))
     .OnChange(m => summary.SetText(m.Name));
 
 form.Add(name.Root).Add(plan.Root).Add(news.Root).Add(errors.Root);
@@ -723,8 +726,10 @@ Members:
 - `Bind(TextField | TextArea | SelectField, Func<T, string> get, Action<T, string> set)`
 - `Bind(Switch | Checkbox, Func<T, bool> get, Action<T, bool> set)`
 - `Bind(Slider, Func<T, int> get, Action<T, int> set)`
+- `Bind(NumberField, Func<T, double> get, Action<T, double> set)`
 - `Bind(DatePicker, Func<T, DateTime?> get, Action<T, DateTime?> set)`
 - `Rule(Func<T, string?> check, DomNode control)`, `Errors(ErrorProvider)`
+- `Annotations(Func<T, object?> value, DomNode control, params ValidationAttribute[] rules)`
 - `Read()`, `Write()`, `SetModel(T)`, `Value`, `OnChange(Action<T>)`
 - `Validate()`, `ClearErrors()`, `HasErrors`, `SetError(DomNode, string?)`
 
@@ -732,8 +737,12 @@ Members:
 the model and writes it into every control. `Validate()` reads the controls,
 runs each rule and puts the messages on the provider; it returns `false` while
 any rule fails. Rules run in the order you add them, and a later rule for the
-same control replaces the earlier message. `DatePicker` reports a pick through
-`OnChange`, so a binding to it needs no DOM event.
+same control replaces the earlier message. `Annotations` takes the model value
+and the data annotation objects, such as `RequiredAttribute`, `RangeAttribute`
+or your own `ValidationAttribute`. An ahead-of-time build has no type metadata,
+so the page passes the annotation objects; it cannot read the attributes from
+the model type. `NumberField` reports a user change through its `OnChange`, so a
+binding to it needs no DOM event from the page, as with `DatePicker`.
 
 ## Selection
 

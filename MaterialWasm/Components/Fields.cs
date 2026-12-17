@@ -13,6 +13,7 @@ public sealed class NumberField
     private readonly double _max;
     private readonly double _step;
     private readonly Action<double>? _changed;
+    private readonly List<Action<double>> _listeners = new();
     private double _value;
 
     public DomNode Root { get; }
@@ -38,7 +39,7 @@ public sealed class NumberField
 
         _minus = new IconButton("remove", "Decrease");
         _minus.Root.Class("md-icon-button--small").Class("md-number__step");
-        _minus.Root.On("click", () => Set(_value - _step));
+        _minus.Root.On("click", () => Step(-_step));
 
         _field = new TextField(label, "number", FieldVariant.Outlined, supporting)
             .Attribute("min", Numbers.Format(min))
@@ -48,12 +49,14 @@ public sealed class NumberField
         _field.SetValue(Numbers.Format(_value));
         _field.OnInput(text =>
         {
-            if (Numbers.TryNumber(text, out var parsed)) _value = Clamp(parsed);
+            if (!Numbers.TryNumber(text, out var parsed)) return;
+            _value = Clamp(parsed);
+            Notify();
         });
 
         _plus = new IconButton("add", "Increase");
         _plus.Root.Class("md-icon-button--small").Class("md-number__step");
-        _plus.Root.On("click", () => Set(_value + _step));
+        _plus.Root.On("click", () => Step(_step));
 
         // The two steps sit over the end of the field, so the row holds one
         // control and not three.
@@ -82,11 +85,29 @@ public sealed class NumberField
         return this;
     }
 
+    /// <summary>Runs when the user types a number or presses a step button.</summary>
+    public NumberField OnChange(Action<double> handler)
+    {
+        _listeners.Add(handler);
+        return this;
+    }
+
     /// <summary>Sets the size of the field. The two steps stay small, so they fit inside it.</summary>
     public NumberField Size(ControlSize size)
     {
         _field.Size(size);
         return this;
+    }
+
+    private void Step(double delta)
+    {
+        Set(_value + delta);
+        Notify();
+    }
+
+    private void Notify()
+    {
+        foreach (var handler in _listeners.ToArray()) handler(_value);
     }
 
     private double Clamp(double value) => value < _min ? _min : (value > _max ? _max : value);

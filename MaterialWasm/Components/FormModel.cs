@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 namespace MaterialWasm;
 
 /// <summary>
 /// Two-way binding between the controls of a form and one model object. Each
 /// <c>Bind</c> reads the model into the control, and writes the control back
-/// into the model when the user changes it. <see cref="Rule"/> adds validation
-/// that <see cref="Validate"/> shows through an <see cref="ErrorProvider"/>.
+/// into the model when the user changes it. <see cref="Rule"/> and
+/// <see cref="Annotations"/> add validation that <see cref="Validate"/> shows
+/// through an <see cref="ErrorProvider"/>.
 /// </summary>
 public sealed class FormModel<T> where T : class
 {
@@ -42,6 +44,32 @@ public sealed class FormModel<T> where T : class
     public FormModel<T> Rule(Func<T, string?> check, DomNode control)
     {
         _rules.Add(new CheckRule(check, control));
+        return this;
+    }
+
+    /// <summary>
+    /// Adds the data annotations of one field, such as <c>RequiredAttribute</c>
+    /// or <c>RangeAttribute</c>, and the model value they check. The first
+    /// broken rule gives its message and <see cref="Validate"/> shows it on the
+    /// control you name. An ahead-of-time build has no type metadata, so the page
+    /// passes the attributes here instead of reading them from the model.
+    /// </summary>
+    public FormModel<T> Annotations(Func<T, object?> value, DomNode control, params ValidationAttribute[] rules)
+    {
+        if (rules is null || rules.Length == 0) return this;
+
+        _rules.Add(new CheckRule(model =>
+        {
+            var current = value(model);
+            foreach (var rule in rules)
+            {
+                var message = Check(rule, current);
+                if (message is not null) return message;
+            }
+
+            return null;
+        }, control));
+
         return this;
     }
 
@@ -99,6 +127,21 @@ public sealed class FormModel<T> where T : class
         return this;
     }
 
+    public FormModel<T> Bind(NumberField field, Func<T, double> get, Action<T, double> set)
+    {
+        Wire(
+            () => set(Value, field.Value),
+            () => field.Value = get(Value),
+            null);
+
+        field.OnChange(value =>
+        {
+            set(Value, value);
+            Notify();
+        });
+        return this;
+    }
+
     public FormModel<T> Bind(DatePicker picker, Func<T, DateTime?> get, Action<T, DateTime?> set)
     {
         Wire(
@@ -147,7 +190,16 @@ public sealed class FormModel<T> where T : class
         var valid = true;
         foreach (var rule in _rules)
         {
-            var message = rule.Check(Value);
+            string? message;
+            try
+            {
+                message = rule.Check(Value);
+            }
+            catch (Exception error)
+            {
+                message = error.GetType().Name;
+            }
+
             if (message is null) continue;
 
             valid = false;
@@ -190,6 +242,15 @@ public sealed class FormModel<T> where T : class
     private void Notify()
     {
         foreach (var handler in _changed.ToArray()) handler(Value);
+    }
+
+    /// <summary>Runs one data annotation, and gives the message of a broken value.</summary>
+    private static string? Check(ValidationAttribute rule, object? value)
+    {
+        var result = rule.GetValidationResult(value, new ValidationContext(value ?? string.Empty) { DisplayName = "value" });
+        if (result is null || result == ValidationResult.Success) return null;
+
+        return result.ErrorMessage ?? "The value is not valid.";
     }
 
     private sealed class Link
