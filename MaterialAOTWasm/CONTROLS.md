@@ -696,7 +696,8 @@ Two-way binding between one model object and the controls of a form. A `Bind`
 call reads the model into the control now, and writes the control back into
 the model when the user changes it. `Rule` adds a rule as a lambda,
 `Annotations` adds .NET data annotations, and `Validate` shows the messages
-through an `ErrorProvider`.
+through an `ErrorProvider`. `IsValid`, `Errors` and `Reset` hold the state of
+the form, as `MudForm` does.
 
 ```csharp
 public FormModel(T model) where T : class
@@ -705,7 +706,7 @@ public FormModel(T model) where T : class
 ```csharp
 var errors = new ErrorProvider();
 var model = new FormModel<Profile>(new Profile())
-    .Errors(errors)
+    .ErrorsOn(errors)
     .Bind(name, m => m.Name, (m, value) => m.Name = value)
     .Bind(plan, m => m.Plan, (m, value) => m.Plan = value)
     .Bind(news, m => m.News, (m, value) => m.News = value)
@@ -728,10 +729,11 @@ Members:
 - `Bind(Slider, Func<T, int> get, Action<T, int> set)`
 - `Bind(NumberField, Func<T, double> get, Action<T, double> set)`
 - `Bind(DatePicker, Func<T, DateTime?> get, Action<T, DateTime?> set)`
-- `Rule(Func<T, string?> check, DomNode control)`, `Errors(ErrorProvider)`
+- `Rule(Func<T, string?> check, DomNode control)`, `ErrorsOn(ErrorProvider)`
 - `Annotations(Func<T, object?> value, DomNode control, params ValidationAttribute[] rules)`
 - `Read()`, `Write()`, `SetModel(T)`, `Value`, `OnChange(Action<T>)`
-- `Validate()`, `ClearErrors()`, `HasErrors`, `SetError(DomNode, string?)`
+- `Validate()`, `ClearErrors()`, `HasErrors`, `IsValid`, `Errors`, `Reset()`
+- `SetError(DomNode, string?)`
 
 `Read()` copies the controls into the model and returns it. `SetModel` replaces
 the model and writes it into every control. `Validate()` reads the controls,
@@ -743,6 +745,15 @@ or your own `ValidationAttribute`. An ahead-of-time build has no type metadata,
 so the page passes the annotation objects; it cannot read the attributes from
 the model type. `NumberField` reports a user change through its `OnChange`, so a
 binding to it needs no DOM event from the page, as with `DatePicker`.
+
+`IsValid` is true while the form holds no error, and starts true. `Validate()`
+sets it, and `ClearErrors()` makes it true again. `Errors` gives the message of
+each broken control, one message per control, from the last `Validate()` and
+from `SetError`. `HasErrors` is the opposite of `IsValid`. `Reset()` puts the
+values from when each field was bound back into the model and the controls,
+clears every message and runs `OnChange`, so the form starts again as it did at
+the first `Bind`. `ErrorsOn(provider)` names the `ErrorProvider` that shows the
+messages on the page.
 
 ## Selection
 

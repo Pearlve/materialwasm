@@ -585,7 +585,7 @@ page.Add(rows);"),
             "Two-way binding between one model object and the fields, with data annotations as the rules.",
             () => Model(),
             @"var model = new FormModel<Profile>(new Profile())
-    .Errors(errors)
+    .ErrorsOn(errors)
     .Bind(name, m => m.Name, (m, value) => m.Name = value)
     .Bind(seats, m => m.Seats, (m, value) => m.Seats = value)
     .Annotations(m => m.Name, name.Input,
@@ -1507,7 +1507,7 @@ page.Add(note);"),
         var form = new MaterialForm().NoValidate();
 
         var model = new FormModel<Profile>(new Profile())
-            .Errors(errors)
+            .ErrorsOn(errors)
             .Bind(name, m => m.Name, (m, value) => m.Name = value)
             .Bind(seats, m => m.Seats, (m, value) => m.Seats = value)
             .Annotations(m => m.Name, name.Input,

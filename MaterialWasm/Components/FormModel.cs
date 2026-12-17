@@ -9,13 +9,17 @@ namespace MaterialWasm;
 /// <c>Bind</c> reads the model into the control, and writes the control back
 /// into the model when the user changes it. <see cref="Rule"/> and
 /// <see cref="Annotations"/> add validation that <see cref="Validate"/> shows
-/// through an <see cref="ErrorProvider"/>.
+/// through an <see cref="ErrorProvider"/>. <see cref="IsValid"/>,
+/// <see cref="Errors"/> and <see cref="Reset"/> hold the state of the form, as
+/// MudForm does.
 /// </summary>
 public sealed class FormModel<T> where T : class
 {
     private readonly List<Link> _links = new();
     private readonly List<CheckRule> _rules = new();
     private readonly List<Action<T>> _changed = new();
+    private readonly List<Action> _resets = new();
+    private readonly List<Message> _messages = new();
     private ErrorProvider? _errors;
 
     public FormModel(T model) => Value = model ?? throw new ArgumentNullException(nameof(model));
@@ -23,8 +27,22 @@ public sealed class FormModel<T> where T : class
     /// <summary>The model that the controls read and write.</summary>
     public T Value { get; private set; }
 
-    /// <summary>True while the error provider shows at least one message.</summary>
-    public bool HasErrors => _errors?.HasErrors ?? false;
+    /// <summary>True while the form holds no error. It starts true.</summary>
+    public bool IsValid => _messages.Count == 0;
+
+    /// <summary>True while the form holds at least one error message.</summary>
+    public bool HasErrors => _messages.Count > 0;
+
+    /// <summary>The messages of the last <see cref="Validate"/> and of <see cref="SetError"/>, one for each broken control.</summary>
+    public string[] Errors
+    {
+        get
+        {
+            var list = new string[_messages.Count];
+            for (var i = 0; i < _messages.Count; i++) list[i] = _messages[i].Text;
+            return list;
+        }
+    }
 
     /// <summary>Runs the handler after a control changes the model.</summary>
     public FormModel<T> OnChange(Action<T> handler)
@@ -33,8 +51,8 @@ public sealed class FormModel<T> where T : class
         return this;
     }
 
-    /// <summary>Shows the errors of <see cref="Validate"/> on the given provider.</summary>
-    public FormModel<T> Errors(ErrorProvider provider)
+    /// <summary>Shows the errors of <see cref="Validate"/> and <see cref="SetError"/> on the given provider.</summary>
+    public FormModel<T> ErrorsOn(ErrorProvider provider)
     {
         _errors = provider;
         return this;
@@ -78,7 +96,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, field.Value ?? string.Empty),
             () => field.SetValue(get(Value) ?? string.Empty),
-            handler => field.Input.OnValue("input", _ => handler()));
+            handler => field.Input.OnValue("input", _ => handler()),
+            get,
+            set);
         return this;
     }
 
@@ -87,7 +107,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, field.Value ?? string.Empty),
             () => field.Value = get(Value) ?? string.Empty,
-            handler => field.Input.OnValue("input", _ => handler()));
+            handler => field.Input.OnValue("input", _ => handler()),
+            get,
+            set);
         return this;
     }
 
@@ -96,7 +118,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, field.Value ?? string.Empty),
             () => field.Value = get(Value) ?? string.Empty,
-            handler => field.Select.OnValue("change", _ => handler()));
+            handler => field.Select.OnValue("change", _ => handler()),
+            get,
+            set);
         return this;
     }
 
@@ -105,7 +129,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, control.IsChecked),
             () => control.IsChecked = get(Value),
-            handler => control.Input.OnChecked("change", _ => handler()));
+            handler => control.Input.OnChecked("change", _ => handler()),
+            get,
+            set);
         return this;
     }
 
@@ -114,7 +140,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, control.IsChecked),
             () => control.IsChecked = get(Value),
-            handler => control.Input.OnChecked("change", _ => handler()));
+            handler => control.Input.OnChecked("change", _ => handler()),
+            get,
+            set);
         return this;
     }
 
@@ -123,7 +151,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, control.Value),
             () => control.SetValue(get(Value)),
-            handler => control.Input.OnValue("input", _ => handler()));
+            handler => control.Input.OnValue("input", _ => handler()),
+            get,
+            set);
         return this;
     }
 
@@ -132,7 +162,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, field.Value),
             () => field.Value = get(Value),
-            null);
+            null,
+            get,
+            set);
 
         field.OnChange(value =>
         {
@@ -147,7 +179,9 @@ public sealed class FormModel<T> where T : class
         Wire(
             () => set(Value, picker.Value),
             () => picker.Value = get(Value),
-            null);
+            null,
+            get,
+            set);
 
         picker.OnChange(date =>
         {
@@ -179,15 +213,27 @@ public sealed class FormModel<T> where T : class
     }
 
     /// <summary>
+    /// Puts the values from when each field was bound back into the model and
+    /// the controls, clears every message and runs <see cref="OnChange"/>. The
+    /// form returns to a valid state, as with <c>MudForm.ResetAsync</c>.
+    /// </summary>
+    public FormModel<T> Reset()
+    {
+        ClearErrors();
+        foreach (var reset in _resets) reset();
+        Notify();
+        return this;
+    }
+
+    /// <summary>
     /// Reads the controls, runs every rule and shows the messages. Returns false
-    /// while at least one rule fails. Add <c>Errors(provider)</c> to see them.
+    /// while at least one rule fails. Add <c>ErrorsOn(provider)</c> to see them.
     /// </summary>
     public bool Validate()
     {
         Read();
         ClearErrors();
 
-        var valid = true;
         foreach (var rule in _rules)
         {
             string? message;
@@ -200,35 +246,44 @@ public sealed class FormModel<T> where T : class
                 message = error.GetType().Name;
             }
 
-            if (message is null) continue;
-
-            valid = false;
-            _errors?.SetError(rule.Control, message);
+            if (message is not null) Show(rule.Control, message);
         }
 
-        return valid;
+        return IsValid;
     }
 
     public FormModel<T> ClearErrors()
     {
+        _messages.Clear();
         _errors?.Clear();
         return this;
     }
 
     /// <summary>
     /// Shows a message that does not come from a rule, such as an answer from
-    /// your server, under the control you name. Add <c>Errors(provider)</c> to
-    /// see it.
+    /// your server, under the control you name. A null or empty message clears
+    /// it. Add <c>ErrorsOn(provider)</c> to see it on the page.
     /// </summary>
     public FormModel<T> SetError(DomNode control, string? message)
     {
-        _errors?.SetError(control, message);
+        Show(control, message);
         return this;
     }
 
-    private void Wire(Action pull, Action push, Action<Action>? watch)
+    private void Wire<TValue>(
+        Action pull,
+        Action push,
+        Action<Action>? watch,
+        Func<T, TValue> get,
+        Action<T, TValue> set)
     {
+        var start = get(Value);
         _links.Add(new Link(pull, push));
+        _resets.Add(() =>
+        {
+            set(Value, start);
+            push();
+        });
 
         watch?.Invoke(() =>
         {
@@ -237,6 +292,36 @@ public sealed class FormModel<T> where T : class
         });
 
         push();
+    }
+
+    private void Show(DomNode control, string? message)
+    {
+        _errors?.SetError(control, message);
+
+        var entry = Find(control);
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            if (entry is not null) _messages.Remove(entry);
+            return;
+        }
+
+        if (entry is not null)
+        {
+            entry.Text = message;
+            return;
+        }
+
+        _messages.Add(new Message(control, message));
+    }
+
+    private Message? Find(DomNode control)
+    {
+        foreach (var entry in _messages)
+        {
+            if (ReferenceEquals(entry.Control, control)) return entry;
+        }
+
+        return null;
     }
 
     private void Notify()
@@ -279,5 +364,18 @@ public sealed class FormModel<T> where T : class
         public Func<T, string?> Check { get; }
 
         public DomNode Control { get; }
+    }
+
+    private sealed class Message
+    {
+        public Message(DomNode control, string text)
+        {
+            Control = control;
+            Text = text;
+        }
+
+        public DomNode Control { get; }
+
+        public string Text { get; set; }
     }
 }

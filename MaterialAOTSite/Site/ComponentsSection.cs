@@ -909,7 +909,7 @@ internal static class ComponentsSection
         var form = new MaterialForm().NoValidate();
 
         var model = new FormModel<Profile>(new Profile())
-            .Errors(errors)
+            .ErrorsOn(errors)
             .Bind(name, m => m.Name, (m, value) => m.Name = value)
             .Bind(plan, m => m.Plan, (m, value) => m.Plan = value)
             .Bind(seats, m => m.Seats, (m, value) => m.Seats = value)
