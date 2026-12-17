@@ -423,6 +423,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-button {
   position: relative;
   display: inline-flex;
+  width: fit-content;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -456,7 +457,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-button--large { height: 48px; padding: 0 28px; font-size: 0.9375rem; }
 .md-button--full { width: 100%; }
 
-.md-button-group { display: inline-flex; vertical-align: middle; }
+.md-button-group { display: inline-flex; width: fit-content; vertical-align: middle; }
 .md-button-group > .md-button { border-radius: 0; }
 .md-button-group > .md-button + .md-button { margin-left: -1px; }
 .md-button-group > .md-button:first-child { border-start-start-radius: 999px; border-end-start-radius: 999px; }
@@ -467,6 +468,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-button-group--vertical > .md-button:last-child { border-start-start-radius: 0; border-start-end-radius: 0; border-end-start-radius: 999px; border-end-end-radius: 999px; }
 .md-button-group--full { display: flex; width: 100%; }
 .md-button-group--full > .md-button { flex: 1; }
+.md-button-group--vertical > .md-button { width: auto; }
 
 .md-icon-button {
   position: relative;
@@ -769,6 +771,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* A label with the star, for a control that makes no label of its own. */
 .md-required-label {
   display: inline-flex;
+  width: fit-content;
   align-items: baseline;
   margin: 0 0 6px;
   color: var(--md-on-surface);
@@ -892,6 +895,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   user-select: none;
   font-size: 0.925rem;
 }
+.md-check,
+.md-switch { width: fit-content; }
 .md-check__input,
 .md-radio__input,
 .md-switch__input {
@@ -925,7 +930,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-check__input:checked + .md-check__box::after { transform: rotate(-45deg) scale(1); }
 .md-check__input:focus-visible + .md-check__box { outline: 2px solid var(--md-primary); outline-offset: 3px; }
 
-.md-radio-group { display: flex; flex-direction: column; gap: 2px; }
+.md-radio-group { display: flex; flex-direction: column; gap: 2px; width: fit-content; }
 .md-radio__box {
   position: relative;
   width: 20px;
@@ -1017,9 +1022,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Chips ---------- */
 
-.md-chip-set { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.md-chip-set { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; width: fit-content; }
 .md-chip {
   display: inline-flex;
+  width: fit-content;
   align-items: stretch;
   min-height: 32px;
   border: 1px solid var(--md-outline);
@@ -1063,7 +1069,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Segmented ---------- */
 
-.md-segmented { display: inline-flex; padding: 3px; border: 1px solid var(--md-outline); border-radius: 999px; gap: 2px; }
+.md-segmented { display: inline-flex; width: fit-content; padding: 3px; border: 1px solid var(--md-outline); border-radius: 999px; gap: 2px; }
 .md-segmented__item {
   position: relative;
   display: inline-flex;
@@ -1119,6 +1125,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Breadcrumbs ---------- */
 
+.md-breadcrumbs { width: fit-content; }
 .md-breadcrumbs__list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .md-breadcrumbs__item { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; }
 .md-breadcrumbs__link { color: var(--md-on-surface-variant); text-decoration: none; padding: 2px 4px; border-radius: 4px; }
@@ -1129,7 +1136,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Pagination ---------- */
 
-.md-pagination { display: flex; align-items: center; gap: 4px; }
+.md-pagination { display: flex; align-items: center; gap: 4px; width: fit-content; }
 .md-pagination__page {
   display: grid;
   place-items: center;
@@ -1450,7 +1457,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Menu ---------- */
 
-.md-menu-anchor { position: relative; display: inline-flex; }
+.md-menu-anchor { position: relative; display: inline-flex; width: fit-content; }
 .md-menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -1507,7 +1514,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Split button ---------- */
 
-.md-split { position: relative; display: inline-flex; }
+.md-split { position: relative; display: inline-flex; width: fit-content; }
 .md-split .md-menu-anchor { display: inline-flex; }
 .md-split .md-button.md-split__main {
   border-top-left-radius: 999px;
@@ -1714,7 +1721,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Badge / avatar / tooltip ---------- */
 
-.md-badge-wrap { position: relative; display: inline-flex; }
+.md-badge-wrap { position: relative; display: inline-flex; width: fit-content; }
 .md-badge {
   position: absolute;
   top: -4px;
@@ -2868,7 +2875,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Rating ---------- */
 
-.md-rating { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 2px; }
+.md-rating { display: inline-flex; width: fit-content; flex-direction: row-reverse; align-items: center; gap: 2px; }
 .md-rating__star {
   display: grid;
   place-items: center;
@@ -2906,7 +2913,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Speed dial ---------- */
 
-.md-speed-dial { position: relative; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.md-speed-dial { position: relative; display: inline-flex; width: fit-content; flex-direction: column; align-items: flex-end; gap: 10px; }
 .md-speed-dial__actions {
   position: absolute;
   right: 0;
@@ -3204,7 +3211,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-tree__item--open > .md-tree__group { display: block; }
 
 /* Stat: a label, a big number and a trend. */
-.md-stat { display: flex; flex-direction: column; gap: 2px; }
+.md-stat { display: flex; flex-direction: column; gap: 2px; width: fit-content; }
 .md-stat__label { color: var(--md-on-surface-variant); font-size: 13px; }
 .md-stat__value { font-size: 28px; font-weight: 600; line-height: 1.2; }
 .md-stat__trend { color: var(--md-on-surface-variant); font-size: 13px; }
@@ -3277,7 +3284,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 
 /* Colour field: round colour buttons with a ring on the chosen one. */
-.md-color-field { display: flex; flex-direction: column; gap: 8px; }
+.md-color-field { display: flex; flex-direction: column; gap: 8px; width: fit-content; }
 .md-color-field__label { color: var(--md-on-surface-variant); font-size: 13px; }
 .md-colors { display: flex; flex-wrap: wrap; gap: 10px; }
 .md-color {
@@ -3361,7 +3368,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-responsive-nav { display: block; }
 
 /* Table of contents. */
-.md-toc { display: flex; flex-direction: column; gap: 8px; }
+.md-toc { display: flex; flex-direction: column; gap: 8px; width: fit-content; }
 .md-toc__title {
   color: var(--md-on-surface-variant);
   font-size: 12px;
@@ -3386,6 +3393,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   top: 0;
   z-index: 20;
   display: flex;
+  width: fit-content;
   gap: 4px;
   overflow-x: auto;
   padding: 6px;
@@ -3451,7 +3459,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-vlist__row:last-child { border-bottom-color: transparent; }
 
 /* Popover: a panel under the node it belongs to. The menu binding opens it. */
-.md-popover-anchor { position: relative; display: inline-flex; }
+.md-popover-anchor { position: relative; display: inline-flex; width: fit-content; }
 .md-popover {
   position: absolute;
   top: calc(100% + 8px);
