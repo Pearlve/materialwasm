@@ -315,6 +315,10 @@ public sealed class ComponentTree
         // it here. Without this step the control shows the default it started with.
         Watch(instance.NotifyParametersSet(), "OnParametersSetAsync", instance);
 
+        // @ref on the control gives the page its instance, as Blazor does after
+        // the control renders. The page can then call a method of the control.
+        node.Capture?.Invoke(instance);
+
         // A control can keep the tree of its last paint, as Blazor's ShouldRender
         // does. The page then shows that tree again, and the control gets no
         // after-render step, because it did not paint.

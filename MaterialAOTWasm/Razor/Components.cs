@@ -490,6 +490,9 @@ namespace Microsoft.AspNetCore.Components.Rendering
         public Func<PropertyInfo[]> Properties { get; }
 
         public List<KeyValuePair<string, object?>> Parameters { get; }
+
+        /// <summary>The action that @ref gives the page, which takes the instance.</summary>
+        public Action<object>? Capture { get; set; }
     }
 
     /// <summary>Markup the Razor compiler folded into one string, for example a static paragraph.</summary>
@@ -597,6 +600,13 @@ namespace Microsoft.AspNetCore.Components.Rendering
         }
 
         public void AddComponentParameter(int sequence, string name, object? value) => Set(name, value);
+
+        /// <summary>@ref on a child component: the renderer hands the instance to this action.</summary>
+        public void AddComponentReferenceCapture(int sequence, Action<object> capture)
+        {
+            if (_open.Count == 0) return;
+            if (_open.Peek() is ComponentNode component) component.Capture = capture;
+        }
 
         /// <summary>@bind asks the page to follow the value attribute after a change.</summary>
         public void SetUpdatesAttributeName(string name)

@@ -42,7 +42,7 @@
             gives the rules to the form instead of putting them on the model.
         </p>
 
-        <DataForm Rules="Rules" OnSubmit="Send" style="margin-top: 20px">
+        <DataForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="RestoreModel" style="margin-top: 20px">
             <div class="md-form-grid">
                 <TextField Label="Account email" Type="email" @bind-Value="_account.Email"
                            Error="@EmailError" OnInput="EmailInput" />
@@ -68,6 +68,8 @@
     private static readonly string[] Plans = { "Starter", "Team", "Business" };
 
     private readonly AccountModel _account = new();
+
+    private DataForm? _form;
 
     private MaterialControl.RuleSet? _rulesValue;
 
@@ -167,11 +169,12 @@
         _sent = "Sent for " + _account.Email + " with " + (int)_account.Seats + " seats.";
     }
 
-    private void ResetModel(MouseEventArgs args)
+    private void ResetModel(MouseEventArgs args) => _form?.Reset();
+
+    private void RestoreModel()
     {
         _account.Email = "dev@example.com";
         _account.Seats = 3;
-        Rules.Reset();
         _sent = "Nothing sent by the model form yet.";
     }
 

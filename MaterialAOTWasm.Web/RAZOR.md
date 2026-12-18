@@ -96,23 +96,26 @@ form is valid again.
 
 `DataForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
 rules. `DataForm.Reset()` clears the messages and runs `OnReset`, so the page can
-put its fields back to their first values. A page holds the rules itself, so its
-Reset button can call the same handler directly:
+put its fields back to their first values. A page holds the form with `@ref`,
+as in Blazor:
 
 ```razor
-<DataForm Rules="Rules" OnSubmit="Send" OnReset="Restore">
+<DataForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="Restore">
     <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
     <Button Label="Send" Type="submit" />
-    <Button Label="Reset" Variant="outlined" OnClick="Restore" />
+    <Button Label="Reset" Variant="outlined" OnClick="ResetForm" />
 </DataForm>
 ```
 
 ```csharp
+private DataForm? _form;
+
+private void ResetForm(MouseEventArgs args) => _form?.Reset();
+
 private void Restore()
 {
     _account.Email = "dev@example.com";
     _account.Seats = 3;
-    Rules.Reset();
 }
 ```
 

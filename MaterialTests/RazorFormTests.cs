@@ -1,6 +1,8 @@
 using System;
 using MaterialTests.Razor;
+using MaterialWasm;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 
 namespace MaterialTests;
 
@@ -81,6 +83,26 @@ public sealed class RazorFormTests
     }
 
     [Fact]
+    public void AComponentReferenceCaptureGivesThePageTheFormInstance()
+    {
+        var page = new FormRefHost();
+        var tree = new ComponentTree();
+
+        tree.Build(page);
+        Assert.NotNull(page.Form);
+        Assert.Same(page.Form, page.Form);
+
+        var first = page.Form;
+        tree.Build(page);
+        Assert.Same(first, page.Form);
+
+        var resets = 0;
+        page.Form!.OnReset = EventCallback.Factory.Create(this, () => resets++);
+        page.Form.Reset();
+        Assert.Equal(1, resets);
+    }
+
+    [Fact]
     public void ADataFormWithNoRulesIsValidAndStillResets()
     {
         var resets = 0;
@@ -96,5 +118,18 @@ public sealed class RazorFormTests
         form.Reset();
         Assert.Equal(1, resets);
         Assert.True(form.IsValid);
+    }
+
+    /// <summary>A page that holds its form with @ref, as the Razor compiler writes it.</summary>
+    private sealed class FormRefHost : ComponentBase
+    {
+        public DataForm? Form { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<DataForm>(0);
+            builder.AddComponentReferenceCapture(1, value => Form = (DataForm)value);
+            builder.CloseComponent();
+        }
     }
 }
