@@ -66,7 +66,7 @@ public sealed class SiteTests
     {
         var root = Root();
         var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
-        var entries = Regex.Matches(info, "\\(\"([^\"]+)\", \"([a-z_]+)\", \"([a-z0-9-]+)\", \"([^\"]+)\"\\),");
+        var entries = Regex.Matches(info, @"^\s*\(""([^""]+)"", ""([a-z_]+)"", ""([a-z0-9-]+)"", ""([^""]+)""\),", RegexOptions.Multiline);
         var ids = new HashSet<string>();
         var groups = new HashSet<string>();
 
@@ -89,6 +89,50 @@ public sealed class SiteTests
             "Feedback", "Layout", "Pickers", "Lists", "Motion",
         };
         Assert.Equal(headings.OrderBy(name => name), groups.OrderBy(name => name));
+    }
+
+    [Fact]
+    public void EveryControlCardHasAClearDescriptionAndExample()
+    {
+        var root = Root();
+        var cards = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "ControlCards.razor"));
+        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
+        var cardPattern = new Regex(@"^\s*new\(""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)""", RegexOptions.Multiline);
+        var cardMatches = cardPattern.Matches(cards);
+        var infoMatches = Regex.Matches(info, @"^\s*\(""([^""]+)"", ""([a-z_]+)"", ""([a-z0-9-]+)"", ""([^""]+)""\),", RegexOptions.Multiline);
+
+        Assert.Equal(103, cardMatches.Count);
+        Assert.Equal(infoMatches.Count, cardMatches.Count);
+        for (var i = 0; i < cardMatches.Count; i++)
+        {
+            var card = cardMatches[i];
+            var id = card.Groups[1].Value;
+            var description = card.Groups[3].Value;
+            var code = card.Groups[4].Value;
+
+            Assert.Equal(infoMatches[i].Groups[3].Value, id);
+            Assert.False(string.IsNullOrWhiteSpace(description), id + " has a description.");
+            Assert.EndsWith(".", description);
+            Assert.False(string.IsNullOrWhiteSpace(code), id + " has an example.");
+        }
+    }
+
+    [Fact]
+    public void EveryRazorParameterHasADocComment()
+    {
+        var root = Root();
+        var razor = Path.Combine(root, "MaterialAOTWasm.Web", "Razor");
+        var parameter = new Regex(@"\[Parameter");
+        var documented = new Regex(@"///\s*<summary>.*?</summary>\s*\[Parameter[^\]]*\]\s*public", RegexOptions.Singleline);
+
+        foreach (var file in Directory.GetFiles(razor, "*.razor"))
+        {
+            var text = File.ReadAllText(file);
+            var count = parameter.Matches(text).Count;
+            Assert.True(
+                documented.Matches(text).Count == count,
+                Path.GetFileName(file) + " documents every [Parameter] with an XML summary.");
+        }
     }
 
     [Fact]

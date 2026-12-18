@@ -7,6 +7,19 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.11
+
+- `.razor` pages can put `@ref` on an HTML element and read its `DomNode` with
+  `Node()`, as in Blazor.
+- `.razor` controls reuse the shared enums for variants, placement, chart,
+  image, overlay, visibility, button and field options. `Alert` takes
+  `ButtonVariant`, and `Tooltip` takes `OverlayPlacement`.
+- `MatForm` replaces `DataForm` in the `.razor` library.
+- The Razor IntelliSense target adds app pages and the Razor compiler for
+  design-time builds.
+- The demo site has clear descriptions and copyable examples for all 103 control
+  cards, and lists the extra `.razor` controls.
+
 ## 0.4.10
 
 - `FormModel<T>` adds `Annotations` for .NET data annotations, `Bind(NumberField)`,

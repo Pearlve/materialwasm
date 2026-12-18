@@ -1,6 +1,7 @@
 # Controls
 
 Every control in this package, with the call that makes it and an example.
+For the .razor controls, read [RAZOR.md](../MaterialAOTWasm.Web/RAZOR.md).
 The controls planned next are in [CONTROLS-PLAN.md](CONTROLS-PLAN.md).
 
 ## Before you start

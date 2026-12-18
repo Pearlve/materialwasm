@@ -1,7 +1,10 @@
 # The `.razor` controls: size, binding and rules
 
-A short reference for the three things every control of this package carries. The
-control files are in `Razor/`, and an app compiles them with the Razor pass.
+A guide to the .razor controls: the rules they share, forms and validation,
+services, and the helpers beyond the per-control reference. The control files
+are in `Razor/`, and an app compiles them with the Razor pass. For every
+parameter of one control, open its page on the demo site, or read the XML
+comments in its `.razor` file.
 
 ## Size
 
@@ -106,14 +109,27 @@ value is good. A data annotation goes in the same place, through `Annotations`:
 `OnInvalid` runs when a rule breaks, and `ValidationMessage` with no `Name` shows
 every message, which is a summary.
 
+For one value, `FormRules` has ready-made checks that return the error text or
+`null`: `Required(value, label)`, `Email(value, label)`,
+`MinLength(value, length, label)` and `Between(value, low, high, label)`.
+`FormRules.First(...)` returns the first message, so a submit handler can stop at
+the first broken rule:
+
+```csharp
+_error = FormRules.First(
+    FormRules.Required(_email, "Work email"),
+    FormRules.Email(_email, "Work email"));
+```
+
 `Rules.Clear("Email")` removes the message of one field, and `Rules.Clear()`
 removes every message. Call `Clear` from the input handler of the field, so a
 message goes away as the user types.
 
 `Rules.IsValid` is true while the rules hold no message, and it starts true.
 `Rules.HasErrors` is the opposite. `Rules.Errors` gives the message of each
-broken field, one for each field. `Rules.Reset()` removes every message, so the
-form is valid again.
+broken field, one for each field, and `Rules.All()` gives the same messages as a
+new list. `Rules.Validate()` runs every rule again and returns true when all of
+them pass. `Rules.Reset()` removes every message, so the form is valid again.
 
 `MatForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
 rules. `MatForm.Reset()` clears the messages and runs `OnReset`, so the page can
@@ -235,7 +251,7 @@ members follow the C# controls of the package:
 
 ## Display controls
 
-Five controls show content that the page hands in:
+These controls show content or values that the page hands in:
 
 ```razor
 <Highlighter Text="The Material 3 design system" Term="design" />
@@ -349,6 +365,20 @@ session that ended in the API returns the shell to the card at once.
 `AuthorizeView` and `PageGate` both listen to `Session.Changed`, and both stop
 listening when they leave the page, so a page that shows one for a while leaves
 no dead listener behind.
+
+## Helpers and services
+
+- `ThemeProvider` wraps a part of the page in its own colour scheme and accent.
+  `Mode` is a `ThemeMode`, `Accent` is an `Accent`, and the content goes inside
+  the tag. The tokens apply to that box only, so a dark panel can sit inside a
+  light page.
+- `DialogHost` is one host for dialog messages. Place one on the page and call
+  `DialogHost.Show(title, body, action)` from any handler. `DialogHost.Hide()`
+  closes it. The page keeps no open flag of its own.
+- `SnackbarHost` is one host for short messages. Place one on the page and call
+  `SnackbarHost.Show(message, action)` from any handler. The optional second
+  argument is the action label. `SnackbarHost.Hide()` closes the current
+  message. Both hosts clean up when they leave the page.
 
 ## More of each control
 

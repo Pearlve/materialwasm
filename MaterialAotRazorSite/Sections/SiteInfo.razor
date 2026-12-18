@@ -147,6 +147,41 @@
     /// <summary>The icon of one control, as the C# page draws it.</summary>
     public static MarkupString Icon(string name) => Icons.Svg(name);
 
+    /// <summary>The group heading of the control with this card id.</summary>
+    public static string GroupFor(string id)
+    {
+        foreach (var control in Controls)
+        {
+            if (control.Id == id) return control.Group;
+        }
+
+        return string.Empty;
+    }
+
+    /// <summary>One .razor control that has no shared card, and the page that shows it.</summary>
+    public sealed record ExtraControl(string Name, string Icon, string Page, string PageName);
+
+    /// <summary>The .razor controls that have no shared card, and the page that shows each one.</summary>
+    public static readonly ExtraControl[] MoreControls =
+    {
+        new ExtraControl("Avatar group", "person", "data", "Data display"),
+        new ExtraControl("Chart", "insights", "data", "Data display"),
+        new ExtraControl("ColorPicker", "palette", "inputs", "Inputs"),
+        new ExtraControl("DateRangePicker", "calendar_today", "inputs", "Inputs"),
+        new ExtraControl("Element", "widgets", "data", "Data display"),
+        new ExtraControl("Highlighter", "highlight", "data", "Data display"),
+        new ExtraControl("Image", "image", "data", "Data display"),
+        new ExtraControl("Link", "link", "data", "Data display"),
+        new ExtraControl("ToolBar", "layers", "data", "Data display"),
+        new ExtraControl("DialogHost", "chat", "feedback", "Feedback"),
+        new ExtraControl("Overlay", "layers", "feedback", "Feedback"),
+        new ExtraControl("ValidationMessage", "rule", "forms", "Forms"),
+        new ExtraControl("ThemeProvider", "star", "theming", "Theming"),
+        new ExtraControl("SignInCard", "person", "data", "Data display"),
+        new ExtraControl("AuthorizeView", "lock", "data", "Data display"),
+        new ExtraControl("PageGate", "lock", "data", "Data display"),
+    };
+
     /// <summary>The icon name of the control with this card id.</summary>
     public static string IconName(string id)
     {
