@@ -1,7 +1,7 @@
 @*
     A full-size month scheduler, as markup you own. Users pick a day, add an
     event, edit it or delete it. Events stay in the page; the callbacks let a
-    page save them to a server.
+    page save them to a server. The event editor opens in a modal dialog.
 *@
 <div class="md-scheduler@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <div class="md-scheduler__head">
@@ -31,7 +31,7 @@
             </div>
 
             <div class="md-scheduler__grid">
-                @for (var i = 0; i < 42; i++)
+                @for (var i = 0; i < VisibleCells; i++)
                 {
                     var index = i;
                     var date = DateAt(index);
@@ -86,58 +86,73 @@
                     }
                 }
             </div>
+        </div>
+    </div>
 
-            <div class="md-scheduler__editor">
-                <h4 class="md-scheduler__editor-title">@(_editing ? "Edit event" : "New event")</h4>
+    @if (_editorOpen)
+    {
+        <dialog class="md-dialog md-scheduler__dialog" data-open="true" aria-label="@EditorTitle"
+                @onkeydown="DialogKeyDown" @onclose="DialogClosed">
+            <div class="md-dialog__content">
+                <h2 class="md-dialog__title">@EditorTitle</h2>
+                <div class="md-dialog__body">
+                    <div class="md-scheduler__fields">
+                        <label class="md-scheduler__field">
+                            <span class="md-scheduler__label">Title</span>
+                            <input class="md-scheduler__input" type="text" placeholder="Event title"
+                                   value="@EditTitle"
+                                   @oninput="@((ChangeEventArgs e) => EditTitle = e.Value?.ToString() ?? string.Empty)"
+                                   @onchange="@((ChangeEventArgs e) => EditTitle = e.Value?.ToString() ?? string.Empty)" />
+                        </label>
+                        <label class="md-scheduler__field">
+                            <span class="md-scheduler__label">Date</span>
+                            <input class="md-scheduler__input" type="date" value="@EditDate"
+                                   @oninput="@((ChangeEventArgs e) => EditDate = e.Value?.ToString() ?? string.Empty)"
+                                   @onchange="@((ChangeEventArgs e) => EditDate = e.Value?.ToString() ?? string.Empty)" />
+                        </label>
+                        <label class="md-scheduler__field">
+                            <span class="md-scheduler__label">Start time</span>
+                            <input class="md-scheduler__input" type="time" value="@EditStart"
+                                   @oninput="@((ChangeEventArgs e) => EditStart = e.Value?.ToString() ?? string.Empty)"
+                                   @onchange="@((ChangeEventArgs e) => EditStart = e.Value?.ToString() ?? string.Empty)" />
+                        </label>
+                        <label class="md-scheduler__field">
+                            <span class="md-scheduler__label">End time</span>
+                            <input class="md-scheduler__input" type="time" value="@EditEnd"
+                                   @oninput="@((ChangeEventArgs e) => EditEnd = e.Value?.ToString() ?? string.Empty)"
+                                   @onchange="@((ChangeEventArgs e) => EditEnd = e.Value?.ToString() ?? string.Empty)" />
+                        </label>
+                        <label class="md-scheduler__field">
+                            <span class="md-scheduler__label">Details</span>
+                            <textarea class="md-scheduler__input" rows="3" placeholder="Notes"
+                                      @oninput="@((ChangeEventArgs e) => EditDetails = e.Value?.ToString() ?? string.Empty)"
+                                      @onchange="@((ChangeEventArgs e) => EditDetails = e.Value?.ToString() ?? string.Empty)">@EditDetails</textarea>
+                        </label>
+                    </div>
 
-                <div class="md-scheduler__fields">
-                    <label class="md-scheduler__field">
-                        <span class="md-scheduler__label">Title</span>
-                        <input class="md-scheduler__input" type="text" placeholder="Event title" @bind="EditTitle" />
-                    </label>
-                    <label class="md-scheduler__field">
-                        <span class="md-scheduler__label">Date</span>
-                        <input class="md-scheduler__input" type="date" value="@EditDate"
-                               @onchange="@((ChangeEventArgs e) => EditDate = e.Value?.ToString() ?? string.Empty)" />
-                    </label>
-                    <label class="md-scheduler__field">
-                        <span class="md-scheduler__label">Start time</span>
-                        <input class="md-scheduler__input" type="time" value="@EditStart"
-                               @onchange="@((ChangeEventArgs e) => EditStart = e.Value?.ToString() ?? string.Empty)" />
-                    </label>
-                    <label class="md-scheduler__field">
-                        <span class="md-scheduler__label">End time</span>
-                        <input class="md-scheduler__input" type="time" value="@EditEnd"
-                               @onchange="@((ChangeEventArgs e) => EditEnd = e.Value?.ToString() ?? string.Empty)" />
-                    </label>
-                    <label class="md-scheduler__field">
-                        <span class="md-scheduler__label">Details</span>
-                        <textarea class="md-scheduler__input" rows="3" placeholder="Notes" @bind="EditDetails"></textarea>
-                    </label>
-                </div>
-
-                @if (_error is not null)
-                {
-                    <p class="md-scheduler__error" role="alert">@_error</p>
-                }
-
-                <div class="md-scheduler__editor-actions">
-                    <button type="button" class="md-button md-button--filled" @onclick="@((MouseEventArgs e) => SaveEditAsync())">
-                        <span class="md-button__label">@(_editing ? "Save" : "Add event")</span>
-                    </button>
-                    <button type="button" class="md-button md-button--text" @onclick="@((MouseEventArgs e) => CancelEdit())">
-                        <span class="md-button__label">Cancel</span>
-                    </button>
-                    @if (_editing)
+                    @if (_error is not null)
                     {
-                        <button type="button" class="md-button md-button--outlined" @onclick="@((MouseEventArgs e) => DeleteEditAsync())">
-                            <span class="md-button__label">Delete</span>
-                        </button>
+                        <p class="md-scheduler__error" role="alert">@_error</p>
                     }
                 </div>
             </div>
-        </div>
-    </div>
+
+            <div class="md-dialog__actions">
+                @if (_editing)
+                {
+                    <button type="button" class="md-button md-button--outlined md-scheduler__delete" @onclick="@((MouseEventArgs e) => DeleteEditAsync())">
+                        <span class="md-button__label">Delete</span>
+                    </button>
+                }
+                <button type="button" class="md-button md-button--text" @onclick="@((MouseEventArgs e) => CancelEdit())">
+                    <span class="md-button__label">Cancel</span>
+                </button>
+                <button type="button" class="md-button md-button--filled" @onclick="@((MouseEventArgs e) => SaveEditAsync())">
+                    <span class="md-button__label">@(_editing ? "Save" : "Add event")</span>
+                </button>
+            </div>
+        </dialog>
+    }
 </div>
 
 @code {
@@ -185,6 +200,7 @@
     private DateTime _month;
     private DateTime _selectedDate;
     private int _nextId;
+    private bool _editorOpen;
     private bool _editing;
     private int _editId;
     private string? _error;
@@ -200,6 +216,18 @@
     private string EditDetails { get; set; } = string.Empty;
 
     private string MonthTitle => MonthNames[_month.Month - 1] + " " + _month.Year.ToString();
+
+    private string EditorTitle => _editing ? "Edit event" : "New event";
+
+    private int VisibleCells
+    {
+        get
+        {
+            var lead = ((int)new DateTime(_month.Year, _month.Month, 1).DayOfWeek + 6) % 7;
+            var days = DateTime.DaysInMonth(_month.Year, _month.Month);
+            return ((lead + days + 6) / 7) * 7;
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -368,6 +396,7 @@
         EditEnd = "10:00";
         EditDetails = string.Empty;
         _error = null;
+        _editorOpen = true;
     }
 
     private void BeginEdit(ScheduleEvent item)
@@ -382,18 +411,28 @@
         _error = null;
         _selectedDate = item.Date.Date;
         _month = new DateTime(_selectedDate.Year, _selectedDate.Month, 1);
+        _editorOpen = true;
     }
 
-    private void CancelEdit()
-    {
-        ResetEditor();
-    }
+    private void CancelEdit() => ResetEditor();
 
     private void ResetEditor()
     {
+        _editorOpen = false;
         _editing = false;
         _editId = 0;
         _error = null;
+    }
+
+    private void DialogKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") ResetEditor();
+    }
+
+    private void DialogClosed(EventArgs args)
+    {
+        if (!_editorOpen) return;
+        ResetEditor();
     }
 
     private async Task SaveEditAsync()

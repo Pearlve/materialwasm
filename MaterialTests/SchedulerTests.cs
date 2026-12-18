@@ -127,8 +127,9 @@ public class CalendarSchedulerTests
         Assert.Contains(Descendants(root), item => TextOf(item).Contains("Design review"));
         Assert.Single(scheduler.Events);
 
-        // Add a new event on the selected day.
+        // Add a new event on the selected day, in the editor dialog.
         Button(root, "New event").Click();
+        Assert.Contains(Descendants(root), item => item.Tag == "dialog" && item.HasClass("md-dialog"));
         var fields = Inputs(root);
         Assert.Equal(5, fields.Count);
         Assert.Equal("2026-12-11", fields[1].Value);
@@ -150,6 +151,8 @@ public class CalendarSchedulerTests
         Assert.Equal(saved.Id, added[0].Id);
         Assert.Equal(new DateTime(2026, 12, 12), scheduler.SelectedDate);
         Assert.Equal(new DateTime(2026, 12, 1), scheduler.Month);
+        root = Element(scheduler.Root);
+        Assert.DoesNotContain(Descendants(root), item => item.Tag == "dialog");
 
         // Edit the event and save it.
         Assert.True(scheduler.EditEvent(saved.Id));
@@ -180,6 +183,14 @@ public class CalendarSchedulerTests
         Assert.Equal(saved.Id, deleted[0].Id);
         Assert.Single(scheduler.Events);
         Assert.Equal("Design review", scheduler.Events[0].Title);
+
+        // Cancel closes the dialog and keeps the event list.
+        Button(Element(scheduler.Root), "New event").Click();
+        root = Element(scheduler.Root);
+        Button(root, "Cancel").Click();
+        root = Element(scheduler.Root);
+        Assert.DoesNotContain(Descendants(root), item => item.Tag == "dialog");
+        Assert.Single(scheduler.Events);
     }
 
     [Fact]
@@ -216,6 +227,7 @@ public class CalendarSchedulerTests
         Assert.Equal("The end time must be after the start time.",
             Descendants(root).Single(item => item.HasClass("md-scheduler__error")).Text);
         Assert.Equal("Late meeting", Inputs(root)[0].Value);
+        Assert.Contains(Descendants(root), item => item.Tag == "dialog" && item.HasClass("md-dialog"));
     }
 
     [Fact]

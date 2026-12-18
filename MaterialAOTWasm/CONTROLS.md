@@ -1324,8 +1324,9 @@ The arrow buttons move one month back or forward. The week starts on Monday.
 ### CalendarScheduler
 
 A full-size month scheduler. Each day cell lists its events; the side panel
-shows the selected day and holds the editor for a new or existing event. The
-callbacks report an add, an edit or a delete and receive a copy of the event.
+shows the selected day. Adding or editing an event opens a modal dialog, and
+the dialog also holds the delete action for an existing event. The callbacks
+report an add, an edit or a delete and receive a copy of the event.
 
 ```csharp
 public CalendarScheduler(DateTime? month = null)

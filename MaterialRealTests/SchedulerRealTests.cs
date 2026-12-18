@@ -54,8 +54,9 @@ public sealed class SchedulerRealTests
         Assert.Contains("Design review", TextOf(host));
         Assert.Single(page.Items);
 
-        // Add a new event on the selected day.
+        // Add a new event on the selected day, in the editor dialog.
         Button(host, "New event").Click();
+        Assert.Contains(Descendants(host), item => item.Tag == "dialog" && item.HasClass("md-dialog"));
         var fields = Inputs(host);
         Assert.Equal(5, fields.Count);
         Assert.Equal("2026-12-11", fields[1].Attributes["value"]);
@@ -76,6 +77,7 @@ public sealed class SchedulerRealTests
         Assert.Equal("Added Planning.", page.Note);
         Assert.Contains("Planning", TextOf(host));
         Assert.Contains("Bring notes.", TextOf(host));
+        Assert.DoesNotContain(Descendants(host), item => item.Tag == "dialog");
 
         // Edit the event from its cell button and save it.
         var eventButton = Descendants(host).First(item =>
@@ -113,6 +115,12 @@ public sealed class SchedulerRealTests
         Assert.Single(page.Items);
         var error = Descendants(host).Single(item => item.HasClass("md-scheduler__error"));
         Assert.Equal("Add a title.", TextOf(error));
+        Assert.Contains(Descendants(host), item => item.Tag == "dialog" && item.HasClass("md-dialog"));
+
+        // Cancel closes the dialog without adding or changing an event.
+        Button(host, "Cancel").Click();
+        Assert.DoesNotContain(Descendants(host), item => item.Tag == "dialog");
+        Assert.Single(page.Items);
 
         renderer.Unmount();
     }

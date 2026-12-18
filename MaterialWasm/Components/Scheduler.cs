@@ -6,7 +6,7 @@ namespace MaterialWasm;
 /// <summary>
 /// A full-size month scheduler with a day panel. Users pick a day, add an event,
 /// edit it or delete it. The event list stays in the page, so a callback can
-/// save it to a server.
+/// save it to a server. The event editor opens in a modal dialog.
 /// </summary>
 public sealed class CalendarScheduler
 {
@@ -31,6 +31,11 @@ public sealed class CalendarScheduler
     private int _nextId;
 
     private DomNode _panel = null!;
+    private DomNode? _dialog;
+    private DomNode? _dialogError;
+    private Subscription? _dialogBackdrop;
+    private readonly List<DomNode> _dialogButtons = new();
+
     private bool _editing;
     private int _editId;
     private string _editTitle = string.Empty;
@@ -62,7 +67,7 @@ public sealed class CalendarScheduler
     {
         var start = month ?? DateTime.Today;
         Month = new DateTime(start.Year, start.Month, 1);
-        SelectedDate = Month;
+        SelectedDate = start.Date;
 
         Root = Dom.Div("md-scheduler");
         ControlSizeCss.ApplyDefault(Root);
@@ -160,7 +165,7 @@ public sealed class CalendarScheduler
         if (existing is null) return false;
 
         _events.Remove(existing);
-        if (_editing && _editId == id) ResetEditor();
+        if (_editing && _editId == id) CancelEdit();
         Rebuild();
         return true;
     }
@@ -177,19 +182,19 @@ public sealed class CalendarScheduler
     {
         SelectedDate = date.Date;
         Month = new DateTime(SelectedDate.Year, SelectedDate.Month, 1);
-        ResetEditor();
+        CancelEdit();
         Rebuild();
         return this;
     }
 
-    /// <summary>Opens the editor for a new event on the selected day.</summary>
+    /// <summary>Opens the editor dialog for a new event on the selected day.</summary>
     public CalendarScheduler NewEvent()
     {
         BeginNew();
         return this;
     }
 
-    /// <summary>Opens the editor for the event with this id. False means no event has that id.</summary>
+    /// <summary>Opens the editor dialog for the event with this id. False means no event has that id.</summary>
     public bool EditEvent(int id)
     {
         var existing = Find(id);
@@ -255,7 +260,7 @@ public sealed class CalendarScheduler
         var previous = Month;
         SelectedDate = today;
         Month = new DateTime(today.Year, today.Month, 1);
-        ResetEditor();
+        CancelEdit();
         Rebuild();
 
         if (previous != Month) _onMonthChange?.Invoke(Month);
@@ -277,7 +282,7 @@ public sealed class CalendarScheduler
             SelectedDate = first;
         }
 
-        ResetEditor();
+        CancelEdit();
         Rebuild();
     }
 
@@ -289,7 +294,7 @@ public sealed class CalendarScheduler
 
         SelectedDate = date.Value;
         Month = new DateTime(date.Value.Year, date.Value.Month, 1);
-        ResetEditor();
+        CancelEdit();
         Rebuild();
         _onSelectDate?.Invoke(date.Value);
     }
@@ -302,6 +307,13 @@ public sealed class CalendarScheduler
         return new DateTime(Month.Year, Month.Month, day);
     }
 
+    private int VisibleCells()
+    {
+        var lead = ((int)new DateTime(Month.Year, Month.Month, 1).DayOfWeek + 6) % 7;
+        var days = DateTime.DaysInMonth(Month.Year, Month.Month);
+        return ((lead + days + 6) / 7) * 7;
+    }
+
     private void Rebuild()
     {
         BuildMonth();
@@ -312,6 +324,7 @@ public sealed class CalendarScheduler
     {
         _title.SetText(MonthNames[Month.Month - 1] + " " + Numbers.Digits(Month.Year));
         var today = DateTime.Today;
+        var visible = VisibleCells();
 
         for (var i = 0; i < CellCount; i++)
         {
@@ -321,6 +334,7 @@ public sealed class CalendarScheduler
 
             foreach (var node in _cellEventNodes[i]) node.Remove();
             _cellEventNodes[i].Clear();
+            cell.ToggleClass("md-scheduler__cell--out", i >= visible);
 
             if (date is null)
             {
@@ -412,39 +426,88 @@ public sealed class CalendarScheduler
         }
         panel.Add(agenda);
 
-        panel.Add(BuildEditor());
         return panel;
     }
 
-    private DomNode BuildEditor()
+    private void OpenEditor()
     {
-        var editor = Dom.Div("md-scheduler__editor");
-        editor.Add(Dom.Create("h4", "md-scheduler__editor-title", _editing ? "Edit event" : "New event"));
+        CloseDialog();
 
+        var label = _editing ? "Edit event" : "New event";
+        var dialog = Dom.Create("dialog", "md-dialog");
+        dialog.Class("md-scheduler__dialog");
+        dialog.Aria("label", label);
+
+        var content = Dom.Div("md-dialog__content");
+        content.Add(Dom.Create("h2", "md-dialog__title", label));
+
+        var body = Dom.Div("md-dialog__body");
         var fields = Dom.Div("md-scheduler__fields");
         var titleInput = AddField(fields, "Title", Input("text", _editTitle, "Event title"));
+        titleInput.SetAttr("autofocus", "autofocus");
         var dateInput = AddField(fields, "Date", Input("date", _editDate, null));
         var startInput = AddField(fields, "Start time", Input("time", _editStart, null));
         var endInput = AddField(fields, "End time", Input("time", _editEnd, null));
         var detailsInput = AddField(fields, "Details", DetailsInput(_editDetails));
-        editor.Add(fields);
+        body.Add(fields);
 
-        if (_error is not null)
+        _dialogError = Dom.Create("p", "md-scheduler__error");
+        _dialogError.SetAttr("role", "alert");
+        _dialogError.SetAttr("hidden", "hidden");
+        body.Add(_dialogError);
+        content.Add(body);
+        dialog.Add(content);
+
+        var actions = Dom.Div("md-dialog__actions");
+        if (_editing)
         {
-            var error = Dom.Create("p", "md-scheduler__error", _error);
-            error.SetAttr("role", "alert");
-            editor.Add(error);
+            var delete = new Button("Delete", ButtonVariant.Outlined, DeleteEdit);
+            delete.Root.Class("md-scheduler__delete");
+            actions.Add(delete.Root);
+            _dialogButtons.Add(delete.Root);
         }
-
-        var actions = Dom.Div("md-scheduler__editor-actions");
+        var cancel = new Button("Cancel", ButtonVariant.Text, CancelEdit);
         var save = new Button(_editing ? "Save" : "Add event", ButtonVariant.Filled,
             () => SaveEdit(titleInput, dateInput, startInput, endInput, detailsInput));
-        actions.Add(save.Root);
-        actions.Add(new Button("Cancel", ButtonVariant.Text, CancelEdit).Root);
-        if (_editing) actions.Add(new Button("Delete", ButtonVariant.Outlined, DeleteEdit).Root);
-        editor.Add(actions);
+        actions.Add(cancel.Root, save.Root);
+        _dialogButtons.Add(cancel.Root);
+        _dialogButtons.Add(save.Root);
+        dialog.Add(actions);
 
-        return editor;
+        Root.Add(dialog);
+        _dialog = dialog;
+        dialog.OnKey(key =>
+        {
+            if (key == "Escape") CancelEdit();
+        });
+        dialog.On("close", HandleDialogClosed);
+        _dialogBackdrop = Dom.BindDialogBackdrop(dialog.Handle, CancelEdit);
+
+        Dom.SetDialog(dialog.Handle, true);
+        titleInput.Focus();
+    }
+
+    private void CloseDialog()
+    {
+        if (_dialog is null) return;
+
+        var dialog = _dialog;
+        _dialog = null;
+        Dom.SetDialog(dialog.Handle, false);
+
+        _dialogBackdrop?.Dispose();
+        _dialogBackdrop = null;
+        foreach (var button in _dialogButtons) button.Dispose();
+        _dialogButtons.Clear();
+        _dialogError = null;
+
+        dialog.Remove();
+    }
+
+    private void HandleDialogClosed()
+    {
+        if (_dialog is null) return;
+        CancelEdit();
     }
 
     private static DomNode Input(string type, string value, string? placeholder)
@@ -484,7 +547,7 @@ public sealed class CalendarScheduler
         _editEnd = "10:00";
         _editDetails = string.Empty;
         _error = null;
-        RebuildPanel();
+        OpenEditor();
     }
 
     private void BeginEdit(ScheduleEvent item)
@@ -500,12 +563,13 @@ public sealed class CalendarScheduler
         SelectedDate = item.Date.Date;
         Month = new DateTime(SelectedDate.Year, SelectedDate.Month, 1);
         Rebuild();
+        OpenEditor();
     }
 
     private void CancelEdit()
     {
+        CloseDialog();
         ResetEditor();
-        RebuildPanel();
     }
 
     private void ResetEditor()
@@ -532,7 +596,11 @@ public sealed class CalendarScheduler
         if (error is not null)
         {
             _error = error;
-            RebuildPanel();
+            if (_dialogError is not null)
+            {
+                _dialogError.SetText(error);
+                _dialogError.RemoveAttr("hidden");
+            }
             return;
         }
 
@@ -566,7 +634,7 @@ public sealed class CalendarScheduler
 
         SelectedDate = day;
         Month = new DateTime(day.Year, day.Month, 1);
-        ResetEditor();
+        CancelEdit();
         Rebuild();
 
         var saved = Copy(existing);
@@ -581,14 +649,13 @@ public sealed class CalendarScheduler
         var existing = Find(_editId);
         if (existing is null)
         {
-            ResetEditor();
-            RebuildPanel();
+            CancelEdit();
             return;
         }
 
         var removed = Copy(existing);
         _events.Remove(existing);
-        ResetEditor();
+        CancelEdit();
         Rebuild();
         _onDelete?.Invoke(removed);
     }
