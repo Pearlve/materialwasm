@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Keyed list — MaterialWasm</title>
-    <meta name="description" content="One row per item. A filter or a sort keeps the rows that stay." />
+    <meta name="description" content="A C# helper that keeps one row per item and reuses rows when the list changes. In .razor pages, use a keyed @foreach loop instead." />
     <base href="/materialwasm/" />
-    <link rel="stylesheet" href="./material.css?v=20261218111200" />
-    <script src="./site-routes.js?v=20261218111200"></script>
-    <script src="./site-router.js?v=20261218111200"></script>
+    <link rel="stylesheet" href="./material.css?v=20261218114948" />
+    <script src="./site-routes.js?v=20261218114948"></script>
+    <script src="./site-router.js?v=20261218114948"></script>
 </head>
 <body style="margin: 0;">
     <div id="app"></div>
@@ -318,7 +318,7 @@
             }, 4000);
         }
 
-        var MATERIAL_BUILD = "20261218111200";
+        var MATERIAL_BUILD = "20261218114948";
         var Module = {
             onMaterialStart: function (start) { start(); },
             locateFile: function (path) { return "./" + path + "?v=" + MATERIAL_BUILD; },
@@ -326,6 +326,6 @@
             printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
         };
     </script>
-    <script src="./materialaotrazorsite.js?v=20261218111200"></script>
+    <script src="./materialaotrazorsite.js?v=20261218114948"></script>
 </body>
 </html>

@@ -2057,6 +2057,18 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Code ---------- */
 
+.md-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 8px 20px;
+  border-radius: var(--md-shape-md) var(--md-shape-md) 0 0;
+  background: #211e26;
+  color: #cfc8d8;
+  font-size: 0.78rem;
+}
+.md-code-bar + .md-code { border-radius: 0 0 var(--md-shape-md) var(--md-shape-md); }
 .md-code {
   margin: 0;
   padding: 20px;
