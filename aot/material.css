@@ -1792,6 +1792,9 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-stepper__item--active { background: var(--md-primary-container); color: var(--md-on-primary-container); }
 .md-stepper__item--active .md-stepper__marker { background: var(--md-primary); color: var(--md-on-primary); }
 .md-stepper__item--done .md-stepper__marker { background: var(--md-success); color: #fff; }
+.md-stepper__button { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.md-stepper__button:disabled { cursor: default; }
+.md-stepper__button:focus-visible { outline: 2px solid var(--md-primary); }
 
 /* ---------- Site shell ---------- */
 
@@ -4100,6 +4103,7 @@ textarea.md-scheduler__input { resize: vertical; }
   text-align: center;
 }
 .md-stepper--alternative .md-stepper__item--active { background: none; color: var(--md-primary); }
+.md-stepper--alternative .md-stepper__button { flex-direction: column; gap: 6px; text-align: center; }
 .md-stepper__item--error .md-stepper__marker { background: var(--md-error); color: var(--md-on-error); }
 .md-stepper--disabled { opacity: 0.6; pointer-events: none; }
 

@@ -3972,8 +3972,12 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       }
   
       // C# holds the handler, and only C# can drop it. A listener of a menu has no
-      // handler of its own, so it passes none.
-      if (forget && sub.id) forget(sub.id);
+      // handler of its own, so it passes none. A C# function pointer arrives as a
+      // table index; an AOT callback wrapper can arrive as a function instead.
+      if (forget && sub.id) {
+        if (typeof forget === "function") forget(sub.id);
+        else wasmTable.get(forget)(sub.id);
+      }
     }
   function _dom_off(id) {
       domStopSub(id, null);

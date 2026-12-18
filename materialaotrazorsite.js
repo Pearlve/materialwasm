@@ -3807,8 +3807,12 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       }
   
       // C# holds the handler, and only C# can drop it. A listener of a menu has no
-      // handler of its own, so it passes none.
-      if (forget && sub.id) forget(sub.id);
+      // handler of its own, so it passes none. A C# function pointer arrives as a
+      // table index; an AOT callback wrapper can arrive as a function instead.
+      if (forget && sub.id) {
+        if (typeof forget === "function") forget(sub.id);
+        else wasmTable.get(forget)(sub.id);
+      }
     }
   function _dom_off(id) {
       domStopSub(id, null);
@@ -6049,8 +6053,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1281887;
-var ___stop_em_js = Module['___stop_em_js'] = 1284906;
+var ___start_em_js = Module['___start_em_js'] = 1282335;
+var ___stop_em_js = Module['___stop_em_js'] = 1285354;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
