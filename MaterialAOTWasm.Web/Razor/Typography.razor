@@ -1,5 +1,5 @@
 @* A piece of text in one Material type style, as markup you own. The behavior stays in the package. *@
-@if (Variant == "display")
+@if (Variant == TextStyle.Display)
 {
     <h1 class="@Css" @attributes="Attributes">
         @if (ChildContent is not null)
@@ -12,7 +12,7 @@
         }
     </h1>
 }
-else if (Variant == "headline")
+else if (Variant == TextStyle.Headline)
 {
     <h2 class="@Css" @attributes="Attributes">
         @if (ChildContent is not null)
@@ -25,7 +25,7 @@ else if (Variant == "headline")
         }
     </h2>
 }
-else if (Variant is "title-large" or "title")
+else if (Variant is TextStyle.TitleLarge or TextStyle.Title)
 {
     <h3 class="@Css" @attributes="Attributes">
         @if (ChildContent is not null)
@@ -38,7 +38,7 @@ else if (Variant is "title-large" or "title")
         }
     </h3>
 }
-else if (Variant is "label" or "small" or "caption")
+else if (Variant is TextStyle.Label or TextStyle.Small or TextStyle.Caption)
 {
     <span class="@Css" @attributes="Attributes">
         @if (ChildContent is not null)
@@ -66,8 +66,8 @@ else
 }
 
 @code {
-    /// <summary>"body", "display", "headline", "title-large", "title", "lead", "label", "small" or "caption".</summary>
-    [Parameter] public string Variant { get; set; } = "body";
+    /// <summary>The type style of the text.</summary>
+    [Parameter] public TextStyle Variant { get; set; } = TextStyle.Body;
 
     /// <summary>The text, when the page passes no child content.</summary>
     [Parameter] public string? Text { get; set; }
@@ -88,14 +88,14 @@ else
         {
             var variant = Variant switch
             {
-                "display" => " md-display",
-                "headline" => " md-headline",
-                "title-large" => " md-title-lg",
-                "title" => " md-title",
-                "lead" => " md-lead",
-                "label" => " md-label",
-                "small" => " md-text-sm",
-                "caption" => " md-text-xs",
+                TextStyle.Display => " md-display",
+                TextStyle.Headline => " md-headline",
+                TextStyle.TitleLarge => " md-title-lg",
+                TextStyle.Title => " md-title",
+                TextStyle.Lead => " md-lead",
+                TextStyle.Label => " md-label",
+                TextStyle.Small => " md-text-sm",
+                TextStyle.Caption => " md-text-xs",
                 _ => string.Empty,
             };
             var css = "md-typography" + variant;

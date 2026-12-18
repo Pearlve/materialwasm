@@ -3,15 +3,6 @@ using System.Collections.Generic;
 
 namespace MaterialWasm;
 
-public enum ButtonVariant
-{
-    Filled,
-    Tonal,
-    Outlined,
-    Text,
-    Elevated,
-}
-
 /// <summary>A Material 3 button with an optional leading icon.</summary>
 public sealed class Button
 {
@@ -81,14 +72,6 @@ public sealed class Button
         ButtonVariant.Elevated => "md-button--elevated",
         _ => "md-button--filled",
     };
-}
-
-public enum IconButtonVariant
-{
-    Standard,
-    Filled,
-    Tonal,
-    Outlined,
 }
 
 /// <summary>A 40px circular icon action.</summary>

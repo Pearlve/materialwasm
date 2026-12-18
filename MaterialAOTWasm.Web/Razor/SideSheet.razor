@@ -18,11 +18,11 @@
     /// <summary>The text at the top of the sheet.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>"end" or "start". A start sheet opens at the leading edge.</summary>
-    [Parameter] public string Side { get; set; } = "end";
+    /// <summary>The edge the sheet opens from.</summary>
+    [Parameter] public SheetSide Side { get; set; } = SheetSide.End;
 
     /// <summary>Shows the sheet when true.</summary>
     [Parameter] public bool Open { get; set; }
@@ -47,7 +47,7 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css =>
-        (Side == "start" ? "md-side-sheet md-side-sheet--start" : "md-side-sheet") + MaterialControl.SizeCss(Size);
+        (Side == SheetSide.Start ? "md-side-sheet md-side-sheet--start" : "md-side-sheet") + MaterialControl.SizeCss(Size);
 
     private bool _wasOpen;
 

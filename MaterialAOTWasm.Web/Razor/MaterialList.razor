@@ -2,8 +2,8 @@
 <div class="@Css" @attributes="Attributes">@ChildContent</div>
 
 @code {
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The rows of the list.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

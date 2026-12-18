@@ -446,14 +446,6 @@ public sealed class CircularProgress
     }
 }
 
-public enum AlertSeverity
-{
-    Info,
-    Success,
-    Warning,
-    Error,
-}
-
 /// <summary>An inline highlighted message.</summary>
 public sealed class Alert
 {
@@ -625,13 +617,6 @@ public sealed class Tooltip
         return this;
     }
 
-}
-
-public enum SkeletonShape
-{
-    Text,
-    Circle,
-    Rect,
 }
 
 /// <summary>A shimmering placeholder shown while real content loads.</summary>
@@ -806,12 +791,6 @@ public sealed class BottomSheet
         return this;
     }
 
-}
-
-public enum SheetSide
-{
-    End,
-    Start,
 }
 
 /// <summary>A modal sheet that slides in from the side edge.</summary>

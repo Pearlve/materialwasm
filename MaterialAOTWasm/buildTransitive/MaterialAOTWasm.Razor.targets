@@ -44,6 +44,66 @@
   </ItemGroup>
 
   <!--
+    The Razor source generator decodes TargetPath from base64. MSBuild property
+    functions cannot encode a byte array, so a small task does it.
+  -->
+  <UsingTask TaskName="MaterialRazorEncodeTargetPath" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Items ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Output ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.Text;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public sealed class MaterialRazorEncodeTargetPath : Task
+{
+    [Required] public ITaskItem[] Items { get; set; } = new ITaskItem[0];
+    [Output] public ITaskItem[] Output { get; set; } = new ITaskItem[0];
+
+    public override bool Execute()
+    {
+        Output = new ITaskItem[Items.Length];
+        for (var i = 0; i < Items.Length; i++)
+        {
+            var item = new TaskItem(Items[i]);
+            var targetPath = item.GetMetadata("TargetPath");
+            item.SetMetadata("TargetPath", Convert.ToBase64String(Encoding.UTF8.GetBytes(targetPath)));
+            Output[i] = item;
+        }
+        return true;
+    }
+}
+]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!--
+    IntelliSense for the controls in a .razor page. The Razor language server
+    reads the control files as AdditionalFiles and builds their declarations.
+  -->
+  <Target Name="MaterialRazorIntelligence"
+          BeforeTargets="AssignProjectConfiguration;GenerateMSBuildEditorConfigFileCore;CoreCompile;CompileDesignTime"
+          Condition="'$(MaterialRazorLibrary)' == 'true' and '$(UsingMicrosoftNETSdkRazor)' != 'true'">
+    <ItemGroup>
+      <ProjectCapability Include="RazorWithoutSdk" />
+      <_MaterialRazorIntelligenceFile Include="@(_MaterialRazorLibraryFile)">
+        <Link>%(_MaterialRazorLibraryFile.TargetPath)</Link>
+      </_MaterialRazorIntelligenceFile>
+    </ItemGroup>
+    <MaterialRazorEncodeTargetPath Items="@(_MaterialRazorIntelligenceFile)">
+      <Output TaskParameter="Output" ItemName="_MaterialRazorEncodedFile" />
+    </MaterialRazorEncodeTargetPath>
+    <ItemGroup>
+      <AdditionalFiles Include="@(_MaterialRazorEncodedFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
     The Razor pass. It runs only when a .razor file or the pass project changed,
     which the Inputs and Outputs attributes decide with the stamp.
   -->

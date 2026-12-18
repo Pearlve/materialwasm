@@ -19,10 +19,30 @@
   <Import Project="$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.props"
           Condition="Exists('$(MSBuildThisFileDirectory)MaterialAOTWasm.Base.props')" />
 
-  <ItemGroup Condition="'$(MaterialRazorLibrary)' == 'true'">
-    <MaterialRazorFile Include="$(MSBuildThisFileDirectory)..\Razor\*.razor">
+  <!-- The control files, for the Razor pass and for IntelliSense. -->
+  <ItemGroup>
+    <_MaterialRazorLibraryFile Include="$(MSBuildThisFileDirectory)..\Razor\*.razor">
       <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>
-    </MaterialRazorFile>
+    </_MaterialRazorLibraryFile>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MaterialRazorLibrary)' == 'true'">
+    <MaterialRazorFile Include="@(_MaterialRazorLibraryFile)" />
+  </ItemGroup>
+
+  <!--
+    The Razor language server reads these items to give IntelliSense in a .razor
+    page. The Razor source generator decodes TargetPath from base64.
+  -->
+  <PropertyGroup>
+    <RazorLangVersion Condition="'$(RazorLangVersion)' == ''">10.0</RazorLangVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UsingMicrosoftNETSdkRazor)' != 'true'">
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="TargetPath" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+    <CompilerVisibleProperty Include="RazorLangVersion" />
   </ItemGroup>
 
   <!--

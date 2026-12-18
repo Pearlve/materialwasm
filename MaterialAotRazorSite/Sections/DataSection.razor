@@ -1,3 +1,4 @@
+@using MaterialWasm
 @* The data family: cards, lists, tables and the views that hold them. *@
 <Section Id="data" ClassName="md-doc-page">
     <Container>
@@ -10,15 +11,15 @@
             <p class="md-text">A card holds any content you put inside it.</p>
         </Card>
 
-        <Card Variant="outlined" Title="Outlined card" Body="A quieter edge for a second level of content." />
+        <Card Variant="CardVariant.Outlined" Title="Outlined card" Body="A quieter edge for a second level of content." />
 
-        <Card Variant="filled" Title="Filled card" Body="A tinted surface for a callout." />
+        <Card Variant="CardVariant.Filled" Title="Filled card" Body="A tinted surface for a callout." />
     </div>
 
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:24px">
-        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="positive" />
-        <Stat Label="Errors" Value="14" Trend="-2%" Tone="negative" />
-        <Stat Label="Latency" Value="82 ms" Trend="steady" Tone="neutral" />
+        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="StatTone.Positive" />
+        <Stat Label="Errors" Value="14" Trend="-2%" Tone="StatTone.Negative" />
+        <Stat Label="Latency" Value="82 ms" Trend="steady" Tone="StatTone.Neutral" />
     </div>
 
     <h3>List</h3>
@@ -154,7 +155,7 @@
     <SignInCard Title="Sign in" Action="Sign in" Note="ada@example.com, with any password."
                 OnSignIn="SignedIn" OnError="Failed">
         <Extra>
-            <Button Label="Use a passkey" Variant="outlined" OnClick="Passkey" />
+            <Button Label="Use a passkey" Variant="ButtonVariant.Outlined" OnClick="Passkey" />
         </Extra>
     </SignInCard>
 

@@ -10,11 +10,11 @@
     /// <summary>The name of the button for screen readers.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"standard", "filled", "tonal" or "outlined".</summary>
-    [Parameter] public string Variant { get; set; } = "standard";
+    /// <summary>The emphasis of the button.</summary>
+    [Parameter] public IconButtonVariant Variant { get; set; } = IconButtonVariant.Standard;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>True shows the button as selected.</summary>
     [Parameter] public bool Selected { get; set; }
@@ -34,7 +34,8 @@
         get
         {
             var css = "md-icon-button";
-            if (Variant is "filled" or "tonal" or "outlined") css += " md-icon-button--" + Variant;
+            if (Variant is IconButtonVariant.Filled or IconButtonVariant.Tonal or IconButtonVariant.Outlined)
+                css += " md-icon-button--" + Variant.ToString().ToLowerInvariant();
             if (Selected) css += " md-icon-button--selected";
             css += " md-size--" + MaterialSize.Name(MaterialSize.Resolve(Size));
             return css;

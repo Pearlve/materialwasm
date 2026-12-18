@@ -15,8 +15,8 @@
 </div>
 
 @code {
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The control the panel opens from.</summary>
     [Parameter] public RenderFragment? Anchor { get; set; }

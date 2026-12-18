@@ -84,8 +84,8 @@
     /// <summary>The rows of the grid, each a list of cell texts.</summary>
     [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The number of rows on one page. 0 shows every row.</summary>
     [Parameter] public int PageSize { get; set; } = 10;

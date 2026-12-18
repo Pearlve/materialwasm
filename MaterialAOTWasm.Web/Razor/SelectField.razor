@@ -63,8 +63,8 @@
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The choices the field offers.</summary>
     [Parameter] public string[] Options { get; set; } = Array.Empty<string>();
@@ -91,8 +91,8 @@
     /// <summary>Runs with the new list when the user picks or drops a value.</summary>
     [Parameter] public EventCallback<IReadOnlyList<string>> SelectedValuesChanged { get; set; }
 
-    /// <summary>"outlined" or "filled".</summary>
-    [Parameter] public string Variant { get; set; } = "outlined";
+    /// <summary>The look of the field.</summary>
+    [Parameter] public FieldVariant Variant { get; set; } = FieldVariant.Outlined;
 
     /// <summary>The error text under the field. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
@@ -180,7 +180,7 @@
     {
         get
         {
-            var css = "md-field md-field--select " + (Variant == "filled" ? "md-field--filled" : "md-field--outlined");
+            var css = "md-field md-field--select " + (Variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined");
             css += MaterialControl.SizeCss(Size);
             if (Multiple ? _picks.Count > 0 : !string.IsNullOrEmpty(_selected)) css += " md-field--filled-label";
             if (Required) css += " md-field--required";

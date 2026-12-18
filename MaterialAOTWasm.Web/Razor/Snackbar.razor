@@ -12,8 +12,8 @@
     /// <summary>The text of the message.</summary>
     [Parameter] public string Message { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The text on the action button. Null shows no button.</summary>
     [Parameter] public string? ActionLabel { get; set; }

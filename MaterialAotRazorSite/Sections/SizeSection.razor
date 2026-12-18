@@ -1,3 +1,4 @@
+@using MaterialWasm
 @* How to use the global size service: choose one size for every control and
    keep it across pages and reloads. *@
 <Section Id="size" ClassName="md-doc-page">
@@ -29,9 +30,9 @@
 
             <div class="md-theme-label">
                 <strong>Razor controls</strong>
-                <span>An empty Size uses the global size. A size name keeps that size.</span>
+                <span>A null Size uses the global size. A size value keeps that size.</span>
             </div>
-            <pre class="md-code"><code>@Code("<Button Label=\"Save\" />\n<Button Label=\"Save\" Size=\"small\" />")</code></pre>
+            <pre class="md-code"><code>@Code("<Button Label=\"Save\" />\n<Button Label=\"Save\" Size=\"ControlSize.Small\" />")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Keep the choice across pages and reloads</strong>

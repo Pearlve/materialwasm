@@ -8,11 +8,11 @@
     /// <summary>The text on the button.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>"filled", "tonal", "outlined", "text" or "elevated".</summary>
-    [Parameter] public string Variant { get; set; } = "filled";
+    /// <summary>The emphasis of the button.</summary>
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Filled;
 
     /// <summary>True while the work runs. The page may set it to show a busy button.</summary>
     [Parameter] public bool Busy { get; set; }
@@ -30,7 +30,14 @@
     {
         get
         {
-            var variant = Variant is "tonal" or "outlined" or "text" or "elevated" ? Variant : "filled";
+            var variant = Variant switch
+            {
+                ButtonVariant.Tonal => "tonal",
+                ButtonVariant.Outlined => "outlined",
+                ButtonVariant.Text => "text",
+                ButtonVariant.Elevated => "elevated",
+                _ => "filled",
+            };
             var css = "md-button md-button--" + variant + " md-progress-button";
             css += MaterialControl.SizeCss(Size);
             if (Busy || _running) css += " md-progress-button--busy";

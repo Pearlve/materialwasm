@@ -427,19 +427,6 @@ public sealed class ToolBar
     }
 }
 
-public enum TextStyle
-{
-    Body,
-    Display,
-    Headline,
-    TitleLarge,
-    Title,
-    Lead,
-    Label,
-    Small,
-    Caption,
-}
-
 /// <summary>
 /// A piece of text in one Material type style, from display to caption.
 /// The .razor control of the same name draws the same markup.

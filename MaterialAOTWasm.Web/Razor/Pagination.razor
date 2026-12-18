@@ -30,8 +30,8 @@
     /// <summary>The number of pages.</summary>
     [Parameter] public int Pages { get; set; } = 1;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The page shown now, counted from 1.</summary>
     [Parameter] public int Current { get; set; } = 1;

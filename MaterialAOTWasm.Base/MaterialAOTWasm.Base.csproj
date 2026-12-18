@@ -36,8 +36,9 @@
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
 
 
-    <!-- The sizes belong to the base: every copied control calls them. -->
+    <!-- The sizes and the control enums belong to the base: every copied control calls them. -->
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
+    <Compile Include="..\MaterialWasm\Components\Enums.cs" />
 
     <!-- The bindings of a signal to a node. A .razor page calls them, and no
          control binds two ways here, so the other half of Binding stays with

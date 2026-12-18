@@ -4,12 +4,6 @@ using System.Runtime.InteropServices.JavaScript;
 
 namespace MaterialWasm;
 
-public enum FieldVariant
-{
-    Outlined,
-    Filled,
-}
-
 /// <summary>A single-line text field with a floating Material label.</summary>
 public sealed class TextField
 {

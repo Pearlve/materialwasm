@@ -153,13 +153,6 @@ public sealed class TreeView
     internal void NotifyActivate(TreeItem item) => _activated?.Invoke(item);
 }
 
-public enum StatTone
-{
-    Neutral,
-    Positive,
-    Negative,
-}
-
 /// <summary>A big number with a label and an optional trend.</summary>
 public sealed class Stat
 {

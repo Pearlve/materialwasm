@@ -11,14 +11,14 @@
     /// <summary>The text, when the page passes no child content.</summary>
     [Parameter] public string? Label { get; set; }
 
-    /// <summary>"filled", "tonal", "outlined", "text" or "elevated".</summary>
-    [Parameter] public string Variant { get; set; } = "filled";
+    /// <summary>The emphasis of the button.</summary>
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Filled;
 
     /// <summary>"button" or "submit".</summary>
     [Parameter] public string Type { get; set; } = "button";
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
@@ -43,7 +43,7 @@
     {
         get
         {
-            var css = "md-button md-button--" + (Variant is "tonal" or "outlined" or "text" or "elevated" ? Variant : "filled");
+            var css = "md-button md-button--" + VariantName(Variant);
             if (FullWidth) css += " md-button--full";
             css += " md-size--" + MaterialSize.Name(MaterialSize.Resolve(Size));
             return css;
@@ -51,4 +51,13 @@
     }
 
     private Task Clicked(MouseEventArgs args) => OnClick.InvokeAsync(args);
+
+    private static string VariantName(ButtonVariant variant) => variant switch
+    {
+        ButtonVariant.Tonal => "tonal",
+        ButtonVariant.Outlined => "outlined",
+        ButtonVariant.Text => "text",
+        ButtonVariant.Elevated => "elevated",
+        _ => "filled",
+    };
 }

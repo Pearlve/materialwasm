@@ -37,8 +37,8 @@
     /// <summary>The page shown now, counted from 0.</summary>
     [Parameter] public int Step { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Runs after the wizard moves to another page, with the page number.</summary>
     [Parameter] public EventCallback<int> StepChanged { get; set; }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace MaterialTests;
@@ -115,6 +116,56 @@ public sealed class SiteTests
 
             Assert.NotEqual(0, code);
             Assert.Contains("does not reference MaterialAOTWasm.Base", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void TheRazorPageGetsTheControlsForIntelliSense()
+    {
+        var root = Root();
+        var folder = Path.Combine(Path.GetTempPath(), "material-intel-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            var props = Path.Combine(root, "MaterialAOTWasm.Web", "buildTransitive", "MaterialAOTWasm.Web.props");
+            var targets = Path.Combine(root, "MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
+            var project =
+                "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
+                "  <PropertyGroup>\n" +
+                "    <TargetFramework>net10.0</TargetFramework>\n" +
+                "    <RootNamespace>Demo</RootNamespace>\n" +
+                "    <MaterialRazorLibrary>true</MaterialRazorLibrary>\n" +
+                "    <MaterialRazorPass>false</MaterialRazorPass>\n" +
+                "  </PropertyGroup>\n" +
+                "  <Import Project=\"" + props + "\" />\n" +
+                "  <Import Project=\"" + targets + "\" />\n" +
+                "</Project>\n";
+
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), project);
+
+            var (code, output) = Run(
+                "dotnet",
+                "msbuild Demo.csproj -t:MaterialRazorIntelligence -getItem:AdditionalFiles -getItem:ProjectCapability -nologo",
+                folder);
+
+            Assert.True(code == 0, "The intelligence target must run.\n" + output);
+
+            using var json = JsonDocument.Parse(output);
+            var items = json.RootElement.GetProperty("Items");
+            var files = items.GetProperty("AdditionalFiles");
+            var button = files.EnumerateArray().Single(item =>
+                item.GetProperty("Link").GetString() == "Components\\Material\\Button.razor");
+
+            Assert.Equal("Q29tcG9uZW50c1xNYXRlcmlhbFxCdXR0b24ucmF6b3I=", button.GetProperty("TargetPath").GetString());
+
+            var capabilities = items.GetProperty("ProjectCapability");
+            Assert.Contains(capabilities.EnumerateArray(), item =>
+                item.GetProperty("Identity").GetString() == "RazorWithoutSdk");
         }
         finally
         {

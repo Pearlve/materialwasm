@@ -5,19 +5,20 @@ control files are in `Razor/`, and an app compiles them with the Razor pass.
 
 ## Size
 
-Every control takes one size name:
+Every control takes one size:
 
 ```razor
-<Button Label="Save" Size="small" />
-<Card Size="large">...</Card>
+<Button Label="Save" Size="ControlSize.Small" />
+<Card Size="ControlSize.Large">...</Card>
 ```
 
-`Size` is `"small"`, `"normal"` or `"large"`. The control puts `md-size--small` or
-`md-size--large` on its root, and `material.css` gives those classes a height, a
-padding and a text size. `"normal"` keeps the base size. `DataGrid` keeps
-`PageSize` for its rows, so `Size` is free for its look.
+`Size` is a `ControlSize?`: `ControlSize.Small`, `ControlSize.Normal` or
+`ControlSize.Large`. The control puts `md-size--small` or `md-size--large` on its
+root, and `material.css` gives those classes a height, a padding and a text size.
+`ControlSize.Normal` keeps the base size. `DataGrid` keeps `PageSize` for its
+rows, so `Size` is free for its look.
 
-When `Size` is empty, which is the default, the control uses the global size from
+When `Size` is null, which is the default, the control uses the global size from
 `MaterialSize`:
 
 ```csharp
@@ -27,12 +28,30 @@ MaterialSize.Reset();                      // back to normal
 
 Set the global size in `Program.cs` before the app starts, or in a page. A page
 that changes the global size later must render again, and the controls then use
-the new size. `Size="normal"` or any other size name on one control overrides
-the global size for that control.
+the new size. `Size="ControlSize.Normal"` or any other size on one control
+overrides the global size for that control.
 
 A control with a size rule of its own, such as the field, the table or the list,
 keeps it. Those rules name the control and the size class together, so they win
 over the general rule and no text is scaled twice.
+
+## Enums
+
+The controls take the same enums as the C# controls: `ControlSize`,
+`ButtonVariant`, `IconButtonVariant`, `CardVariant`, `PaperVariant`,
+`FieldVariant`, `AlertSeverity`, `StatTone`, `SkeletonShape`, `SheetSide`,
+`StackDirection`, `Breakpoint`, `Justify`, `TextStyle`, `ThemeMode` and `Accent`.
+
+## IntelliSense
+
+When `MaterialRazorLibrary` is true, the package adds the control files as
+`AdditionalFiles` for the Razor language server. A `.razor` page gets completion
+for the control names and their parameters. The controls land in
+`<RootNamespace>.Components.Material`, so the page needs
+`@using <RootNamespace>.Components.Material` in `_Imports.razor`.
+
+An app that uses the `MaterialAOTWasm.Controls` package gets the same completion
+from the control DLL.
 
 ## Binding
 
@@ -103,7 +122,7 @@ as in Blazor:
 <DataForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="Restore">
     <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
     <Button Label="Send" Type="submit" />
-    <Button Label="Reset" Variant="outlined" OnClick="ResetForm" />
+    <Button Label="Reset" Variant="ButtonVariant.Outlined" OnClick="ResetForm" />
 </DataForm>
 ```
 

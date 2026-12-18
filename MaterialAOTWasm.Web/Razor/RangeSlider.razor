@@ -34,8 +34,8 @@
     /// <summary>The text above the slider.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The lowest value of the range.</summary>
     [Parameter] public int Min { get; set; }

@@ -34,8 +34,8 @@
     /// <summary>The tab shown, counted from 0.</summary>
     [Parameter] public int SelectedIndex { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Runs after a tab is chosen, with its index.</summary>
     [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }

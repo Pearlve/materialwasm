@@ -8,8 +8,8 @@
     /// <summary>The share of the width that the first pane takes, from 0 to 1.</summary>
     [Parameter] public double Ratio { get; set; } = 0.5;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The content of the first pane.</summary>
     [Parameter] public RenderFragment? Start { get; set; }

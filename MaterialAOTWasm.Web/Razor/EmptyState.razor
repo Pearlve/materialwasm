@@ -16,8 +16,8 @@
     /// <summary>The heading of the note.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The text under the heading.</summary>
     [Parameter] public string Body { get; set; } = string.Empty;

@@ -39,8 +39,8 @@
     /// <summary>A maximum of 0 means no limit.</summary>
     [Parameter] public int Max { get; set; } = 8;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The tags the field shows at first.</summary>
     [Parameter] public string[]? Initial { get; set; }

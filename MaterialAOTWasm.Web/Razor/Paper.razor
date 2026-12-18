@@ -4,8 +4,8 @@
 </div>
 
 @code {
-    /// <summary>"elevated", "filled" or "outlined".</summary>
-    [Parameter] public string Variant { get; set; } = "elevated";
+    /// <summary>The surface of the panel.</summary>
+    [Parameter] public PaperVariant Variant { get; set; } = PaperVariant.Elevated;
 
     /// <summary>The content of the panel.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -21,8 +21,15 @@
     {
         get
         {
-            var css = "md-paper md-paper--" + (Variant is "filled" or "outlined" ? Variant : "elevated");
+            var css = "md-paper md-paper--" + VariantName(Variant);
             return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
         }
     }
+
+    private static string VariantName(PaperVariant variant) => variant switch
+    {
+        PaperVariant.Filled => "filled",
+        PaperVariant.Outlined => "outlined",
+        _ => "elevated",
+    };
 }

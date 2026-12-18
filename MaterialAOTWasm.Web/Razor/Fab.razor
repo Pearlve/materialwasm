@@ -14,8 +14,8 @@
     /// <summary>The text beside the icon. Null keeps the button round.</summary>
     [Parameter] public string? Label { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>True puts the button in the bottom corner of the page, on top of the content.</summary>
     [Parameter] public bool Bottom { get; set; }

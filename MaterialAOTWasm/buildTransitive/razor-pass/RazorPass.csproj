@@ -55,6 +55,8 @@
     <Compile Include="Empty.cs" />
     <!-- The theme calls a page may make, so a page can switch the theme. -->
     <Compile Include="Theme.cs" />
+    <!-- The control enums a page may name in a parameter. -->
+    <Compile Include="Enums.cs" />
     <!-- The timer a page may set, so a page can wait for a job. -->
     <Compile Include="Dom.cs" />
     <!-- The settings calls a page may make, so a page can read the values of

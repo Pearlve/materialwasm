@@ -31,11 +31,11 @@
     /// <summary>The kind of text the field takes, such as text or email.</summary>
     [Parameter] public string Type { get; set; } = "text";
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>"outlined" or "filled".</summary>
-    [Parameter] public string Variant { get; set; } = "outlined";
+    /// <summary>The look of the field.</summary>
+    [Parameter] public FieldVariant Variant { get; set; } = FieldVariant.Outlined;
 
     /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
@@ -141,7 +141,7 @@
     {
         get
         {
-            var css = "md-field " + (Variant == "filled" ? "md-field--filled" : "md-field--outlined");
+            var css = "md-field " + (Variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined");
             css += MaterialControl.SizeCss(Size);
             if (LeadingIcon is not null) css += " md-field--leading";
             if (Required) css += " md-field--required";

@@ -7,8 +7,8 @@
     /// <summary>The gap between cells, in steps of 4px. The default is 6, or 24px. The most is 20.</summary>
     [Parameter] public int Spacing { get; set; } = 6;
 
-    /// <summary>"start", "center", "end", "space-between", "space-around" or "space-evenly".</summary>
-    [Parameter] public string Justify { get; set; } = "start";
+    /// <summary>How the cells line up along the row.</summary>
+    [Parameter] public Justify Justify { get; set; } = Justify.FlexStart;
 
     /// <summary>The cells of the grid.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -16,7 +16,7 @@
     /// <summary>Any extra class.</summary>
     [Parameter] public string? ClassName { get; set; }
 
-    /// <summary>Any other attribute the element takes.</summary>
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -29,13 +29,13 @@
         }
     }
 
-    private static string JustifyName(string justify) => justify switch
+    private static string JustifyName(Justify justify) => justify switch
     {
-        "center" => "center",
-        "end" => "end",
-        "space-between" => "space-between",
-        "space-around" => "space-around",
-        "space-evenly" => "space-evenly",
+        Justify.Center => "center",
+        Justify.FlexEnd => "end",
+        Justify.SpaceBetween => "space-between",
+        Justify.SpaceAround => "space-around",
+        Justify.SpaceEvenly => "space-evenly",
         _ => "start",
     };
 }

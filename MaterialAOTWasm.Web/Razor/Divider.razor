@@ -2,8 +2,8 @@
 <div class="@Css" @attributes="Attributes"></div>
 
 @code {
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Any extra class, as the package helper takes one.</summary>
     [Parameter] public string? ClassName { get; set; }

@@ -1,3 +1,4 @@
+@using MaterialWasm
 @* The action controls: buttons, icon buttons, a split button, a speed dial and
    the theme switch. Every one is a copied .razor file. *@
 <Section Id="actions" ClassName="md-doc-page">
@@ -9,18 +10,18 @@
     <Stack Gap="20px">
         <Cluster Gap="8px">
             <Button OnClick="Clicked">Filled</Button>
-            <Button Variant="tonal" OnClick="Clicked">Tonal</Button>
-            <Button Variant="outlined" OnClick="Clicked">Outlined</Button>
-            <Button Variant="text" OnClick="Clicked">Text</Button>
-            <Button Variant="elevated" Icon="Icons.Add" OnClick="Clicked">Elevated</Button>
+            <Button Variant="ButtonVariant.Tonal" OnClick="Clicked">Tonal</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="Clicked">Outlined</Button>
+            <Button Variant="ButtonVariant.Text" OnClick="Clicked">Text</Button>
+            <Button Variant="ButtonVariant.Elevated" Icon="Icons.Add" OnClick="Clicked">Elevated</Button>
             <Button Disabled="true">Disabled</Button>
         </Cluster>
 
         <Cluster Gap="8px">
             <IconButton Icon="Icons.Menu" Label="Menu" OnClick="Clicked" />
-            <IconButton Icon="Icons.Search" Label="Search" Variant="filled" OnClick="Clicked" />
-            <IconButton Icon="Icons.Favorite" Label="Favourite" Variant="tonal" Selected="true" OnClick="Clicked" />
-            <IconButton Icon="Icons.Settings" Label="Settings" Variant="outlined" OnClick="Clicked" />
+            <IconButton Icon="Icons.Search" Label="Search" Variant="IconButtonVariant.Filled" OnClick="Clicked" />
+            <IconButton Icon="Icons.Favorite" Label="Favourite" Variant="IconButtonVariant.Tonal" Selected="true" OnClick="Clicked" />
+            <IconButton Icon="Icons.Settings" Label="Settings" Variant="IconButtonVariant.Outlined" OnClick="Clicked" />
             <ThemeToggle Mode="@_mode" Icon="Icons.Visibility" OnToggle="Toggled" />
             <CopyButton Label="Copy the link" Icon="Icons.Link" CopiedIcon="Icons.Check" OnCopied="Copied" />
         </Cluster>
@@ -28,7 +29,7 @@
         <Cluster Gap="16px">
             <Fab Icon="Icons.Add" Label="New item" OnClick="Clicked" />
             <Fab Icon="Icons.Edit" OnClick="Clicked" />
-            <Fab Icon="Icons.Download" Label="Export" Size="small" OnClick="Clicked" />
+            <Fab Icon="Icons.Download" Label="Export" Size="ControlSize.Small" OnClick="Clicked" />
         </Cluster>
 
         <Cluster Gap="16px">
@@ -39,7 +40,7 @@
 
         <Cluster Gap="8px">
             <ProgressButton Label="Save" OnWork="Saved" />
-            <ProgressButton Label="Publish" Variant="tonal" OnWork="Saved" />
+            <ProgressButton Label="Publish" Variant="ButtonVariant.Tonal" OnWork="Saved" />
         </Cluster>
 
         <p class="site-note">Clicks: @_clicks. Last: @_last</p>
@@ -50,7 +51,7 @@
 @code {
     private int _clicks;
     private string _last = "nothing yet";
-    private string _mode = "light";
+    private ThemeMode _mode = ThemeMode.Light;
 
     private IReadOnlyList<SplitButton.SplitButtonItem> SplitItems { get; } = new[]
     {
@@ -79,8 +80,8 @@
 
     private void Toggled(MouseEventArgs args)
     {
-        _mode = _mode == "light" ? "dark" : "light";
-        _last = "theme " + _mode;
+        _mode = _mode == ThemeMode.Light ? ThemeMode.Dark : ThemeMode.Light;
+        _last = "theme " + (_mode == ThemeMode.Dark ? "dark" : "light");
     }
 
     private void Copied()

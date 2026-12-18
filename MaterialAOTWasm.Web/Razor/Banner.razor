@@ -20,8 +20,8 @@
     /// <summary>The text under the title.</summary>
     [Parameter] public string Message { get; set; } = string.Empty;
 
-    /// <summary>"info", "success", "warning" or "error".</summary>
-    [Parameter] public string Severity { get; set; } = "info";
+    /// <summary>The severity of the message.</summary>
+    [Parameter] public AlertSeverity Severity { get; set; } = AlertSeverity.Info;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("info"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
@@ -29,15 +29,23 @@
     /// <summary>The buttons on the right, such as a text action and a dismiss.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css =>
-        "md-banner md-banner--" + (Severity is "success" or "warning" or "error" ? Severity : "info") + MaterialControl.SizeCss(Size);
+        "md-banner md-banner--" + SeverityName(Severity) + MaterialControl.SizeCss(Size);
 
-    private string Role => Severity == "error" ? "alert" : "status";
+    private string Role => Severity == AlertSeverity.Error ? "alert" : "status";
+
+    private static string SeverityName(AlertSeverity severity) => severity switch
+    {
+        AlertSeverity.Success => "success",
+        AlertSeverity.Warning => "warning",
+        AlertSeverity.Error => "error",
+        _ => "info",
+    };
 }

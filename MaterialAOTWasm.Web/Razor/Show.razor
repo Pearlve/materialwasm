@@ -7,11 +7,11 @@
     /// <summary>"above" shows the content at the breakpoint and wider; "below" shows it under the breakpoint.</summary>
     [Parameter] public string Mode { get; set; } = "above";
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>"small", "medium" or "large".</summary>
-    [Parameter] public string Breakpoint { get; set; } = "medium";
+    /// <summary>The breakpoint.</summary>
+    [Parameter] public Breakpoint Breakpoint { get; set; } = Breakpoint.Medium;
 
     /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -22,6 +22,12 @@
 
     private string Css =>
         "md-show--" + (Mode == "below" ? "below-" : "above-") +
-        (Breakpoint is "small" or "large" ? Breakpoint : "medium") +
-        MaterialControl.SizeCss(Size);
+        BreakpointName(Breakpoint) + MaterialControl.SizeCss(Size);
+
+    private static string BreakpointName(Breakpoint breakpoint) => breakpoint switch
+    {
+        Breakpoint.Small => "small",
+        Breakpoint.Large => "large",
+        _ => "medium",
+    };
 }

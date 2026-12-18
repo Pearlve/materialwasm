@@ -22,6 +22,7 @@
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Dom.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Env.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Theme.cs" />
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Enums.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
   </ItemGroup>
 

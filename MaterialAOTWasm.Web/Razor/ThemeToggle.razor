@@ -4,11 +4,11 @@
 </button>
 
 @code {
-    /// <summary>"light" or "dark".</summary>
-    [Parameter] public string Mode { get; set; } = "light";
+    /// <summary>The colour scheme.</summary>
+    [Parameter] public ThemeMode Mode { get; set; } = ThemeMode.Light;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>An icon you pass in: the button shows it as the target theme.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
@@ -20,7 +20,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Label => Mode == "dark" ? "Switch to light theme" : "Switch to dark theme";
+    private string Label => Mode == ThemeMode.Dark ? "Switch to light theme" : "Switch to dark theme";
 
     private Task Toggle(MouseEventArgs args) => OnToggle.InvokeAsync(args);
 }

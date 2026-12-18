@@ -1,3 +1,4 @@
+@using MaterialWasm
 @* A whole form: fields, a choice, a switch and one button. The page holds the
    values and the errors, and the form sends only when every rule passes. *@
 @using System.ComponentModel.DataAnnotations
@@ -26,7 +27,7 @@
 
             <div class="md-row">
                 <Button Label="Create account" Type="submit" Icon="Icons.Check" />
-                <Button Label="Reset" Variant="outlined" OnClick="Reset" />
+                <Button Label="Reset" Variant="ButtonVariant.Outlined" OnClick="Reset" />
             </div>
         </Form>
 
@@ -52,9 +53,9 @@
 
             <div class="md-row">
                 <Button Label="Create account" Type="submit" Icon="Icons.Check" />
-                <Button Label="Reset" Variant="outlined" OnClick="ResetModel" />
-                <Button Label="Small button" Size="small" OnClick="Nothing" />
-                <Button Label="Large button" Size="large" OnClick="Nothing" />
+                <Button Label="Reset" Variant="ButtonVariant.Outlined" OnClick="ResetModel" />
+                <Button Label="Small button" Size="ControlSize.Small" OnClick="Nothing" />
+                <Button Label="Large button" Size="ControlSize.Large" OnClick="Nothing" />
             </div>
         </DataForm>
 

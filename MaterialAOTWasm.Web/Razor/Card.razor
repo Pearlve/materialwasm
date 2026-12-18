@@ -28,8 +28,8 @@
 </article>
 
 @code {
-    /// <summary>"elevated", "filled" or "outlined".</summary>
-    [Parameter] public string Variant { get; set; } = "elevated";
+    /// <summary>The surface of the card.</summary>
+    [Parameter] public CardVariant Variant { get; set; } = CardVariant.Elevated;
 
     /// <summary>The heading of the card.</summary>
     [Parameter] public string? Title { get; set; }
@@ -52,13 +52,20 @@
     /// <summary>The content of the card.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css =>
-        "md-card md-card--" + (Variant is "filled" or "outlined" ? Variant : "elevated") + MaterialControl.SizeCss(Size);
+        "md-card md-card--" + VariantName(Variant) + MaterialControl.SizeCss(Size);
+
+    private static string VariantName(CardVariant variant) => variant switch
+    {
+        CardVariant.Filled => "filled",
+        CardVariant.Outlined => "outlined",
+        _ => "elevated",
+    };
 }

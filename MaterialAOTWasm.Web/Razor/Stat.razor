@@ -12,8 +12,8 @@
     /// <summary>The short name under the value.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The big text, such as a number.</summary>
     [Parameter] public string Value { get; set; } = string.Empty;
@@ -21,8 +21,8 @@
     /// <summary>The short note beside the value, such as +8%.</summary>
     [Parameter] public string? Trend { get; set; }
 
-    /// <summary>"neutral", "positive" or "negative".</summary>
-    [Parameter] public string Tone { get; set; } = "neutral";
+    /// <summary>The tone of the trend.</summary>
+    [Parameter] public StatTone Tone { get; set; } = StatTone.Neutral;
 
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
@@ -32,8 +32,8 @@
     {
         get
         {
-            if (Tone == "positive") return "md-stat__trend md-stat__trend--up";
-            if (Tone == "negative") return "md-stat__trend md-stat__trend--down";
+            if (Tone == StatTone.Positive) return "md-stat__trend md-stat__trend--up";
+            if (Tone == StatTone.Negative) return "md-stat__trend md-stat__trend--down";
             return "md-stat__trend";
         }
     }

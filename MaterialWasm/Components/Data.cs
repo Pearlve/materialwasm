@@ -3,13 +3,6 @@ using System.Collections.Generic;
 
 namespace MaterialWasm;
 
-public enum CardVariant
-{
-    Elevated,
-    Filled,
-    Outlined,
-}
-
 /// <summary>A Material card. Content is added in call order.</summary>
 public sealed class Card
 {

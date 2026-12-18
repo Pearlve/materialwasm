@@ -1,0 +1,102 @@
+namespace MaterialWasm;
+
+public enum ButtonVariant
+{
+    Filled,
+    Tonal,
+    Outlined,
+    Text,
+    Elevated,
+}
+
+public enum IconButtonVariant
+{
+    Standard,
+    Filled,
+    Tonal,
+    Outlined,
+}
+
+public enum CardVariant
+{
+    Elevated,
+    Filled,
+    Outlined,
+}
+
+public enum StatTone
+{
+    Neutral,
+    Positive,
+    Negative,
+}
+
+public enum TextStyle
+{
+    Body,
+    Display,
+    Headline,
+    TitleLarge,
+    Title,
+    Lead,
+    Label,
+    Small,
+    Caption,
+}
+
+public enum AlertSeverity
+{
+    Info,
+    Success,
+    Warning,
+    Error,
+}
+
+public enum SkeletonShape
+{
+    Text,
+    Circle,
+    Rect,
+}
+
+public enum SheetSide
+{
+    End,
+    Start,
+}
+
+public enum FieldVariant
+{
+    Outlined,
+    Filled,
+}
+
+public enum PaperVariant
+{
+    Elevated,
+    Filled,
+    Outlined,
+}
+
+public enum StackDirection
+{
+    Vertical,
+    Horizontal,
+}
+
+public enum Breakpoint
+{
+    Small = 600,
+    Medium = 905,
+    Large = 1240,
+}
+
+public enum Justify
+{
+    FlexStart,
+    Center,
+    FlexEnd,
+    SpaceBetween,
+    SpaceAround,
+    SpaceEvenly,
+}

@@ -14,8 +14,8 @@
     /// <summary>The name of each step.</summary>
     [Parameter] public IReadOnlyList<string> Steps { get; set; } = new List<string>();
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The step shown now, counted from 0.</summary>
     [Parameter] public int Active { get; set; }

@@ -25,8 +25,8 @@
     /// <summary>The text above the stars.</summary>
     [Parameter] public string Label { get; set; } = "Rating";
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The number of stars chosen.</summary>
     [Parameter] public int Value { get; set; }
