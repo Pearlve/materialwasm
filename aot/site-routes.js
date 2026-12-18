@@ -121,7 +121,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-color-field": {
     "title": "Colour field — MaterialWasm",
-    "description": "A palette with one colour chosen."
+    "description": "A palette with one colour chosen, with a normal example and an error example."
   },
   "control-columns": {
     "title": "Columns — MaterialWasm",
@@ -154,6 +154,10 @@ window.MATERIAL_ROUTES = {
   "control-date-picker": {
     "title": "Date picker — MaterialWasm",
     "description": "A docked month calendar. A click reports the day."
+  },
+  "control-date-range-picker": {
+    "title": "Date range picker — MaterialWasm",
+    "description": "Two date fields for one span of time, with a normal example and an error example."
   },
   "control-description-list": {
     "title": "Description list — MaterialWasm",
@@ -277,15 +281,15 @@ window.MATERIAL_ROUTES = {
   },
   "control-radio-group": {
     "title": "Radio group — MaterialWasm",
-    "description": "One choice out of a short list, in a row or a column."
+    "description": "One choice out of a short list, with a normal example and an error example."
   },
   "control-range-slider": {
     "title": "Range slider — MaterialWasm",
-    "description": "Two handles for the low and the high end of a range."
+    "description": "Two handles for the low and the high end of a range, with a normal example and an error example."
   },
   "control-rating": {
     "title": "Rating — MaterialWasm",
-    "description": "Five stars, with a hover preview before the click."
+    "description": "Five stars, with a hover preview, a normal example and an error example."
   },
   "control-required-label": {
     "title": "Required label — MaterialWasm",
@@ -333,7 +337,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-slider": {
     "title": "Slider — MaterialWasm",
-    "description": "A number in a range, with a readout."
+    "description": "A number in a range, with a readout, a normal example and an error example."
   },
   "control-snackbar": {
     "title": "Snackbar — MaterialWasm",
@@ -369,7 +373,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-switch": {
     "title": "Switch — MaterialWasm",
-    "description": "One setting that is on or off, and reports the change."
+    "description": "One setting that is on or off, with a normal example and an error example."
   },
   "control-table": {
     "title": "Table and Row details — MaterialWasm",

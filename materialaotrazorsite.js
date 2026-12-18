@@ -3710,6 +3710,11 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         });
     }
 
+  function _dom_focus(handle) {
+      var element = domGet(handle);
+      if (element) element.focus({ preventScroll: true });
+    }
+
   
   function _dom_getStorage(keyPtr) {
       var key = UTF8ToString(keyPtr);
@@ -4011,6 +4016,12 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       document.documentElement.dataset.theme = theme;
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute("content", theme === "dark" ? "#141218" : "#fef7ff");
+    }
+
+  
+  function _dom_setValue(handle, valuePtr) {
+      var element = domGet(handle);
+      if (element) element.value = UTF8ToString(valuePtr);
     }
 
   function placePanel(panel, anchor) {
@@ -5972,6 +5983,8 @@ var wasmImports = {
   /** @export */
   dom_fetch: _dom_fetch,
   /** @export */
+  dom_focus: _dom_focus,
+  /** @export */
   dom_getStorage: _dom_getStorage,
   /** @export */
   dom_init: _dom_init,
@@ -6018,6 +6031,8 @@ var wasmImports = {
   /** @export */
   dom_setTheme: _dom_setTheme,
   /** @export */
+  dom_setValue: _dom_setValue,
+  /** @export */
   dom_set_start: _dom_set_start,
   /** @export */
   emscripten_async_call: _emscripten_async_call,
@@ -6053,8 +6068,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1282335;
-var ___stop_em_js = Module['___stop_em_js'] = 1285354;
+var ___start_em_js = Module['___start_em_js'] = 1286319;
+var ___stop_em_js = Module['___stop_em_js'] = 1289338;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
