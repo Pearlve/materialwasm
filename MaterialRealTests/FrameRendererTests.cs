@@ -580,11 +580,30 @@ public sealed class FrameRendererTests
         var steps = host.Children[0];
         Assert.True(steps.Children[0].HasClass("md-stepper__item--active"));
 
-        steps.Children[1].Click();
+        steps.Children[1].Children[0].Click();
         Assert.True(steps.Children[1].HasClass("md-stepper__item--active"));
 
         page.Rewind();
         Assert.True(steps.Children[0].HasClass("md-stepper__item--active"));
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void ATextFieldPointsItsInputAtTheError()
+    {
+        var page = new ErrorField();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        // The input names the error span, so a reader hears it on the field.
+        var box = Find(host, "input")!;
+        var describedBy = box.Attributes["aria-describedby"];
+        Assert.False(string.IsNullOrEmpty(describedBy));
+
+        var error = FindByClass(host, "md-field__support")!;
+        Assert.Equal(describedBy, error.Attributes["id"]);
+        Assert.Equal("polite", error.Attributes["aria-live"]);
 
         renderer.Unmount();
     }
@@ -783,6 +802,18 @@ public sealed class FrameRendererTests
         {
             Value = value;
             _spoken = "Seats: " + (int)value;
+        }
+    }
+
+    /// <summary>A page with a text field that holds an error.</summary>
+    private sealed class ErrorField : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<TextField>(0);
+            builder.AddComponentParameter(1, "Label", "Name");
+            builder.AddComponentParameter(2, "Error", "bad");
+            builder.CloseComponent();
         }
     }
 

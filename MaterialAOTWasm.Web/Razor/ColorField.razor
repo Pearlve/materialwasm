@@ -1,5 +1,5 @@
 @* A row of colour buttons with one chosen, as markup you own. *@
-<div class="@Css" @attributes="Attributes">
+<div class="@Css" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     <span class="md-color-field__label">@Label</span>
     <div class="md-colors">
         @foreach (var color in Palette)
@@ -15,7 +15,7 @@
     }
     @if (HasError)
     {
-        <span class="md-field__support">@Error</span>
+        <span class="md-field__support" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </div>
 
@@ -57,6 +57,12 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this palette on the page, so its error id is unique
+    /// and the field can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-colorfield-");
+
+    private string ErrorId => _prefix + "error";
 
     private bool HasError => !string.IsNullOrEmpty(Error);
 

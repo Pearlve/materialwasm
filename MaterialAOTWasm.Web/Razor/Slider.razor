@@ -5,14 +5,14 @@
         <span class="md-slider-field__value">@(Value + Suffix)</span>
     </div>
     <input class="md-slider" type="range" min="@Min" max="@Max" value="@Value" name="@Name" disabled="@Disabled"
-           style="@Fill" @oninput="OnInputAsync" @onchange="OnChangeAsync" />
+           aria-describedby="@(HasError ? ErrorId : null)" style="@Fill" @oninput="OnInputAsync" @onchange="OnChangeAsync" />
     @if (Supporting is not null)
     {
         <span class="md-field__support">@Supporting</span>
     }
     @if (HasError)
     {
-        <span class="md-field__support" aria-live="polite">@Error</span>
+        <span class="md-field__support" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </div>
 
@@ -64,6 +64,12 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this slider on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-slider-");
+
+    private string ErrorId => _prefix + "error";
 
     private bool HasError => !string.IsNullOrEmpty(Error);
 

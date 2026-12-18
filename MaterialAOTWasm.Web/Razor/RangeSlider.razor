@@ -1,5 +1,5 @@
 @* Two sliders for a low and a high value, as markup you own. *@
-<div class="@Css" @attributes="Attributes">
+<div class="@Css" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     <div class="md-slider-field">
         <div class="md-slider-field__head">
             <span class="md-slider-field__label">@(Label + " low")</span>
@@ -22,7 +22,7 @@
     }
     @if (HasError)
     {
-        <span class="md-field__support">@Error</span>
+        <span class="md-field__support" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </div>
 
@@ -30,6 +30,12 @@
     private int _low;
     private int _high;
     private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this range on the page, so its error id is unique
+    /// and the field can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-rangeslider-");
+
+    private string ErrorId => _prefix + "error";
 
     /// <summary>The text above the slider.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;

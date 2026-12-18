@@ -1,6 +1,7 @@
 @* A Material 3 switch with a native checkbox underneath, as markup you own. *@
 <label class="@Css" @attributes="Attributes">
-    <input class="md-switch__input" type="checkbox" role="switch" checked="@Value" disabled="@Disabled" @onchange="OnChangedAsync" />
+    <input class="md-switch__input" type="checkbox" role="switch" checked="@Value" disabled="@Disabled"
+           aria-describedby="@(HasError ? ErrorId : null)" @onchange="OnChangedAsync" />
     <span class="md-switch__track"></span>
     <span class="md-switch__label">@Label</span>
     @if (Supporting is not null)
@@ -9,7 +10,7 @@
     }
     @if (HasError)
     {
-        <span class="md-field__support" aria-live="polite">@Error</span>
+        <span class="md-field__support" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </label>
 
@@ -46,6 +47,12 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this switch on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-switch-");
+
+    private string ErrorId => _prefix + "error";
 
     private bool HasError => !string.IsNullOrEmpty(Error);
 

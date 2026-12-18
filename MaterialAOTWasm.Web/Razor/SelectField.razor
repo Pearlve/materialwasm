@@ -3,7 +3,7 @@
     <span class="md-field__label">@Label</span>
     @if (Multiple)
     {
-        <div class="md-field__body md-combo__panel" role="listbox" aria-multiselectable="true">
+        <div class="md-field__body md-combo__panel" role="listbox" aria-multiselectable="true" aria-describedby="@(Error is not null ? ErrorId : null)">
             @foreach (var item in Options)
             {
                 var option = item;
@@ -29,7 +29,7 @@
     else
     {
         <div class="md-field__body">
-            <select class="md-field__input" required="@Required" disabled="@Disabled" @bind="Text"
+            <select class="md-field__input" required="@Required" disabled="@Disabled" aria-describedby="@(Error is not null ? ErrorId : null)" @bind="Text"
                     @onfocus="e => SetOpen(true)" @onblur="e => SetOpen(false)">
                 @if (string.IsNullOrEmpty(Selected))
                 {
@@ -48,7 +48,7 @@
     }
     @if (Error is not null)
     {
-        <span class="md-field__support md-field__support--error" aria-live="polite">@Error</span>
+        <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </label>
 
@@ -59,6 +59,12 @@
     private bool? _givenOpen;
     private string? _givenSelected;
     private IReadOnlyList<string>? _givenValues;
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the control can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-selectfield-");
+
+    private string ErrorId => _prefix + "error";
 
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;

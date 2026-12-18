@@ -1,7 +1,7 @@
 @* A Material 3 multiline field, as markup you own. The behavior stays in the package. *@
 <label class="@Css">
     <div class="md-field__body">
-        <textarea class="md-field__input" rows="@Rows" placeholder=" " disabled="@Disabled" @bind="Text"
+        <textarea class="md-field__input" rows="@Rows" placeholder=" " disabled="@Disabled" aria-describedby="@(Error is not null ? ErrorId : null)" @bind="Text"
                   @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes"></textarea>
         @if (ShowClearButton)
         {
@@ -15,7 +15,7 @@
     }
     @if (Error is not null)
     {
-        <span class="md-field__support md-field__support--error">@Error</span>
+        <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </label>
 
@@ -23,6 +23,12 @@
     private string _value = string.Empty;
 
     private int _inputTicket;
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the field can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-textarea-");
+
+    private string ErrorId => _prefix + "error";
 
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;

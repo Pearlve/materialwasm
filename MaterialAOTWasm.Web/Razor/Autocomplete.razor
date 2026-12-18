@@ -6,12 +6,12 @@
             {
                 <span class="md-icon md-field__leading">@LeadingIcon</span>
             }
-            <input class="md-field__input" placeholder=" " autocomplete="off" disabled="@Disabled" @bind="Query" @onclick="e => ShowOptions()" />
+            <input class="md-field__input" placeholder=" " autocomplete="off" disabled="@Disabled" aria-describedby="@(Error is not null ? ErrorId : null)" @bind="Query" @onclick="e => ShowOptions()" />
             <span class="md-field__label">@Label</span>
         </div>
         @if (Error is not null)
         {
-            <span class="md-field__support md-field__support--error" aria-live="polite">@Error</span>
+            <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
         }
     </label>
 
@@ -48,6 +48,12 @@
     private string _query = string.Empty;
     private bool _open;
     private bool? _givenOpen;
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-autocomplete-");
+
+    private string ErrorId => _prefix + "error";
 
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;

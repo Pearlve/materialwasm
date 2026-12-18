@@ -1,6 +1,7 @@
 @* A Material 3 checkbox, as markup you own. The behavior stays in the package. *@
 <label class="@Css" @attributes="Attributes">
-    <input class="md-check__input" type="checkbox" checked="@Value" required="@Required" disabled="@Disabled" @onchange="OnChangedAsync" />
+    <input class="md-check__input" type="checkbox" checked="@Value" required="@Required" disabled="@Disabled"
+           aria-describedby="@(HasError ? ErrorId : null)" @onchange="OnChangedAsync" />
     <span class="md-check__box"></span>
     <span class="md-check__label">@Label</span>
     @if (Supporting is not null)
@@ -9,7 +10,7 @@
     }
     @if (HasError)
     {
-        <span class="md-check__error" aria-live="polite">@Error</span>
+        <span class="md-check__error" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </label>
 
@@ -61,6 +62,12 @@
     }
 
     private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this box on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-checkbox-");
+
+    private string ErrorId => _prefix + "error";
 
     private bool HasError => !string.IsNullOrEmpty(Error);
 
