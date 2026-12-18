@@ -139,6 +139,12 @@
     <Calendar Month="Month" Selected="PickedDay" OnPick="DayPicked" />
     <p class="site-note">Picked: @PickedDay.ToString("d MMMM yyyy")</p>
 
+    <h3>Calendar scheduler</h3>
+    <CalendarScheduler Events="SchedulerEvents" Month="Month" SelectedDate="SchedulerDay"
+                       OnAdd="SchedulerAdded" OnEdit="SchedulerEdited" OnDelete="SchedulerDeleted"
+                       OnSelectDate="SchedulerDayPicked" />
+    <p class="site-note">@SchedulerNote</p>
+
     <h3>Timeline</h3>
     <Timeline Items="Events" />
 
@@ -211,6 +217,18 @@
 
     private DateTime PickedDay { get; set; } = new DateTime(2026, 12, 11);
 
+    private DateTime SchedulerDay { get; set; } = new DateTime(2026, 12, 11);
+
+    private IReadOnlyList<ScheduleEvent> SchedulerEvents { get; set; } = new[]
+    {
+        new ScheduleEvent("Design review", new DateTime(2026, 12, 11),
+            new TimeSpan(10, 0, 0), new TimeSpan(11, 0, 0), "Review the release checklist.", id: 1),
+        new ScheduleEvent("Release build", new DateTime(2026, 12, 11),
+            new TimeSpan(14, 0, 0), new TimeSpan(15, 30, 0), id: 2),
+    };
+
+    private string SchedulerNote { get; set; } = "Pick an event to edit it, or add a new one.";
+
     private IReadOnlyList<DescriptionList.DescriptionItem> Details { get; } = new[]
     {
         new DescriptionList.DescriptionItem("Region", "eu-west-1"),
@@ -265,6 +283,40 @@
     private void PageChanged(int page) => Console.WriteLine("[data] page " + page.ToString());
 
     private void DayPicked(DateTime day) => PickedDay = day;
+
+    private void SchedulerAdded(ScheduleEvent item)
+    {
+        var list = new List<ScheduleEvent>(SchedulerEvents) { item };
+        SchedulerEvents = list;
+        SchedulerDay = item.Date;
+        SchedulerNote = "Added " + item.Title + ".";
+    }
+
+    private void SchedulerEdited(ScheduleEvent item)
+    {
+        var list = new List<ScheduleEvent>(SchedulerEvents);
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (list[i].Id == item.Id) { list[i] = item; break; }
+        }
+        SchedulerEvents = list;
+        SchedulerDay = item.Date;
+        SchedulerNote = "Saved " + item.Title + ".";
+    }
+
+    private void SchedulerDeleted(ScheduleEvent item)
+    {
+        var list = new List<ScheduleEvent>(SchedulerEvents);
+        list.RemoveAll(entry => entry.Id == item.Id);
+        SchedulerEvents = list;
+        SchedulerNote = "Deleted " + item.Title + ".";
+    }
+
+    private void SchedulerDayPicked(DateTime day)
+    {
+        SchedulerDay = day;
+        SchedulerNote = "Selected " + day.ToString("d MMMM yyyy") + ".";
+    }
 
     private string _authNote = "Not signed in.";
 

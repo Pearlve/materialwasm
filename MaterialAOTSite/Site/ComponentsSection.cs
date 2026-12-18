@@ -225,8 +225,8 @@ internal static class ComponentsSection
     {
         var card = Ui.Specimen(
             "account_tree",
-            "Tree, stat, description list and calendar",
-            "Nested rows that open, a big number with a trend, label and value pairs, and a month grid.",
+            "Tree, stat, description list, calendar and scheduler",
+            "Nested rows that open, a big number with a trend, label and value pairs, a month grid, and a full scheduler for events.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
@@ -253,6 +253,19 @@ internal static class ComponentsSection
 
         var calendar = new Calendar(DateTime.Today, day => Ui.Notify("Picked " + day.Day));
         demo.Add(calendar.Root);
+
+        var scheduler = new CalendarScheduler(DateTime.Today)
+            .SetEvents(new[]
+            {
+                new ScheduleEvent("Design review", DateTime.Today,
+                    new TimeSpan(10, 0, 0), new TimeSpan(11, 0, 0), "Review the release checklist."),
+                new ScheduleEvent("Release build", DateTime.Today,
+                    new TimeSpan(14, 0, 0), new TimeSpan(15, 30, 0)),
+            })
+            .OnAdd(item => Ui.Notify("Added " + item.Title + "."))
+            .OnEdit(item => Ui.Notify("Saved " + item.Title + "."))
+            .OnDelete(item => Ui.Notify("Deleted " + item.Title + "."));
+        demo.Add(scheduler.Root);
 
         return card.Root;
     }

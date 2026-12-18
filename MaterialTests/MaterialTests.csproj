@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
@@ -51,6 +52,7 @@
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
     <Compile Include="..\MaterialWasm\Dom\RowTable.cs" Link="RowTable.cs" />
+    <Compile Include="..\MaterialAOTWasm\Dom\AotUtf8.cs" Link="AotUtf8.cs" />
     <!-- The component model, the renderer and the tree it builds, so a test can
          paint a page with a child component and no browser. -->
     <Compile Include="..\MaterialAOTWasm\Razor\Components.cs" Link="Razor\Components.cs" />

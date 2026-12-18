@@ -37,6 +37,7 @@
              Exclude="..\MaterialWasm\Reactive\Binding.cs;..\MaterialWasm\Reactive\BindingControls.cs" />
 
     <!-- The ahead-of-time back end. dom.js joins the module at link time. -->
+    <Compile Include="..\MaterialAOTWasm\Dom\AotUtf8.cs" />
     <Compile Include="..\MaterialAOTWasm\Dom\DomBackendAot.cs" />
   </ItemGroup>
 

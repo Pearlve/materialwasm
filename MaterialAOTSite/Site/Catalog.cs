@@ -134,7 +134,7 @@ internal static class Catalog
         var pages = Dom.Div("md-doc-pages");
 
         // The pages arrive in small batches after the first paint, so the page
-        // shows its overview and the drawer before the 103 control pages exist.
+        // shows its overview and the drawer before the 104 control pages exist.
         // Dom.After is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -205,7 +205,7 @@ internal static class Catalog
         var card = Ui.Specimen(entry.Icon, entry.Name, entry.Description, wide: true);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 103 live groups
+        // The preview waits for the first open. A page of 104 live groups
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -370,6 +370,20 @@ page.Add(group.Root);"),
             @"var month = new Calendar(
     DateTime.Today, day => Aot.Log(day.ToString(""yyyy-MM-dd"")));
 page.Add(month.Root);"),
+
+        new Entry("calendar-scheduler", "schedule", "Calendar scheduler",
+            "A full-size month scheduler for adding, editing and deleting events.",
+            () => SchedulerPreview(),
+            @"var scheduler = new CalendarScheduler(DateTime.Today)
+    .SetEvents(new[]
+    {
+        new ScheduleEvent(""Design review"", DateTime.Today,
+            new TimeSpan(10, 0, 0), new TimeSpan(11, 0, 0)),
+    })
+    .OnAdd(item => Aot.Log(""Added "" + item.Title))
+    .OnEdit(item => Aot.Log(""Saved "" + item.Title))
+    .OnDelete(item => Aot.Log(""Deleted "" + item.Title));
+page.Add(scheduler.Root);"),
 
         new Entry("card", "space_dashboard", "Card",
             "A surface for one subject, with a title, a body and actions.",
@@ -1201,6 +1215,25 @@ page.Add(note);"),
         stack.Add(new LinearProgress(64).Root);
         stack.Add(new LinearProgress(0, indeterminate: true).Root);
         return stack.Root;
+    }
+
+    private static DomNode SchedulerPreview()
+    {
+        var today = DateTime.Today;
+        var scheduler = new CalendarScheduler(today)
+            .SetEvents(new[]
+            {
+                new ScheduleEvent("Design review", today,
+                    new TimeSpan(10, 0, 0), new TimeSpan(11, 0, 0), "Review the release checklist."),
+                new ScheduleEvent("Release build", today,
+                    new TimeSpan(14, 0, 0), new TimeSpan(15, 30, 0)),
+                new ScheduleEvent("Team lunch", today.AddDays(7),
+                    new TimeSpan(12, 0, 0), new TimeSpan(13, 0, 0)),
+            })
+            .OnAdd(item => Ui.Notify("Added " + item.Title + "."))
+            .OnEdit(item => Ui.Notify("Saved " + item.Title + "."))
+            .OnDelete(item => Ui.Notify("Deleted " + item.Title + "."));
+        return scheduler.Root;
     }
 
     private static DomNode SkeletonPreview()

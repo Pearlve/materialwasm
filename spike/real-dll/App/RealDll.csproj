@@ -49,6 +49,7 @@
     <Compile Include="../../../MaterialWasm/Reactive/Signal.cs" />
     <Compile Include="../../../MaterialWasm/Dom/RowTable.cs" />
     <Compile Include="../../../MaterialWasm/Dom/MaterialIcons.cs" />
+    <Compile Include="../../../MaterialAOTWasm/Dom/AotUtf8.cs" />
     <Compile Include="../../../MaterialAOTWasm/Dom/DomBackendAot.cs" />
   </ItemGroup>
 

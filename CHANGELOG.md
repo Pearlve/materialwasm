@@ -7,6 +7,25 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.12
+
+- Fix the ahead-of-time DOM UTF-8 writer so short ASCII and non-ASCII strings
+  cannot crash the page at startup. Short strings stay on the stack and copy
+  only their written bytes into the native buffer, with a regression test.
+- `RadioGroup` takes a `Direction` setting in C# and `.razor`, with a row layout
+  and wrapped supporting text.
+- `Chart` skips a redraw when a setter names an unchanged value, and its C# and
+  `.razor` accessibility labels name the plotted numbers.
+- Tabs pair each tab to its panel with ids, and tooltips expose their text to
+  readers through `aria-describedby`.
+- Snackbar reports its close once, and `AuthorizeView` and `PageGate` release
+  their listener and page when disposed.
+- Plain table rows are pooled for reuse, DataGrid caches its sorted and filtered
+  rows, and the DOM layer releases old watchers and skips scans that cannot find
+  a dialog, palette or placed panel.
+- Number formatting on hot paths is culture-free, so a locale that uses a comma
+  cannot write one into CSS or an attribute.
+
 ## 0.4.11
 
 - `.razor` pages can put `@ref` on an HTML element and read its `DomNode` with
