@@ -1,3 +1,4 @@
+@using MaterialWasm
 @* The theme: the two schemes and the five accents. The page calls the same
    MaterialTheme the C# page calls. *@
 <Section Id="theming" ClassName="md-doc-page">
@@ -7,32 +8,32 @@
         <p>Two schemes and five accents. A click writes the tokens on the page, and every control follows.</p>
 
         <div class="md-row" style="margin-top: 20px">
-            <Button Label="Light" Variant="@(_mode == "light" ? "filled" : "outlined")" OnClick="UseLight" />
-            <Button Label="Dark" Variant="@(_mode == "dark" ? "filled" : "outlined")" OnClick="UseDark" />
+            <Button Label="Light" Variant="@(_mode == ThemeMode.Light ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseLight" />
+            <Button Label="Dark" Variant="@(_mode == ThemeMode.Dark ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseDark" />
         </div>
 
         <div class="md-row" style="margin-top: 16px">
-            <Button Label="Violet" Variant="@(_accent == "violet" ? "filled" : "outlined")" OnClick="UseViolet" />
-            <Button Label="Blue" Variant="@(_accent == "blue" ? "filled" : "outlined")" OnClick="UseBlue" />
-            <Button Label="Green" Variant="@(_accent == "green" ? "filled" : "outlined")" OnClick="UseGreen" />
-            <Button Label="Orange" Variant="@(_accent == "orange" ? "filled" : "outlined")" OnClick="UseOrange" />
-            <Button Label="Rose" Variant="@(_accent == "rose" ? "filled" : "outlined")" OnClick="UseRose" />
+            <Button Label="Violet" Variant="@(_accent == Accent.Violet ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseViolet" />
+            <Button Label="Blue" Variant="@(_accent == Accent.Blue ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseBlue" />
+            <Button Label="Green" Variant="@(_accent == Accent.Green ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseGreen" />
+            <Button Label="Orange" Variant="@(_accent == Accent.Orange ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseOrange" />
+            <Button Label="Rose" Variant="@(_accent == Accent.Rose ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseRose" />
         </div>
 
         <div class="md-row" style="margin-top: 18px">
-            <span class="md-pill md-pill--primary">@_mode scheme</span>
-            <span class="md-pill">@_accent accent</span>
+            <span class="md-pill md-pill--primary">@(_mode == ThemeMode.Dark ? "dark" : "light") scheme</span>
+            <span class="md-pill">@_accent.ToString().ToLowerInvariant() accent</span>
             <span class="md-pill">Material 3 tokens</span>
         </div>
 
-        <ThemeProvider Mode="dark" Accent="blue" style="margin-top: 22px">
+        <ThemeProvider Mode="ThemeMode.Dark" Accent="Accent.Blue" style="margin-top: 22px">
             <p class="md-eyebrow">ThemeProvider</p>
             <h3>A dark part inside a light page</h3>
             <p>The provider sets the tokens on its own box, so this part is dark and the rest of the page keeps its scheme.</p>
             <div class="md-row">
                 <Button Label="Filled" />
-                <Button Label="Outlined" Variant="outlined" />
-                <Button Label="Text" Variant="text" />
+                <Button Label="Outlined" Variant="ButtonVariant.Outlined" />
+                <Button Label="Text" Variant="ButtonVariant.Text" />
             </div>
         </ThemeProvider>
 
@@ -40,8 +41,8 @@
 </Section>
 
 @code {
-    private string _mode = "light";
-    private string _accent = "violet";
+    private ThemeMode _mode = ThemeMode.Light;
+    private Accent _accent = Accent.Violet;
 
     private void UseLight(MouseEventArgs args) => SetMode(MaterialWasm.ThemeMode.Light);
 
@@ -60,12 +61,12 @@
     private void SetMode(MaterialWasm.ThemeMode mode)
     {
         MaterialWasm.MaterialTheme.SetMode(mode);
-        _mode = mode == MaterialWasm.ThemeMode.Dark ? "dark" : "light";
+        _mode = mode;
     }
 
     private void SetAccent(MaterialWasm.Accent accent)
     {
         MaterialWasm.MaterialTheme.SetAccent(accent);
-        _accent = accent.ToString().ToLowerInvariant();
+        _accent = accent;
     }
 }

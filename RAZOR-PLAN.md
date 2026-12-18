@@ -235,7 +235,7 @@ Blaizio user does not recognize it.
 6. **All the controls as `.razor`: done.** `MaterialAOTWasm.Web/Razor/` holds 119
    files: 111 controls that draw markup, on the same `md-*` classes the
    stylesheet has, and the four files they share (`_Imports`,
-   `MaterialControl`, `DataForm` and `ValidationMessage`). The set compiles in
+   `MaterialControl`, `MatForm` and `ValidationMessage`). The set compiles in
    one project against `MaterialAOTWasm.Base`, and `material add <name> --razor`
    copies any of them. The field caret is safe: a paint diffs the slot tree and
    keeps the node, so the focus and the caret stay.

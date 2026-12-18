@@ -1,3 +1,4 @@
+@using MaterialWasm
 @* The data family: cards, lists, tables and the views that hold them. *@
 <Section Id="data" ClassName="md-doc-page">
     <Container>
@@ -10,15 +11,15 @@
             <p class="md-text">A card holds any content you put inside it.</p>
         </Card>
 
-        <Card Variant="outlined" Title="Outlined card" Body="A quieter edge for a second level of content." />
+        <Card Variant="CardVariant.Outlined" Title="Outlined card" Body="A quieter edge for a second level of content." />
 
-        <Card Variant="filled" Title="Filled card" Body="A tinted surface for a callout." />
+        <Card Variant="CardVariant.Filled" Title="Filled card" Body="A tinted surface for a callout." />
     </div>
 
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:24px">
-        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="positive" />
-        <Stat Label="Errors" Value="14" Trend="-2%" Tone="negative" />
-        <Stat Label="Latency" Value="82 ms" Trend="steady" Tone="neutral" />
+        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="StatTone.Positive" />
+        <Stat Label="Errors" Value="14" Trend="-2%" Tone="StatTone.Negative" />
+        <Stat Label="Latency" Value="82 ms" Trend="steady" Tone="StatTone.Neutral" />
     </div>
 
     <h3>List</h3>
@@ -72,9 +73,9 @@
     <p class="site-note">@_gridNote</p>
 
     <h3>Chart</h3>
-    <Chart Variant="line" Height="140" Label="Requests" Values="@ChartValues" />
-    <Chart Variant="bar" Height="120" Label="Errors" Values="@ChartBars" ShowGrid="false" />
-    <Chart Variant="area" Label="Memory" Values="@ChartOne" Color="#6750a4" />
+    <Chart Variant="ChartVariant.Line" Height="140" Label="Requests" Values="@ChartValues" />
+    <Chart Variant="ChartVariant.Bar" Height="120" Label="Errors" Values="@ChartBars" ShowGrid="false" />
+    <Chart Variant="ChartVariant.Area" Label="Memory" Values="@ChartOne" Color="#6750a4" />
 
     <h3>Tool bar</h3>
     <ToolBar Label="Project actions">
@@ -94,7 +95,7 @@
 
     <h3>Image</h3>
     <Image Src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='96'%3E%3Crect width='160' height='96' fill='%236750a4'/%3E%3C/svg%3E"
-           Alt="A purple block" Width="160px" Height="96px" Radius="large" />
+           Alt="A purple block" Width="160px" Height="96px" Radius="ImageRadius.Large" />
 
     <h3>Element</h3>
     <Element Class="md-pill" Href="data">A box that is a link</Element>
@@ -154,7 +155,7 @@
     <SignInCard Title="Sign in" Action="Sign in" Note="ada@example.com, with any password."
                 OnSignIn="SignedIn" OnError="Failed">
         <Extra>
-            <Button Label="Use a passkey" Variant="outlined" OnClick="Passkey" />
+            <Button Label="Use a passkey" Variant="ButtonVariant.Outlined" OnClick="Passkey" />
         </Extra>
     </SignInCard>
 
@@ -173,6 +174,12 @@
 
     <p class="site-note">@_authNote</p>
     <button type="button" class="md-button md-button--text" @onclick="SignOut">Sign out</button>
+
+    <h3>PageGate</h3>
+    <p class="md-text">Put <code>PageGate</code> around a whole page to show the sign-in card until the user signs in. This demo page stays open, so it does not use the gate.</p>
+    <pre class="md-code"><code>&lt;PageGate Note="Use your work email."&gt;
+    &lt;YourPage /&gt;
+&lt;/PageGate&gt;</code></pre>
     </Container>
 </Section>
 

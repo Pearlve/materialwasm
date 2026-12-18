@@ -1,5 +1,5 @@
 @* A picture with a shape and a frame, so the layout does not move while it loads. *@
-<img class="@Css" src="@Src" alt="@Alt" loading="@Loading" style="@Style" @attributes="Attributes" />
+<img class="@Css" src="@Src" alt="@Alt" loading="@LoadingName" style="@Style" @attributes="Attributes" />
 
 @code {
     /// <summary>The address of the picture.</summary>
@@ -14,25 +14,27 @@
     /// <summary>The height of the image, as a CSS length.</summary>
     [Parameter] public string? Height { get; set; }
 
-    /// <summary>"cover" fills the box, and "contain" keeps the whole picture in it.</summary>
-    [Parameter] public string Fit { get; set; } = "cover";
+    /// <summary>Cover fills the box, and contain keeps the whole picture in it.</summary>
+    [Parameter] public ImageFit Fit { get; set; } = ImageFit.Cover;
 
-    /// <summary>"none", "small", "normal", "large" or "circle".</summary>
-    [Parameter] public string Radius { get; set; } = "normal";
+    /// <summary>The shape of the corners.</summary>
+    [Parameter] public ImageRadius Radius { get; set; } = ImageRadius.Normal;
 
-    /// <summary>"lazy" waits until the picture is near the screen.</summary>
-    [Parameter] public string Loading { get; set; } = "lazy";
+    /// <summary>Lazy waits until the picture is near the screen.</summary>
+    [Parameter] public ImageLoading Loading { get; set; } = ImageLoading.Lazy;
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string LoadingName => Loading == ImageLoading.Eager ? "eager" : "lazy";
 
     private string Css
     {
         get
         {
-            var css = "md-image md-image--" + Radius;
-            return Fit == "contain" ? css + " md-image--contain" : css;
+            var css = "md-image md-image--" + Radius.ToString().ToLowerInvariant();
+            return Fit == ImageFit.Contain ? css + " md-image--contain" : css;
         }
     }
 

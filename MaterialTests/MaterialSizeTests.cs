@@ -96,10 +96,9 @@ public sealed class MaterialSizeTests
         {
             MaterialSize.SetGlobal("large");
 
-            Assert.Equal(" md-size--large", MaterialTests.Razor.MaterialControl.SizeCss(string.Empty));
             Assert.Equal(" md-size--large", MaterialTests.Razor.MaterialControl.SizeCss(null));
-            Assert.Equal(string.Empty, MaterialTests.Razor.MaterialControl.SizeCss("normal"));
-            Assert.Equal(" md-size--small", MaterialTests.Razor.MaterialControl.SizeCss("small"));
+            Assert.Equal(string.Empty, MaterialTests.Razor.MaterialControl.SizeCss(ControlSize.Normal));
+            Assert.Equal(" md-size--small", MaterialTests.Razor.MaterialControl.SizeCss(ControlSize.Small));
         }
         finally
         {

@@ -22,7 +22,7 @@ public sealed class ReadmeTests
     {
         "_Imports",
         "MaterialControl",
-        "DataForm",
+        "MatForm",
         "ValidationMessage",
     };
 

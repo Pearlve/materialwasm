@@ -19,7 +19,7 @@ public sealed class PathParityTests
     /// motion helper, the group of a NavMenu, which the .razor NavMenu takes as
     /// a record, the record of a picked file, the two validation providers, and
     /// the queue behind the toasts. The .razor path does the same jobs with
-    /// MaterialControl.SizeCss (which reads MaterialSize), DataForm,
+    /// MaterialControl.SizeCss (which reads MaterialSize), MatForm,
     /// ValidationMessage, SnackbarHost and the motion of the stylesheet.
     /// </summary>
     private static readonly string[] CsharpOnly =
@@ -37,7 +37,7 @@ public sealed class PathParityTests
 
     /// <summary>
     /// The .razor files with no C# class of the same name. Each does a job that
-    /// the C# path does with a class of another name: DataForm, Form and
+    /// the C# path does with a class of another name: MatForm, Form and
     /// FormRules hold the rules that FormModel and the providers hold; DialogHost
     /// and SnackbarHost hold the one dialog and the one snackbar that the C# path
     /// keeps itself; MaterialControl holds the sizes and the rule set;
@@ -46,7 +46,7 @@ public sealed class PathParityTests
     /// </summary>
     private static readonly string[] RazorOnly =
     {
-        "DataForm",
+        "MatForm",
         "DialogHost",
         "Form",
         "FormRules",

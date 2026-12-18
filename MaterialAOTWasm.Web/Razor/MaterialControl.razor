@@ -5,9 +5,9 @@
 @using System.ComponentModel.DataAnnotations
 
 @code {
-    /// <summary>The size class a control puts on its root. An empty size uses the global size from MaterialSize.</summary>
-    /// <param name="size">"small", "normal", "large" or empty for the global size.</param>
-    public static string SizeCss(string? size) => MaterialSize.Css(size);
+    /// <summary>The size class a control puts on its root. A null size uses the global size from MaterialSize.</summary>
+    /// <param name="size">The size, or null for the global size.</param>
+    public static string SizeCss(ControlSize? size) => MaterialSize.Css(size);
 
     /// <summary>A name unique on the page, for the id of a part of a control,
     /// such as the tab of a tab bar and the panel it shows.</summary>

@@ -13,8 +13,8 @@
     /// <summary>Shows the detail row when true.</summary>
     [Parameter] public bool Expanded { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The content of the detail row.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

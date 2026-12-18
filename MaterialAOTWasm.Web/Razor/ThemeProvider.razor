@@ -1,18 +1,18 @@
 @* The theme of a part of the page: a scheme and an accent. The tokens are CSS
    variables, so a provider scopes them to its own part of the page. *@
-<div class="md-theme@(MaterialControl.SizeCss(Size))" data-theme="@Mode" data-accent="@Accent" @attributes="Attributes">
+<div class="md-theme@(MaterialControl.SizeCss(Size))" data-theme="@ModeName" data-accent="@AccentName" @attributes="Attributes">
     @ChildContent
 </div>
 
 @code {
-    /// <summary>"light" or "dark".</summary>
-    [Parameter] public string Mode { get; set; } = "light";
+    /// <summary>The colour scheme.</summary>
+    [Parameter] public ThemeMode Mode { get; set; } = ThemeMode.Light;
 
-    /// <summary>"violet", "blue", "green", "orange" or "rose".</summary>
-    [Parameter] public string Accent { get; set; } = "violet";
+    /// <summary>The accent colour.</summary>
+    [Parameter] public Accent Accent { get; set; } = Accent.Violet;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The content that takes the scheme.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -20,4 +20,15 @@
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string ModeName => Mode == ThemeMode.Dark ? "dark" : "light";
+
+    private string AccentName => Accent switch
+    {
+        Accent.Blue => "blue",
+        Accent.Green => "green",
+        Accent.Orange => "orange",
+        Accent.Rose => "rose",
+        _ => "violet",
+    };
 }

@@ -2,11 +2,11 @@
 <span class="@Css" aria-hidden="true" style="@Style" @attributes="Attributes"></span>
 
 @code {
-    /// <summary>"text", "circle" or "rect".</summary>
-    [Parameter] public string Shape { get; set; } = "text";
+    /// <summary>The shape of the placeholder.</summary>
+    [Parameter] public SkeletonShape Shape { get; set; } = SkeletonShape.Text;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The width of the placeholder, as a CSS length.</summary>
     [Parameter] public string? Width { get; set; }
@@ -19,7 +19,14 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css =>
-        "md-skeleton md-skeleton--" + (Shape is "circle" or "rect" ? Shape : "text") + MaterialControl.SizeCss(Size);
+        "md-skeleton md-skeleton--" + ShapeName(Shape) + MaterialControl.SizeCss(Size);
+
+    private static string ShapeName(SkeletonShape shape) => shape switch
+    {
+        SkeletonShape.Circle => "circle",
+        SkeletonShape.Rect => "rect",
+        _ => "text",
+    };
 
     private string? Style
     {

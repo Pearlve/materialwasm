@@ -1,3 +1,4 @@
+@using MaterialWasm
 @* The inputs: fields, pickers and toggles. Each control is a razor file you own. *@
 <Section Id="inputs" ClassName="md-doc-page">
     <Container>
@@ -8,12 +9,12 @@
     <div style="margin-top: 16px">
     <Grid Spacing="4">
         <GridItem xs="12" sm="6">
-            <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@Email"
+            <TextField Label="Work email" Type="TextFieldType.Email" LeadingIcon="Icons.Mail" Value="@Email"
                        Supporting="We reply in one day" OnInput="EmailChanged" OnEnter="EmailEntered" />
             <p class="site-note">Work email: @Email</p>
         </GridItem>
         <GridItem xs="12" sm="6">
-            <TextField Label="Password" Type="password" LeadingIcon="Icons.Lock" Value="@Password"
+            <TextField Label="Password" Type="TextFieldType.Password" LeadingIcon="Icons.Lock" Value="@Password"
                        OnInput="PasswordChanged" />
         </GridItem>
 

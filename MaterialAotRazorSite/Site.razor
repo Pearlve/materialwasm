@@ -31,7 +31,7 @@
                 <button class="@SizeItemCss("normal")" type="button" role="tab" aria-selected="@SizeAria("normal")" title="Normal" @onclick="SetNormal">Normal</button>
                 <button class="@SizeItemCss("large")" type="button" role="tab" aria-selected="@SizeAria("large")" title="Large" @onclick="SetLarge">Large</button>
             </div>
-            <ThemeToggle Mode="@_mode" Icon="@(_mode == "dark" ? Icons.Sun : Icons.Moon)" OnToggle="ToggleTheme" />
+            <ThemeToggle Mode="@_mode" Icon="@(_mode == MaterialWasm.ThemeMode.Dark ? Icons.Sun : Icons.Moon)" OnToggle="ToggleTheme" />
         </Actions>
     </TopAppBar>
 
@@ -139,7 +139,7 @@
 
 @code {
     private bool _drawer;
-    private string _mode = "light";
+    private MaterialWasm.ThemeMode _mode = MaterialWasm.ThemeMode.Light;
     private string _query = string.Empty;
     private string _size = MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global);
 
@@ -153,7 +153,7 @@
     private void ToggleTheme(MouseEventArgs args)
     {
         MaterialWasm.MaterialTheme.ToggleMode();
-        _mode = MaterialWasm.MaterialTheme.Mode == MaterialWasm.ThemeMode.Dark ? "dark" : "light";
+        _mode = MaterialWasm.MaterialTheme.Mode;
     }
 
     private string SizeItemCss(string size) =>

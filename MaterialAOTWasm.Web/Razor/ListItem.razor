@@ -16,8 +16,8 @@ else
     /// <summary>The main line of the row.</summary>
     [Parameter] public string Headline { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The short second line of the row.</summary>
     [Parameter] public string? Supporting { get; set; }

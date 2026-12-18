@@ -54,24 +54,30 @@ public sealed class ControlParityTests
         var image = new Image("cover.png", "A cover")
             .Width("160px")
             .Height("96px")
-            .Radius("large")
-            .Fit("contain");
+            .Radius(ImageRadius.Large)
+            .Fit(ImageFit.Contain)
+            .Loading(ImageLoading.Eager);
         var element = Element(image.Root);
 
         Assert.Equal("img", element.Tag);
         Assert.Equal("cover.png", element.Attributes["src"]);
         Assert.Equal("A cover", element.Attributes["alt"]);
-        Assert.Equal("lazy", element.Attributes["loading"]);
+        Assert.Equal("eager", element.Attributes["loading"]);
         Assert.Equal("160px", element.Styles["width"]);
         Assert.Equal("96px", element.Styles["height"]);
         Assert.True(element.HasClass("md-image--large"));
         Assert.True(element.HasClass("md-image--contain"));
 
         // A new radius takes the old class off, so one class stands at a time.
-        image.Radius("circle");
+        image.Radius(ImageRadius.Circle);
 
         Assert.True(element.HasClass("md-image--circle"));
         Assert.False(element.HasClass("md-image--large"));
+
+        image.Fit(ImageFit.Cover).Loading(ImageLoading.Lazy);
+
+        Assert.False(element.HasClass("md-image--contain"));
+        Assert.Equal("lazy", element.Attributes["loading"]);
     }
 
     [Fact]
@@ -190,7 +196,7 @@ public sealed class ControlParityTests
     [Fact]
     public void AChartDrawsItsNumbersAndDrawsAgain()
     {
-        var chart = new Chart(12, 18, 9).Variant("bar").Height(120);
+        var chart = new Chart(12, 18, 9).Variant(ChartVariant.Bar).Height(120);
         var plot = Element(chart.Plot);
 
         Assert.Equal("120px", plot.Styles["height"]);
@@ -355,13 +361,20 @@ public sealed class ControlParityTests
     public void AnOverlayClosesOnAClickOnTheDim()
     {
         var closes = 0;
-        var layer = new Overlay(Dom.Paragraph("md-text", "A layer.")).OnClose(() => closes++);
+        var layer = new Overlay(Dom.Paragraph("md-text", "A layer."))
+            .Placement(OverlayPlacement.Top)
+            .OnClose(() => closes++);
 
         var root = Element(layer.Root);
         var dim = root.Children[0];
 
         Assert.True(root.Attributes.ContainsKey("hidden"));
+        Assert.True(root.HasClass("md-overlay--top"));
         Assert.Single(Element(layer.Content).Children);
+
+        layer.Placement(OverlayPlacement.Center);
+
+        Assert.False(root.HasClass("md-overlay--top"));
 
         layer.Open();
 
@@ -384,5 +397,95 @@ public sealed class ControlParityTests
         layer.Remove();
 
         Assert.True(root.Removed);
+    }
+
+    [Fact]
+    public void AnAlertAndATooltipTakeTheirVariantAndPlacement()
+    {
+        var alert = new Alert("Saved", "Done").Variant(ButtonVariant.Outlined);
+        var alertRoot = Element(alert.Root);
+
+        Assert.True(alertRoot.HasClass("md-alert--outlined"));
+        Assert.False(alertRoot.HasClass("md-alert--filled"));
+
+        alert.Variant(ButtonVariant.Filled);
+
+        Assert.True(alertRoot.HasClass("md-alert--filled"));
+        Assert.False(alertRoot.HasClass("md-alert--outlined"));
+
+        alert.Variant(ButtonVariant.Text);
+
+        Assert.False(alertRoot.HasClass("md-alert--filled"));
+        Assert.False(alertRoot.HasClass("md-alert--outlined"));
+
+        // Values of ButtonVariant an alert does not take fall back to text.
+        foreach (var variant in new[] { ButtonVariant.Tonal, ButtonVariant.Elevated, (ButtonVariant)99 })
+        {
+            alert.Variant(ButtonVariant.Outlined).Variant(variant);
+
+            Assert.False(alertRoot.HasClass("md-alert--filled"), variant.ToString());
+            Assert.False(alertRoot.HasClass("md-alert--outlined"), variant.ToString());
+        }
+
+        var tooltip = new Tooltip(new Button("Info").Root, "More").Placement(OverlayPlacement.Bottom);
+        var tipRoot = Element(tooltip.Root);
+
+        Assert.True(tipRoot.HasClass("md-tooltip--bottom"));
+
+        tooltip.Placement(OverlayPlacement.Start);
+
+        Assert.True(tipRoot.HasClass("md-tooltip--start"));
+        Assert.False(tipRoot.HasClass("md-tooltip--bottom"));
+
+        tooltip.Placement(OverlayPlacement.Top);
+
+        Assert.False(tipRoot.HasClass("md-tooltip--start"));
+
+        // Values of OverlayPlacement a tooltip does not take fall back to top.
+        foreach (var placement in new[] { OverlayPlacement.Center, (OverlayPlacement)99 })
+        {
+            tooltip.Placement(OverlayPlacement.End).Placement(placement);
+
+            Assert.False(tipRoot.HasClass("md-tooltip--bottom"), placement.ToString());
+            Assert.False(tipRoot.HasClass("md-tooltip--start"), placement.ToString());
+            Assert.False(tipRoot.HasClass("md-tooltip--end"), placement.ToString());
+        }
+    }
+
+    [Fact]
+    public void ShowAndHideTakeAMode()
+    {
+        var shown = Element(Show.Mode(VisibilityMode.Above, Breakpoint.Medium, Dom.Paragraph("md-text", "Shown")));
+        var hidden = Element(Hide.Mode(VisibilityMode.Below, Breakpoint.Small, Dom.Paragraph("md-text", "Hidden")));
+
+        Assert.True(shown.HasClass("md-show--above-medium"));
+        Assert.True(hidden.HasClass("md-hide--below-small"));
+    }
+
+    [Fact]
+    public void AButtonAndATextFieldTakeTheirType()
+    {
+        var button = new Button("Send").Type(ButtonType.Submit);
+
+        Assert.Equal("submit", Element(button.Root).Attributes["type"]);
+
+        button.Type(ButtonType.Button);
+
+        Assert.Equal("button", Element(button.Root).Attributes["type"]);
+
+        var email = new TextField("Email", TextFieldType.Email);
+
+        Assert.Equal("email", Element(email.Input).Attributes["type"]);
+        Assert.False(Element(email.Root).HasClass("md-field--fixed-label"));
+
+        var date = new TextField("Date", TextFieldType.Date);
+
+        Assert.Equal("date", Element(date.Input).Attributes["type"]);
+        Assert.True(Element(date.Root).HasClass("md-field--fixed-label"));
+
+        var local = new TextField("When", TextFieldType.DateTimeLocal);
+
+        Assert.Equal("datetime-local", Element(local.Input).Attributes["type"]);
+        Assert.True(Element(local.Root).HasClass("md-field--fixed-label"));
     }
 }

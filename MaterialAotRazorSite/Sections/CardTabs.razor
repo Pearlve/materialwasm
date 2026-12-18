@@ -8,16 +8,21 @@
         <span class="md-specimen__title">@Name</span>
         <p class="md-specimen__desc">@Description</p>
     </div>
-    <div class="md-specimen__tabs">
-        <button class="md-tab @(TabCss(0))" type="button" @onclick="PickPreview">Preview</button>
-        <button class="md-tab @(TabCss(1))" type="button" @onclick="PickCode">Code</button>
+    <div class="md-specimen__tabs" role="tablist">
+        <button class="@TabCss(0)" type="button" role="tab" aria-selected="@Aria(0)" @onclick="PickPreview">Preview</button>
+        <button class="@TabCss(1)" type="button" role="tab" aria-selected="@Aria(1)" @onclick="PickCode">Example</button>
         @if (Apis.Length > 0)
         {
-            <button class="md-tab @(TabCss(2))" type="button" @onclick="PickApi">API</button>
+            <button class="@TabCss(2)" type="button" role="tab" aria-selected="@Aria(2)" @onclick="PickApi">Properties</button>
         }
     </div>
     @if (_tab == 1)
     {
+        <div class="md-code-bar">
+            <span>@(Language ?? "Razor") example</span>
+            <CopyButton Label="Copy the example" Text="@Snippet" Icon="@CopyIcon"
+                        CopiedIcon="@Icons.Check" />
+        </div>
         <pre class="md-code"><code>@Snippet</code></pre>
     }
     else if (_tab == 2 && Apis.Length > 0)
@@ -30,34 +35,41 @@
                     {
                         <span class="md-specimen__title">@table.Control</span>
                     }
-                    <div class="md-table-wrap">
-                        <table class="md-table md-size--small">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Name</th>
-                                    <th scope="col">Type</th>
-                                    <th scope="col">Default</th>
-                                    <th scope="col">Description</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var row in table.Rows)
-                                {
+                    @if (table.Rows.Length == 0)
+                    {
+                        <p class="md-text">This helper has no parameters. Use it as the example shows.</p>
+                    }
+                    else
+                    {
+                        <div class="md-table-wrap">
+                            <table class="md-table md-size--small">
+                                <thead>
                                     <tr>
-                                        <td data-label="Name"><code class="md-code-inline">@row.Name</code></td>
-                                        <td data-label="Type"><code class="md-code-inline">@row.Type</code></td>
-                                        <td data-label="Default">
-                                            @if (row.Default.Length > 0)
-                                            {
-                                                <code class="md-code-inline">@row.Default</code>
-                                            }
-                                        </td>
-                                        <td data-label="Description">@row.Description</td>
+                                        <th scope="col">Name</th>
+                                        <th scope="col">Type</th>
+                                        <th scope="col">Default</th>
+                                        <th scope="col">Description</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in table.Rows)
+                                    {
+                                        <tr>
+                                            <td data-label="Name"><code class="md-code-inline">@row.Name</code></td>
+                                            <td data-label="Type"><code class="md-code-inline">@row.Type</code></td>
+                                            <td data-label="Default">
+                                                @if (row.Default.Length > 0)
+                                                {
+                                                    <code class="md-code-inline">@row.Default</code>
+                                                }
+                                            </td>
+                                            <td data-label="Description">@row.Description</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
                 </div>
             }
         </div>
@@ -86,6 +98,9 @@
 
     /// <summary>The .razor controls of a group card, when more than one control shares the card.</summary>
     [Parameter] public IReadOnlyList<string>? Controls { get; set; }
+
+    /// <summary>The language of the example: Razor or C#.</summary>
+    [Parameter] public string? Language { get; set; }
 
     /// <summary>The .razor control of a card, where its name does not match the card name.</summary>
     private static readonly Dictionary<string, string> ControlByCard = new()
@@ -132,7 +147,11 @@
     /// <summary>The card takes both columns while the API table is open, so the table fits.</summary>
     private string ApiSpan => _tab == 2 ? " md-span-2" : string.Empty;
 
+    private static readonly MarkupString CopyIcon = SiteInfo.Icon("content_copy");
+
     private string TabCss(int tab) => tab == _tab ? "md-tab md-tab--active" : "md-tab";
+
+    private string Aria(int tab) => tab == _tab ? "true" : "false";
 
     private void PickPreview(MouseEventArgs args) => Show(0);
 

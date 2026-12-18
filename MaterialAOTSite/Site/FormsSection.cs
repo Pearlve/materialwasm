@@ -36,7 +36,7 @@ internal static class FormsSection
         names.Add(lastName.Root);
         form.Add(names);
 
-        var email = new TextField("Work email", "email", FieldVariant.Outlined, "We reply within one business day", "mail").Required();
+        var email = new TextField("Work email", TextFieldType.Email, FieldVariant.Outlined, "We reply within one business day", "mail").Required();
         form.Add(email.Root);
 
         var topic = new SelectField(
@@ -48,7 +48,7 @@ internal static class FormsSection
         form.Add(details.Root);
 
         var planning = Dom.Div("md-form__row");
-        var launch = new TextField("Target launch", "date", FieldVariant.Outlined, null, "calendar_today");
+        var launch = new TextField("Target launch", TextFieldType.Date, FieldVariant.Outlined, null, "calendar_today");
         var budget = new SelectField("Budget", new[] { "Under $10k", "$10k – $50k", "$50k and up", "Not sure yet" });
         planning.Add(launch.Root);
         planning.Add(budget.Root);

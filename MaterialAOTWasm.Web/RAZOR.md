@@ -1,23 +1,27 @@
 # The `.razor` controls: size, binding and rules
 
-A short reference for the three things every control of this package carries. The
-control files are in `Razor/`, and an app compiles them with the Razor pass.
+A guide to the .razor controls: the rules they share, forms and validation,
+services, and the helpers beyond the per-control reference. The control files
+are in `Razor/`, and an app compiles them with the Razor pass. For every
+parameter of one control, open its page on the demo site, or read the XML
+comments in its `.razor` file.
 
 ## Size
 
-Every control takes one size name:
+Every control takes one size:
 
 ```razor
-<Button Label="Save" Size="small" />
-<Card Size="large">...</Card>
+<Button Label="Save" Size="ControlSize.Small" />
+<Card Size="ControlSize.Large">...</Card>
 ```
 
-`Size` is `"small"`, `"normal"` or `"large"`. The control puts `md-size--small` or
-`md-size--large` on its root, and `material.css` gives those classes a height, a
-padding and a text size. `"normal"` keeps the base size. `DataGrid` keeps
-`PageSize` for its rows, so `Size` is free for its look.
+`Size` is a `ControlSize?`: `ControlSize.Small`, `ControlSize.Normal` or
+`ControlSize.Large`. The control puts `md-size--small` or `md-size--large` on its
+root, and `material.css` gives those classes a height, a padding and a text size.
+`ControlSize.Normal` keeps the base size. `DataGrid` keeps `PageSize` for its
+rows, so `Size` is free for its look.
 
-When `Size` is empty, which is the default, the control uses the global size from
+When `Size` is null, which is the default, the control uses the global size from
 `MaterialSize`:
 
 ```csharp
@@ -27,12 +31,32 @@ MaterialSize.Reset();                      // back to normal
 
 Set the global size in `Program.cs` before the app starts, or in a page. A page
 that changes the global size later must render again, and the controls then use
-the new size. `Size="normal"` or any other size name on one control overrides
-the global size for that control.
+the new size. `Size="ControlSize.Normal"` or any other size on one control
+overrides the global size for that control.
 
 A control with a size rule of its own, such as the field, the table or the list,
 keeps it. Those rules name the control and the size class together, so they win
 over the general rule and no text is scaled twice.
+
+## Enums
+
+The controls take the same enums as the C# controls: `ControlSize`,
+`ButtonVariant`, `ButtonType`, `IconButtonVariant`, `CardVariant`, `PaperVariant`,
+`FieldVariant`, `TextFieldType`, `AlertSeverity`, `ChartVariant`,
+`StatTone`, `SkeletonShape`, `SheetSide`, `StackDirection`, `Breakpoint`,
+`VisibilityMode`, `ImageFit`, `ImageRadius`, `ImageLoading`, `OverlayPlacement`,
+`Justify`, `TextStyle`, `ThemeMode` and `Accent`.
+
+## IntelliSense
+
+When `MaterialRazorLibrary` is true, the package adds the control files as
+`AdditionalFiles` for the Razor language server. A `.razor` page gets completion
+for the control names and their parameters. The controls land in
+`<RootNamespace>.Components.Material`, so the page needs
+`@using <RootNamespace>.Components.Material` in `_Imports.razor`.
+
+An app that uses the `MaterialAOTWasm.Controls` package gets the same completion
+from the control DLL.
 
 ## Binding
 
@@ -61,10 +85,10 @@ number and an enum bind as well as text.
 form checks the rules before it runs its submit.
 
 ```razor
-<DataForm Rules="Rules" OnSubmit="Send">
+<MatForm Rules="Rules" OnSubmit="Send">
     <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
-    <Button Label="Send" Type="submit" />
-</DataForm>
+    <Button Label="Send" Type="ButtonType.Submit" />
+</MatForm>
 <ValidationMessage Rules="Rules" />
 ```
 
@@ -85,30 +109,43 @@ value is good. A data annotation goes in the same place, through `Annotations`:
 `OnInvalid` runs when a rule breaks, and `ValidationMessage` with no `Name` shows
 every message, which is a summary.
 
+For one value, `FormRules` has ready-made checks that return the error text or
+`null`: `Required(value, label)`, `Email(value, label)`,
+`MinLength(value, length, label)` and `Between(value, low, high, label)`.
+`FormRules.First(...)` returns the first message, so a submit handler can stop at
+the first broken rule:
+
+```csharp
+_error = FormRules.First(
+    FormRules.Required(_email, "Work email"),
+    FormRules.Email(_email, "Work email"));
+```
+
 `Rules.Clear("Email")` removes the message of one field, and `Rules.Clear()`
 removes every message. Call `Clear` from the input handler of the field, so a
 message goes away as the user types.
 
 `Rules.IsValid` is true while the rules hold no message, and it starts true.
 `Rules.HasErrors` is the opposite. `Rules.Errors` gives the message of each
-broken field, one for each field. `Rules.Reset()` removes every message, so the
-form is valid again.
+broken field, one for each field, and `Rules.All()` gives the same messages as a
+new list. `Rules.Validate()` runs every rule again and returns true when all of
+them pass. `Rules.Reset()` removes every message, so the form is valid again.
 
-`DataForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
-rules. `DataForm.Reset()` clears the messages and runs `OnReset`, so the page can
+`MatForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
+rules. `MatForm.Reset()` clears the messages and runs `OnReset`, so the page can
 put its fields back to their first values. A page holds the form with `@ref`,
 as in Blazor:
 
 ```razor
-<DataForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="Restore">
+<MatForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="Restore">
     <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
-    <Button Label="Send" Type="submit" />
-    <Button Label="Reset" Variant="outlined" OnClick="ResetForm" />
-</DataForm>
+    <Button Label="Send" Type="ButtonType.Submit" />
+    <Button Label="Reset" Variant="ButtonVariant.Outlined" OnClick="ResetForm" />
+</MatForm>
 ```
 
 ```csharp
-private DataForm? _form;
+private MatForm? _form;
 
 private void ResetForm(MouseEventArgs args) => _form?.Reset();
 
@@ -214,11 +251,11 @@ members follow the C# controls of the package:
 
 ## Display controls
 
-Five controls show content that the page hands in:
+These controls show content or values that the page hands in:
 
 ```razor
 <Highlighter Text="The Material 3 design system" Term="design" />
-<Image Src="cover.png" Alt="A cover" Width="160px" Radius="large" />
+<Image Src="cover.png" Alt="A cover" Width="160px" Radius="ImageRadius.Large" />
 <Element Class="md-pill" Href="#data">A box that is a link</Element>
 <Link Href="#data" Text="A text link" />
 <AvatarGroup Count="12" Max="3">
@@ -233,8 +270,10 @@ Five controls show content that the page hands in:
 - `Highlighter` marks each part of `Text` that matches `Term`, and
   `CaseSensitive` matches the letters of the same case.
 - `Image` takes a `Src`, an `Alt`, a `Width` and a `Height` in any CSS length,
-  a `Fit` of `"cover"` or `"contain"`, a `Radius` of `"none"`, `"small"`,
-  `"normal"`, `"large"` or `"circle"`, and a `Loading` of `"lazy"` or `"eager"`.
+  a `Fit` of `ImageFit.Cover` or `ImageFit.Contain`, a `Radius` of
+  `ImageRadius.None`, `ImageRadius.Small`, `ImageRadius.Normal`,
+  `ImageRadius.Large` or `ImageRadius.Circle`, and a `Loading` of
+  `ImageLoading.Lazy` or `ImageLoading.Eager`.
 - `Element` is a box for `ChildContent`, and a link when it has an `Href`.
 - `Link` is a text link. `External` opens it in a new tab and keeps the new page
   from the old one, `Underline` of `false` draws the line on hover only, and
@@ -242,8 +281,8 @@ Five controls show content that the page hands in:
 - `AvatarGroup` overlaps the avatars you put inside. `Max` is the number to
   show, and `Count` is the whole number, so the last avatar says `+N`.
 - `ToolBar` puts `StartContent`, `ChildContent` and `EndContent` on one bar.
-- `Chart` draws `Values` as one small picture: `Variant` is `"line"`,
-  `"bar"` or `"area"`, `Height` is the height in pixels, `Label` is the name a
+- `Chart` draws `Values` as one small picture: `Variant` is `ChartVariant.Line`,
+  `ChartVariant.Bar` or `ChartVariant.Area`, `Height` is the height in pixels, `Label` is the name a
   reader hears, `Color` sets the line or the bars, and `ShowGrid` draws three
   faint lines. An empty list draws the baseline alone, and one number draws a
   dot.
@@ -251,8 +290,9 @@ Five controls show content that the page hands in:
   click on a swatch reports it, and the field reports `#rgb` or `#rrggbb` on
   Enter and on a move away. `Colors` sets the swatches, and an empty list offers
   the six theme colours.
-- `Overlay` puts `ChildContent` above the page. `Placement` is `"center"`,
-  `"top"`, `"bottom"`, `"start"` or `"end"`, `Backdrop` puts a dim behind it
+- `Overlay` puts `ChildContent` above the page. `Placement` is
+  `OverlayPlacement.Center`, `OverlayPlacement.Top`, `OverlayPlacement.Bottom`,
+  `OverlayPlacement.Start` or `OverlayPlacement.End`, `Backdrop` puts a dim behind it
   and a click on the dim closes the layer, `Light` softens the dim, and
   `ZIndex` sets the level. The page keeps the open state, through `Open`,
   `OpenChanged` and `OnClose`.
@@ -326,18 +366,39 @@ session that ended in the API returns the shell to the card at once.
 listening when they leave the page, so a page that shows one for a while leaves
 no dead listener behind.
 
+## Helpers and services
+
+- `ThemeProvider` wraps a part of the page in its own colour scheme and accent.
+  `Mode` is a `ThemeMode`, `Accent` is an `Accent`, and the content goes inside
+  the tag. The tokens apply to that box only, so a dark panel can sit inside a
+  light page.
+- `DialogHost` is one host for dialog messages. Place one on the page and call
+  `DialogHost.Show(title, body, action)` from any handler. `DialogHost.Hide()`
+  closes it. The page keeps no open flag of its own.
+- `SnackbarHost` is one host for short messages. Place one on the page and call
+  `SnackbarHost.Show(message, action)` from any handler. The optional second
+  argument is the action label. `SnackbarHost.Hide()` closes the current
+  message. Both hosts clean up when they leave the page.
+
 ## More of each control
 
+- `Button`: `Type` is `ButtonType.Button` or `ButtonType.Submit`.
+- `TextField`: `Type` is a `TextFieldType`, such as `TextFieldType.Email` or
+  `TextFieldType.Date`.
+- `Hide` and `Show`: `Mode` is `VisibilityMode.Above` or `VisibilityMode.Below`,
+  and `Breakpoint` is a `Breakpoint`.
 - `Stepper`: `Linear` keeps the user from a step past the next one,
   `AlternativeLabel` puts each label under its marker, `ErrorStep` marks the
   step that broke, and `Disabled` keeps the user from every step.
 - `TreeView` and `TreeItem`: `Dense` makes the rows shorter, `Selected` marks the
   row the user picked, `Disabled` keeps a row from opening, and `EndText` puts a
   short note at the end of the row.
-- `Alert`: `Variant` is `"text"`, `"filled"` or `"outlined"`, `Dense` and
+- `Alert`: `Variant` is `ButtonVariant.Text`, `ButtonVariant.Filled` or
+  `ButtonVariant.Outlined`, `Dense` and
   `Square` change the shape, and `ShowCloseIcon` shows the close icon even when
   the page takes no handler.
-- `Tooltip`: `Placement` is `"top"`, `"bottom"`, `"start"` or `"end"`, `Arrow`
+- `Tooltip`: `Placement` is `OverlayPlacement.Top`, `OverlayPlacement.Bottom`,
+  `OverlayPlacement.Start` or `OverlayPlacement.End`, `Arrow`
   puts a small arrow against the content, `Delay` is the wait in milliseconds
   before the tip shows, and `Disabled` keeps the tip away.
 - `NavigationDrawer`: `Open` shows the drawer and its scrim over the page, and

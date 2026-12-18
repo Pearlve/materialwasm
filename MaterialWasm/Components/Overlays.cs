@@ -411,15 +411,16 @@ public sealed class Overlay
         return this;
     }
 
-    /// <summary>"center", "top", "bottom", "start" or "end": where the content sits.</summary>
-    public Overlay Placement(string placement)
+    /// <summary>Where the content sits: center, top, bottom, start or end.</summary>
+    public Overlay Placement(OverlayPlacement placement)
     {
         Root.RemoveClass("md-overlay--top")
             .RemoveClass("md-overlay--bottom")
             .RemoveClass("md-overlay--start")
             .RemoveClass("md-overlay--end");
 
-        if (placement is "top" or "bottom" or "start" or "end") Root.Class("md-overlay--" + placement);
+        if (placement != OverlayPlacement.Center)
+            Root.Class("md-overlay--" + placement.ToString().ToLowerInvariant());
         return this;
     }
 

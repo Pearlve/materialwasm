@@ -18,7 +18,7 @@
                         </Accordion>
                         break;
                     case "Alert":
-                        <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" Icon="Icons.Info" Size="@size" />
+                        <Alert Title="Heads up" Message="The build takes two minutes." Severity="AlertSeverity.Info" Icon="Icons.Info" Size="@size" />
                         break;
                     case "Anchor bar":
                         <AnchorBar Items="@_anchorItems" Size="@size" />
@@ -42,11 +42,11 @@
                         break;
                     case "Badge":
                         <Badge Text="3" Size="@size">
-                            <Button Variant="text" Size="@size">Inbox</Button>
+                            <Button Variant="ButtonVariant.Text" Size="@size">Inbox</Button>
                         </Badge>
                         break;
                     case "Banner":
-                        <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success" Icon="Icons.Check" Size="@size" />
+                        <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="AlertSeverity.Success" Icon="Icons.Check" Size="@size" />
                         break;
                     case "Bottom app bar":
                         <BottomAppBar Size="@size">
@@ -74,7 +74,7 @@
                         <Calendar Month="@_month" Selected="@_day" Size="@size" />
                         break;
                     case "Card":
-                        <Card Variant="outlined" Title="Ship faster" Subtitle="Material 3" Body="The markup is yours." Size="@size" />
+                        <Card Variant="CardVariant.Outlined" Title="Ship faster" Subtitle="Material 3" Body="The markup is yours." Size="@size" />
                         break;
                     case "Carousel":
                         <Carousel Slides="@_slides" ActiveIndex="0" Size="@size" />
@@ -159,14 +159,14 @@
                         </ExpansionCard>
                         break;
                     case "Form model":
-                        <MaterialForm Id="@("size-form-" + size)" Size="@size">
+                        <MaterialForm Id="@("size-form-" + MaterialSize.Name(size))" Size="@size">
                             <Stack Gap="8px">
                                 <TextField Label="Full name" Value="Ada Lovelace" Size="@size" />
                             </Stack>
                         </MaterialForm>
                         break;
                     case "Hide":
-                        <Hide Mode="below" Breakpoint="small" Size="@size">
+                        <Hide Mode="VisibilityMode.Below" Breakpoint="Breakpoint.Small" Size="@size">
                             <p class="md-text">This line hides on a small screen.</p>
                         </Hide>
                         break;
@@ -180,14 +180,14 @@
                         <Form Size="@size">
                             <Stack Gap="8px">
                                 <TextField Label="Full name" Value="Ada Lovelace" Size="@size" />
-                                <Button Label="Send" Type="button" Size="@size" />
+                                <Button Label="Send" Type="ButtonType.Button" Size="@size" />
                             </Stack>
                         </Form>
                         break;
                     case "Menu":
                         <Menu Open="true" Size="@size">
                             <Trigger>
-                                <Button Variant="outlined" Size="@size">Actions</Button>
+                                <Button Variant="ButtonVariant.Outlined" Size="@size">Actions</Button>
                             </Trigger>
                             <ChildContent>
                                 <button class="md-menu__item" type="button">Rename</button>
@@ -225,7 +225,7 @@
                     case "Popover":
                         <Popover Open="true" Size="@size">
                             <Anchor>
-                                <Button Variant="text" Size="@size">Show the panel</Button>
+                                <Button Variant="ButtonVariant.Text" Size="@size">Show the panel</Button>
                             </Anchor>
                             <Panel>
                                 <p class="md-text">A panel under the anchor.</p>
@@ -253,12 +253,12 @@
                         </Section>
                         break;
                     case "Show":
-                        <Show Mode="above" Breakpoint="small" Size="@size">
+                        <Show Mode="VisibilityMode.Above" Breakpoint="Breakpoint.Small" Size="@size">
                             <p class="md-text">This line shows on a wider screen.</p>
                         </Show>
                         break;
                     case "Side sheet":
-                        <SideSheet Title="Filters" Side="end" Open="true" Size="@size">
+                        <SideSheet Title="Filters" Side="SheetSide.End" Open="true" Size="@size">
                             <ChildContent>
                                 <p class="md-text">Pick the rows the table shows.</p>
                             </ChildContent>
@@ -282,13 +282,13 @@
                         </SplitPane>
                         break;
                     case "Stack":
-                        <Stack Direction="horizontal" Gap="8px" Size="@size">
-                            <Button Label="Back" Variant="text" Size="@size" />
-                            <Button Label="Save" Variant="filled" Size="@size" />
+                        <Stack Direction="StackDirection.Horizontal" Gap="8px" Size="@size">
+                            <Button Label="Back" Variant="ButtonVariant.Text" Size="@size" />
+                            <Button Label="Save" Variant="ButtonVariant.Filled" Size="@size" />
                         </Stack>
                         break;
                     case "Stat":
-                        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="positive" Size="@size" />
+                        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="StatTone.Positive" Size="@size" />
                         break;
                     case "Stepper":
                         <Stepper Steps="@_steps" Active="1" Size="@size" />
@@ -300,7 +300,7 @@
                         <TagInput Label="Labels" Initial="@_tags" Size="@size" AddIcon="Icons.Add" />
                         break;
                     case "Theme toggle":
-                        <ThemeToggle Mode="light" Icon="Icons.Moon" Size="@size" />
+                        <ThemeToggle Mode="ThemeMode.Light" Icon="Icons.Moon" Size="@size" />
                         break;
                     case "Time picker":
                         <TimePicker Label="Start time" Value="@_time" Size="@size" />
@@ -314,7 +314,7 @@
                         break;
                     case "Tooltip":
                         <Tooltip Text="Delete the draft" Size="@size">
-                            <Button Variant="text" Size="@size">Hover me</Button>
+                            <Button Variant="ButtonVariant.Text" Size="@size">Hover me</Button>
                         </Tooltip>
                         break;
                     case "Top app bar":
@@ -356,7 +356,7 @@
                         <Checkbox Label="Release notes" Value="true" Size="@size" />
                         break;
                     case "Radio group":
-                        <RadioGroup Name="@("plan-" + size)" Options="@_plans" Value="Team" Size="@size" />
+                        <RadioGroup Name="@("plan-" + MaterialSize.Name(size))" Options="@_plans" Value="Team" Size="@size" />
                         break;
                     case "Switch":
                         <Switch Label="Auto-deploy" Value="true" Size="@size" />
@@ -427,7 +427,7 @@
     /// <summary>The control name that picks the size sample.</summary>
     [Parameter] public string Name { get; set; } = string.Empty;
 
-    private static readonly string[] _sizes = { "small", "normal", "large" };
+    private static readonly ControlSize[] _sizes = { ControlSize.Small, ControlSize.Normal, ControlSize.Large };
     private static readonly string[] _plans = { "Starter", "Team", "Enterprise" };
     private static readonly string[] _views = { "Day", "Week", "Month" };
     private static readonly string[] _teams = { "Button", "Card", "Dialog" };
@@ -536,17 +536,12 @@
 
     private bool Wide => _wide.Contains(Name);
 
-    private static string LabelFor(string size) => size switch
+    private static string LabelFor(ControlSize size) => size switch
     {
-        "small" => "Small",
-        "large" => "Large",
+        ControlSize.Small => "Small",
+        ControlSize.Large => "Large",
         _ => "Normal",
     };
 
-    private static string SizeCss(string size) => size switch
-    {
-        "small" => " md-size--small",
-        "large" => " md-size--large",
-        _ => string.Empty,
-    };
+    private static string SizeCss(ControlSize size) => MaterialSize.Css(size);
 }

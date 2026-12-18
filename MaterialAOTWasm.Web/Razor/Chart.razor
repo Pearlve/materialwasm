@@ -20,8 +20,8 @@
     /// <summary>The numbers to draw, from left to right.</summary>
     [Parameter] public IReadOnlyList<double>? Values { get; set; }
 
-    /// <summary>"line", "bar" or "area".</summary>
-    [Parameter] public string Variant { get; set; } = "line";
+    /// <summary>The look of the chart.</summary>
+    [Parameter] public ChartVariant Variant { get; set; } = ChartVariant.Line;
 
     /// <summary>The height of the picture, in pixels.</summary>
     [Parameter] public int Height { get; set; } = 160;
@@ -35,10 +35,10 @@
     /// <summary>True draws three faint lines across the picture.</summary>
     [Parameter] public bool ShowGrid { get; set; } = true;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -49,7 +49,7 @@
         get
         {
             var css = "md-chart";
-            if (Variant is "bar" or "area") css += " md-chart--" + Variant;
+            if (Variant is ChartVariant.Bar or ChartVariant.Area) css += " md-chart--" + Variant.ToString().ToLowerInvariant();
             return css + MaterialControl.SizeCss(Size);
         }
     }
@@ -114,8 +114,8 @@
     {
         var values = Values;
         var count = values is null ? 0 : values.Count;
-        var bars = Variant == "bar";
-        var area = Variant == "area";
+        var bars = Variant == ChartVariant.Bar;
+        var area = Variant == ChartVariant.Area;
         var color = Safe(Color);
 
         var text = new StringBuilder();

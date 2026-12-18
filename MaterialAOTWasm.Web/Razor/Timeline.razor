@@ -37,8 +37,8 @@
     /// <summary>The events of the timeline, in order.</summary>
     [Parameter] public IReadOnlyList<TimelineItem> Items { get; set; } = Array.Empty<TimelineItem>();
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]

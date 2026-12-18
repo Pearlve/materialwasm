@@ -4,7 +4,7 @@
         <div class="md-section-head">
             <p class="md-eyebrow">Component index</p>
             <h2>Every control has its own page</h2>
-            <p>Pick a control to open its live preview, its markup and its API. Use the search box in the drawer to find one faster.</p>
+            <p>Pick a control to open its page. <strong>Preview</strong> shows it running, <strong>Example</strong> gives the markup to copy, and <strong>Properties</strong> lists every parameter. Use the search box in the drawer to find a control faster.</p>
         </div>
         <div class="md-index-grid">
             @foreach (var card in ControlCards.All)
@@ -14,6 +14,24 @@
                     <span class="md-index-card__body">
                         <span class="md-index-card__name">@card.Name</span>
                         <span class="md-index-card__desc">@card.Description</span>
+                    </span>
+                </a>
+            }
+        </div>
+
+        <div class="md-section-head" style="margin-top: 40px">
+            <p class="md-eyebrow">Extra .razor controls</p>
+            <h2>More controls in the library</h2>
+            <p>These .razor controls have no shared card. Each one has a live demo and notes on the page shown below.</p>
+        </div>
+        <div class="md-index-grid">
+            @foreach (var item in SiteInfo.MoreControls)
+            {
+                <a class="md-index-card" href="@item.Page">
+                    <span class="md-icon md-index-card__icon">@SiteInfo.Icon(item.Icon)</span>
+                    <span class="md-index-card__body">
+                        <span class="md-index-card__name">@item.Name</span>
+                        <span class="md-index-card__desc">Shown on the @item.PageName page.</span>
                     </span>
                 </a>
             }

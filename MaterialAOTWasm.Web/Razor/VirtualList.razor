@@ -22,8 +22,8 @@
     /// <summary>The number of rows.</summary>
     [Parameter] public int Count { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The height of the list, as a CSS length.</summary>
     [Parameter] public string Height { get; set; } = "360px";

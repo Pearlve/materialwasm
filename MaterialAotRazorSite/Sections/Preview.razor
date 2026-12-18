@@ -13,7 +13,7 @@
         break;
 
     case "Alert":
-        <Alert Title="Heads up" Message="The build takes two minutes." Severity="info" Icon="Icons.Info" />
+        <Alert Title="Heads up" Message="The build takes two minutes." Severity="AlertSeverity.Info" Icon="Icons.Info" />
         break;
 
     case "Anchor bar":
@@ -47,13 +47,13 @@
 
     case "Badge":
         <Badge Text="3">
-            <Button Variant="text" OnClick="BadgeClicked">Inbox</Button>
+            <Button Variant="ButtonVariant.Text" OnClick="BadgeClicked">Inbox</Button>
         </Badge>
         <p class="site-note">@_badgeText</p>
         break;
 
     case "Async job":
-        <Button Label="Start the job" Icon="Icons.Play" Variant="filled" OnClick="StartJob" />
+        <Button Label="Start the job" Icon="Icons.Play" Variant="ButtonVariant.Filled" OnClick="StartJob" />
         @if (_jobBusy)
         {
             <LinearProgress Indeterminate="true" Label="Working" />
@@ -62,7 +62,7 @@
         break;
 
     case "Banner":
-        <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="success" Icon="Icons.Check" />
+        <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="AlertSeverity.Success" Icon="Icons.Check" />
         break;
 
     case "Bottom app bar":
@@ -102,9 +102,9 @@
 
     case "Button group":
         <ButtonGroup>
-            <Button Variant="outlined" OnClick="GroupSave">Save</Button>
-            <Button Variant="outlined" OnClick="GroupPreview">Preview</Button>
-            <Button Variant="outlined" OnClick="GroupPublish">Publish</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="GroupSave">Save</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="GroupPreview">Preview</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="GroupPublish">Publish</Button>
         </ButtonGroup>
         <p class="site-note">@_groupText</p>
         break;
@@ -115,7 +115,7 @@
         break;
 
     case "Card":
-        <Card Variant="outlined" Title="Ship faster" Subtitle="Material 3" Body="The markup is yours." />
+        <Card Variant="CardVariant.Outlined" Title="Ship faster" Subtitle="Material 3" Body="The markup is yours." />
         break;
 
     case "Carousel":
@@ -146,7 +146,7 @@
 
     case "Collapse":
         <div style="width: 100%">
-            <Button Variant="outlined" OnClick="ToggleCollapse">@(_collapseOpen ? "Hide details" : "Show details")</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="ToggleCollapse">@(_collapseOpen ? "Hide details" : "Show details")</Button>
             <Collapse Expanded="_collapseOpen">
                 <p class="md-text">The extra details show when the panel is open.</p>
             </Collapse>
@@ -174,7 +174,7 @@
         break;
 
     case "Context menu":
-        <Button Variant="tonal" OnClick="ShowContext">Show the menu</Button>
+        <Button Variant="ButtonVariant.Tonal" OnClick="ShowContext">Show the menu</Button>
         <ContextMenu Open="@_contextOpen" OpenChanged="ContextChanged">
             <button class="md-menu__item" type="button" @onclick="CopyItem">Copy</button>
             <button class="md-menu__item" type="button" @onclick="PasteItem">Paste</button>
@@ -261,7 +261,7 @@
         <Form OnSubmit="Submitted">
             <Stack Gap="12px">
                 <TextField Label="Full name" Value="@_formName" OnInput="FormName" />
-                <Button Label="Send" Type="submit" />
+                <Button Label="Send" Type="ButtonType.Submit" />
             </Stack>
         </Form>
         <p class="site-note">@_formText</p>
@@ -271,7 +271,7 @@
         <MaterialForm Id="preview-form">
             <Stack Gap="12px">
                 <TextField Label="Full name" Value="@_modelName" OnInput="ModelName" />
-                <TextField Label="Work email" Type="email" Value="@_modelEmail" OnInput="ModelEmail" />
+                <TextField Label="Work email" Type="TextFieldType.Email" Value="@_modelEmail" OnInput="ModelEmail" />
             </Stack>
         </MaterialForm>
         <p class="site-note">@_modelName @_modelEmail</p>
@@ -320,7 +320,7 @@
     case "Menu":
         <Menu Open="@_menuOpen" OpenChanged="MenuChanged">
             <Trigger>
-                <Button Variant="outlined" OnClick="ToggleMenu">Actions</Button>
+                <Button Variant="ButtonVariant.Outlined" OnClick="ToggleMenu">Actions</Button>
             </Trigger>
             <ChildContent>
                 <button class="md-menu__item" type="button" @onclick="RenameItem">Rename</button>
@@ -393,8 +393,8 @@
     case "Paper":
         <div style="width: 100%">
             <Stack Gap="10px">
-                <Paper Variant="elevated"><p class="md-text">A raised panel for one group of content.</p></Paper>
-                <Paper Variant="outlined"><p class="md-text">An outlined panel.</p></Paper>
+                <Paper Variant="PaperVariant.Elevated"><p class="md-text">A raised panel for one group of content.</p></Paper>
+                <Paper Variant="PaperVariant.Outlined"><p class="md-text">An outlined panel.</p></Paper>
             </Stack>
         </div>
         break;
@@ -402,7 +402,7 @@
     case "Popover":
         <Popover Open="@_popOpen" OpenChanged="PopChanged">
             <Anchor>
-                <Button Variant="text" OnClick="TogglePopover">Show the panel</Button>
+                <Button Variant="ButtonVariant.Text" OnClick="TogglePopover">Show the panel</Button>
             </Anchor>
             <Panel>
                 <p class="md-text">A panel under the anchor.</p>
@@ -496,7 +496,7 @@
 
     case "Side sheet":
         <Button OnClick="OpenSide">Open the sheet</Button>
-        <SideSheet Title="Filters" Side="end" Open="@_sideOpen" OpenChanged="SideChanged">
+        <SideSheet Title="Filters" Side="SheetSide.End" Open="@_sideOpen" OpenChanged="SideChanged">
             <ChildContent>
                 <p class="md-text">Pick the rows the table shows.</p>
             </ChildContent>
@@ -509,7 +509,7 @@
     case "Skeleton":
         <Stack Gap="8px">
             <Skeleton Width="180px" Height="16px" />
-            <Skeleton Shape="circle" Width="40px" Height="40px" />
+            <Skeleton Shape="SkeletonShape.Circle" Width="40px" Height="40px" />
         </Stack>
         break;
 
@@ -519,7 +519,7 @@
         break;
 
     case "Snackbar":
-        <Button Variant="tonal" OnClick="ShowSnack">Show the message</Button>
+        <Button Variant="ButtonVariant.Tonal" OnClick="ShowSnack">Show the message</Button>
         @if (_snackOpen)
         {
             <Snackbar Message="The site is published." ActionLabel="Undo" Open="true"
@@ -530,10 +530,10 @@
 
     case "Spacer":
         <div style="width: 100%">
-            <Stack Direction="horizontal" Gap="8px">
-                <Button Label="Back" Variant="text" />
+            <Stack Direction="StackDirection.Horizontal" Gap="8px">
+                <Button Label="Back" Variant="ButtonVariant.Text" />
                 <Spacer />
-                <Button Label="Save" Variant="filled" />
+                <Button Label="Save" Variant="ButtonVariant.Filled" />
             </Stack>
         </div>
         break;
@@ -561,7 +561,7 @@
         break;
 
     case "Stack":
-        <Stack Direction="horizontal" Gap="8px">
+        <Stack Direction="StackDirection.Horizontal" Gap="8px">
             <span class="md-pill">One</span>
             <span class="md-pill">Two</span>
             <span class="md-pill">Three</span>
@@ -569,7 +569,7 @@
         break;
 
     case "Stat":
-        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="positive" />
+        <Stat Label="Requests" Value="12,480" Trend="+8%" Tone="StatTone.Positive" />
         break;
 
     case "Stepper":
@@ -602,13 +602,13 @@
         break;
 
     case "Text field":
-        <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email" OnInput="EmailChanged" />
+        <TextField Label="Work email" Type="TextFieldType.Email" LeadingIcon="Icons.Mail" Value="@_email" OnInput="EmailChanged" />
         <p class="site-note">Work email: @_email</p>
         break;
 
     case "Theme toggle":
         <ThemeToggle Mode="@_themeMode" Icon="Icons.Moon" OnToggle="ThemeToggled" />
-        <p class="site-note">@_themeMode scheme</p>
+        <p class="site-note">@(_themeMode == ThemeMode.Dark ? "dark" : "light") scheme</p>
         break;
 
     case "Time picker":
@@ -627,7 +627,7 @@
 
     case "Tooltip":
         <Tooltip Text="Delete the draft">
-            <Button Variant="text">Hover me</Button>
+            <Button Variant="ButtonVariant.Text">Hover me</Button>
         </Tooltip>
         break;
 
@@ -648,17 +648,17 @@
     case "Typography":
         <div style="width: 100%">
             <Stack Gap="6px">
-                <Typography Variant="title-large">A title for a group</Typography>
-                <Typography Variant="body">Body text for the copy under it.</Typography>
-                <Typography Variant="label">Section label</Typography>
-                <Typography Variant="small">A small note below.</Typography>
+                <Typography Variant="TextStyle.TitleLarge">A title for a group</Typography>
+                <Typography Variant="TextStyle.Body">Body text for the copy under it.</Typography>
+                <Typography Variant="TextStyle.Label">Section label</Typography>
+                <Typography Variant="TextStyle.Small">A small note below.</Typography>
             </Stack>
         </div>
         break;
 
     case "Validation provider":
-        <TextField Label="Work email" Type="email" Value="@_rulesValue" Error="@_rulesError" OnInput="RulesValue" />
-        <Button Variant="outlined" OnClick="CheckRules">Check</Button>
+        <TextField Label="Work email" Type="TextFieldType.Email" Value="@_rulesValue" Error="@_rulesError" OnInput="RulesValue" />
+        <Button Variant="ButtonVariant.Outlined" OnClick="CheckRules">Check</Button>
         <p class="site-note">@_rulesText</p>
         break;
 
@@ -699,13 +699,13 @@
         break;
 
     case "Show":
-        <Show Mode="above" Breakpoint="medium">
+        <Show Mode="VisibilityMode.Above" Breakpoint="Breakpoint.Medium">
             <p class="md-text">This line shows at medium width and wider.</p>
         </Show>
         break;
 
     case "Hide":
-        <Hide Mode="below" Breakpoint="medium">
+        <Hide Mode="VisibilityMode.Below" Breakpoint="Breakpoint.Medium">
             <p class="md-text">This line hides at medium width and wider.</p>
         </Hide>
         break;
@@ -1225,9 +1225,9 @@
     private void EmailChanged(ChangeEventArgs args) => _email = args.Value?.ToString() ?? string.Empty;
 
     // Theme toggle.
-    private string _themeMode = "light";
+    private ThemeMode _themeMode = ThemeMode.Light;
 
-    private void ThemeToggled(MouseEventArgs args) => _themeMode = _themeMode == "light" ? "dark" : "light";
+    private void ThemeToggled(MouseEventArgs args) => _themeMode = _themeMode == ThemeMode.Light ? ThemeMode.Dark : ThemeMode.Light;
 
     // Time picker.
     private TimeSpan _time = new TimeSpan(9, 30, 0);

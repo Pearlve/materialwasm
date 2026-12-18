@@ -58,6 +58,7 @@
     <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
+    <Compile Include="..\MaterialWasm\Components\Enums.cs" />
     <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
   </ItemGroup>

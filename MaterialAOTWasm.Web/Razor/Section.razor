@@ -7,8 +7,8 @@
     /// <summary>The id of the section, for a link or an anchor.</summary>
     [Parameter] public string? Id { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Any extra class.</summary>
     [Parameter] public string? ClassName { get; set; }

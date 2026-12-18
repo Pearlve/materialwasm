@@ -24,17 +24,17 @@
     /// <summary>The text under the title.</summary>
     [Parameter] public string Message { get; set; } = string.Empty;
 
-    /// <summary>"info", "success", "warning" or "error".</summary>
-    [Parameter] public string Severity { get; set; } = "info";
+    /// <summary>The severity of the message.</summary>
+    [Parameter] public AlertSeverity Severity { get; set; } = AlertSeverity.Info;
 
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("info"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>"text", "filled" or "outlined".</summary>
-    [Parameter] public string Variant { get; set; } = "text";
+    /// <summary>The look of the alert.</summary>
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Text;
 
     /// <summary>True takes the padding down a step.</summary>
     [Parameter] public bool Dense { get; set; }
@@ -51,7 +51,7 @@
     /// <summary>Runs on a click of the close icon.</summary>
     [Parameter] public EventCallback CloseIconClicked { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -66,11 +66,19 @@
     {
         get
         {
-            var css = "md-alert md-alert--" + (Severity is "success" or "warning" or "error" ? Severity : "info");
-            if (Variant is "filled" or "outlined") css += " md-alert--" + Variant;
+            var css = "md-alert md-alert--" + SeverityName(Severity);
+            if (Variant is ButtonVariant.Filled or ButtonVariant.Outlined) css += " md-alert--" + Variant.ToString().ToLowerInvariant();
             if (Dense) css += " md-alert--dense";
             if (Square) css += " md-alert--square";
             return css + MaterialControl.SizeCss(Size);
         }
     }
+
+    private static string SeverityName(AlertSeverity severity) => severity switch
+    {
+        AlertSeverity.Success => "success",
+        AlertSeverity.Warning => "warning",
+        AlertSeverity.Error => "error",
+        _ => "info",
+    };
 }

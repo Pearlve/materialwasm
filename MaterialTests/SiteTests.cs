@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace MaterialTests;
@@ -43,7 +44,7 @@ public sealed class SiteTests
         {
             "_Imports",
             "MaterialControl",
-            "DataForm",
+            "MatForm",
             "ValidationMessage",
         };
 
@@ -65,7 +66,7 @@ public sealed class SiteTests
     {
         var root = Root();
         var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
-        var entries = Regex.Matches(info, "\\(\"([^\"]+)\", \"([a-z_]+)\", \"([a-z0-9-]+)\", \"([^\"]+)\"\\),");
+        var entries = Regex.Matches(info, @"^\s*\(""([^""]+)"", ""([a-z_]+)"", ""([a-z0-9-]+)"", ""([^""]+)""\),", RegexOptions.Multiline);
         var ids = new HashSet<string>();
         var groups = new HashSet<string>();
 
@@ -88,6 +89,50 @@ public sealed class SiteTests
             "Feedback", "Layout", "Pickers", "Lists", "Motion",
         };
         Assert.Equal(headings.OrderBy(name => name), groups.OrderBy(name => name));
+    }
+
+    [Fact]
+    public void EveryControlCardHasAClearDescriptionAndExample()
+    {
+        var root = Root();
+        var cards = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "ControlCards.razor"));
+        var info = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "SiteInfo.razor"));
+        var cardPattern = new Regex(@"^\s*new\(""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)""", RegexOptions.Multiline);
+        var cardMatches = cardPattern.Matches(cards);
+        var infoMatches = Regex.Matches(info, @"^\s*\(""([^""]+)"", ""([a-z_]+)"", ""([a-z0-9-]+)"", ""([^""]+)""\),", RegexOptions.Multiline);
+
+        Assert.Equal(103, cardMatches.Count);
+        Assert.Equal(infoMatches.Count, cardMatches.Count);
+        for (var i = 0; i < cardMatches.Count; i++)
+        {
+            var card = cardMatches[i];
+            var id = card.Groups[1].Value;
+            var description = card.Groups[3].Value;
+            var code = card.Groups[4].Value;
+
+            Assert.Equal(infoMatches[i].Groups[3].Value, id);
+            Assert.False(string.IsNullOrWhiteSpace(description), id + " has a description.");
+            Assert.EndsWith(".", description);
+            Assert.False(string.IsNullOrWhiteSpace(code), id + " has an example.");
+        }
+    }
+
+    [Fact]
+    public void EveryRazorParameterHasADocComment()
+    {
+        var root = Root();
+        var razor = Path.Combine(root, "MaterialAOTWasm.Web", "Razor");
+        var parameter = new Regex(@"\[Parameter");
+        var documented = new Regex(@"///\s*<summary>.*?</summary>\s*\[Parameter[^\]]*\]\s*public", RegexOptions.Singleline);
+
+        foreach (var file in Directory.GetFiles(razor, "*.razor"))
+        {
+            var text = File.ReadAllText(file);
+            var count = parameter.Matches(text).Count;
+            Assert.True(
+                documented.Matches(text).Count == count,
+                Path.GetFileName(file) + " documents every [Parameter] with an XML summary.");
+        }
     }
 
     [Fact]
@@ -115,6 +160,73 @@ public sealed class SiteTests
 
             Assert.NotEqual(0, code);
             Assert.Contains("does not reference MaterialAOTWasm.Base", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void TheRazorPageGetsTheControlsForIntelliSense()
+    {
+        var root = Root();
+        var folder = Path.Combine(Path.GetTempPath(), "material-intel-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            var props = Path.Combine(root, "MaterialAOTWasm.Web", "buildTransitive", "MaterialAOTWasm.Web.props");
+            var targets = Path.Combine(root, "MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
+            var project =
+                "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
+                "  <PropertyGroup>\n" +
+                "    <TargetFramework>net10.0</TargetFramework>\n" +
+                "    <RootNamespace>Demo</RootNamespace>\n" +
+                "    <MaterialRazorLibrary>true</MaterialRazorLibrary>\n" +
+                "    <MaterialRazorPass>false</MaterialRazorPass>\n" +
+                "  </PropertyGroup>\n" +
+                "  <Import Project=\"" + props + "\" />\n" +
+                "  <Import Project=\"" + targets + "\" />\n" +
+                "</Project>\n";
+
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), project);
+            File.WriteAllText(Path.Combine(folder, "_Imports.razor"), "@using MaterialWasm\n");
+            Directory.CreateDirectory(Path.Combine(folder, "Pages"));
+            File.WriteAllText(Path.Combine(folder, "Pages", "Home.razor"), "<p>Hello</p>\n");
+
+            var (code, output) = Run(
+                "dotnet",
+                "msbuild Demo.csproj -t:MaterialRazorIntelligence -p:DesignTimeBuild=true " +
+                "-getItem:AdditionalFiles -getItem:Analyzer -getItem:ProjectCapability -nologo",
+                folder);
+
+            Assert.True(code == 0, "The intelligence target must run.\n" + output);
+
+            using var json = JsonDocument.Parse(output);
+            var items = json.RootElement.GetProperty("Items");
+            var files = items.GetProperty("AdditionalFiles");
+            var button = files.EnumerateArray().Single(item =>
+                item.TryGetProperty("Link", out var link) && link.GetString() == "Components\\Material\\Button.razor");
+
+            Assert.Equal("Q29tcG9uZW50c1xNYXRlcmlhbFxCdXR0b24ucmF6b3I=", button.GetProperty("TargetPath").GetString());
+
+            // The language server puts an app page in the project only when the
+            // app's .razor files and _Imports.razor are AdditionalFiles.
+            var appFiles = files.EnumerateArray()
+                .Select(item => item.GetProperty("Identity").GetString()!.Replace('\\', '/'))
+                .ToArray();
+            Assert.Contains(appFiles, path => path.EndsWith("/_Imports.razor", StringComparison.Ordinal));
+            Assert.Contains(appFiles, path => path.EndsWith("/Pages/Home.razor", StringComparison.Ordinal));
+
+            // The Razor source generator builds the control declarations.
+            var analyzers = items.GetProperty("Analyzer");
+            Assert.Contains(analyzers.EnumerateArray(), item =>
+                item.GetProperty("Identity").GetString()!.EndsWith("Microsoft.CodeAnalysis.Razor.Compiler.dll", StringComparison.Ordinal));
+
+            var capabilities = items.GetProperty("ProjectCapability");
+            Assert.Contains(capabilities.EnumerateArray(), item =>
+                item.GetProperty("Identity").GetString() == "RazorWithoutSdk");
         }
         finally
         {

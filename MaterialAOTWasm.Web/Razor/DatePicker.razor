@@ -21,8 +21,8 @@
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = "Select date";
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The date the field shows.</summary>
     [Parameter] public DateTime? Value { get; set; }

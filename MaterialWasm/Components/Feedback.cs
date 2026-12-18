@@ -446,14 +446,6 @@ public sealed class CircularProgress
     }
 }
 
-public enum AlertSeverity
-{
-    Info,
-    Success,
-    Warning,
-    Error,
-}
-
 /// <summary>An inline highlighted message.</summary>
 public sealed class Alert
 {
@@ -468,6 +460,17 @@ public sealed class Alert
         text.Add(Dom.Create("strong", "md-alert__title", title));
         text.Add(Dom.Span("md-alert__message", message));
         Root.Add(text);
+    }
+
+    /// <summary>The look of the alert: text, filled or outlined.</summary>
+    public Alert Variant(ButtonVariant variant)
+    {
+        // ButtonVariant has values an alert does not take. They fall back to text.
+        var filled = variant == ButtonVariant.Filled;
+        var outlined = variant == ButtonVariant.Outlined;
+        Root.ToggleClass("md-alert--filled", filled);
+        Root.ToggleClass("md-alert--outlined", outlined);
+        return this;
     }
 
     private static string SeverityClass(AlertSeverity severity) => severity switch
@@ -616,6 +619,19 @@ public sealed class Tooltip
         ControlSizeCss.ApplyDefault(Root);
     }
 
+    /// <summary>Where the tip sits: top, bottom, start or end.</summary>
+    public Tooltip Placement(OverlayPlacement placement)
+    {
+        // OverlayPlacement has values a tooltip does not take. They fall back to top.
+        Root.RemoveClass("md-tooltip--bottom")
+            .RemoveClass("md-tooltip--start")
+            .RemoveClass("md-tooltip--end");
+
+        if (placement is OverlayPlacement.Bottom or OverlayPlacement.Start or OverlayPlacement.End)
+            Root.Class("md-tooltip--" + placement.ToString().ToLowerInvariant());
+        return this;
+    }
+
     public static DomNode Attach(DomNode node, string text) => node.WithTooltip(text);
 
     /// <summary>Sets the size of the control.</summary>
@@ -625,13 +641,6 @@ public sealed class Tooltip
         return this;
     }
 
-}
-
-public enum SkeletonShape
-{
-    Text,
-    Circle,
-    Rect,
 }
 
 /// <summary>A shimmering placeholder shown while real content loads.</summary>
@@ -806,12 +815,6 @@ public sealed class BottomSheet
         return this;
     }
 
-}
-
-public enum SheetSide
-{
-    End,
-    Start,
 }
 
 /// <summary>A modal sheet that slides in from the side edge.</summary>

@@ -47,8 +47,8 @@
     /// <summary>The text above the swatches.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>True keeps the user from a swatch and from the field.</summary>
     [Parameter] public bool Disabled { get; set; }

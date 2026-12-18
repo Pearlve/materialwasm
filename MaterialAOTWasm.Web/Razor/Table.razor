@@ -80,8 +80,8 @@
     /// <summary>The rows of the table, each a list of cell texts.</summary>
     [Parameter] public IReadOnlyList<IReadOnlyList<string>> Rows { get; set; } = Array.Empty<IReadOnlyList<string>>();
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>Turns every header into a button that sorts the rows.</summary>
     [Parameter] public bool Sortable { get; set; }

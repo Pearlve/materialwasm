@@ -17,8 +17,8 @@
     /// <summary>The text of each choice.</summary>
     [Parameter] public IReadOnlyList<string> Labels { get; set; } = Array.Empty<string>();
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The choice chosen, counted from 0.</summary>
     [Parameter] public int Selected { get; set; }

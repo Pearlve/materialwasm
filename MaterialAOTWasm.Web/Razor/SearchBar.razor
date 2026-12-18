@@ -26,8 +26,8 @@
     /// <summary>The hint text in the field.</summary>
     [Parameter] public string Placeholder { get; set; } = "Search";
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>The text in the field.</summary>
     [Parameter] public string? Value { get; set; }
@@ -59,7 +59,7 @@
     /// <summary>Milliseconds to wait after a keystroke before the search reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
-    /// <summary>Any other attribute the element takes.</summary>
+    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

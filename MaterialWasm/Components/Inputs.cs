@@ -4,12 +4,6 @@ using System.Runtime.InteropServices.JavaScript;
 
 namespace MaterialWasm;
 
-public enum FieldVariant
-{
-    Outlined,
-    Filled,
-}
-
 /// <summary>A single-line text field with a floating Material label.</summary>
 public sealed class TextField
 {
@@ -21,7 +15,7 @@ public sealed class TextField
 
     public DomNode Input { get; }
 
-    public TextField(string label, string type = "text", FieldVariant variant = FieldVariant.Outlined, string? supporting = null, string? leadingIcon = null)
+    public TextField(string label, TextFieldType type = TextFieldType.Text, FieldVariant variant = FieldVariant.Outlined, string? supporting = null, string? leadingIcon = null)
     {
         Root = Dom.Create("label", "md-field " + VariantClass(variant));
         ControlSizeCss.ApplyDefault(Root);
@@ -33,12 +27,13 @@ public sealed class TextField
         }
 
         Input = Dom.Create("input", "md-field__input");
-        Input.SetAttr("type", type).SetAttr("placeholder", " ");
+        Input.SetAttr("type", TypeName(type)).SetAttr("placeholder", " ");
         _body.Add(Input);
         _body.Add(Dom.Span("md-field__label", label));
         Root.Add(_body);
 
-        if (type is "date" or "time" or "month" or "datetime-local") Root.Class("md-field--fixed-label");
+        if (type is TextFieldType.Date or TextFieldType.Time or TextFieldType.Month or TextFieldType.DateTimeLocal)
+            Root.Class("md-field--fixed-label");
 
         _hint = supporting ?? string.Empty;
         if (_hint.Length > 0)
@@ -47,6 +42,23 @@ public sealed class TextField
             Root.Add(_support);
         }
     }
+
+    private static string TypeName(TextFieldType type) => type switch
+    {
+        TextFieldType.Email => "email",
+        TextFieldType.Password => "password",
+        TextFieldType.Number => "number",
+        TextFieldType.Search => "search",
+        TextFieldType.Tel => "tel",
+        TextFieldType.Url => "url",
+        TextFieldType.Date => "date",
+        TextFieldType.Time => "time",
+        TextFieldType.Month => "month",
+        TextFieldType.Week => "week",
+        TextFieldType.DateTimeLocal => "datetime-local",
+        TextFieldType.Color => "color",
+        _ => "text",
+    };
 
     public string Value
     {

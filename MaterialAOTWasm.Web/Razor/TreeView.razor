@@ -5,8 +5,8 @@
     /// <summary>Extra classes for the tree, as the C# control takes them.</summary>
     [Parameter] public string Class { get; set; } = string.Empty;
 
-    /// <summary>"small", "normal" or "large". Empty uses the global size.</summary>
-    [Parameter] public string Size { get; set; } = string.Empty;
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
 
     /// <summary>True makes every row shorter, so more of the tree shows.</summary>
     [Parameter] public bool Dense { get; set; }
