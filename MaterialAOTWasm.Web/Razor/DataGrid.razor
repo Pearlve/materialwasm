@@ -164,6 +164,17 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private readonly List<IReadOnlyList<string>> _shown = new();
+
+    // The rows, the filter, the column and the direction the shown list was built
+    // from, so a paint that names them again keeps the list it already has. The
+    // cells copy the rows to catch a row the page edits in place, and the sort
+    // compares once instead of once a paint.
+    private IReadOnlyList<IReadOnlyList<string>>? _shownFrom;
+    private List<IReadOnlyList<string>>? _shownCells;
+    private string _shownQuery = string.Empty;
+    private int _shownSort = -1;
+    private bool _shownAscending = true;
+    private Comparison<IReadOnlyList<string>>? _rowCompare;
     private int _sort = -1;
     private bool _ascending = true;
     private int _page;
@@ -229,10 +240,19 @@
 
     private int Start => (CurrentPage - 1) * RowsPerPage;
 
+    // The page sizes and the page count the choices were built from, so a paint
+    // that names them again keeps the list it already has.
+    private IReadOnlyList<int>? _sizeChoices;
+    private IReadOnlyList<int>? _sizeChoicesFrom;
+    private int _sizeChoicesPage;
+
     private IReadOnlyList<int> SizeChoices
     {
         get
         {
+            if (_sizeChoices is not null && ReferenceEquals(_sizeChoicesFrom, PageSizes) && _sizeChoicesPage == PageSize)
+                return _sizeChoices;
+
             var sizes = new List<int>();
             if (PageSizes is not null)
             {
@@ -253,6 +273,10 @@
 
             if (!sizes.Contains(PageSize)) sizes.Add(PageSize);
             sizes.Sort();
+
+            _sizeChoicesFrom = PageSizes;
+            _sizeChoicesPage = PageSize;
+            _sizeChoices = sizes;
             return sizes;
         }
     }
@@ -276,6 +300,11 @@
     /// <summary>Fills the shown rows from the rows and the filter.</summary>
     private void ShownRows()
     {
+        // The same rows, the same filter, the same column and the same direction
+        // give the same list, so a paint that names them again keeps the rows it
+        // already has instead of filtering and sorting them again.
+        if (ShownBuilt()) return;
+
         _shown.Clear();
         var query = _query.Trim();
 
@@ -286,14 +315,64 @@
 
         if (_sort >= 0)
         {
-            _shown.Sort((left, right) =>
+            var sorter = _rowCompare ??= (left, right) =>
             {
                 var a = _sort < left.Count ? left[_sort] : string.Empty;
                 var b = _sort < right.Count ? right[_sort] : string.Empty;
                 var compare = string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
                 return _ascending ? compare : -compare;
-            });
+            };
+            _shown.Sort(sorter);
         }
+
+        _shownFrom = Rows;
+        _shownQuery = _query;
+        _shownSort = _sort;
+        _shownAscending = _ascending;
+        _shownCells = CopyCells(Rows);
+    }
+
+    /// <summary>True when the shown list matches the rows, the filter, the column and the direction now.</summary>
+    private bool ShownBuilt()
+    {
+        if (_shownFrom is null || !ReferenceEquals(_shownFrom, Rows)) return false;
+        if (_shownQuery != _query) return false;
+        if (_shownSort != _sort) return false;
+        if (_shownAscending != _ascending) return false;
+
+        var cells = _shownCells;
+        if (cells is null || cells.Count != Rows.Count) return false;
+
+        // A cell whose text changed brings a new string, so comparing the
+        // references catches every real change. Equal text under a new reference
+        // only costs one more rebuild, never a wrong list.
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            var row = Rows[i];
+            var built = cells[i];
+            if (row.Count != built.Count) return false;
+
+            for (var c = 0; c < row.Count; c++)
+            {
+                if (!ReferenceEquals(row[c], built[c])) return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>A copy of every row's cells, to tell an edited row from the same one.</summary>
+    private static List<IReadOnlyList<string>> CopyCells(IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        var cells = new List<IReadOnlyList<string>>(rows.Count);
+        foreach (var row in rows)
+        {
+            var copy = new string[row.Count];
+            for (var c = 0; c < row.Count; c++) copy[c] = row[c];
+            cells.Add(copy);
+        }
+
+        return cells;
     }
 
     /// <summary>Sorts by a column, or turns the order round when it is the same one.</summary>

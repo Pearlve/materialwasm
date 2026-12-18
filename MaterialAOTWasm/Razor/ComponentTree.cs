@@ -396,11 +396,22 @@ public sealed class ComponentTree
     /// <summary>Adds one name to the attributes the control captures, and keeps the rest.</summary>
     private static void Capture(ComponentBase instance, PropertyInfo property, string name, object? value)
     {
+        // A control keeps its captured attributes in one dictionary it already
+        // holds, so a paint that only sets a value writes into it instead of
+        // making a new dictionary and copying every pair into it. The control
+        // reads the dictionary itself, so writing into it is the same as giving
+        // it a new one with the same contents.
+        if (property.GetValue(instance) is Dictionary<string, object> current)
+        {
+            current[name] = value!;
+            return;
+        }
+
         var attributes = new Dictionary<string, object>(StringComparer.Ordinal);
 
-        if (property.GetValue(instance) is IReadOnlyDictionary<string, object> current)
+        if (property.GetValue(instance) is IReadOnlyDictionary<string, object> existing)
         {
-            foreach (var pair in current) attributes[pair.Key] = pair.Value;
+            foreach (var pair in existing) attributes[pair.Key] = pair.Value;
         }
 
         attributes[name] = value!;
