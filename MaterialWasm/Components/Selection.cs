@@ -107,6 +107,13 @@ public sealed class RadioGroup
         }
     }
 
+    /// <summary>Vertical stacks the choices; horizontal puts them in one row.</summary>
+    public RadioGroup Direction(StackDirection direction)
+    {
+        Root.ToggleClass("md-radio-group--row", direction == StackDirection.Horizontal);
+        return this;
+    }
+
     public RadioGroup Size(ControlSize size)
     {
         ControlSizeCss.Apply(Root, size);

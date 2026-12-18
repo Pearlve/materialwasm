@@ -975,7 +975,8 @@ internal static class ComponentsSection
         demo.Add(new Checkbox("Send a weekly digest").Root);
         demo.Add(Divider.Create());
         demo.Add(Dom.Span("md-label", "PLAN"));
-        demo.Add(new RadioGroup("plan", new[] { "Starter", "Team", "Enterprise" }, "Team", value => Ui.Notify("Plan set to " + value + ".")).Root);
+        demo.Add(new RadioGroup("plan", new[] { "Starter", "Team", "Enterprise" }, "Team", value => Ui.Notify("Plan set to " + value + "."))
+            .Direction(StackDirection.Horizontal).Root);
         demo.Add(Divider.Create());
         demo.Add(new Switch("Compact density", false, on => Ui.Notify(on ? "Compact density on." : "Compact density off.")).Root);
         demo.Add(new Slider("Corner radius", 0, 28, 16, null, "px").Root);

@@ -737,10 +737,12 @@ page.Add(pop.Root);"),
 page.Add(save.Root);"),
 
         new Entry("radio-group", "check_circle", "Radio group",
-            "One choice out of a short list.",
-            () => new RadioGroup("plan", new[] { "Starter", "Team", "Enterprise" }, "Team").Root,
+            "One choice out of a short list, in a row or a column.",
+            () => new RadioGroup("plan", new[] { "Starter", "Team", "Enterprise" }, "Team")
+                .Direction(StackDirection.Horizontal).Root,
             @"var plan = new RadioGroup(
     ""plan"", new[] { ""Starter"", ""Team"", ""Enterprise"" }, ""Team"");
+plan.Direction(StackDirection.Horizontal);
 page.Add(plan.Root);"),
 
         new Entry("range-slider", "tune", "Range slider",

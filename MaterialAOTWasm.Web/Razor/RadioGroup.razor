@@ -22,6 +22,9 @@
     /// <summary>The name the radio inputs share.</summary>
     [Parameter] public string Name { get; set; } = string.Empty;
 
+    /// <summary>The direction of the choices.</summary>
+    [Parameter] public StackDirection Direction { get; set; } = StackDirection.Vertical;
+
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
 
@@ -59,6 +62,7 @@
         get
         {
             var css = "md-radio-group" + MaterialControl.SizeCss(Size);
+            if (Direction == StackDirection.Horizontal) css += " md-radio-group--row";
             if (HasError) css += " md-field--error";
             return css;
         }

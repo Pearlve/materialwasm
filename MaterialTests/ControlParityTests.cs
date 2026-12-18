@@ -194,6 +194,23 @@ public sealed class ControlParityTests
     }
 
     [Fact]
+    public void ARadioGroupTakesADirection()
+    {
+        var group = new RadioGroup("plan", new[] { "Free", "Team" });
+        var root = Element(group.Root);
+
+        Assert.False(root.HasClass("md-radio-group--row"));
+
+        group.Direction(StackDirection.Horizontal);
+
+        Assert.True(root.HasClass("md-radio-group--row"));
+
+        group.Direction(StackDirection.Vertical);
+
+        Assert.False(root.HasClass("md-radio-group--row"));
+    }
+
+    [Fact]
     public void AChartDrawsItsNumbersAndDrawsAgain()
     {
         var chart = new Chart(12, 18, 9).Variant(ChartVariant.Bar).Height(120);

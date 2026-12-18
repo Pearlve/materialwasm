@@ -786,7 +786,9 @@ page.Add(new RadioGroup("plan", new[] { "Free", "Team", "Business" }, "Team",
                         plan => Aot.Log("plan: " + plan)).Root);
 ```
 
-Members: `Size`.
+Members: `Direction`, `Size`. `Direction(StackDirection.Horizontal)` puts the
+choices in one row; `StackDirection.Vertical` (the default) stacks them in one
+column.
 
 ### Switch
 
