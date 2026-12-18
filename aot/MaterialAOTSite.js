@@ -4885,10 +4885,12 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       // A pointer outside the open dialog landed on the backdrop, which the browser
       // reports as the page behind it.
       document.addEventListener("pointerdown", function (event) {
-        var list = document.querySelectorAll("dialog.md-dialog[open]");
+        // Only a markup dialog answers this listener. A C# dialog or a static
+        // open example keeps open there without data-open and must not hide the
+        // markup dialog that really is on top.
+        var list = document.querySelectorAll("dialog.md-dialog[data-open][open]");
         if (list.length === 0) return;
         var dialog = list[list.length - 1];
-        if (!dialog.hasAttribute("data-open")) return;
         // The browser reports a click on the backdrop as a click on the dialog box
         // itself, so only a child of the box is a click inside the dialog.
         if (event.target !== dialog && dialog.contains(event.target)) return;
@@ -6362,8 +6364,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1216903;
-var ___stop_em_js = Module['___stop_em_js'] = 1219922;
+var ___start_em_js = Module['___start_em_js'] = 1216911;
+var ___stop_em_js = Module['___stop_em_js'] = 1219930;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

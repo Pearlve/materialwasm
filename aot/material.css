@@ -3304,7 +3304,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-scheduler__nav--previous { margin-inline-start: -4px; }
 .md-scheduler__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
   gap: 12px;
   align-items: start;
 }
@@ -3325,6 +3325,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   background: var(--md-surface);
 }
 .md-scheduler__cell--blank { border-color: transparent; background: transparent; }
+.md-scheduler__cell--out { display: none; }
 .md-scheduler__cell--selected { border-color: var(--md-primary); box-shadow: inset 0 0 0 1px var(--md-primary); }
 .md-scheduler__date-row { display: flex; justify-content: flex-end; }
 .md-scheduler__day {
@@ -3365,7 +3366,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 .md-scheduler__event:hover { background: color-mix(in srgb, var(--md-secondary-container) 84%, var(--md-primary)); }
 .md-scheduler__event-time { font-size: 10px; opacity: 0.8; }
-.md-scheduler__event-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-scheduler__event-title { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .md-scheduler__panel {
   display: flex;
   flex-direction: column;
@@ -3399,8 +3400,10 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-scheduler__agenda-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .md-scheduler__agenda-name { font-size: 13px; font-weight: 600; }
 .md-scheduler__agenda-details { color: var(--md-on-surface-variant); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.md-scheduler__editor { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--md-outline-variant); }
-.md-scheduler__editor-title { margin: 0; font-size: 14px; font-weight: 600; }
+.md-scheduler__dialog { width: min(460px, calc(100vw - 32px)); }
+.md-scheduler__dialog .md-dialog__body { color: inherit; }
+.md-scheduler__dialog .md-scheduler__fields { gap: 12px; margin-top: 4px; }
+.md-scheduler__delete { margin-inline-end: auto; }
 .md-scheduler__fields { display: flex; flex-direction: column; gap: 8px; }
 .md-scheduler__field { display: flex; flex-direction: column; gap: 4px; }
 .md-scheduler__label { color: var(--md-on-surface-variant); font-size: 12px; }
@@ -3417,8 +3420,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 .md-scheduler__input:focus { outline: 2px solid var(--md-primary); outline-offset: -1px; border-color: var(--md-primary); }
 textarea.md-scheduler__input { resize: vertical; }
-.md-scheduler__error { margin: 0; color: var(--md-error); font-size: 12px; }
-.md-scheduler__editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.md-scheduler__error { margin: 10px 0 0; color: var(--md-error); font-size: 12px; }
 
 @media (max-width: 900px) {
   .md-scheduler__body { grid-template-columns: minmax(0, 1fr); }
