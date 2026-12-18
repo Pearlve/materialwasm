@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace MaterialWasm;
 
@@ -180,9 +181,9 @@ public sealed class Slider
 
         Input = Dom.Create("input", "md-slider");
         Input.SetAttr("type", "range")
-            .SetAttr("min", min.ToString())
-            .SetAttr("max", max.ToString())
-            .SetAttr("value", value.ToString())
+            .SetAttr("min", Numbers.Digits(min))
+            .SetAttr("max", Numbers.Digits(max))
+            .SetAttr("value", Numbers.Digits(value))
             .Style("--md-slider-fill", Percent(value, min, max));
 
         Root.Add(head);
@@ -225,7 +226,7 @@ public sealed class Slider
     public void SetValue(int value)
     {
         var clamped = Math.Clamp(value, _min, _max);
-        Input.Value = clamped.ToString();
+        Input.Value = Numbers.Digits(clamped);
         _output.SetText(clamped + _suffix);
         Input.Style("--md-slider-fill", Percent(clamped, _min, _max));
     }
@@ -246,7 +247,9 @@ public sealed class Slider
     {
         if (max <= min) return "0%";
         var percent = (value - min) * 100.0 / (max - min);
-        return Math.Clamp(percent, 0, 100).ToString("0.#") + "%";
+        // The fill is read by CSS, so the decimal point stays a dot and not
+        // the comma of a culture.
+        return Math.Clamp(percent, 0, 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
     }
 }
 

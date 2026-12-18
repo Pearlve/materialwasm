@@ -428,8 +428,8 @@ public sealed class LinearProgress
     public void Set(int value)
     {
         var clamped = Math.Clamp(value, 0, 100);
-        _bar.Style("width", clamped + "%");
-        Root.Aria("valuenow", clamped.ToString());
+        _bar.Style("width", Numbers.Digits(clamped) + "%");
+        Root.Aria("valuenow", Numbers.Digits(clamped));
     }
 }
 

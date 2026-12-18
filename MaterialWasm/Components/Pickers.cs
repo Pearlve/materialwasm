@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace MaterialWasm;
 
@@ -126,8 +127,8 @@ public sealed class DatePicker
 
     private void Render()
     {
-        _title.SetText(MonthNames[_month.Month - 1] + " " + _month.Year);
-        _value.SetText(_selected is null ? "No date selected" : _selected.Value.ToString("ddd, MMM d"));
+        _title.SetText(MonthNames[_month.Month - 1] + " " + Numbers.Digits(_month.Year));
+        _value.SetText(_selected is null ? "No date selected" : _selected.Value.ToString("ddd, MMM d", CultureInfo.InvariantCulture));
 
         var offset = CalendarMath.MondayOffset(_month);
         var days = DateTime.DaysInMonth(_month.Year, _month.Month);
@@ -140,7 +141,7 @@ public sealed class DatePicker
             _cellDay[i] = valid ? day : 0;
 
             var cell = _cells[i];
-            cell.SetText(valid ? day.ToString() : string.Empty);
+            cell.SetText(valid ? Numbers.Digits(day) : string.Empty);
             cell.SetDisabled(!valid);
             cell.ToggleClass("md-datepicker__day--empty", !valid);
 
@@ -150,7 +151,7 @@ public sealed class DatePicker
             var picked = _selected is not null && date == _selected.Value;
             cell.ToggleClass("md-datepicker__day--today", date == today);
             cell.ToggleClass("md-datepicker__day--selected", picked);
-            cell.Aria("label", date.ToString("d MMMM yyyy"));
+            cell.Aria("label", date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture));
             cell.Aria("pressed", picked ? "true" : "false");
         }
     }
@@ -221,7 +222,7 @@ public sealed class TimePicker
         for (var i = 0; i < 12; i++)
         {
             var index = i;
-            var hourButton = Number(index == 0 ? "12" : i.ToString(), index);
+            var hourButton = Number(index == 0 ? "12" : Numbers.Digits(i), index);
             hourButton.On("click", () =>
             {
                 var hour12 = index == 0 ? 12 : index;
@@ -231,7 +232,7 @@ public sealed class TimePicker
             _hourButtons[i] = hourButton;
             hours.Add(hourButton);
 
-            var minuteButton = Number((i * 5).ToString("00"), i);
+            var minuteButton = Number(Two(i * 5), i);
             minuteButton.On("click", () =>
             {
                 _minute = index * 5;
@@ -285,8 +286,8 @@ public sealed class TimePicker
         var hour12 = _hour % 12;
         if (hour12 == 0) hour12 = 12;
 
-        _hourLabel.SetText(hour12.ToString("00"));
-        _minuteLabel.SetText(_minute.ToString("00"));
+        _hourLabel.SetText(Two(hour12));
+        _minuteLabel.SetText(Two(_minute));
         _hourLabel.ToggleClass("md-clock__part--active", !_minuteStage);
         _minuteLabel.ToggleClass("md-clock__part--active", _minuteStage);
         _am.ToggleClass("md-clock__period-button--active", _hour < 12);
@@ -302,8 +303,12 @@ public sealed class TimePicker
         }
 
         var angle = (_minuteStage ? minuteIndex : hourIndex) * 30;
-        _hand.Style("transform", "rotate(" + angle + "deg)");
+        _hand.Style("transform", "rotate(" + Numbers.Digits(angle) + "deg)");
     }
+
+    /// <summary>An hour or a minute as two digits, as the clock reads it.</summary>
+    private static string Two(int value) =>
+        value < 10 ? "0" + Numbers.Digits(value) : Numbers.Digits(value);
 }
 
 /// <summary>
