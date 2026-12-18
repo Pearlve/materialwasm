@@ -676,6 +676,35 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void ARepaintOfTheSameNumbersDoesNoWorkOnThePlot()
+    {
+        var page = new Charted();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var plot = FindByClass(host, "md-chart__plot");
+        Assert.NotNull(plot);
+
+        // The writes the plot took when it first drew, and the picture it holds.
+        var writes = plot!.Writes;
+        var picture = plot!.Children[0];
+        var pictureWrites = picture.Writes;
+        var pictureHtml = picture.Html;
+
+        page.Ping();
+
+        // The repaint names the same numbers, so the control skips the rebuild of
+        // the picture and the renderer skips the writes that name what is already
+        // there: the plot takes no new write, and the picture stays as it was.
+        Assert.Equal(writes, plot!.Writes);
+        Assert.Same(picture, plot!.Children[0]);
+        Assert.Equal(pictureWrites, picture.Writes);
+        Assert.Equal(pictureHtml, picture.Html);
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -1376,6 +1405,9 @@ public sealed class FrameRendererTests
     /// <summary>A page with a chart of numbers.</summary>
     private sealed class Charted : ComponentBase
     {
+        /// <summary>Paints the page again, naming the same numbers.</summary>
+        public void Ping() => StateHasChanged();
+
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenComponent<Chart>(0);

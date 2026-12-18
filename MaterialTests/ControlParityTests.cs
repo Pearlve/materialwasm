@@ -219,6 +219,33 @@ public sealed class ControlParityTests
     }
 
     [Fact]
+    public void AnUnchangedChartSettingDoesNoDomWork()
+    {
+        // The first Variant changed line to bar, so the picture was drawn once.
+        var chart = new Chart(12, 18, 9).Variant("bar");
+        var plot = Element(chart.Plot);
+        var writes = plot.Writes;
+
+        // The same variant, the same height, the same colour and the same grid
+        // leave the picture alone, and the same numbers draw the same picture.
+        chart.Variant("bar");
+        chart.Height(160);
+        chart.Color(string.Empty);
+        chart.ShowGrid(true);
+        chart.SetValues(new[] { 12d, 18d, 9d });
+
+        Assert.Equal(writes, plot.Writes);
+
+        // A setting that changes draws again, and AddValue always draws again.
+        chart.Height(200);
+        Assert.True(plot.Writes > writes);
+
+        writes = plot.Writes;
+        chart.AddValue(5);
+        Assert.True(plot.Writes > writes);
+    }
+
+    [Fact]
     public void ATabsPairTheirIdsToTheirPanels()
     {
         var tabs = new Tabs(new[] { "One", "Two" }, new[] { Dom.Div("md-text"), Dom.Div("md-text") });

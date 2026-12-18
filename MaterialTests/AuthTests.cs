@@ -227,6 +227,28 @@ public sealed class AuthTests
     }
 
     [Fact]
+    public void ADisposedViewLetsGoOfTheListenerAndThePage()
+    {
+        var panel = Dom.Div("md-panel");
+        var view = new AuthorizeView().Add(panel);
+
+        Session.SignIn(new User("Ada", "u1", new[] { "Admin" }));
+        Assert.True(view.Allowed);
+
+        view.Dispose();
+
+        // The root left the page, and the part it showed went with it.
+        Assert.True(Element(view.Root).Removed);
+        Assert.Null(Element(panel).Parent);
+
+        // A sign-out after Dispose does not reach the view, so it keeps what it
+        // showed; a view still listening would have gone back to the guest.
+        Session.SignOut();
+        Assert.True(view.Allowed);
+        Assert.True(Element(view.Root).Removed);
+    }
+
+    [Fact]
     public void TheGateShowsTheLoginCardToAGuestAndThePageAfterSignIn()
     {
         DomBackend.Answer = call => call.Url.EndsWith("/auth/login", StringComparison.Ordinal)
@@ -276,6 +298,28 @@ public sealed class AuthTests
         gate.Remove();
         Session.SignIn(new User("Grace", "u2", new[] { "Admin" }));
         Assert.False(gate.Open);
+    }
+
+    [Fact]
+    public void ADisposedGateLetsGoOfTheListenerAndThePage()
+    {
+        var page = Dom.Div("md-page");
+        var gate = new PageGate().Add(page);
+
+        Session.SignIn(new User("Ada", "u1", new[] { "Admin" }));
+        Assert.True(gate.Open);
+
+        gate.Dispose();
+
+        // The root left the page, and the page it showed went with it.
+        Assert.True(Element(gate.Root).Removed);
+        Assert.Null(Element(page).Parent);
+
+        // A sign-out after Dispose does not reach the gate, so it keeps its
+        // state; a gate still listening would have closed and shown the card.
+        Session.SignOut();
+        Assert.True(gate.Open);
+        Assert.True(Element(gate.Root).Removed);
     }
 
     [Fact]
