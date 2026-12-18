@@ -29,7 +29,7 @@
 @code {
     private int _low;
     private int _high;
-    private string? _lastError;
+    private readonly MaterialControl.ErrorReporter _error = new();
 
     /// <summary>The text above the slider.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
@@ -80,11 +80,7 @@
             _high = swap;
         }
 
-        if (!string.Equals(_lastError, Error, StringComparison.Ordinal))
-        {
-            _lastError = Error;
-            if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
-        }
+        _error.Report(Error, ErrorChanged);
     }
 
     private bool HasError => !string.IsNullOrEmpty(Error);

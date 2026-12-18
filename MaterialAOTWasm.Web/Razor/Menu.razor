@@ -7,7 +7,9 @@
 </div>
 
 @code {
-    /// <summary>The button or link that opens the menu.</summary>
+    /// <summary>The button or link that opens the menu. The control cannot mark
+    /// the trigger, so the page gives it <c>aria-haspopup="menu"</c> and
+    /// <c>aria-expanded="@Open"</c>, and a reader hears whether the menu is open.</summary>
     [Parameter] public RenderFragment? Trigger { get; set; }
 
     /// <summary>The items: one button with <c>md-menu__item</c> for each.</summary>

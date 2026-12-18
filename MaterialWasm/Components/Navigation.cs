@@ -51,6 +51,8 @@ public sealed class Tabs
 {
     private readonly DomNode[] _tabs;
     private readonly DomNode[] _panels;
+    private readonly string _prefix;
+    private static int _instances;
     private int _selected;
     private Action<int>? _onSelect;
 
@@ -65,12 +67,17 @@ public sealed class Tabs
         var panels = Dom.Div("md-tabs__panels");
         _tabs = new DomNode[labels.Length];
         _panels = new DomNode[labels.Length];
+        // Each tab bar gets its own id prefix, so two bars on a page pair
+        // their tabs to their panels and never to each other.
+        _prefix = "md-tabs-" + Numbers.Digits(++_instances);
 
         for (var i = 0; i < labels.Length; i++)
         {
             var index = i;
             var tab = Dom.Create("button", "md-tab");
             tab.SetAttr("type", "button").SetAttr("role", "tab");
+            tab.Id(_prefix + "tab-" + i);
+            tab.SetAttr("aria-controls", _prefix + "panel-" + i);
             tab.Add(Dom.Span("md-tab__label", labels[i]));
             tab.On("click", () => Select(index));
             _tabs[i] = tab;
@@ -78,6 +85,8 @@ public sealed class Tabs
 
             var panel = Dom.Div("md-tab-panel");
             panel.SetAttr("role", "tabpanel");
+            panel.Id(_prefix + "panel-" + i);
+            panel.SetAttr("aria-labelledby", _prefix + "tab-" + i);
             panel.Add(contents[i]);
             _panels[i] = panel;
             panels.Add(panel);

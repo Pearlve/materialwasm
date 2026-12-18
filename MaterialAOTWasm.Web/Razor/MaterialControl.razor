@@ -9,6 +9,43 @@
     /// <param name="size">"small", "normal", "large" or empty for the global size.</param>
     public static string SizeCss(string? size) => MaterialSize.Css(size);
 
+    /// <summary>A name unique on the page, for the id of a part of a control,
+    /// such as the tab of a tab bar and the panel it shows.</summary>
+    /// <param name="prefix">The start of the name, such as "md-tabs-".</param>
+    public static string UniqueName(string prefix) => prefix + System.Threading.Interlocked.Increment(ref _names);
+
+    private static int _names;
+
+    /// <summary>The error text of a control, reported to the page once per change.
+    /// A control holds one of these, so the page hears each new error text and a
+    /// text the page gives again is not news.</summary>
+    public sealed class ErrorReporter
+    {
+        private string? _last;
+
+        /// <summary>Reports the error text when it changed, with the new text.</summary>
+        public void Report(string? error, EventCallback<string?> changed)
+        {
+            if (string.Equals(_last, error, StringComparison.Ordinal)) return;
+            _last = error;
+            if (changed.HasDelegate) _ = changed.InvokeAsync(error);
+        }
+    }
+
+    /// <summary>The destination a navigation holds as chosen. The choice the
+    /// user made wins, and the Active flag of the page answers before any
+    /// choice, as each navigation does.</summary>
+    public sealed class Destination
+    {
+        private string? _chosen;
+
+        /// <summary>True when the destination is the chosen one, or the page marks it.</summary>
+        public bool IsActive(string targetId, bool active) => _chosen is not null ? _chosen == targetId : active;
+
+        /// <summary>Holds the destination the user chose.</summary>
+        public void Choose(string targetId) => _chosen = targetId;
+    }
+
     /// <summary>
     /// The rules of a form, one set for each field. A rule gives the message of a
     /// broken value, or null when the value is good. A rule is a lambda, or a data

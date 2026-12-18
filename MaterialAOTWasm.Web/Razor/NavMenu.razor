@@ -90,7 +90,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string? _selected;
+    private readonly MaterialControl.Destination _destination = new();
     private readonly List<string> _open = new();
     private readonly List<string> _closed = new();
 
@@ -100,8 +100,7 @@
     private string ItemCss(NavMenuLink item) =>
         IsActive(item) ? "md-navmenu__item md-navmenu__item--active" : "md-navmenu__item";
 
-    private bool IsActive(NavMenuLink item) =>
-        _selected is not null ? _selected == item.TargetId : item.Active;
+    private bool IsActive(NavMenuLink item) => _destination.IsActive(item.TargetId, item.Active);
 
     private string GroupCss(NavMenuGroup group) =>
         IsGroupOpen(group) ? "md-navmenu__group" : "md-navmenu__group md-navmenu__group--closed";
@@ -124,7 +123,7 @@
 
     private void Select(string targetId)
     {
-        _selected = targetId;
+        _destination.Choose(targetId);
         OnSelect.InvokeAsync(targetId);
     }
 }

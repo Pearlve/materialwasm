@@ -56,7 +56,7 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string? _lastError;
+    private readonly MaterialControl.ErrorReporter _error = new();
 
     private bool HasError => !string.IsNullOrEmpty(Error);
 
@@ -70,12 +70,7 @@
         }
     }
 
-    protected override void OnParametersSet()
-    {
-        if (string.Equals(_lastError, Error, StringComparison.Ordinal)) return;
-        _lastError = Error;
-        if (ErrorChanged.HasDelegate) _ = ErrorChanged.InvokeAsync(Error);
-    }
+    protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 
     private string[] Palette => Colors ?? Defaults;
 

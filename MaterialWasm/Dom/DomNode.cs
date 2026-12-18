@@ -13,6 +13,9 @@ public sealed class DomNode : IDisposable
     // thousand nodes then holds a few hundred lists and not a few thousand.
     private List<IDisposable>? _subscriptions;
 
+    // Ids for the hidden description a tooltip keeps for a reader.
+    private static int _descriptions;
+
     private List<IDisposable> Subscriptions => _subscriptions ??= new List<IDisposable>();
 
     /// <summary>The element in the page. Its type belongs to the build's back end.</summary>
@@ -225,7 +228,40 @@ public sealed class DomNode : IDisposable
     public DomNode WithTooltip(string text)
     {
         Class("md-tooltip");
-        return SetAttr("data-tooltip", text);
+        SetAttr("data-tooltip", text);
+
+        // The text of the tip, kept for a reader through aria-describedby. It
+        // stays out of sight, and each tip gets its own id. The span carries no
+        // class, as the .razor control's description span does.
+        if (!string.IsNullOrEmpty(text))
+        {
+            var id = "md-tooltip-desc-" + Digits(++_descriptions);
+            var description = Dom.Span(string.Empty);
+            description.Id(id);
+            description.SetAttr("hidden", "hidden");
+            description.SetText(text);
+            Add(description);
+            SetAttr("aria-describedby", id);
+        }
+
+        return this;
+    }
+
+    // The digits of a small counter. The Dom layer compiles into projects that
+    // hold no number code, so it writes the digits itself, as Numbers.Digits
+    // does, without pulling in the formatting of the runtime.
+    private static string Digits(long value)
+    {
+        if (value == 0) return "0";
+
+        Span<char> buffer = stackalloc char[20];
+        var index = buffer.Length;
+        while (value > 0 && index > 0)
+        {
+            buffer[--index] = (char)('0' + (int)(value % 10));
+            value /= 10;
+        }
+        return new string(buffer[index..]);
     }
 
     public void Dispose()

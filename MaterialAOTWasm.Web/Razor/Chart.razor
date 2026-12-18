@@ -56,7 +56,26 @@
 
     private string PlotStyle => "height: " + (Height > 0 ? Height : 160).ToString() + "px";
 
-    private string AriaLabel => Label.Length > 0 ? Label : "Chart";
+    /// <summary>The name a reader hears: the label, and the numbers the picture
+    /// draws, so a reader that cannot see the picture hears the data itself.</summary>
+    private string AriaLabel
+    {
+        get
+        {
+            var name = Label.Length > 0 ? Label : "Chart";
+            var values = Values;
+            if (values is null || values.Count == 0) return name;
+
+            var text = new StringBuilder();
+            for (var i = 0; i < values.Count; i++)
+            {
+                if (i > 0) text.Append(", ");
+                text.Append(Clean(values[i]).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            return name + ". Values: " + text.ToString();
+        }
+    }
 
     protected override void OnParametersSet() => Build();
 

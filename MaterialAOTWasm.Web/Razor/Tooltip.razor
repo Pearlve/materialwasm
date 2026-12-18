@@ -1,5 +1,14 @@
 @* A tip on hover and on focus, as markup you own. *@
-<span class="@Css" data-tooltip="@(Disabled ? null : Text)" style="@Style" @attributes="Attributes">@ChildContent</span>
+<span class="@Css" data-tooltip="@(Disabled ? null : Text)" style="@Style"
+      aria-describedby="@(Described ? _descriptionId : null)" @attributes="Attributes">
+    @* The text of the tip, kept for a reader through aria-describedby. It stays
+       out of sight, so the content keeps its own name. *@
+    @if (Described)
+    {
+        <span id="@_descriptionId" hidden="hidden">@Text</span>
+    }
+    @ChildContent
+</span>
 
 @code {
     /// <summary>The text of the tip.</summary>
@@ -41,4 +50,11 @@
 
     /// <summary>The wait goes to the stylesheet, which holds it for the tip.</summary>
     private string Style => Delay > 0 ? "--md-tooltip-delay: " + Delay.ToString() + "ms" : string.Empty;
+
+    /// <summary>The name of this tip's description, unique on the page.</summary>
+    private readonly string _descriptionId = MaterialControl.UniqueName("md-tooltip-");
+
+    /// <summary>True when the tip has text and is not kept away, so the page can
+    /// read the text as the description of the content.</summary>
+    private bool Described => !Disabled && !string.IsNullOrEmpty(Text);
 }

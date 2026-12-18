@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace MaterialWasm;
@@ -15,6 +16,7 @@ public sealed class Chart
     private readonly List<double> _values = new();
     private DomNode? _label;
     private readonly DomNode _plot;
+    private string _name = string.Empty;
     private string _variant = "line";
     private string _color = string.Empty;
     private bool _showGrid = true;
@@ -35,7 +37,6 @@ public sealed class Chart
         ControlSizeCss.ApplyDefault(Root);
         _plot = Dom.Div("md-chart__plot");
         _plot.Role("img");
-        _plot.Aria("label", "Chart");
 
         Root.Add(_plot);
 
@@ -45,6 +46,7 @@ public sealed class Chart
         }
 
         Draw();
+        UpdateAriaLabel();
     }
 
     public Chart(IEnumerable<double> values) : this()
@@ -62,6 +64,7 @@ public sealed class Chart
         }
 
         Draw();
+        UpdateAriaLabel();
         return this;
     }
 
@@ -70,6 +73,7 @@ public sealed class Chart
     {
         _values.Add(value);
         Draw();
+        UpdateAriaLabel();
         return this;
     }
 
@@ -102,7 +106,8 @@ public sealed class Chart
         {
             _label?.Remove();
             _label = null;
-            _plot.Aria("label", "Chart");
+            _name = string.Empty;
+            UpdateAriaLabel();
             return this;
         }
 
@@ -113,7 +118,8 @@ public sealed class Chart
         }
 
         _label.SetText(value);
-        _plot.Aria("label", value);
+        _name = value;
+        UpdateAriaLabel();
         return this;
     }
 
@@ -143,6 +149,28 @@ public sealed class Chart
     public Chart Small() => Size(ControlSize.Small);
 
     public Chart Large() => Size(ControlSize.Large);
+
+    /// <summary>The accessible name of the picture: the label, and the numbers.</summary>
+    private void UpdateAriaLabel()
+    {
+        var name = _name.Length > 0 ? _name : "Chart";
+        var values = ValuesText();
+        _plot.Aria("label", values.Length == 0 ? name : name + ". Values: " + values);
+    }
+
+    /// <summary>The numbers as compact text, for the accessible name.</summary>
+    private string ValuesText()
+    {
+        if (_values.Count == 0) return string.Empty;
+
+        var text = new StringBuilder();
+        for (var i = 0; i < _values.Count; i++)
+        {
+            if (i > 0) text.Append(", ");
+            text.Append(Clean(_values[i]).ToString("0.#", CultureInfo.InvariantCulture));
+        }
+        return text.ToString();
+    }
 
     /// <summary>Writes the picture from the numbers, the variant and the colour.</summary>
     private void Draw()

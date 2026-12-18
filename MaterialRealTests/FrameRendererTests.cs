@@ -623,6 +623,59 @@ public sealed class FrameRendererTests
         renderer.Unmount();
     }
 
+    [Fact]
+    public void ATabsPairTheirIdsToTheirPanels()
+    {
+        var page = new Tabbed();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        // The bar and the panels hold their own place; a whitespace node sits
+        // between them, so a test reaches them by their class, not by index.
+        var bar = FindByClass(host, "md-tabs__bar")!;
+        var panels = FindByClass(host, "md-tabs__panels")!;
+
+        // Each tab points at its panel, and each panel names its tab.
+        Assert.Equal(panels.Children[0].Attributes["id"], bar.Children[0].Attributes["aria-controls"]);
+        Assert.Equal(bar.Children[0].Attributes["id"], panels.Children[0].Attributes["aria-labelledby"]);
+        Assert.Equal(panels.Children[1].Attributes["id"], bar.Children[1].Attributes["aria-controls"]);
+        Assert.Equal(bar.Children[1].Attributes["id"], panels.Children[1].Attributes["aria-labelledby"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void ATooltipKeepsItsTextForAReader()
+    {
+        var page = new Toptip();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var wrap = host.Children[0];
+        var description = wrap.Children[0];
+
+        // The text of the tip lives in the description, as the renderer keeps it.
+        Assert.Equal("More", TextOf(description));
+        Assert.Equal("hidden", description.Attributes["hidden"]);
+        Assert.Equal(description.Attributes["id"], wrap.Attributes["aria-describedby"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void AChartNamesItsNumbersToAReader()
+    {
+        var page = new Charted();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var plot = FindByClass(host, "md-chart__plot");
+        Assert.NotNull(plot);
+        Assert.Equal("Requests. Values: 12, 18, 9", plot!.Attributes["aria-label"]);
+
+        renderer.Unmount();
+    }
+
     private static FrameRenderer Mount(ComponentBase page)
     {
         DomBackend.Created.Clear();
@@ -655,6 +708,20 @@ public sealed class FrameRendererTests
         foreach (var child in root.Children)
         {
             var found = Find(child, tag);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
+    /// <summary>The first element with one class, so a test can reach a plot.</summary>
+    private static FakeElement? FindByClass(FakeElement root, string css)
+    {
+        if (root.HasClass(css)) return root;
+
+        foreach (var child in root.Children)
+        {
+            var found = FindByClass(child, css);
             if (found is not null) return found;
         }
 
@@ -1285,6 +1352,35 @@ public sealed class FrameRendererTests
             builder.AddComponentParameter(1, "Label", "Color");
             builder.AddComponentParameter(2, "Options", new string[] { "Red", "Green" });
             builder.AddComponentParameter(3, "Selected", "Red");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a tip over a button.</summary>
+    private sealed class Toptip : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tooltip>(0);
+            builder.AddComponentParameter(1, "Text", "More");
+            builder.AddComponentParameter(2, "ChildContent", (RenderFragment)(inner =>
+            {
+                inner.OpenElement(0, "button");
+                inner.AddContent(1, "Info");
+                inner.CloseElement();
+            }));
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a chart of numbers.</summary>
+    private sealed class Charted : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Chart>(0);
+            builder.AddComponentParameter(1, "Values", new double[] { 12, 18, 9 });
+            builder.AddComponentParameter(2, "Label", "Requests");
             builder.CloseComponent();
         }
     }

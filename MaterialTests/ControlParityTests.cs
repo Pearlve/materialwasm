@@ -210,12 +210,39 @@ public sealed class ControlParityTests
         Assert.Equal(2, root.Children.Count);
         Assert.True(root.Children[0].HasClass("md-chart__label"));
         Assert.Equal("Requests", root.Children[0].Text);
-        Assert.Equal("Requests", plot.Attributes["aria-label"]);
+        Assert.Equal("Requests. Values: 1, 2", plot.Attributes["aria-label"]);
 
         chart.Label(string.Empty);
 
         Assert.Single(root.Children);
-        Assert.Equal("Chart", plot.Attributes["aria-label"]);
+        Assert.Equal("Chart. Values: 1, 2", plot.Attributes["aria-label"]);
+    }
+
+    [Fact]
+    public void ATabsPairTheirIdsToTheirPanels()
+    {
+        var tabs = new Tabs(new[] { "One", "Two" }, new[] { Dom.Div("md-text"), Dom.Div("md-text") });
+        var root = Element(tabs.Root);
+        var bar = root.Children[0];
+        var panels = root.Children[1];
+
+        // Each tab points at its panel, and each panel names its tab.
+        Assert.Equal(panels.Children[0].Attributes["id"], bar.Children[0].Attributes["aria-controls"]);
+        Assert.Equal(bar.Children[0].Attributes["id"], panels.Children[0].Attributes["aria-labelledby"]);
+        Assert.Equal(panels.Children[1].Attributes["id"], bar.Children[1].Attributes["aria-controls"]);
+        Assert.Equal(bar.Children[1].Attributes["id"], panels.Children[1].Attributes["aria-labelledby"]);
+    }
+
+    [Fact]
+    public void ATooltipKeepsItsTextForAReader()
+    {
+        var tooltip = new Tooltip(Dom.Div("md-text"), "More");
+        var root = Element(tooltip.Root);
+        var description = root.Children[0];
+
+        Assert.Equal("More", description.Text);
+        Assert.Equal("hidden", description.Attributes["hidden"]);
+        Assert.Equal(description.Attributes["id"], root.Attributes["aria-describedby"]);
     }
 
     [Fact]

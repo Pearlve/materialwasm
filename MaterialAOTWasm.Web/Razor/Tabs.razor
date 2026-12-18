@@ -7,6 +7,8 @@
             <button class="@(IsActive(index) ? "md-tab md-tab--active" : "md-tab")"
                     type="button"
                     role="tab"
+                    id="@TabId(index)"
+                    aria-controls="@PanelId(index)"
                     aria-selected="@(IsActive(index) ? "true" : "false")"
                     @onclick="e => Select(index)">
                 <span class="md-tab__label">@Labels[index]</span>
@@ -17,7 +19,8 @@
         @for (var i = 0; i < Panels.Count; i++)
         {
             var index = i;
-            <div class="@(IsActive(index) ? "md-tab-panel md-tab-panel--active" : "md-tab-panel")" role="tabpanel">
+            <div class="@(IsActive(index) ? "md-tab-panel md-tab-panel--active" : "md-tab-panel")"
+                 role="tabpanel" id="@PanelId(index)" aria-labelledby="@TabId(index)">
                 @Panels[index]
             </div>
         }
@@ -46,6 +49,14 @@
 
     private int? _selected;
     private int? _givenIndex;
+
+    /// <summary>The name of this tab bar, unique on the page, so two tab bars
+    /// never share the id of a tab or a panel.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-tabs-");
+
+    private string TabId(int index) => _prefix + "tab-" + index;
+
+    private string PanelId(int index) => _prefix + "panel-" + index;
 
     /// <summary>
     /// A SelectedIndex the page changes is news, and the tab follows it. The same
