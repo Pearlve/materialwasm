@@ -24,6 +24,18 @@
     Several DLLs go in one value, separated by a semicolon.
   -->
 
+  <!--
+    The C# Dev Kit design-time targets add a bare Razor compiler analyzer and
+    app .razor AdditionalFiles for a project outside the Razor SDK. This target
+    adds the full-path analyzer and the files itself, so stop the automatic
+    copies: two analyzers with the same path stop the project system from
+    applying its update.
+  -->
+  <PropertyGroup Condition="'$(MaterialRazorLibrary)' == 'true' and '$(UsingMicrosoftNETSdkRazor)' != 'true'">
+    <DisableAutomaticRazorSourceGeneratorReference>true</DisableAutomaticRazorSourceGeneratorReference>
+    <DisableAllRazorFilesAsAdditionalFiles>true</DisableAllRazorFilesAsAdditionalFiles>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(MaterialRazorPass)' != 'false'">
     <MaterialRazorPassDir Condition="'$(MaterialRazorPassDir)' == ''">$(MSBuildThisFileDirectory)razor-pass\</MaterialRazorPassDir>
     <!-- Absolute, and with no trailing separator: the value goes on a command line. -->
@@ -108,11 +120,20 @@ public sealed class MaterialRazorEncodeTargetPath : Task
       adds them in its design-time targets. With C# Dev Kit, the project
       system does not add them for a project outside the Razor SDK.
     -->
+    <PropertyGroup>
+      <!--
+        The Razor source generator is the folder the Razor SDK of the .NET SDK
+        carries. It must be a full path: a bare file name resolves under the app
+        folder and loads no analyzer, so the language server finds no controls.
+      -->
+      <_MaterialRazorAnalyzers Condition="'$(MSBuildSDKsPath)' != ''">$(MSBuildSDKsPath)\Microsoft.NET.Sdk.Razor\source-generators</_MaterialRazorAnalyzers>
+      <_MaterialRazorAnalyzers Condition="!Exists('$(_MaterialRazorAnalyzers)') or !Exists('$(_MaterialRazorAnalyzers)\Microsoft.CodeAnalysis.Razor.Compiler.dll')">$(MSBuildToolsPath)\Sdks\Microsoft.NET.Sdk.Razor\source-generators</_MaterialRazorAnalyzers>
+    </PropertyGroup>
     <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
       <_MaterialRazorAppFile Include="$(MSBuildProjectDirectory)\**\*.razor"
                              Exclude="$(MSBuildProjectDirectory)\obj\**;$(MSBuildProjectDirectory)\bin\**" />
       <AdditionalFiles Include="@(_MaterialRazorAppFile)" />
-      <Analyzer Include="Microsoft.CodeAnalysis.Razor.Compiler.dll" />
+      <Analyzer Include="$(_MaterialRazorAnalyzers)\*.dll" Condition="Exists('$(_MaterialRazorAnalyzers)\Microsoft.CodeAnalysis.Razor.Compiler.dll')" />
     </ItemGroup>
   </Target>
 

@@ -219,10 +219,17 @@ public sealed class SiteTests
             Assert.Contains(appFiles, path => path.EndsWith("/_Imports.razor", StringComparison.Ordinal));
             Assert.Contains(appFiles, path => path.EndsWith("/Pages/Home.razor", StringComparison.Ordinal));
 
-            // The Razor source generator builds the control declarations.
+            // The Razor source generator builds the control declarations. It
+            // must be a real file: a bare name resolves under the app folder and
+            // loads no analyzer, so the language server finds no controls.
             var analyzers = items.GetProperty("Analyzer");
-            Assert.Contains(analyzers.EnumerateArray(), item =>
+            var razorAnalyzer = analyzers.EnumerateArray().Single(item =>
                 item.GetProperty("Identity").GetString()!.EndsWith("Microsoft.CodeAnalysis.Razor.Compiler.dll", StringComparison.Ordinal));
+            Assert.True(
+                File.Exists(razorAnalyzer.GetProperty("FullPath").GetString()),
+                "The Razor analyzer must exist at its full path.");
+            Assert.Contains(analyzers.EnumerateArray(), item =>
+                item.GetProperty("Identity").GetString()!.EndsWith("Microsoft.AspNetCore.Razor.Utilities.Shared.dll", StringComparison.Ordinal));
 
             var capabilities = items.GetProperty("ProjectCapability");
             Assert.Contains(capabilities.EnumerateArray(), item =>
