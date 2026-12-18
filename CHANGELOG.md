@@ -7,6 +7,20 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.10
+
+- `FormModel<T>` adds `Annotations` for .NET data annotations, `Bind(NumberField)`,
+  `IsValid`, `Errors`, `Reset()` and `HasErrors`. The fluent `Errors(ErrorProvider)`
+  method is renamed to `ErrorsOn(ErrorProvider)`.
+- `NumberField` reports a user change through `OnChange`, so a form binding to it
+  needs no DOM event from the page.
+- `.razor` `RuleSet` adds `Errors`, `HasErrors` and `Reset()`. `DataForm` adds
+  `IsValid`, `HasErrors`, `Errors`, `Reset()` and `OnReset`.
+- `.razor` pages can hold a child control with `@ref`, as in Blazor. The Forms
+  demo uses it to call `DataForm.Reset()` from its Reset button.
+- Inline controls and the extended FAB keep their own width in a column flex
+  parent.
+
 ## 0.4.9
 
 - `.razor` `Tabs`, `Pagination`, `Stepper`, `SelectField`, `NumberField` and
