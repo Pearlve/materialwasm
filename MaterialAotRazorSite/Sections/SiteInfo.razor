@@ -1,6 +1,6 @@
 @* The numbers and the control list the page shows, in one place. ControlCount is
    the 120 controls in MaterialAOTWasm.Web/Razor, which a test checks against the
-   files. The list is the same 104 group cards, in the same order, as the C# page. *@
+   files. The list is the same 105 group cards, in the same order, as the C# page. *@
 @code {
     /// <summary>The .razor controls the site copies.</summary>
     public const int ControlCount = 120;
@@ -47,6 +47,7 @@
         ("Copy button", "content_copy", "copy-button", "Inputs"),
         ("Data grid", "table_chart", "data-grid", "Data display"),
         ("Date picker", "today", "date-picker", "Pickers"),
+        ("Date range picker", "calendar_today", "date-range-picker", "Pickers"),
         ("Description list", "description", "description-list", "Data display"),
         ("Dialog and Dialog action", "chat", "dialog", "Feedback"),
         ("Divider", "remove", "divider", "Layout"),
@@ -168,7 +169,6 @@
         new ExtraControl("Avatar group", "person", "data", "Data display"),
         new ExtraControl("Chart", "insights", "data", "Data display"),
         new ExtraControl("ColorPicker", "palette", "inputs", "Inputs"),
-        new ExtraControl("DateRangePicker", "calendar_today", "inputs", "Inputs"),
         new ExtraControl("Element", "widgets", "data", "Data display"),
         new ExtraControl("Highlighter", "highlight", "data", "Data display"),
         new ExtraControl("Image", "image", "data", "Data display"),

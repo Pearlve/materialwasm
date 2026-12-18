@@ -70,11 +70,11 @@ public sealed class SiteTests
         var ids = new HashSet<string>();
         var groups = new HashSet<string>();
 
-        // The C# page lists 104 group cards. Five pairs share one card, such as
+        // The C# page lists 105 group cards. Five pairs share one card, such as
         // Grid and Grid item. The library holds 120 .razor controls, and the page
         // leaves some of them out and adds the helpers it draws itself, such as
         // the async job card that shows a timer.
-        Assert.Equal(104, entries.Count);
+        Assert.Equal(105, entries.Count);
         foreach (Match entry in entries)
         {
             Assert.True(ids.Add(entry.Groups[3].Value), "Each card has its own id: " + entry.Groups[3].Value);
@@ -101,7 +101,7 @@ public sealed class SiteTests
         var cardMatches = cardPattern.Matches(cards);
         var infoMatches = Regex.Matches(info, @"^\s*\(""([^""]+)"", ""([a-z_]+)"", ""([a-z0-9-]+)"", ""([^""]+)""\),", RegexOptions.Multiline);
 
-        Assert.Equal(104, cardMatches.Count);
+        Assert.Equal(105, cardMatches.Count);
         Assert.Equal(infoMatches.Count, cardMatches.Count);
         for (var i = 0; i < cardMatches.Count; i++)
         {

@@ -205,6 +205,18 @@
         <p class="site-note">@_date.ToString("d MMMM yyyy")</p>
         break;
 
+    case "Date range picker":
+        <div style="width: 100%">
+            <Stack Gap="20px">
+                <DateRangePicker From="@_rangeFrom" To="@_rangeTo"
+                                 FromChanged="RangeFromChanged" ToChanged="RangeToChanged"
+                                 Supporting="Two dates, in order." />
+                <DateRangePicker From="@_badRangeFrom" To="@_badRangeTo"
+                                 Error="The last date comes before the first." />
+            </Stack>
+        </div>
+        break;
+
     case "Description list":
         <DescriptionList Items="@_details" />
         break;
@@ -1024,6 +1036,15 @@
     private DateTime _date = new DateTime(2026, 12, 11);
 
     private void DateChanged(DateTime value) => _date = value;
+
+    // Date range picker.
+    private DateTime? _rangeFrom = new DateTime(2026, 12, 1);
+    private DateTime? _rangeTo = new DateTime(2026, 12, 12);
+    private DateTime? _badRangeFrom = new DateTime(2026, 12, 12);
+    private DateTime? _badRangeTo = new DateTime(2026, 12, 1);
+
+    private void RangeFromChanged(DateTime? value) => _rangeFrom = value;
+    private void RangeToChanged(DateTime? value) => _rangeTo = value;
 
     // Dialog.
     private bool _dialogOpen;

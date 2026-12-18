@@ -133,6 +133,11 @@
                     case "Date picker":
                         <DatePicker Label="Start date" Value="@_date" Size="@size" />
                         break;
+                    case "Date range picker":
+                        <div style="width: 100%">
+                            <DateRangePicker From="@_rangeFrom" To="@_rangeTo" Size="@size" />
+                        </div>
+                        break;
                     case "Description list":
                         <DescriptionList Items="@_details" Size="@size" />
                         break;
@@ -440,6 +445,8 @@
     private static readonly DateTime _month = new DateTime(2026, 12, 1);
     private static readonly DateTime _day = new DateTime(2026, 12, 11);
     private static readonly DateTime _date = new DateTime(2026, 12, 11);
+    private static readonly DateTime _rangeFrom = new DateTime(2026, 12, 1);
+    private static readonly DateTime _rangeTo = new DateTime(2026, 12, 12);
     private static readonly TimeSpan _time = new TimeSpan(9, 30, 0);
     private static readonly string[][] _rows =
     {
@@ -514,7 +521,7 @@
         "Banner", "Bottom app bar", "Bottom sheet", "Breadcrumbs", "Button", "Calendar", "Card",
         "Carousel", "Checkbox", "Chip", "Chip set", "Circular progress", "Cluster", "Colour field",
         "Columns", "Command palette", "Confirm", "Container", "Context menu", "Copy button",
-        "Data grid", "Date picker", "Description list", "Dialog and Dialog action", "Divider",
+        "Data grid", "Date picker", "Date range picker", "Description list", "Dialog and Dialog action", "Divider",
         "Empty state", "Expansion card", "File field", "Floating action button", "Form",
         "Form model", "Hide", "Icon button", "Linear progress", "List and List item",
         "Masked field", "Menu", "Navigation bar", "Navigation drawer", "Navigation rail",
@@ -529,7 +536,7 @@
 
     private static readonly HashSet<string> _wide = new()
     {
-        "Dialog and Dialog action", "Confirm",
+        "Dialog and Dialog action", "Confirm", "Date range picker",
     };
 
     private bool HasSample => _known.Contains(Name);
