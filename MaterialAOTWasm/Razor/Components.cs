@@ -81,6 +81,15 @@ namespace Microsoft.AspNetCore.Components
         public override string ToString() => Value ?? string.Empty;
     }
 
+    /// <summary>A reference to a rendered element, which @ref gives the page.</summary>
+    public readonly struct ElementReference
+    {
+        public ElementReference(MaterialWasm.DomNode node) => Node = node;
+
+        /// <summary>The DOM node of the element.</summary>
+        public MaterialWasm.DomNode Node { get; }
+    }
+
     /// <summary>The value a field shows, for @bind.</summary>
     public static class BindConverter
     {
@@ -452,6 +461,9 @@ namespace Microsoft.AspNetCore.Components.Rendering
         public List<RenderNode> Children { get; }
 
         public string? Key { get; set; }
+
+        /// <summary>The action that @ref on the element gives the page.</summary>
+        public Action<ElementReference>? Capture { get; set; }
     }
 
     public sealed class TextNode : RenderNode
@@ -608,6 +620,13 @@ namespace Microsoft.AspNetCore.Components.Rendering
             if (_open.Peek() is ComponentNode component) component.Capture = capture;
         }
 
+        /// <summary>@ref on an element: the renderer hands its DOM node to this action.</summary>
+        public void AddElementReferenceCapture(int sequence, Action<ElementReference> capture)
+        {
+            if (_open.Count == 0) return;
+            if (_open.Peek() is ElementNode element) element.Capture = capture;
+        }
+
         /// <summary>@bind asks the page to follow the value attribute after a change.</summary>
         public void SetUpdatesAttributeName(string name)
         {
@@ -672,5 +691,14 @@ namespace Microsoft.AspNetCore.Components.CompilerServices
         public static void SetKey(object? obj, object? key)
         {
         }
+    }
+}
+
+namespace MaterialWasm
+{
+    /// <summary>Reads the DOM node behind an element reference.</summary>
+    public static class ElementReferenceNodeExtensions
+    {
+        public static DomNode Node(this Microsoft.AspNetCore.Components.ElementReference element) => element.Node;
     }
 }

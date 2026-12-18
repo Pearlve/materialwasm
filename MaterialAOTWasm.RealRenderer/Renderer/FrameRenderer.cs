@@ -305,6 +305,12 @@ public sealed class FrameRenderer : Renderer
                 return 1;
             }
 
+            case RenderTreeFrameType.ElementReferenceCapture:
+            {
+                if (frame.ElementReferenceCaptureId is { } id) ElementReferenceNodeExtensions.Set(id, parent);
+                return 0;
+            }
+
             default:
                 return 0;
         }

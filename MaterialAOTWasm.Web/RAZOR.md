@@ -119,6 +119,30 @@ private void Restore()
 }
 ```
 
+## Element references
+
+`@ref` on an element gives the page an `ElementReference`. Call `Node()` on it
+to get the `DomNode` and read or change the element:
+
+```razor
+<p @ref="_note" class="md-note">Hello</p>
+<Button Label="Read" OnClick="Read" />
+```
+
+```csharp
+private ElementReference _note;
+
+private void Read(MouseEventArgs args)
+{
+    var node = _note.Node();
+    node.SetAttr("data-read", "true");
+}
+```
+
+`DomNode` has the DOM calls: `SetText`, `SetAttr`, `Class`, `HasClass`,
+`Value`, `Checked`, `Focus` and the rest. The reference is there after the first
+paint, so read it from a handler or from `OnAfterRender`.
+
 ### Two things to know
 
 1. **An ahead-of-time build has no type metadata.** Reflection over a model type

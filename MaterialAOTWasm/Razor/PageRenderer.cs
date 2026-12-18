@@ -236,6 +236,10 @@ public sealed class PageRenderer : IDisposable
         }
 
         var element = (ElementNode)node;
+
+        // @ref on the element gives the page its DOM node, as Blazor does.
+        element.Capture?.Invoke(new ElementReference(slot.Dom));
+
         SyncAttributes(slot, element);
 
         // A text-only element keeps one text, so the page reads like the markup.

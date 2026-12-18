@@ -1,4 +1,5 @@
 using System;
+using MaterialTests.Data;
 using MaterialTests.Razor;
 using MaterialWasm;
 using Microsoft.AspNetCore.Components;
@@ -10,6 +11,7 @@ namespace MaterialTests;
 /// The .razor form state: the rules of a form and the form that runs them. Both
 /// give the same IsValid, Errors and Reset as the C# FormModel.
 /// </summary>
+[Collection("session")]
 public sealed class RazorFormTests
 {
     [Fact]
@@ -100,6 +102,24 @@ public sealed class RazorFormTests
         page.Form!.OnReset = EventCallback.Factory.Create(this, () => resets++);
         page.Form.Reset();
         Assert.Equal(1, resets);
+    }
+
+    [Fact]
+    public void AnElementReferenceGivesThePageTheDomNode()
+    {
+        DomBackend.Created.Clear();
+        var page = new ElementRefPage();
+        new PageRenderer(page).Mount("#app");
+
+        var paragraph = DomBackend.Created.Find(item => item.Tag == "p");
+        Assert.NotNull(paragraph);
+        Assert.True(paragraph!.HasClass("md-note"));
+
+        Assert.Equal("read", page.Read());
+        Assert.Equal("true", paragraph.Attributes["data-read"]);
+
+        PageRenderer.PaintIfMounted();
+        Assert.Equal("read", page.Read());
     }
 
     [Fact]

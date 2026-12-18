@@ -1,0 +1,17 @@
+@* A page that holds an element with @ref and reads its DOM node. *@
+<p @ref="_note" class="md-note">Hello</p>
+<span>@_text</span>
+
+@code {
+    private ElementReference _note;
+    private string _text = "not read";
+
+    /// <summary>Reads the DOM node behind the element reference.</summary>
+    public string Read()
+    {
+        var node = _note.Node();
+        node.SetAttr("data-read", "true");
+        _text = node.HasClass("md-note") ? "read" : "missing";
+        return _text;
+    }
+}

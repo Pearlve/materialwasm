@@ -37,6 +37,7 @@
   <ItemGroup>
     <Compile Include="FrameRendererTests.cs" />
     <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\FrameRenderer.cs" Link="Renderer\FrameRenderer.cs" />
+    <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\ElementReferenceNodeExtensions.cs" Link="Renderer\ElementReferenceNodeExtensions.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
     <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />

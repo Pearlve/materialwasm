@@ -42,6 +42,22 @@ public sealed class FrameRendererTests
     }
 
     [Fact]
+    public void AnElementReferenceGivesThePageTheDomNode()
+    {
+        var page = new RefPage();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var paragraph = host.Children[0];
+        Assert.Equal("p", paragraph.Tag);
+        Assert.Same(paragraph, page.Node().Handle);
+        Assert.Equal("read", page.Read());
+        Assert.Equal("true", paragraph.Attributes["data-read"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
     public void AClickRunsItsHandlerAndThePageShowsTheNewText()
     {
         var page = new Counter();
@@ -701,6 +717,30 @@ public sealed class FrameRendererTests
         private void Changed(ChangeEventArgs args)
         {
             _spoken = args.Value is bool flag ? "Value: bool " + flag : "Value: text " + args.Value;
+        }
+    }
+
+    /// <summary>A page that holds an element with @ref and reads its DOM node.</summary>
+    private sealed class RefPage : ComponentBase
+    {
+        private ElementReference _note;
+
+        public DomNode Node() => _note.Node();
+
+        public string Read()
+        {
+            var node = _note.Node();
+            node.SetAttr("data-read", "true");
+            return node.HasClass("md-note") ? "read" : "missing";
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "p");
+            builder.AddAttribute(1, "class", "md-note");
+            builder.AddElementReferenceCapture(2, value => _note = value);
+            builder.AddContent(3, "Hello");
+            builder.CloseElement();
         }
     }
 
