@@ -14,10 +14,10 @@ https://www.nuget.org/packages/MaterialWasm
   method is renamed to `ErrorsOn(ErrorProvider)`.
 - `NumberField` reports a user change through `OnChange`, so a form binding to it
   needs no DOM event from the page.
-- `.razor` `RuleSet` adds `Errors`, `HasErrors` and `Reset()`. `DataForm` adds
+- `.razor` `RuleSet` adds `Errors`, `HasErrors` and `Reset()`. `MatForm` adds
   `IsValid`, `HasErrors`, `Errors`, `Reset()` and `OnReset`.
 - `.razor` pages can hold a child control with `@ref`, as in Blazor. The Forms
-  demo uses it to call `DataForm.Reset()` from its Reset button.
+  demo uses it to call `MatForm.Reset()` from its Reset button.
 - Inline controls and the extended FAB keep their own width in a column flex
   parent.
 

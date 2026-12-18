@@ -41,7 +41,7 @@ public sealed class NumberField
         _minus.Root.Class("md-icon-button--small").Class("md-number__step");
         _minus.Root.On("click", () => Step(-_step));
 
-        _field = new TextField(label, "number", FieldVariant.Outlined, supporting)
+        _field = new TextField(label, TextFieldType.Number, FieldVariant.Outlined, supporting)
             .Attribute("min", Numbers.Format(min))
             .Attribute("max", Numbers.Format(max))
             .Attribute("step", Numbers.Format(step));

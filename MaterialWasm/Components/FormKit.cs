@@ -23,7 +23,7 @@ public sealed class MaskedField
         _pattern = pattern;
         _changed = onChange;
 
-        _field = new TextField(label, "tel", FieldVariant.Outlined, supporting ?? pattern)
+        _field = new TextField(label, TextFieldType.Tel, FieldVariant.Outlined, supporting ?? pattern)
             .MaxLength(pattern.Length)
             .Attribute("inputmode", "numeric")
             .Attribute("autocomplete", "off");

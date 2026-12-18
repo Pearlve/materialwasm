@@ -104,3 +104,69 @@ public enum Justify
     SpaceAround,
     SpaceEvenly,
 }
+
+public enum ChartVariant
+{
+    Line,
+    Bar,
+    Area,
+}
+
+public enum VisibilityMode
+{
+    Above,
+    Below,
+}
+
+public enum ImageFit
+{
+    Cover,
+    Contain,
+}
+
+public enum ImageRadius
+{
+    None,
+    Small,
+    Normal,
+    Large,
+    Circle,
+}
+
+public enum ImageLoading
+{
+    Lazy,
+    Eager,
+}
+
+public enum OverlayPlacement
+{
+    Center,
+    Top,
+    Bottom,
+    Start,
+    End,
+}
+
+public enum ButtonType
+{
+    Button,
+    Submit,
+}
+
+public enum TextFieldType
+{
+    Text,
+    Email,
+    Password,
+    Number,
+    Search,
+    Tel,
+    Url,
+    Date,
+    Time,
+    Month,
+    Week,
+    DateTimeLocal,
+    Color,
+}

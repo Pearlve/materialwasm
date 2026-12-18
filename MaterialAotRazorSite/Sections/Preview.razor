@@ -261,7 +261,7 @@
         <Form OnSubmit="Submitted">
             <Stack Gap="12px">
                 <TextField Label="Full name" Value="@_formName" OnInput="FormName" />
-                <Button Label="Send" Type="submit" />
+                <Button Label="Send" Type="ButtonType.Submit" />
             </Stack>
         </Form>
         <p class="site-note">@_formText</p>
@@ -271,7 +271,7 @@
         <MaterialForm Id="preview-form">
             <Stack Gap="12px">
                 <TextField Label="Full name" Value="@_modelName" OnInput="ModelName" />
-                <TextField Label="Work email" Type="email" Value="@_modelEmail" OnInput="ModelEmail" />
+                <TextField Label="Work email" Type="TextFieldType.Email" Value="@_modelEmail" OnInput="ModelEmail" />
             </Stack>
         </MaterialForm>
         <p class="site-note">@_modelName @_modelEmail</p>
@@ -602,7 +602,7 @@
         break;
 
     case "Text field":
-        <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email" OnInput="EmailChanged" />
+        <TextField Label="Work email" Type="TextFieldType.Email" LeadingIcon="Icons.Mail" Value="@_email" OnInput="EmailChanged" />
         <p class="site-note">Work email: @_email</p>
         break;
 
@@ -657,7 +657,7 @@
         break;
 
     case "Validation provider":
-        <TextField Label="Work email" Type="email" Value="@_rulesValue" Error="@_rulesError" OnInput="RulesValue" />
+        <TextField Label="Work email" Type="TextFieldType.Email" Value="@_rulesValue" Error="@_rulesError" OnInput="RulesValue" />
         <Button Variant="ButtonVariant.Outlined" OnClick="CheckRules">Check</Button>
         <p class="site-note">@_rulesText</p>
         break;
@@ -699,13 +699,13 @@
         break;
 
     case "Show":
-        <Show Mode="above" Breakpoint="Breakpoint.Medium">
+        <Show Mode="VisibilityMode.Above" Breakpoint="Breakpoint.Medium">
             <p class="md-text">This line shows at medium width and wider.</p>
         </Show>
         break;
 
     case "Hide":
-        <Hide Mode="below" Breakpoint="Breakpoint.Medium">
+        <Hide Mode="VisibilityMode.Below" Breakpoint="Breakpoint.Medium">
             <p class="md-text">This line hides at medium width and wider.</p>
         </Hide>
         break;

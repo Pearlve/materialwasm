@@ -101,6 +101,19 @@ public sealed class MaterialRazorEncodeTargetPath : Task
     <ItemGroup>
       <AdditionalFiles Include="@(_MaterialRazorEncodedFile)" />
     </ItemGroup>
+    <!--
+      The language server needs the app's own pages and _Imports.razor as
+      AdditionalFiles, and the Razor source generator, to put a page in the
+      project and build the declarations of the controls. Standalone VS Code
+      adds them in its design-time targets. With C# Dev Kit, the project
+      system does not add them for a project outside the Razor SDK.
+    -->
+    <ItemGroup Condition="'$(DesignTimeBuild)' == 'true'">
+      <_MaterialRazorAppFile Include="$(MSBuildProjectDirectory)\**\*.razor"
+                             Exclude="$(MSBuildProjectDirectory)\obj\**;$(MSBuildProjectDirectory)\bin\**" />
+      <AdditionalFiles Include="@(_MaterialRazorAppFile)" />
+      <Analyzer Include="Microsoft.CodeAnalysis.Razor.Compiler.dll" />
+    </ItemGroup>
   </Target>
 
   <!--
@@ -109,7 +122,7 @@ public sealed class MaterialRazorEncodeTargetPath : Task
   -->
   <Target Name="MaterialRazorCompile"
           BeforeTargets="CoreCompile"
-          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != ''"
+          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'"
           Inputs="@(MaterialRazorFile);@(_MaterialPassFile);$(MaterialRazorRefs)"
           Outputs="$(MaterialRazorStamp)">
 
@@ -183,7 +196,7 @@ public sealed class MaterialRazorEncodeTargetPath : Task
   <Target Name="MaterialRazorSources"
           BeforeTargets="CoreCompile"
           DependsOnTargets="MaterialRazorCompile"
-          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != ''">
+          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <Compile Include="$(MaterialRazorOutDir)\**\*.g.cs" />
     </ItemGroup>

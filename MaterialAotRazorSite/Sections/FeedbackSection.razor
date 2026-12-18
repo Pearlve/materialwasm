@@ -9,8 +9,8 @@
     <Stack Gap="16px">
         <Alert Title="Heads up" Message="The build takes two minutes." Severity="AlertSeverity.Info" Icon="Icons.Info" />
         <Alert Title="Saved" Message="Your changes are on the server." Severity="AlertSeverity.Success" Icon="Icons.Check" />
-        <Alert Title="Outlined" Message="A quieter edge for a second message." Severity="AlertSeverity.Warning" Variant="outlined" Icon="Icons.Info" />
-        <Alert Title="Filled" Message="A loud message that stops the user." Severity="AlertSeverity.Error" Variant="filled" Icon="Icons.Info" ShowCloseIcon="true" />
+        <Alert Title="Outlined" Message="A quieter edge for a second message." Severity="AlertSeverity.Warning" Variant="ButtonVariant.Outlined" Icon="Icons.Info" />
+        <Alert Title="Filled" Message="A loud message that stops the user." Severity="AlertSeverity.Error" Variant="ButtonVariant.Filled" Icon="Icons.Info" ShowCloseIcon="true" />
         <Alert Title="Dense" Message="One line of text, close to the content." Severity="AlertSeverity.Info" Dense="true" Square="true" Icon="Icons.Info" />
 
         <Banner Title="Deploy finished" Message="Version 0.2.2 is live." Severity="AlertSeverity.Success" Icon="Icons.Check">
@@ -28,7 +28,7 @@
             <Tooltip Text="Delete the draft" Arrow="true">
                 <Button Variant="ButtonVariant.Text" OnClick="HoverClicked">Hover me</Button>
             </Tooltip>
-            <Tooltip Text="Below the button" Placement="bottom">
+            <Tooltip Text="Below the button" Placement="OverlayPlacement.Bottom">
                 <Button Variant="ButtonVariant.Text" OnClick="HoverClicked">Below</Button>
             </Tooltip>
             <Tooltip Text="It waits 400 ms" Delay="400">
@@ -37,7 +37,7 @@
             <Button Variant="ButtonVariant.Tonal" OnClick="OverlayOpened">Show the overlay</Button>
             @if (_overlay)
             {
-                <Overlay Open="true" Placement="center" OnClose="OverlayClosed" ZIndex="180">
+                <Overlay Open="true" Placement="OverlayPlacement.Center" OnClose="OverlayClosed" ZIndex="180">
                     <p class="md-text">A layer above the page. A click on the dim closes it.</p>
                 </Overlay>
             }

@@ -33,8 +33,8 @@
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>"text", "filled" or "outlined".</summary>
-    [Parameter] public string Variant { get; set; } = "text";
+    /// <summary>The look of the alert.</summary>
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Text;
 
     /// <summary>True takes the padding down a step.</summary>
     [Parameter] public bool Dense { get; set; }
@@ -51,7 +51,7 @@
     /// <summary>Runs on a click of the close icon.</summary>
     [Parameter] public EventCallback CloseIconClicked { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -67,7 +67,7 @@
         get
         {
             var css = "md-alert md-alert--" + SeverityName(Severity);
-            if (Variant is "filled" or "outlined") css += " md-alert--" + Variant;
+            if (Variant is ButtonVariant.Filled or ButtonVariant.Outlined) css += " md-alert--" + Variant.ToString().ToLowerInvariant();
             if (Dense) css += " md-alert--dense";
             if (Square) css += " md-alert--square";
             return css + MaterialControl.SizeCss(Size);

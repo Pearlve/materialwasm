@@ -1,5 +1,5 @@
 @* A Material 3 button, as markup you own. The behavior stays in the package. *@
-<button class="@Css" type="@Type" disabled="@Disabled" @onclick="Clicked" @attributes="Attributes">
+<button class="@Css" type="@TypeName" disabled="@Disabled" @onclick="Clicked" @attributes="Attributes">
     @if (Icon is not null)
     {
         <span class="md-icon md-button__icon">@Icon</span>
@@ -14,8 +14,8 @@
     /// <summary>The emphasis of the button.</summary>
     [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Filled;
 
-    /// <summary>"button" or "submit".</summary>
-    [Parameter] public string Type { get; set; } = "button";
+    /// <summary>The type of the button.</summary>
+    [Parameter] public ButtonType Type { get; set; } = ButtonType.Button;
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
@@ -35,9 +35,11 @@
     /// <summary>Runs when the button is clicked.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string TypeName => Type == ButtonType.Submit ? "submit" : "button";
 
     private string Css
     {

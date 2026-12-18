@@ -462,6 +462,17 @@ public sealed class Alert
         Root.Add(text);
     }
 
+    /// <summary>The look of the alert: text, filled or outlined.</summary>
+    public Alert Variant(ButtonVariant variant)
+    {
+        // ButtonVariant has values an alert does not take. They fall back to text.
+        var filled = variant == ButtonVariant.Filled;
+        var outlined = variant == ButtonVariant.Outlined;
+        Root.ToggleClass("md-alert--filled", filled);
+        Root.ToggleClass("md-alert--outlined", outlined);
+        return this;
+    }
+
     private static string SeverityClass(AlertSeverity severity) => severity switch
     {
         AlertSeverity.Success => "success",
@@ -606,6 +617,19 @@ public sealed class Tooltip
     {
         Root = node.WithTooltip(text);
         ControlSizeCss.ApplyDefault(Root);
+    }
+
+    /// <summary>Where the tip sits: top, bottom, start or end.</summary>
+    public Tooltip Placement(OverlayPlacement placement)
+    {
+        // OverlayPlacement has values a tooltip does not take. They fall back to top.
+        Root.RemoveClass("md-tooltip--bottom")
+            .RemoveClass("md-tooltip--start")
+            .RemoveClass("md-tooltip--end");
+
+        if (placement is OverlayPlacement.Bottom or OverlayPlacement.Start or OverlayPlacement.End)
+            Root.Class("md-tooltip--" + placement.ToString().ToLowerInvariant());
+        return this;
     }
 
     public static DomNode Attach(DomNode node, string text) => node.WithTooltip(text);

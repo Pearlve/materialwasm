@@ -29,8 +29,8 @@
     /// <summary>Runs when the layer closes, whatever closed it.</summary>
     [Parameter] public EventCallback OnClose { get; set; }
 
-    /// <summary>"center", "top", "bottom", "start" or "end": where the content sits.</summary>
-    [Parameter] public string Placement { get; set; } = "center";
+    /// <summary>Where the content sits.</summary>
+    [Parameter] public OverlayPlacement Placement { get; set; } = OverlayPlacement.Center;
 
     /// <summary>True puts a dim behind the content, and a click on it closes the layer.</summary>
     [Parameter] public bool Backdrop { get; set; } = true;
@@ -44,7 +44,7 @@
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -55,7 +55,7 @@
         get
         {
             var css = "md-overlay";
-            if (Placement is "top" or "bottom" or "start" or "end") css += " md-overlay--" + Placement;
+            if (Placement is OverlayPlacement.Top or OverlayPlacement.Bottom or OverlayPlacement.Start or OverlayPlacement.End) css += " md-overlay--" + Placement.ToString().ToLowerInvariant();
             if (Light) css += " md-overlay--light";
             if (!Backdrop) css += " md-overlay--clear";
             return css + MaterialControl.SizeCss(Size);

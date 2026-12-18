@@ -160,14 +160,16 @@ A Material 3 button with an optional leading icon.
 public Button(string label, ButtonVariant variant = ButtonVariant.Filled,
               Action? onClick = null, string? icon = null)
 public enum ButtonVariant { Filled, Tonal, Outlined, Text, Elevated }
+public enum ButtonType { Button, Submit }
 ```
 
 ```csharp
 page.Add(new Button("Save", ButtonVariant.Filled, () => Aot.Log("saved"), "check").Root);
 page.Add(new Button("Cancel", ButtonVariant.Text).Root);
+page.Add(new Button("Send", ButtonVariant.Filled).Type(ButtonType.Submit).Root);
 ```
 
-Members: `OnClick(Action)`, `Disabled()`, `FullWidth()`, `Submit()`,
+Members: `OnClick(Action)`, `Disabled()`, `FullWidth()`, `Type(ButtonType)`, `Submit()`,
 `Size(ControlSize)`, `Small()`, `Large()`, `Id(string)`, `Tooltip(string)`.
 
 ### ButtonGroup
@@ -314,14 +316,15 @@ marks the line in the error colour.
 One line of text, with a floating label.
 
 ```csharp
-public TextField(string label, string type = "text",
+public TextField(string label, TextFieldType type = TextFieldType.Text,
                  FieldVariant variant = FieldVariant.Outlined,
                  string? supporting = null, string? leadingIcon = null)
 public enum FieldVariant { Outlined, Filled }
+public enum TextFieldType { Text, Email, Password, Number, Search, Tel, Url, Date, Time, Month, Week, DateTimeLocal, Color }
 ```
 
 ```csharp
-var email = new TextField("Email", "email", FieldVariant.Outlined, "Work address", "mail")
+var email = new TextField("Email", TextFieldType.Email, FieldVariant.Outlined, "Work address", "mail")
     .Name("email")
     .Required()
     .OnInput(value => Aot.Log("typed: " + value));
@@ -1135,14 +1138,17 @@ A picture with a shape and a frame, so the layout does not move while it loads.
 
 ```csharp
 public Image(string src, string alt = "")
+public enum ImageFit { Cover, Contain }
+public enum ImageRadius { None, Small, Normal, Large, Circle }
+public enum ImageLoading { Lazy, Eager }
 ```
 
 ```csharp
-page.Add(new Image("cover.png", "A cover").Width("160px").Radius("large").Root);
+page.Add(new Image("cover.png", "A cover").Width("160px").Radius(ImageRadius.Large).Root);
 ```
 
-Members: `Alt`, `Width`, `Height`, `Fit("cover"|"contain")`,
-`Radius("none"|"small"|"normal"|"large"|"circle")`, `Loading`, `Remove`.
+Members: `Alt`, `Width`, `Height`, `Fit(ImageFit)`, `Radius(ImageRadius)`,
+`Loading(ImageLoading)`, `Remove`.
 
 ### Element
 
@@ -1204,16 +1210,17 @@ A small chart of numbers: a line, bars or a filled band.
 ```csharp
 public Chart(params double[] values)
 public Chart(IEnumerable<double> values)
+public enum ChartVariant { Line, Bar, Area }
 ```
 
 ```csharp
 page.Add(new Chart(12, 18, 9, 26, 22).Label("Requests").Root);
-page.Add(new Chart(new[] { 2d, 5d, 1d, 4d }).Variant("bar").ShowGrid(false).Root);
-page.Add(new Chart(7).Variant("area").Color("#6750a4").Height(120).Root);
+page.Add(new Chart(new[] { 2d, 5d, 1d, 4d }).Variant(ChartVariant.Bar).ShowGrid(false).Root);
+page.Add(new Chart(7).Variant(ChartVariant.Area).Color("#6750a4").Height(120).Root);
 ```
 
-Members: `SetValues(IEnumerable<double>)`, `AddValue(double)`, `Variant(string)`
-of `"line"`, `"bar"` or `"area"`, `Height(int)`, `Label(string)`, `Color(string)`,
+Members: `SetValues(IEnumerable<double>)`, `AddValue(double)`, `Variant(ChartVariant)`,
+`Height(int)`, `Label(string)`, `Color(string)`,
 `ShowGrid(bool)`, `Size(ControlSize)`, `Small()`, `Large()`, `Root`, `Plot`,
 `Count`. The picture is one block of SVG text inside `Plot`, so the page needs
 no SVG element of its own. An empty list draws the baseline and the grid alone,
@@ -1632,12 +1639,14 @@ public static DomNode Attach(DomNode node, string text)
 
 ```csharp
 var save = new Button("Save", ButtonVariant.Filled);
-new Tooltip(save.Root, "Saves the page.");
+new Tooltip(save.Root, "Saves the page.").Placement(OverlayPlacement.Bottom);
 page.Add(save.Root);
 ```
 
 `Tooltip.Attach(node, text)` does the same and returns the node, for code that
-used it before the control existed. Members: `Size(ControlSize)`.
+used it before the control existed. `Placement` takes `OverlayPlacement.Top`,
+`OverlayPlacement.Bottom`, `OverlayPlacement.Start` or `OverlayPlacement.End`.
+Members: `Placement(OverlayPlacement)`, `Size(ControlSize)`.
 
 ### Popover
 
@@ -1733,11 +1742,12 @@ A layer above the page that holds content, with a dim behind it.
 
 ```csharp
 public Overlay(DomNode content)
+public enum OverlayPlacement { Center, Top, Bottom, Start, End }
 ```
 
 ```csharp
 var layer = new Overlay(Dom.Paragraph("md-text", "A layer above the page."))
-    .Placement("center")
+    .Placement(OverlayPlacement.Center)
     .ZIndex(180)
     .OnClose(() => Aot.Log("closed"));
 
@@ -1745,7 +1755,7 @@ page.Add(new Button("Show", ButtonVariant.Tonal, layer.Open).Root);
 ```
 
 Members: `Root`, `Content`, `IsOpen`, `Open()`, `Close()`, `OnOpen`, `OnClose`,
-`Placement("center"|"top"|"bottom"|"start"|"end")`, `Backdrop(bool)`,
+`Placement(OverlayPlacement)`, `Backdrop(bool)`,
 `Light(bool)`, `ZIndex(int)`, `Size(ControlSize)`, `Small()`, `Large()`, `Remove`.
 A click on the dim closes the layer. The layer is not a dialog of the browser,
 so the Escape key does nothing unless the page listens for it.
@@ -1829,10 +1839,11 @@ public enum AlertSeverity { Info, Success, Warning, Error }
 
 ```csharp
 page.Add(new Alert("Saved", "The page is published.", AlertSeverity.Success).Root);
-page.Add(new Alert("Careful", "This removes the file.", AlertSeverity.Warning).Root);
+page.Add(new Alert("Careful", "This removes the file.", AlertSeverity.Warning).Variant(ButtonVariant.Outlined).Root);
 ```
 
-Members: `Size(ControlSize)`.
+`Variant` takes `ButtonVariant.Text`, `ButtonVariant.Filled` or
+`ButtonVariant.Outlined`. Members: `Variant(ButtonVariant)`, `Size(ControlSize)`.
 
 ### Banner
 
@@ -1954,67 +1965,56 @@ Members: `Side(SheetSide)`, `Open()`, `Close()`, `OnClose(Action)`, `Remove()`,
 
 ### Grid
 
-A twelve-column grid with rows. Each child takes a span of 1 to 12 columns.
-Under 900px the grid folds to six columns, and under 600px to one, unless a
-cell sets its own span per breakpoint.
+A twelve-column grid, laid out as MudBlazor lays out its grid. The grid is a
+flex row that wraps its cells, with a gap in steps of 4px. A cell takes a
+number of columns at each screen width.
 
 ```csharp
-public Grid(int columns = 12, string gap = "16px")
+public Grid(int spacing = 6, Justify justify = Justify.FlexStart)
+public enum Justify { FlexStart, Center, FlexEnd, SpaceBetween, SpaceAround, SpaceEvenly }
 ```
 
 ```csharp
-var grid = new Grid(12, "16px");
-grid.Add(new Card().Title("Four columns").Root, 4);
-grid.Add(new Card().Title("Eight columns").Root, 8);
+var grid = new Grid(3);
+grid.Add(new GridItem(new Card().Title("Four columns").Root).Xs(4));
+grid.Add(new GridItem(new Card().Title("Eight columns").Root).Xs(8));
 page.Add(grid.Root);
 ```
 
 ```csharp
-// One row of 72px, two equal columns.
-var row = new Grid(2, "12px").Rows(1, "72px");
-row.Add(new Card().Title("Left").Root);
-row.Add(new Card().Title("Right").Root);
+var row = new Grid(3, Justify.Center);
+row.Add(new GridItem(new Card().Title("Left").Root).Xs(4));
+row.Add(new GridItem(new Card().Title("Right").Root).Xs(4));
+page.Add(row.Root);
 ```
 
-Members: `Add(DomNode node, int span = 12)`, `Add(GridItem)`,
-`Add(DomNode[] cells)` for equal cells, `Add(DomNode, int span, Breakpoint from)`,
-`Columns(int)`, `Rows(int count, string? height)`, `RowHeight(string)`.
+Members: `Add(DomNode)`, `Add(GridItem)`, `Spacing(int)`, `Justify(Justify)`.
 
-`Columns` changes the column count, and `Rows` fixes the grid to that many
-equal rows with an optional height. `RowHeight` sets the height of the rows
-that the content adds.
+`Spacing` is the gap in steps of 4px. The default is 6, or 24px, and the most
+is 20, or 80px. `Justify` places the cells across the row: `FlexStart` (the
+default), `Center`, `FlexEnd`, `SpaceBetween`, `SpaceAround` or `SpaceEvenly`.
 
 ### GridItem
 
-One cell of a `Grid`, for content that arrives later.
+One cell of a `Grid`.
 
 ```csharp
-public GridItem(DomNode content, int span = 12)
+public GridItem(DomNode content)
 ```
 
 ```csharp
-var cell = new GridItem(new Card().Title("Later").Root, 6);
+var cell = new GridItem(new Card().Title("Later").Root).Xs(12).Sm(6).Md(4);
 cell.Add(new Skeleton(SkeletonShape.Text, "80%").Root);
 page.Add(cell.Root);
 ```
 
-Members: `Add(DomNode)`, `Span(int)`, `Span(Breakpoint from, int span)`,
-`RowSpan(int)`.
+Members: `Add(DomNode)`, `Xs(int)`, `Sm(int)`, `Md(int)`, `Lg(int)`, `Xl(int)`,
+`Xxl(int)`.
 
-`Span(int)` sets the width at every size. `Span(Breakpoint, int)` sets it from
-that width up, so one cell can take 12 columns on a phone, 6 on a small page
-and 4 on a medium or large page:
-
-```csharp
-var cell = new GridItem(card.Root)
-    .Span(12)
-    .Span(Breakpoint.Small, 6)
-    .Span(Breakpoint.Medium, 4);
-```
-
-The names come from the `Breakpoint` enum: `Small` is 600px, `Medium` is
-905px and `Large` is 1240px. The rules live in the stylesheet, so a resize
-needs no C# code.
+Each call sets the number of columns from 1 to 12 at that width and wider. `xs`
+starts at 0px, `sm` at 600px, `md` at 960px, `lg` at 1280px, `xl` at 1920px
+and `xxl` at 2560px. A width of 0 leaves that width unset. The rules live in
+the stylesheet, so a resize needs no C# code.
 
 ### Stack
 
@@ -2075,28 +2075,33 @@ Shows a node only on one side of a breakpoint. It is one CSS class, so it
 needs no JavaScript and no resize handler.
 
 ```csharp
+public static DomNode Mode(VisibilityMode mode, Breakpoint breakpoint, DomNode node)
 public static DomNode Above(Breakpoint breakpoint, DomNode node)
 public static DomNode Below(Breakpoint breakpoint, DomNode node)
+public enum VisibilityMode { Above, Below }
 ```
 
 ```csharp
 page.Add(Show.Above(Breakpoint.Medium, new Chip("Wide page", null, true, true).Root));
 page.Add(Show.Below(Breakpoint.Medium, new Chip("Narrow page", null, true, true).Root));
+page.Add(Show.Mode(VisibilityMode.Above, Breakpoint.Medium, new Chip("Wide page", null, true, true).Root));
 ```
 
-Both calls wrap the node in a `div`, so use them in a block context.
+`Mode` picks `Above` or `Below`. Each call wraps the node in a `div`, so use them in a block context.
 
 ### Hide
 
 Hides a node on one side of a breakpoint.
 
 ```csharp
+public static DomNode Mode(VisibilityMode mode, Breakpoint breakpoint, DomNode node)
 public static DomNode Above(Breakpoint breakpoint, DomNode node)
 public static DomNode Below(Breakpoint breakpoint, DomNode node)
 ```
 
 ```csharp
 page.Add(Hide.Below(Breakpoint.Small, new Card().Title("Desktop only").Root));
+page.Add(Hide.Mode(VisibilityMode.Below, Breakpoint.Small, new Card().Title("Desktop only").Root));
 ```
 
 ### Breakpoint
@@ -2108,7 +2113,8 @@ public enum Breakpoint { Small = 600, Medium = 905, Large = 1240 }
 ```
 
 `Show.Above(Breakpoint.Medium, node)` shows the node at 905px and wider.
-`Show.Below` shows it under 905px. `Hide` does the opposite.
+`Show.Below` shows it under 905px. `Show.Mode(VisibilityMode.Above, ...)` picks
+one of the two. `Hide` does the opposite.
 
 ### SplitPane
 

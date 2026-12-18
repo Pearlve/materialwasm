@@ -319,7 +319,7 @@ internal static class ComponentsSection
         var media = new Cluster("12px");
         media.Add(new Image(
             "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='96'%3E%3Crect width='160' height='96' fill='%236750a4'/%3E%3C/svg%3E",
-            "A purple block").Width("160px").Height("96px").Radius("large").Root);
+            "A purple block").Width("160px").Height("96px").Radius(ImageRadius.Large).Root);
 
         var group = new AvatarGroup().Max(3).Count(12);
         group.Add(new Avatar("AL").Root);
@@ -345,8 +345,8 @@ internal static class ComponentsSection
         var charts = new Cluster("12px");
         charts.Add(new Chart(12, 18, 9, 26, 22, 31, 24).Label("Requests").Root);
         charts.Add(new Chart(new[] { 2d, 5d, 1d, 0d, 4d, 6d })
-            .Variant("bar").ShowGrid(false).Height(120).Label("Errors").Root);
-        charts.Add(new Chart(7).Variant("area").Color("#6750a4").Label("Memory").Root);
+            .Variant(ChartVariant.Bar).ShowGrid(false).Height(120).Label("Errors").Root);
+        charts.Add(new Chart(7).Variant(ChartVariant.Area).Color("#6750a4").Label("Memory").Root);
         demo.Add(charts.Root);
 
         demo.Add(new ColorPicker("Accent", "#6750a4", value => Ui.Notify("Accent: " + value)).Root);
@@ -596,12 +596,12 @@ internal static class ComponentsSection
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
-        demo.Add(new TextField("Full name", "text", FieldVariant.Outlined, "We only use this for receipts", "person").Root);
-        demo.Add(new TextField("Work email", "email", FieldVariant.Filled, "A valid address is required", "mail").Required().Root);
+        demo.Add(new TextField("Full name", TextFieldType.Text, FieldVariant.Outlined, "We only use this for receipts", "person").Root);
+        demo.Add(new TextField("Work email", TextFieldType.Email, FieldVariant.Filled, "A valid address is required", "mail").Required().Root);
 
         var row = Dom.Div("md-form__row");
         row.Add(new SelectField("Topic", new[] { "Design system", "Marketing site", "Internal tool", "Something else" }).Root);
-        row.Add(new TextField("Launch date", "date", FieldVariant.Outlined, null, "calendar_today").Root);
+        row.Add(new TextField("Launch date", TextFieldType.Date, FieldVariant.Outlined, null, "calendar_today").Root);
         demo.Add(row);
 
         demo.Add(new SearchBar("Search components").Root);
@@ -774,7 +774,7 @@ internal static class ComponentsSection
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 
-        var broken = new TextField("Work email", "email", FieldVariant.Outlined, "We reply within one business day", "mail").Required();
+        var broken = new TextField("Work email", TextFieldType.Email, FieldVariant.Outlined, "We reply within one business day", "mail").Required();
         broken.Error("Enter a valid email address.");
         demo.Add(broken.Root);
 
@@ -795,7 +795,7 @@ internal static class ComponentsSection
 
         var form = new MaterialForm();
         var name = new TextField("Your name").Required();
-        var email = new TextField("Work email", "email", leadingIcon: "mail").Required();
+        var email = new TextField("Work email", TextFieldType.Email, leadingIcon: "mail").Required();
         var topic = new SelectField("What do you need?", new[] { "A design system", "A marketing site", "An internal tool" }).Required();
 
         var errors = new ValidationProvider(form);
@@ -1277,7 +1277,7 @@ internal static class ComponentsSection
 
         var body = Dom.Div("md-stack");
         body.Add(Dom.Paragraph("md-text-sm md-muted", "Settings stay next to the page instead of covering it."));
-        body.Add(new TextField("Project name", "text", FieldVariant.Outlined, null, "folder").Root);
+        body.Add(new TextField("Project name", TextFieldType.Text, FieldVariant.Outlined, null, "folder").Root);
         body.Add(new SelectField("Visibility", new[] { "Private", "Team", "Public" }, "Team").Root);
         body.Add(new Switch("Email on deploy", true).Root);
 

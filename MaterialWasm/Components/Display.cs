@@ -111,7 +111,7 @@ public sealed class Highlighter
 /// </summary>
 public sealed class Image
 {
-    private string _radius = "normal";
+    private ImageRadius _radius = ImageRadius.Normal;
 
     public DomNode Root { get; }
 
@@ -142,28 +142,28 @@ public sealed class Image
         return this;
     }
 
-    /// <summary>"cover" fills the box, and "contain" keeps the whole picture in it.</summary>
-    public Image Fit(string fit)
+    /// <summary>Cover fills the box, and contain keeps the whole picture in it.</summary>
+    public Image Fit(ImageFit fit)
     {
-        Root.ToggleClass("md-image--contain", fit == "contain");
+        Root.ToggleClass("md-image--contain", fit == ImageFit.Contain);
         return this;
     }
 
-    /// <summary>"none", "small", "normal", "large" or "circle".</summary>
-    public Image Radius(string radius)
+    /// <summary>The shape of the corners.</summary>
+    public Image Radius(ImageRadius radius)
     {
         if (radius == _radius) return this;
 
-        Root.RemoveClass("md-image--" + _radius);
+        Root.RemoveClass("md-image--" + _radius.ToString().ToLowerInvariant());
         _radius = radius;
-        Root.Class("md-image--" + _radius);
+        Root.Class("md-image--" + _radius.ToString().ToLowerInvariant());
         return this;
     }
 
-    /// <summary>"lazy" waits until the picture is near the screen.</summary>
-    public Image Loading(string loading)
+    /// <summary>Lazy waits until the picture is near the screen.</summary>
+    public Image Loading(ImageLoading loading)
     {
-        Root.SetAttr("loading", loading);
+        Root.SetAttr("loading", loading.ToString().ToLowerInvariant());
         return this;
     }
 

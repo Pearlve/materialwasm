@@ -166,7 +166,7 @@
                         </MaterialForm>
                         break;
                     case "Hide":
-                        <Hide Mode="below" Breakpoint="Breakpoint.Small" Size="@size">
+                        <Hide Mode="VisibilityMode.Below" Breakpoint="Breakpoint.Small" Size="@size">
                             <p class="md-text">This line hides on a small screen.</p>
                         </Hide>
                         break;
@@ -180,7 +180,7 @@
                         <Form Size="@size">
                             <Stack Gap="8px">
                                 <TextField Label="Full name" Value="Ada Lovelace" Size="@size" />
-                                <Button Label="Send" Type="button" Size="@size" />
+                                <Button Label="Send" Type="ButtonType.Button" Size="@size" />
                             </Stack>
                         </Form>
                         break;
@@ -253,7 +253,7 @@
                         </Section>
                         break;
                     case "Show":
-                        <Show Mode="above" Breakpoint="Breakpoint.Small" Size="@size">
+                        <Show Mode="VisibilityMode.Above" Breakpoint="Breakpoint.Small" Size="@size">
                             <p class="md-text">This line shows on a wider screen.</p>
                         </Show>
                         break;

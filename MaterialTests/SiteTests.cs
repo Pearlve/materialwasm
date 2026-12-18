@@ -44,7 +44,7 @@ public sealed class SiteTests
         {
             "_Imports",
             "MaterialControl",
-            "DataForm",
+            "MatForm",
             "ValidationMessage",
         };
 
@@ -147,10 +147,14 @@ public sealed class SiteTests
                 "</Project>\n";
 
             File.WriteAllText(Path.Combine(folder, "Demo.csproj"), project);
+            File.WriteAllText(Path.Combine(folder, "_Imports.razor"), "@using MaterialWasm\n");
+            Directory.CreateDirectory(Path.Combine(folder, "Pages"));
+            File.WriteAllText(Path.Combine(folder, "Pages", "Home.razor"), "<p>Hello</p>\n");
 
             var (code, output) = Run(
                 "dotnet",
-                "msbuild Demo.csproj -t:MaterialRazorIntelligence -getItem:AdditionalFiles -getItem:ProjectCapability -nologo",
+                "msbuild Demo.csproj -t:MaterialRazorIntelligence -p:DesignTimeBuild=true " +
+                "-getItem:AdditionalFiles -getItem:Analyzer -getItem:ProjectCapability -nologo",
                 folder);
 
             Assert.True(code == 0, "The intelligence target must run.\n" + output);
@@ -159,9 +163,22 @@ public sealed class SiteTests
             var items = json.RootElement.GetProperty("Items");
             var files = items.GetProperty("AdditionalFiles");
             var button = files.EnumerateArray().Single(item =>
-                item.GetProperty("Link").GetString() == "Components\\Material\\Button.razor");
+                item.TryGetProperty("Link", out var link) && link.GetString() == "Components\\Material\\Button.razor");
 
             Assert.Equal("Q29tcG9uZW50c1xNYXRlcmlhbFxCdXR0b24ucmF6b3I=", button.GetProperty("TargetPath").GetString());
+
+            // The language server puts an app page in the project only when the
+            // app's .razor files and _Imports.razor are AdditionalFiles.
+            var appFiles = files.EnumerateArray()
+                .Select(item => item.GetProperty("Identity").GetString()!.Replace('\\', '/'))
+                .ToArray();
+            Assert.Contains(appFiles, path => path.EndsWith("/_Imports.razor", StringComparison.Ordinal));
+            Assert.Contains(appFiles, path => path.EndsWith("/Pages/Home.razor", StringComparison.Ordinal));
+
+            // The Razor source generator builds the control declarations.
+            var analyzers = items.GetProperty("Analyzer");
+            Assert.Contains(analyzers.EnumerateArray(), item =>
+                item.GetProperty("Identity").GetString()!.EndsWith("Microsoft.CodeAnalysis.Razor.Compiler.dll", StringComparison.Ordinal));
 
             var capabilities = items.GetProperty("ProjectCapability");
             Assert.Contains(capabilities.EnumerateArray(), item =>

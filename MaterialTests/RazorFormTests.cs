@@ -53,14 +53,14 @@ public sealed class RazorFormTests
     }
 
     [Fact]
-    public void DataFormReportsTheStateOfItsRulesAndResets()
+    public void MatFormReportsTheStateOfItsRulesAndResets()
     {
         var email = string.Empty;
         var rules = new MaterialControl.RuleSet()
             .Field("Email", () => email,
                 value => string.IsNullOrWhiteSpace(value as string) ? "An email is required." : null);
         var resets = 0;
-        var form = new DataForm
+        var form = new MatForm
         {
             Rules = rules,
             OnReset = EventCallback.Factory.Create(this, () => resets++),
@@ -123,10 +123,10 @@ public sealed class RazorFormTests
     }
 
     [Fact]
-    public void ADataFormWithNoRulesIsValidAndStillResets()
+    public void AMatFormWithNoRulesIsValidAndStillResets()
     {
         var resets = 0;
-        var form = new DataForm
+        var form = new MatForm
         {
             OnReset = EventCallback.Factory.Create(this, () => resets++),
         };
@@ -143,12 +143,12 @@ public sealed class RazorFormTests
     /// <summary>A page that holds its form with @ref, as the Razor compiler writes it.</summary>
     private sealed class FormRefHost : ComponentBase
     {
-        public DataForm? Form { get; private set; }
+        public MatForm? Form { get; private set; }
 
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
-            builder.OpenComponent<DataForm>(0);
-            builder.AddComponentReferenceCapture(1, value => Form = (DataForm)value);
+            builder.OpenComponent<MatForm>(0);
+            builder.AddComponentReferenceCapture(1, value => Form = (MatForm)value);
             builder.CloseComponent();
         }
     }

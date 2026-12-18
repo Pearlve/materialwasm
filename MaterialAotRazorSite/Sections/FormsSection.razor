@@ -12,7 +12,7 @@
             <div class="md-form-grid">
                 <TextField Label="Full name" LeadingIcon="Icons.Person" Value="@_name" Error="@_nameError"
                            Required="true" OnInput="NameChanged" />
-                <TextField Label="Work email" Type="email" LeadingIcon="Icons.Mail" Value="@_email"
+                <TextField Label="Work email" Type="TextFieldType.Email" LeadingIcon="Icons.Mail" Value="@_email"
                            Error="@_emailError" Required="true" OnInput="EmailChanged" />
                 <SelectField Label="Plan" Options="Plans" Selected="@_plan" Chevron="Icons.ExpandMore"
                              ValueChanged="PlanChanged" />
@@ -26,7 +26,7 @@
             <Switch Label="Send me the release notes" Value="@_news" ValueChanged="NewsChanged" />
 
             <div class="md-row">
-                <Button Label="Create account" Type="submit" Icon="Icons.Check" />
+                <Button Label="Create account" Type="ButtonType.Submit" Icon="Icons.Check" />
                 <Button Label="Reset" Variant="ButtonVariant.Outlined" OnClick="Reset" />
             </div>
         </Form>
@@ -43,21 +43,21 @@
             gives the rules to the form instead of putting them on the model.
         </p>
 
-        <DataForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="RestoreModel" style="margin-top: 20px">
+        <MatForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="RestoreModel" style="margin-top: 20px">
             <div class="md-form-grid">
-                <TextField Label="Account email" Type="email" @bind-Value="_account.Email"
+                <TextField Label="Account email" Type="TextFieldType.Email" @bind-Value="_account.Email"
                            Error="@EmailError" OnInput="EmailInput" />
                 <NumberField Label="Seats" Min="1" Max="50" Value="@_account.Seats"
                              ValueChanged="SeatsInput" Supporting="@SeatsError" />
             </div>
 
             <div class="md-row">
-                <Button Label="Create account" Type="submit" Icon="Icons.Check" />
+                <Button Label="Create account" Type="ButtonType.Submit" Icon="Icons.Check" />
                 <Button Label="Reset" Variant="ButtonVariant.Outlined" OnClick="ResetModel" />
                 <Button Label="Small button" Size="ControlSize.Small" OnClick="Nothing" />
                 <Button Label="Large button" Size="ControlSize.Large" OnClick="Nothing" />
             </div>
-        </DataForm>
+        </MatForm>
 
         <ValidationMessage Rules="Rules" Css="site-note" />
         <p class="site-note">@_sent</p>
@@ -70,7 +70,7 @@
 
     private readonly AccountModel _account = new();
 
-    private DataForm? _form;
+    private MatForm? _form;
 
     private MaterialControl.RuleSet? _rulesValue;
 

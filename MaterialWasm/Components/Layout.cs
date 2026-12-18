@@ -515,6 +515,10 @@ internal static class BreakpointCss
 /// <summary>Shows a node only on one side of a breakpoint. No JavaScript.</summary>
 public static class Show
 {
+    /// <summary>Shows the node above or below the breakpoint.</summary>
+    public static DomNode Mode(VisibilityMode mode, Breakpoint breakpoint, DomNode node) =>
+        mode == VisibilityMode.Below ? Below(breakpoint, node) : Above(breakpoint, node);
+
     /// <summary>Shows the node at the breakpoint and above.</summary>
     public static DomNode Above(Breakpoint breakpoint, DomNode node) =>
         Visibility.Wrap("md-show--above-", breakpoint, node);
@@ -527,6 +531,10 @@ public static class Show
 /// <summary>Hides a node on one side of a breakpoint. No JavaScript.</summary>
 public static class Hide
 {
+    /// <summary>Hides the node above or below the breakpoint.</summary>
+    public static DomNode Mode(VisibilityMode mode, Breakpoint breakpoint, DomNode node) =>
+        mode == VisibilityMode.Below ? Below(breakpoint, node) : Above(breakpoint, node);
+
     /// <summary>Hides the node at the breakpoint and above.</summary>
     public static DomNode Above(Breakpoint breakpoint, DomNode node) =>
         Visibility.Wrap("md-hide--above-", breakpoint, node);

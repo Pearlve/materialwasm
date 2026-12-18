@@ -15,7 +15,7 @@ public sealed class Chart
     private readonly List<double> _values = new();
     private DomNode? _label;
     private readonly DomNode _plot;
-    private string _variant = "line";
+    private ChartVariant _variant = ChartVariant.Line;
     private string _color = string.Empty;
     private bool _showGrid = true;
     private int _height = 160;
@@ -73,15 +73,22 @@ public sealed class Chart
         return this;
     }
 
-    /// <summary>"line", "bar" or "area".</summary>
-    public Chart Variant(string variant)
+    /// <summary>The look of the chart: line, bar or area.</summary>
+    public Chart Variant(ChartVariant variant)
     {
-        _variant = variant == "bar" || variant == "area" ? variant : "line";
+        _variant = variant;
         Root.RemoveClass("md-chart--bar").RemoveClass("md-chart--area");
-        if (_variant != "line") Root.Class("md-chart--" + _variant);
+        if (_variant != ChartVariant.Line) Root.Class("md-chart--" + VariantName(_variant));
         Draw();
         return this;
     }
+
+    private static string VariantName(ChartVariant variant) => variant switch
+    {
+        ChartVariant.Bar => "bar",
+        ChartVariant.Area => "area",
+        _ => "line",
+    };
 
     /// <summary>The height of the picture in pixels.</summary>
     public Chart Height(int pixels)
@@ -150,8 +157,8 @@ public sealed class Chart
         _plot.Style("height", Numbers.Digits(_height) + "px");
 
         var count = _values.Count;
-        var bars = _variant == "bar";
-        var area = _variant == "area";
+        var bars = _variant == ChartVariant.Bar;
+        var area = _variant == ChartVariant.Area;
         var color = _color;
 
         var text = new StringBuilder();

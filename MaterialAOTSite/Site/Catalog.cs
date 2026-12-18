@@ -950,9 +950,9 @@ page.Add(message.Root);"),
 
         new Entry("text-field", "edit", "Text field",
             "One line of text, with a label, a helper line and a leading icon.",
-            () => new TextField("Work email", "email", FieldVariant.Outlined, "We reply within a day", "mail").Root,
+            () => new TextField("Work email", TextFieldType.Email, FieldVariant.Outlined, "We reply within a day", "mail").Root,
             @"var email = new TextField(
-    ""Work email"", ""email"", FieldVariant.Outlined,
+    ""Work email"", TextFieldType.Email, FieldVariant.Outlined,
     ""We reply within a day"", ""mail"");
 email.OnInput(text => Aot.Log(text));
 page.Add(email.Root);"),

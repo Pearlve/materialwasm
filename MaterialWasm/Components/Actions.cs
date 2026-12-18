@@ -46,11 +46,14 @@ public sealed class Button
         return this;
     }
 
-    public Button Submit()
+    /// <summary>The type of the button: button or submit.</summary>
+    public Button Type(ButtonType type)
     {
-        Root.SetAttr("type", "submit");
+        Root.SetAttr("type", type == ButtonType.Submit ? "submit" : "button");
         return this;
     }
+
+    public Button Submit() => Type(ButtonType.Submit);
 
     public Button Id(string id)
     {

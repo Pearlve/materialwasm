@@ -38,9 +38,11 @@ over the general rule and no text is scaled twice.
 ## Enums
 
 The controls take the same enums as the C# controls: `ControlSize`,
-`ButtonVariant`, `IconButtonVariant`, `CardVariant`, `PaperVariant`,
-`FieldVariant`, `AlertSeverity`, `StatTone`, `SkeletonShape`, `SheetSide`,
-`StackDirection`, `Breakpoint`, `Justify`, `TextStyle`, `ThemeMode` and `Accent`.
+`ButtonVariant`, `ButtonType`, `IconButtonVariant`, `CardVariant`, `PaperVariant`,
+`FieldVariant`, `TextFieldType`, `AlertSeverity`, `ChartVariant`,
+`StatTone`, `SkeletonShape`, `SheetSide`, `StackDirection`, `Breakpoint`,
+`VisibilityMode`, `ImageFit`, `ImageRadius`, `ImageLoading`, `OverlayPlacement`,
+`Justify`, `TextStyle`, `ThemeMode` and `Accent`.
 
 ## IntelliSense
 
@@ -80,10 +82,10 @@ number and an enum bind as well as text.
 form checks the rules before it runs its submit.
 
 ```razor
-<DataForm Rules="Rules" OnSubmit="Send">
+<MatForm Rules="Rules" OnSubmit="Send">
     <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
-    <Button Label="Send" Type="submit" />
-</DataForm>
+    <Button Label="Send" Type="ButtonType.Submit" />
+</MatForm>
 <ValidationMessage Rules="Rules" />
 ```
 
@@ -113,21 +115,21 @@ message goes away as the user types.
 broken field, one for each field. `Rules.Reset()` removes every message, so the
 form is valid again.
 
-`DataForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
-rules. `DataForm.Reset()` clears the messages and runs `OnReset`, so the page can
+`MatForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
+rules. `MatForm.Reset()` clears the messages and runs `OnReset`, so the page can
 put its fields back to their first values. A page holds the form with `@ref`,
 as in Blazor:
 
 ```razor
-<DataForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="Restore">
+<MatForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="Restore">
     <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
-    <Button Label="Send" Type="submit" />
+    <Button Label="Send" Type="ButtonType.Submit" />
     <Button Label="Reset" Variant="ButtonVariant.Outlined" OnClick="ResetForm" />
-</DataForm>
+</MatForm>
 ```
 
 ```csharp
-private DataForm? _form;
+private MatForm? _form;
 
 private void ResetForm(MouseEventArgs args) => _form?.Reset();
 
@@ -237,7 +239,7 @@ Five controls show content that the page hands in:
 
 ```razor
 <Highlighter Text="The Material 3 design system" Term="design" />
-<Image Src="cover.png" Alt="A cover" Width="160px" Radius="large" />
+<Image Src="cover.png" Alt="A cover" Width="160px" Radius="ImageRadius.Large" />
 <Element Class="md-pill" Href="#data">A box that is a link</Element>
 <Link Href="#data" Text="A text link" />
 <AvatarGroup Count="12" Max="3">
@@ -252,8 +254,10 @@ Five controls show content that the page hands in:
 - `Highlighter` marks each part of `Text` that matches `Term`, and
   `CaseSensitive` matches the letters of the same case.
 - `Image` takes a `Src`, an `Alt`, a `Width` and a `Height` in any CSS length,
-  a `Fit` of `"cover"` or `"contain"`, a `Radius` of `"none"`, `"small"`,
-  `"normal"`, `"large"` or `"circle"`, and a `Loading` of `"lazy"` or `"eager"`.
+  a `Fit` of `ImageFit.Cover` or `ImageFit.Contain`, a `Radius` of
+  `ImageRadius.None`, `ImageRadius.Small`, `ImageRadius.Normal`,
+  `ImageRadius.Large` or `ImageRadius.Circle`, and a `Loading` of
+  `ImageLoading.Lazy` or `ImageLoading.Eager`.
 - `Element` is a box for `ChildContent`, and a link when it has an `Href`.
 - `Link` is a text link. `External` opens it in a new tab and keeps the new page
   from the old one, `Underline` of `false` draws the line on hover only, and
@@ -261,8 +265,8 @@ Five controls show content that the page hands in:
 - `AvatarGroup` overlaps the avatars you put inside. `Max` is the number to
   show, and `Count` is the whole number, so the last avatar says `+N`.
 - `ToolBar` puts `StartContent`, `ChildContent` and `EndContent` on one bar.
-- `Chart` draws `Values` as one small picture: `Variant` is `"line"`,
-  `"bar"` or `"area"`, `Height` is the height in pixels, `Label` is the name a
+- `Chart` draws `Values` as one small picture: `Variant` is `ChartVariant.Line`,
+  `ChartVariant.Bar` or `ChartVariant.Area`, `Height` is the height in pixels, `Label` is the name a
   reader hears, `Color` sets the line or the bars, and `ShowGrid` draws three
   faint lines. An empty list draws the baseline alone, and one number draws a
   dot.
@@ -270,8 +274,9 @@ Five controls show content that the page hands in:
   click on a swatch reports it, and the field reports `#rgb` or `#rrggbb` on
   Enter and on a move away. `Colors` sets the swatches, and an empty list offers
   the six theme colours.
-- `Overlay` puts `ChildContent` above the page. `Placement` is `"center"`,
-  `"top"`, `"bottom"`, `"start"` or `"end"`, `Backdrop` puts a dim behind it
+- `Overlay` puts `ChildContent` above the page. `Placement` is
+  `OverlayPlacement.Center`, `OverlayPlacement.Top`, `OverlayPlacement.Bottom`,
+  `OverlayPlacement.Start` or `OverlayPlacement.End`, `Backdrop` puts a dim behind it
   and a click on the dim closes the layer, `Light` softens the dim, and
   `ZIndex` sets the level. The page keeps the open state, through `Open`,
   `OpenChanged` and `OnClose`.
@@ -347,16 +352,23 @@ no dead listener behind.
 
 ## More of each control
 
+- `Button`: `Type` is `ButtonType.Button` or `ButtonType.Submit`.
+- `TextField`: `Type` is a `TextFieldType`, such as `TextFieldType.Email` or
+  `TextFieldType.Date`.
+- `Hide` and `Show`: `Mode` is `VisibilityMode.Above` or `VisibilityMode.Below`,
+  and `Breakpoint` is a `Breakpoint`.
 - `Stepper`: `Linear` keeps the user from a step past the next one,
   `AlternativeLabel` puts each label under its marker, `ErrorStep` marks the
   step that broke, and `Disabled` keeps the user from every step.
 - `TreeView` and `TreeItem`: `Dense` makes the rows shorter, `Selected` marks the
   row the user picked, `Disabled` keeps a row from opening, and `EndText` puts a
   short note at the end of the row.
-- `Alert`: `Variant` is `"text"`, `"filled"` or `"outlined"`, `Dense` and
+- `Alert`: `Variant` is `ButtonVariant.Text`, `ButtonVariant.Filled` or
+  `ButtonVariant.Outlined`, `Dense` and
   `Square` change the shape, and `ShowCloseIcon` shows the close icon even when
   the page takes no handler.
-- `Tooltip`: `Placement` is `"top"`, `"bottom"`, `"start"` or `"end"`, `Arrow`
+- `Tooltip`: `Placement` is `OverlayPlacement.Top`, `OverlayPlacement.Bottom`,
+  `OverlayPlacement.Start` or `OverlayPlacement.End`, `Arrow`
   puts a small arrow against the content, `Delay` is the wait in milliseconds
   before the tip shows, and `Disabled` keeps the tip away.
 - `NavigationDrawer`: `Open` shows the drawer and its scrim over the page, and

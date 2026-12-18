@@ -5,7 +5,7 @@
         {
             <span class="md-icon md-field__leading">@LeadingIcon</span>
         }
-        <input class="md-field__input" type="@Type" placeholder=" " value="@Value" required="@Required" disabled="@Disabled"
+        <input class="md-field__input" type="@TypeName" placeholder=" " value="@Value" required="@Required" disabled="@Disabled"
                aria-invalid="@(Error is not null ? "true" : null)"
                @oninput="Input" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes" />
         @if (ShowClearButton)
@@ -28,8 +28,8 @@
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
 
-    /// <summary>The kind of text the field takes, such as text or email.</summary>
-    [Parameter] public string Type { get; set; } = "text";
+    /// <summary>The kind of text the field takes.</summary>
+    [Parameter] public TextFieldType Type { get; set; } = TextFieldType.Text;
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
@@ -88,7 +88,7 @@
     /// <summary>Milliseconds to wait after a keystroke before the value reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -137,6 +137,23 @@
 
     private Task KeyUp(KeyboardEventArgs args) => OnKeyUp.InvokeAsync(args);
 
+    private string TypeName => Type switch
+    {
+        TextFieldType.Email => "email",
+        TextFieldType.Password => "password",
+        TextFieldType.Number => "number",
+        TextFieldType.Search => "search",
+        TextFieldType.Tel => "tel",
+        TextFieldType.Url => "url",
+        TextFieldType.Date => "date",
+        TextFieldType.Time => "time",
+        TextFieldType.Month => "month",
+        TextFieldType.Week => "week",
+        TextFieldType.DateTimeLocal => "datetime-local",
+        TextFieldType.Color => "color",
+        _ => "text",
+    };
+
     private string Css
     {
         get
@@ -146,7 +163,7 @@
             if (LeadingIcon is not null) css += " md-field--leading";
             if (Required) css += " md-field--required";
             if (Error is not null) css += " md-field--error";
-            if (Type is "date" or "time" or "month" or "datetime-local") css += " md-field--fixed-label";
+            if (Type is TextFieldType.Date or TextFieldType.Time or TextFieldType.Month or TextFieldType.DateTimeLocal) css += " md-field--fixed-label";
             return css;
         }
     }

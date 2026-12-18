@@ -4,8 +4,8 @@
 </div>
 
 @code {
-    /// <summary>"above" shows the content at the breakpoint and wider; "below" shows it under the breakpoint.</summary>
-    [Parameter] public string Mode { get; set; } = "above";
+    /// <summary>Above shows at the breakpoint and wider; below shows under it.</summary>
+    [Parameter] public VisibilityMode Mode { get; set; } = VisibilityMode.Above;
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
@@ -16,12 +16,12 @@
     /// <summary>The content of the control.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private string Css =>
-        "md-show--" + (Mode == "below" ? "below-" : "above-") +
+        "md-show--" + (Mode == VisibilityMode.Below ? "below-" : "above-") +
         BreakpointName(Breakpoint) + MaterialControl.SizeCss(Size);
 
     private static string BreakpointName(Breakpoint breakpoint) => breakpoint switch
