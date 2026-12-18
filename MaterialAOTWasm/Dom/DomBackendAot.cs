@@ -109,7 +109,7 @@ internal static unsafe class DomBackend
             Span<byte> stack = stackalloc byte[text.Length * 3];
             var count = WriteUtf8(text, stack);
             var native = (byte*)NativeMemory.Alloc((nuint)count + 1);
-            stack.CopyTo(new Span<byte>(native, count));
+            for (var i = 0; i < count; i++) native[i] = stack[i];
             native[count] = 0;
             return native;
         }
