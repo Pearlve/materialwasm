@@ -3900,6 +3900,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         ripple.addEventListener("animationend", function () {
           ripple.remove();
         });
+        // A host that leaves mid-animation, or a page with the animation turned
+        // off, would keep the span on the page. A fallback timer takes it either
+        // way; removing a span that is already gone does nothing.
+        setTimeout(function () { ripple.remove(); }, 1000);
       });
     }
   function _dom_init(scratch, size) {
@@ -4274,15 +4278,27 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         }
       }, true);
   
+      // A placed panel is the only thing worth a scan here, so a record that
+      // cannot hold one is skipped before placeAll runs over it. The placement
+      // answers the same whatever the page did.
+      function holdsPlace(node) {
+        return node && node.nodeType === 1 &&
+          ((node.matches && node.matches("[data-place]")) ||
+           (node.querySelector && node.querySelector("[data-place]")));
+      }
+  
       if (typeof MutationObserver !== "undefined") {
         new MutationObserver(function (records) {
-          records.forEach(function (record) {
+          for (var i = 0; i < records.length; i++) {
+            var record = records[i];
             if (record.type === "attributes") {
-              placeAll(record.target);
-              return;
+              if (holdsPlace(record.target)) placeAll(record.target);
+            } else {
+              for (var j = 0; j < record.addedNodes.length; j++) {
+                if (holdsPlace(record.addedNodes[j])) placeAll(record.addedNodes[j]);
+              }
             }
-            Array.prototype.forEach.call(record.addedNodes, placeAll);
-          });
+          }
         }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
       }
   
@@ -4345,11 +4361,37 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         }
       }, true);
   
+      // A dialog is the only thing worth a whole-document scan here, so a record
+      // that cannot hold one is skipped before the scan runs. The enter and the
+      // leave answer the same whatever the page did, so skipping a record that
+      // holds no dialog changes nothing.
+      function isDialog(node) {
+        return node && node.nodeType === 1 &&
+          (node.tagName === "DIALOG" || (node.getAttribute && node.getAttribute("role") === "dialog"));
+      }
+      function holdsDialog(nodes) {
+        for (var i = 0; i < nodes.length; i++) {
+          var node = nodes[i];
+          if (!node || node.nodeType !== 1) continue;
+          if (isDialog(node)) return true;
+          if (node.querySelector && node.querySelector("dialog, [role='dialog']")) return true;
+        }
+        return false;
+      }
+  
       if (typeof MutationObserver !== "undefined") {
-        new MutationObserver(function () {
-          var box = openDialog();
-          if (box) enter(box);
-          else leave();
+        new MutationObserver(function (records) {
+          for (var i = 0; i < records.length; i++) {
+            var record = records[i];
+            if (record.type === "attributes"
+              ? isDialog(record.target)
+              : holdsDialog(record.addedNodes) || holdsDialog(record.removedNodes)) {
+              var box = openDialog();
+              if (box) enter(box);
+              else leave();
+              return;
+            }
+          }
         }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
       }
     }
@@ -4489,12 +4531,37 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         }
       }, true);
   
+      // A palette dialog is the only thing worth a whole-document scan here, so a
+      // record that cannot hold one is skipped before the scan runs. The enter
+      // and the holder answer the same whatever the page did.
+      function isPalette(node) {
+        return node && node.nodeType === 1 &&
+          node.tagName === "DIALOG" && node.classList && node.classList.contains("md-palette");
+      }
+      function holdsPalette(nodes) {
+        for (var i = 0; i < nodes.length; i++) {
+          var node = nodes[i];
+          if (!node || node.nodeType !== 1) continue;
+          if (isPalette(node)) return true;
+          if (node.querySelector && node.querySelector("dialog.md-palette")) return true;
+        }
+        return false;
+      }
+  
       // A palette that appears takes focus in its search field.
       if (typeof MutationObserver !== "undefined") {
-        new MutationObserver(function () {
-          var palette = shownPalette();
-          if (palette) enter(palette);
-          else holder = null;
+        new MutationObserver(function (records) {
+          for (var i = 0; i < records.length; i++) {
+            var record = records[i];
+            if (record.type === "attributes"
+              ? isPalette(record.target)
+              : holdsPalette(record.addedNodes) || holdsPalette(record.removedNodes)) {
+              var palette = shownPalette();
+              if (palette) enter(palette);
+              else holder = null;
+              return;
+            }
+          }
         }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
       }
     }
@@ -4652,17 +4719,33 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
           if (rows[i].parentNode) rows[i].parentNode.removeChild(rows[i]);
         }
   
+        // A list that is set up again must let go of its old watcher and its old
+        // scroll listener, or every re-setup stacks another of each, and each
+        // holds the heights and the rows of the list it replaced.
+        if (items.__vlistWatch) {
+          items.__vlistWatch.disconnect();
+          items.__vlistWatch = null;
+        }
+        if (items.__vlistScroll) {
+          list.removeEventListener("scroll", items.__vlistScroll);
+          items.__vlistScroll = null;
+        }
+  
         if (typeof MutationObserver !== "undefined") {
-          new MutationObserver(function () {
+          var watch = new MutationObserver(function () {
             // Our own window counts as the page rows; any other count is new rows.
             if (items.getElementsByClassName(rowClass).length !== st.shown.length) {
               items.__vlist = null;
               setup(list);
             }
-          }).observe(items, { childList: true });
+          });
+          watch.observe(items, { childList: true });
+          items.__vlistWatch = watch;
         }
   
-        list.addEventListener("scroll", function () { draw(st); });
+        var scroll = function () { draw(st); };
+        items.__vlistScroll = scroll;
+        list.addEventListener("scroll", scroll);
         draw(st);
       }
   
@@ -4745,22 +4828,21 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       }
   
       document.addEventListener("pointerdown", function (event) {
-        for (var s = 0; s < open.length; s++) {
-          var list = document.querySelectorAll(open[s]);
-          for (var i = 0; i < list.length; i++) {
-            var panel = list[i];
-            if (boxOf(panel).contains(event.target)) continue;
-            close(panel);
-          }
+        // One query for every open panel, not one per kind. The close takes the
+        // panel off whichever class it carries, so the set is the same.
+        var list = document.querySelectorAll(open.join(", "));
+        for (var i = 0; i < list.length; i++) {
+          var panel = list[i];
+          if (boxOf(panel).contains(event.target)) continue;
+          close(panel);
         }
       }, true);
   
       document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
-        for (var s = 0; s < open.length; s++) {
-          var list = document.querySelectorAll(open[s]);
-          for (var i = 0; i < list.length; i++) close(list[i]);
-        }
+        // One query for every open panel, not one per kind.
+        var list = document.querySelectorAll(open.join(", "));
+        for (var i = 0; i < list.length; i++) close(list[i]);
       });
     }
   
@@ -4832,9 +4914,36 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         for (var i = 0; i < list.length; i++) settle(list[i]);
       }
   
+      // A dialog of the markup is the only thing worth a whole-document scan
+      // here, so a record that cannot hold one is skipped before the scan runs.
+      // The settle answers the same whatever the page did.
+      function isMarkupDialog(node) {
+        return node && node.nodeType === 1 &&
+          node.tagName === "DIALOG" && node.classList && node.classList.contains("md-dialog");
+      }
+      function holdsMarkupDialog(nodes) {
+        for (var i = 0; i < nodes.length; i++) {
+          var node = nodes[i];
+          if (!node || node.nodeType !== 1) continue;
+          if (isMarkupDialog(node)) return true;
+          if (node.querySelector && node.querySelector("dialog.md-dialog")) return true;
+        }
+        return false;
+      }
+  
       all();
       if (typeof MutationObserver !== "undefined") {
-        new MutationObserver(all).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-open", "open"] });
+        new MutationObserver(function (records) {
+          for (var i = 0; i < records.length; i++) {
+            var record = records[i];
+            if (record.type === "attributes"
+              ? isMarkupDialog(record.target)
+              : holdsMarkupDialog(record.addedNodes) || holdsMarkupDialog(record.removedNodes)) {
+              all();
+              return;
+            }
+          }
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-open", "open"] });
       }
     }
   
@@ -6253,8 +6362,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1207055;
-var ___stop_em_js = Module['___stop_em_js'] = 1210074;
+var ___start_em_js = Module['___start_em_js'] = 1207463;
+var ___stop_em_js = Module['___stop_em_js'] = 1210482;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

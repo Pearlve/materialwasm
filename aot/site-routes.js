@@ -273,7 +273,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-radio-group": {
     "title": "Radio group — MaterialWasm",
-    "description": "One choice out of a short list."
+    "description": "One choice out of a short list, in a row or a column."
   },
   "control-range-slider": {
     "title": "Range slider — MaterialWasm",

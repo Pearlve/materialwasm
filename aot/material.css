@@ -931,6 +931,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-check__input:focus-visible + .md-check__box { outline: 2px solid var(--md-primary); outline-offset: 3px; }
 
 .md-radio-group { display: flex; flex-direction: column; gap: 2px; width: fit-content; }
+.md-radio-group--row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.md-radio-group--row > .md-field__support { flex-basis: 100%; }
 .md-radio__box {
   position: relative;
   width: 20px;

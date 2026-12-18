@@ -297,7 +297,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-radio-group": {
     "title": "Radio group — MaterialWasm",
-    "description": "A set of round buttons where the user picks one option. Use it when all choices fit on screen and are easy to compare."
+    "description": "A set of round buttons where the user picks one option. Use Direction to stack the choices in a column or put them in one row."
   },
   "control-range-slider": {
     "title": "Range slider — MaterialWasm",
