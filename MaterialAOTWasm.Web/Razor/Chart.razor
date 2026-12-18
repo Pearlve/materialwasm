@@ -77,7 +77,37 @@
         }
     }
 
-    protected override void OnParametersSet() => Build();
+    private IReadOnlyList<double>? _builtValues;
+    private string _builtVariant = string.Empty;
+    private string? _builtColor;
+    private bool _builtGrid = true;
+
+    protected override void OnParametersSet()
+    {
+        // The same numbers, variant and colour draw the same picture, so a paint
+        // that names them again does no work.
+        if (Built()) return;
+        Build();
+    }
+
+    /// <summary>True when the picture the control last drew matches the inputs now.</summary>
+    private bool Built()
+    {
+        if (_builtVariant != Variant || _builtColor != Color || _builtGrid != ShowGrid) return false;
+
+        var values = Values;
+        var built = _builtValues;
+        if (built is null) return false;
+        if (values is null) return built.Count == 0;
+        if (values.Count != built.Count) return false;
+
+        for (var i = 0; i < values.Count; i++)
+        {
+            if (values[i] != built[i]) return false;
+        }
+
+        return true;
+    }
 
     /// <summary>Writes the picture from the numbers, the variant and the colour.</summary>
     private void Build()
@@ -206,6 +236,10 @@
 
         text.Append("</svg>");
         _svg = new MarkupString(text.ToString());
+        _builtValues = Values;
+        _builtVariant = Variant;
+        _builtColor = Color;
+        _builtGrid = ShowGrid;
     }
 
     /// <summary>The place of a number across the height, from the top.</summary>

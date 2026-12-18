@@ -57,15 +57,34 @@ public sealed class Chart
     /// <summary>Replaces the numbers, and draws the picture again.</summary>
     public Chart SetValues(IEnumerable<double> values)
     {
-        _values.Clear();
+        var next = new List<double>();
         if (values is not null)
         {
-            foreach (var value in values) _values.Add(value);
+            foreach (var value in values) next.Add(value);
         }
 
+        // The same numbers draw the same picture, so a page that sets them again
+        // does no work.
+        if (SameValues(next)) return this;
+
+        _values.Clear();
+        foreach (var value in next) _values.Add(value);
         Draw();
         UpdateAriaLabel();
         return this;
+    }
+
+    /// <summary>True when the numbers hold the same values as the chart now.</summary>
+    private bool SameValues(List<double> next)
+    {
+        if (next.Count != _values.Count) return false;
+
+        for (var i = 0; i < next.Count; i++)
+        {
+            if (next[i] != _values[i]) return false;
+        }
+
+        return true;
     }
 
     /// <summary>Adds one number at the right end, and draws the picture again.</summary>
@@ -80,7 +99,10 @@ public sealed class Chart
     /// <summary>"line", "bar" or "area".</summary>
     public Chart Variant(string variant)
     {
-        _variant = variant == "bar" || variant == "area" ? variant : "line";
+        var next = variant == "bar" || variant == "area" ? variant : "line";
+        if (next == _variant) return this;
+
+        _variant = next;
         Root.RemoveClass("md-chart--bar").RemoveClass("md-chart--area");
         if (_variant != "line") Root.Class("md-chart--" + _variant);
         Draw();
@@ -90,7 +112,10 @@ public sealed class Chart
     /// <summary>The height of the picture in pixels.</summary>
     public Chart Height(int pixels)
     {
-        _height = pixels > 0 ? pixels : 160;
+        var next = pixels > 0 ? pixels : 160;
+        if (next == _height) return this;
+
+        _height = next;
         Draw();
         return this;
     }
@@ -126,7 +151,10 @@ public sealed class Chart
     /// <summary>A CSS colour for the line, the bars or the band. Empty keeps the theme colour.</summary>
     public Chart Color(string css)
     {
-        _color = Safe(css);
+        var next = Safe(css);
+        if (next == _color) return this;
+
+        _color = next;
         Draw();
         return this;
     }
@@ -134,6 +162,8 @@ public sealed class Chart
     /// <summary>True draws three faint lines across the picture.</summary>
     public Chart ShowGrid(bool show)
     {
+        if (show == _showGrid) return this;
+
         _showGrid = show;
         Draw();
         return this;

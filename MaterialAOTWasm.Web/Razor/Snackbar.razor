@@ -37,31 +37,69 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private bool? _open;
+    private bool _givenOpen;
     private bool _timing;
+    private int _generation;
 
-    private string Css => (Open ? "md-snackbar md-snackbar--open" : "md-snackbar") + MaterialControl.SizeCss(Size);
+    /// <summary>True while the message shows: the page's Open, or the state the
+    /// control made when the time-out or the action hid it.</summary>
+    private bool Current => _open ?? Open;
+
+    private string Css => (Current ? "md-snackbar md-snackbar--open" : "md-snackbar") + MaterialControl.SizeCss(Size);
 
     /// <summary>Hides the message by itself, as the C# control does.</summary>
     protected override void OnParametersSet()
     {
-        if (!Open || _timing || Timeout <= 0) return;
+        // The page naming Open is news only when it changes. The same value means
+        // the page has not answered the close the control made, so the message
+        // keeps its own state and the timer is not armed twice.
+        if (Open == _givenOpen) return;
+
+        _givenOpen = Open;
+        _open = Open;
+
+        if (Open) Arm();
+        else Cancel();
+    }
+
+    private void Arm()
+    {
+        if (_timing || Timeout <= 0) return;
+
         _timing = true;
+        var generation = ++_generation;
+
         Dom.After(Timeout, async () =>
         {
+            // A click or a close has moved on since this timer was armed, so the
+            // message reports its close once, and not twice.
+            if (generation != _generation) return;
+
             _timing = false;
 
-            // The flag goes false here as well as in the report, so a page that
-            // takes no OpenChanged still sees the message leave the page.
-            Open = false;
+            // The message keeps its own close, so a page that takes no
+            // OpenChanged still sees it leave the page.
+            _open = false;
             await OpenChanged.InvokeAsync(false);
             await OnDismiss.InvokeAsync();
             StateHasChanged();
         });
     }
 
+    private void Cancel()
+    {
+        // A timer still running finds its generation stale, so it does nothing.
+        ++_generation;
+        _timing = false;
+    }
+
     private async Task ActionClicked(MouseEventArgs args)
     {
-        Open = false;
+        // The pending time-out goes away with the click, so the message reports
+        // its close once, and not twice.
+        Cancel();
+        _open = false;
         await OnAction.InvokeAsync(args);
         await OpenChanged.InvokeAsync(false);
         await OnDismiss.InvokeAsync();

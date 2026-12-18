@@ -12,7 +12,7 @@ namespace MaterialWasm;
 /// The rule here keeps the page tidy, and does not guard the API: the API checks
 /// every call itself.
 /// </summary>
-public sealed class AuthorizeView
+public sealed class AuthorizeView : IDisposable
 {
     private readonly List<string> _roles = new();
     private string? _policy;
@@ -109,6 +109,12 @@ public sealed class AuthorizeView
         Root.Remove();
         return this;
     }
+
+    /// <summary>
+    /// Lets go of the listener and the page, so a view that leaves without a call
+    /// to <see cref="Remove"/> leaves nothing behind.
+    /// </summary>
+    public void Dispose() => Remove();
 
     /// <summary>True when the person who signed in fits the roles and the rule.</summary>
     private bool Fits()

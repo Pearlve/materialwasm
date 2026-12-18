@@ -10,7 +10,7 @@ namespace MaterialWasm;
 /// The gate keeps the page tidy, and does not guard the API: the API checks
 /// every call itself.
 /// </summary>
-public sealed class PageGate
+public sealed class PageGate : IDisposable
 {
     private readonly SignInCard _card;
     private DomNode? _content;
@@ -100,6 +100,12 @@ public sealed class PageGate
         Root.Remove();
         return this;
     }
+
+    /// <summary>
+    /// Lets go of the listener and the page, so a gate that leaves without a call
+    /// to <see cref="Remove"/> leaves nothing behind.
+    /// </summary>
+    public void Dispose() => Remove();
 
     private void Changed()
     {
