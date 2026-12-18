@@ -52,6 +52,7 @@
 
             <div class="md-row">
                 <Button Label="Create account" Type="submit" Icon="Icons.Check" />
+                <Button Label="Reset" Variant="outlined" OnClick="ResetModel" />
                 <Button Label="Small button" Size="small" OnClick="Nothing" />
                 <Button Label="Large button" Size="large" OnClick="Nothing" />
             </div>
@@ -164,6 +165,14 @@
     private void Send()
     {
         _sent = "Sent for " + _account.Email + " with " + (int)_account.Seats + " seats.";
+    }
+
+    private void ResetModel(MouseEventArgs args)
+    {
+        _account.Email = "dev@example.com";
+        _account.Seats = 3;
+        Rules.Reset();
+        _sent = "Nothing sent by the model form yet.";
     }
 
     private void Nothing(MouseEventArgs args)

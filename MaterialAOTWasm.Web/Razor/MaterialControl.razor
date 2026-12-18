@@ -23,8 +23,23 @@
         private readonly List<Entry> _fields = new();
         private readonly Dictionary<string, string> _messages = new(StringComparer.Ordinal);
 
-        /// <summary>True when the last check found no broken rule.</summary>
+        /// <summary>True when the last check found no broken rule. It starts true.</summary>
         public bool IsValid => _messages.Count == 0;
+
+        /// <summary>True when the last check found at least one broken rule.</summary>
+        public bool HasErrors => _messages.Count > 0;
+
+        /// <summary>The message of each field that broke a rule, one for each field.</summary>
+        public string[] Errors
+        {
+            get
+            {
+                var list = new string[_messages.Count];
+                var i = 0;
+                foreach (var message in _messages.Values) list[i++] = message;
+                return list;
+            }
+        }
 
         /// <summary>Adds the rules of one field, and the place its value comes from.</summary>
         public RuleSet Field(string name, Func<object?> value, params Rule[] rules)
@@ -74,7 +89,7 @@
                 }
             }
 
-            return _messages.Count == 0;
+            return IsValid;
         }
 
         /// <summary>The message of one field, or null when it broke no rule.</summary>
@@ -84,18 +99,20 @@
         /// <summary>Removes the message of one field, or of every field when no name is given.</summary>
         public RuleSet Clear(string? name = null)
         {
-            if (name is null) _messages.Clear();
-            else _messages.Remove(name);
+            if (name is null) return Reset();
+            _messages.Remove(name);
+            return this;
+        }
+
+        /// <summary>Removes every message, so the form is valid again.</summary>
+        public RuleSet Reset()
+        {
+            _messages.Clear();
             return this;
         }
 
         /// <summary>The message of every field that broke a rule.</summary>
-        public List<string> All()
-        {
-            var list = new List<string>();
-            foreach (var pair in _messages) list.Add(pair.Value);
-            return list;
-        }
+        public List<string> All() => new List<string>(Errors);
 
         /// <summary>Runs one data annotation, and gives the message of a broken value.</summary>
         private static string? Check(ValidationAttribute rule, object? value)

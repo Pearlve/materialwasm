@@ -35,6 +35,8 @@
                        TargetPath="Razor\Snackbar.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MaterialControl.razor"
                        TargetPath="Razor\MaterialControl.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DataForm.razor"
+                       TargetPath="Razor\DataForm.razor" />
   </ItemGroup>
 
   <ItemGroup>

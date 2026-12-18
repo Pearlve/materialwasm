@@ -18,9 +18,31 @@
     /// <summary>Runs on a submit, when a rule breaks.</summary>
     [Parameter] public EventCallback OnInvalid { get; set; }
 
+    /// <summary>Runs when Reset clears the form, so the page can put its fields back.</summary>
+    [Parameter] public EventCallback OnReset { get; set; }
+
     /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    /// <summary>True while the rules hold no message. It starts true.</summary>
+    public bool IsValid => Rules?.IsValid ?? true;
+
+    /// <summary>True while the rules hold at least one message.</summary>
+    public bool HasErrors => Rules?.HasErrors ?? false;
+
+    /// <summary>The message of each field that broke a rule, from the last check.</summary>
+    public string[] Errors => Rules?.Errors ?? Array.Empty<string>();
+
+    /// <summary>
+    /// Clears the messages of the rules and runs <see cref="OnReset"/>, so the
+    /// page can put its fields back to their first values.
+    /// </summary>
+    public void Reset()
+    {
+        Rules?.Reset();
+        _ = OnReset.InvokeAsync();
+    }
 
     private async Task Submit(EventArgs args)
     {

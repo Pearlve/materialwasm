@@ -89,6 +89,33 @@ every message, which is a summary.
 removes every message. Call `Clear` from the input handler of the field, so a
 message goes away as the user types.
 
+`Rules.IsValid` is true while the rules hold no message, and it starts true.
+`Rules.HasErrors` is the opposite. `Rules.Errors` gives the message of each
+broken field, one for each field. `Rules.Reset()` removes every message, so the
+form is valid again.
+
+`DataForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
+rules. `DataForm.Reset()` clears the messages and runs `OnReset`, so the page can
+put its fields back to their first values. A page holds the rules itself, so its
+Reset button can call the same handler directly:
+
+```razor
+<DataForm Rules="Rules" OnSubmit="Send" OnReset="Restore">
+    <TextField Label="Email" @bind-Value="_account.Email" Error="@Rules.Message("Email")" />
+    <Button Label="Send" Type="submit" />
+    <Button Label="Reset" Variant="outlined" OnClick="Restore" />
+</DataForm>
+```
+
+```csharp
+private void Restore()
+{
+    _account.Email = "dev@example.com";
+    _account.Seats = 3;
+    Rules.Reset();
+}
+```
+
 ### Two things to know
 
 1. **An ahead-of-time build has no type metadata.** Reflection over a model type
