@@ -8,7 +8,17 @@
         <span class="md-upload__label">@Label</span>
         <span class="md-upload__name">@(string.IsNullOrEmpty(Names) ? (Dragging ? "Drop the file here" : "No file selected") : Names)</span>
     </div>
-    <input class="md-upload__input" type="file" accept="@Accept" multiple="@Multiple" required="@Required" @onchange="Changed" />
+    <input class="md-upload__input" type="file" accept="@Accept" multiple="@Multiple" required="@Required"
+           aria-invalid="@(HasError ? "true" : null)"
+           aria-describedby="@(HasError ? ErrorId : null)" @onchange="Changed" />
+    @if (Supporting is not null)
+    {
+        <span class="md-upload__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-upload__support md-upload__support--error" id="@ErrorId" aria-live="polite">@Error</span>
+    }
 </label>
 
 @code {
@@ -30,6 +40,15 @@
     /// <summary>The names to show, as "a.png, b.png". The app passes the names it read.</summary>
     [Parameter] public string? Names { get; set; }
 
+    /// <summary>A short hint under the control.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the control. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     /// <summary>An icon you pass in: <c>Icon="@((MarkupString)Icons.Svg("cloud_upload"))"</c>.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
@@ -45,11 +64,22 @@
     /// <summary>Runs when the user drops a file on the box.</summary>
     [Parameter] public EventCallback OnDrop { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private bool _dragging;
+    private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this control on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-filefield-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 
     private Task Changed(ChangeEventArgs args) => OnChange.InvokeAsync(args);
 
@@ -84,6 +114,7 @@
         {
             var css = Required ? "md-upload md-upload--required" : "md-upload";
             if (_dragging) css += " md-upload--dragging";
+            if (HasError) css += " md-upload--error";
             return css + MaterialControl.SizeCss(Size);
         }
     }

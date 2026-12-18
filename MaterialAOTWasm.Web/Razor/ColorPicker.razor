@@ -1,5 +1,5 @@
 @* A row of colour swatches with one chosen, and a hex field beside them, as markup you own. *@
-<div class="@Css" @attributes="Attributes">
+<div class="@Css" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     @if (!string.IsNullOrEmpty(Label))
     {
         <span class="md-color-picker__label">@Label</span>
@@ -17,10 +17,20 @@
     {
         <label class="md-color-picker__field">
             <input class="md-color-picker__input" type="text" value="@Value" placeholder="#rrggbb" aria-label="Hex colour"
+                   aria-invalid="@(HasError ? "true" : null)"
+                   aria-describedby="@(HasError ? ErrorId : null)"
                    disabled="@Disabled" @oninput="Kept" @onkeydown="KeyDown" @onblur="Left" />
         </label>
     }
-    @if (_invalid)
+    @if (HasError)
+    {
+        <span class="md-color-picker__hint md-color-picker__hint--error" id="@ErrorId" aria-live="polite">@Error</span>
+    }
+    else if (Supporting is not null)
+    {
+        <span class="md-color-picker__hint">@Supporting</span>
+    }
+    else if (_invalid)
     {
         <span class="md-color-picker__hint">Use #rrggbb or #rgb</span>
     }
@@ -53,7 +63,16 @@
     /// <summary>True keeps the user from a swatch and from the field.</summary>
     [Parameter] public bool Disabled { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>A short hint under the control.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the control. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
@@ -66,8 +85,25 @@
 
     private bool _invalid;
     private bool _started;
+    private readonly MaterialControl.ErrorReporter _error = new();
 
-    private string Css => "md-color-picker" + MaterialControl.SizeCss(Size);
+    /// <summary>The name of this control on the page, so its error id is unique
+    /// and the field can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-colorpicker-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-color-picker" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-field--error";
+            return css;
+        }
+    }
 
     private IReadOnlyList<string> Palette =>
         Colors is not null && Colors.Count > 0 ? Colors : Defaults;
@@ -75,6 +111,7 @@
     /// <summary>The control starts from the value the page passes.</summary>
     protected override void OnParametersSet()
     {
+        _error.Report(Error, ErrorChanged);
         if (_started) return;
 
         _started = true;

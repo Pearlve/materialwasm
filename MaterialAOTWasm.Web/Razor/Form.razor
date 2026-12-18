@@ -13,7 +13,7 @@
     /// <summary>Runs on a submit. The page checks its fields, then sends.</summary>
     [Parameter] public EventCallback OnSubmit { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

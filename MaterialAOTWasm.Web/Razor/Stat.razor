@@ -24,7 +24,7 @@
     /// <summary>The tone of the trend.</summary>
     [Parameter] public StatTone Tone { get; set; } = StatTone.Neutral;
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

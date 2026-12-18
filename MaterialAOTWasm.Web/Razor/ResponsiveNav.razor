@@ -63,7 +63,7 @@
     /// <summary>Runs when a destination is chosen, with its target id.</summary>
     [Parameter] public EventCallback<string> OnSelect { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

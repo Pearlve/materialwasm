@@ -134,7 +134,7 @@ internal static class Catalog
         var pages = Dom.Div("md-doc-pages");
 
         // The pages arrive in small batches after the first paint, so the page
-        // shows its overview and the drawer before the 104 control pages exist.
+        // shows its overview and the drawer before the 105 control pages exist.
         // Dom.After is the same call in both back ends.
         var entries = Entries;
         var next = 0;
@@ -205,7 +205,7 @@ internal static class Catalog
         var card = Ui.Specimen(entry.Icon, entry.Name, entry.Description, wide: true);
         card.Root.Class("md-catalog__card");
 
-        // The preview waits for the first open. A page of 104 live groups
+        // The preview waits for the first open. A page of 105 live groups
         // costs a lot of nodes and memory, and most cards are never opened.
         var slot = Dom.Div("md-stack");
         var waiting = Dom.Div("md-stack");
@@ -448,11 +448,15 @@ page.Add(toggle.Root);
 page.Add(panel.Root);"),
 
         new Entry("color-field", "palette", "Colour field",
-            "A palette with one colour chosen.",
-            () => new ColorField("Accent", "#6750a4").Root,
+            "A palette with one colour chosen, with a normal example and an error example.",
+            () => ColorFieldPreview(),
             @"var accent = new ColorField(""Accent"", ""#6750a4"");
 accent.OnChange(value => Aot.Log(value));
-page.Add(accent.Root);"),
+page.Add(accent.Root);
+
+var invalid = new ColorField(""Required accent"", ""#6750a4"");
+invalid.Error(""Pick an accent colour."");
+page.Add(invalid.Root);"),
 
         new Entry("columns", "view_sidebar", "Columns",
             "Two or more equal columns that fold to one on a narrow page.",
@@ -513,6 +517,19 @@ page.Add(grid.Root);"),
             @"var date = new DatePicker(
     DateTime.Today, day => Aot.Log(day.ToString(""yyyy-MM-dd"")));
 page.Add(date.Root);"),
+
+        new Entry("date-range-picker", "calendar_today", "Date range picker",
+            "Two date fields for one span of time, with a normal example and an error example.",
+            () => DateRangePickerPreview(),
+            @"var range = new DateRangePicker(""From"", ""To"", span => Aot.Log(span.Days));
+range.Span(new DateTime(2026, 12, 1), new DateTime(2026, 12, 12));
+range.Supporting(""Two dates, in order."");
+page.Add(range.Root);
+
+var invalid = new DateRangePicker(""From"", ""To"");
+invalid.Span(new DateTime(2026, 12, 12), new DateTime(2026, 12, 1));
+invalid.Error(""The last date comes before the first."");
+page.Add(invalid.Root);"),
 
         new Entry("description-list", "description", "Description list",
             "A label and a value, one pair per row.",
@@ -751,26 +768,39 @@ page.Add(pop.Root);"),
 page.Add(save.Root);"),
 
         new Entry("radio-group", "check_circle", "Radio group",
-            "One choice out of a short list, in a row or a column.",
-            () => new RadioGroup("plan", new[] { "Starter", "Team", "Enterprise" }, "Team")
-                .Direction(StackDirection.Horizontal).Root,
+            "One choice out of a short list, with a normal example and an error example.",
+            () => RadioGroupPreview(),
             @"var plan = new RadioGroup(
     ""plan"", new[] { ""Starter"", ""Team"", ""Enterprise"" }, ""Team"");
 plan.Direction(StackDirection.Horizontal);
-page.Add(plan.Root);"),
+page.Add(plan.Root);
+
+var invalid = new RadioGroup(
+    ""plan-required"", new[] { ""Starter"", ""Team"", ""Enterprise"" }, ""Enterprise"");
+invalid.Direction(StackDirection.Horizontal);
+invalid.Error(""The Enterprise plan is not available."");
+page.Add(invalid.Root);"),
 
         new Entry("range-slider", "tune", "Range slider",
-            "Two handles for the low and the high end of a range.",
-            () => new RangeSlider("Price", 0, 1000, 200, 800, null, " kr").Root,
+            "Two handles for the low and the high end of a range, with a normal example and an error example.",
+            () => RangeSliderPreview(),
             @"var price = new RangeSlider(""Price"", 0, 1000, 200, 800, null, "" kr"");
 price.OnChange((low, high) => Aot.Log(low + ""-"" + high));
-page.Add(price.Root);"),
+page.Add(price.Root);
+
+var invalid = new RangeSlider(""Budget"", 0, 1000, 200, 800, null, "" kr"");
+invalid.Error(""The range is too wide."");
+page.Add(invalid.Root);"),
 
         new Entry("rating", "star", "Rating",
-            "Five stars, with a hover preview before the click.",
-            () => new Rating(3, 5, score => Ui.Notify("Rated " + score)).Root,
+            "Five stars, with a hover preview, a normal example and an error example.",
+            () => RatingPreview(),
             @"var stars = new Rating(3, 5, score => Aot.Log(score));
-page.Add(stars.Root);"),
+page.Add(stars.Root);
+
+var invalid = new Rating(2, 5);
+invalid.Error(""The rating could not be saved."");
+page.Add(invalid.Root);"),
 
         new Entry("required-label", "label", "Required label",
             "A label with the star that marks a required control.",
@@ -851,10 +881,14 @@ sheet.Open();"),
 page.Add(new Skeleton(SkeletonShape.Circle).Root);"),
 
         new Entry("slider", "tune", "Slider",
-            "A number in a range, with a readout.",
-            () => new Slider("Corner radius", 0, 28, 16, null, "px").Root,
+            "A number in a range, with a readout, a normal example and an error example.",
+            () => SliderPreview(),
             @"var radius = new Slider(""Corner radius"", 0, 28, 16, null, ""px"");
-page.Add(radius.Root);"),
+page.Add(radius.Root);
+
+var invalid = new Slider(""Corner radius"", 0, 28, 28, null, ""px"");
+invalid.Error(""The radius must be below 28 px."");
+page.Add(invalid.Root);"),
 
         new Entry("snackbar", "campaign", "Snackbar",
             "A short message at the bottom of the page, with one action.",
@@ -918,12 +952,16 @@ page.Add(stat.Root);"),
 page.Add(steps.Root);"),
 
         new Entry("switch", "bolt", "Switch",
-            "One setting that is on or off, and reports the change.",
-            () => new Switch("Compact density", false, on => Ui.Notify("Density " + (on ? "on" : "off"))).Root,
+            "One setting that is on or off, with a normal example and an error example.",
+            () => SwitchPreview(),
             @"var density = new Switch(
     ""Compact density"", false,
     on => Aot.Log(on ? ""on"" : ""off""));
-page.Add(density.Root);"),
+page.Add(density.Root);
+
+var alerts = new Switch(""Email alerts"", true);
+alerts.Error(""This address cannot receive alerts."");
+page.Add(alerts.Root);"),
 
         new Entry("table", "table_chart", "Table and Row details",
             "A table with a header row, rows of text or nodes, and a detail row under one row. At xs width each row stacks its cells one below the other; wider widths show a normal table.",
@@ -1192,6 +1230,54 @@ page.Add(note);"),
         group.Add("Preview", () => Ui.Notify("Preview opened."));
         group.Add("Publish", () => Ui.Notify("Published."));
         return group.Root;
+    }
+
+    private static DomNode ErrorExamples(DomNode normal, DomNode invalid)
+    {
+        var stack = new Stack(StackDirection.Vertical, "20px");
+        stack.Add(normal);
+        stack.Add(invalid);
+        return stack.Root;
+    }
+
+    private static DomNode ColorFieldPreview() => ErrorExamples(
+        new ColorField("Accent", "#6750a4", value => Ui.Notify("Accent: " + value)).Root,
+        new ColorField("Required accent", "#6750a4").Error("Pick an accent colour.").Root);
+
+    private static DomNode RadioGroupPreview() => ErrorExamples(
+        new RadioGroup("plan", new[] { "Starter", "Team", "Enterprise" }, "Team")
+            .Direction(StackDirection.Horizontal).Root,
+        new RadioGroup("plan-required", new[] { "Starter", "Team", "Enterprise" }, "Enterprise")
+            .Direction(StackDirection.Horizontal)
+            .Error("The Enterprise plan is not available.").Root);
+
+    private static DomNode RangeSliderPreview() => ErrorExamples(
+        new RangeSlider("Price", 0, 1000, 200, 800, (low, high) => Ui.Notify(low + " to " + high), " kr").Root,
+        new RangeSlider("Budget", 0, 1000, 200, 800, null, " kr")
+            .Error("The range is too wide.").Root);
+
+    private static DomNode RatingPreview() => ErrorExamples(
+        new Rating(3, 5, score => Ui.Notify("Rated " + score)).Root,
+        new Rating(2, 5).Error("The rating could not be saved.").Root);
+
+    private static DomNode SliderPreview() => ErrorExamples(
+        new Slider("Corner radius", 0, 28, 16, null, "px").Root,
+        new Slider("Corner radius", 0, 28, 28, null, "px")
+            .Error("The radius must be below 28 px.").Root);
+
+    private static DomNode SwitchPreview() => ErrorExamples(
+        new Switch("Compact density", false, on => Ui.Notify("Density " + (on ? "on" : "off"))).Root,
+        new Switch("Email alerts", true).Error("This address cannot receive alerts.").Root);
+
+    private static DomNode DateRangePickerPreview()
+    {
+        var range = new DateRangePicker("From", "To", span => Ui.Notify(span.Days + " days."))
+            .Span(new DateTime(2026, 12, 1), new DateTime(2026, 12, 12))
+            .Supporting("Two dates, in order.");
+        var invalid = new DateRangePicker("From", "To")
+            .Span(new DateTime(2026, 12, 12), new DateTime(2026, 12, 1))
+            .Error("The last date comes before the first.");
+        return ErrorExamples(range.Root, invalid.Root);
     }
 
     private static DomNode FieldPreview()

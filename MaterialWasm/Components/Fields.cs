@@ -92,6 +92,13 @@ public sealed class NumberField
         return this;
     }
 
+    /// <summary>The error text under the field. A value adds the error style.</summary>
+    public NumberField Error(string? message)
+    {
+        _field.Error(message);
+        return this;
+    }
+
     /// <summary>Sets the size of the field. The two steps stay small, so they fit inside it.</summary>
     public NumberField Size(ControlSize size)
     {
@@ -179,6 +186,13 @@ public sealed class TagInput
         _changed?.Invoke(Values);
         return this;
     }
+
+    /// <summary>The error text under the field. A value adds the error style.</summary>
+    public TagInput Error(string? message)
+    {
+        _field.Error(message);
+        return this;
+    }
 }
 
 /// <summary>An icon button that copies text and flashes a check mark.</summary>
@@ -225,6 +239,9 @@ public sealed class CopyButton
 /// <summary>A label and a helper or error line around any node.</summary>
 public sealed class Field
 {
+    private readonly string? _supporting;
+    private DomNode? _support;
+
     public DomNode Root { get; }
 
     public DomNode Content { get; }
@@ -234,12 +251,42 @@ public sealed class Field
         Root = Dom.Div(("md-field-wrap " + className).Trim());
         ControlSizeCss.ApplyDefault(Root);
         Content = content;
+        _supporting = supporting;
         if (!string.IsNullOrEmpty(label)) Root.Add(Dom.Span("md-field-wrap__label", label));
         Root.Add(content);
 
         var hasError = !string.IsNullOrEmpty(error);
         if (hasError) Root.Class("md-field-wrap--error");
         var text = hasError ? error : supporting;
-        if (!string.IsNullOrEmpty(text)) Root.Add(Dom.Span("md-field-wrap__support", text));
+        if (!string.IsNullOrEmpty(text))
+        {
+            _support = Dom.Span("md-field-wrap__support", text);
+            Root.Add(_support);
+        }
+    }
+
+    /// <summary>The error text under the content. A value adds the error style.</summary>
+    public Field Error(string? message)
+    {
+        var hasError = !string.IsNullOrEmpty(message);
+        Root.ToggleClass("md-field-wrap--error", hasError);
+        var text = hasError ? message : _supporting;
+
+        if (string.IsNullOrEmpty(text))
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-field-wrap__support");
+            Root.Add(_support);
+        }
+
+        _support.SetText(text);
+        return this;
     }
 }

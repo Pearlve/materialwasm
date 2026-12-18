@@ -28,7 +28,7 @@
     /// <summary>The button that starts the empty collection.</summary>
     [Parameter] public RenderFragment? Action { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

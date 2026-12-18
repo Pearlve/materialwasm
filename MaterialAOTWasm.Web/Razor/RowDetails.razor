@@ -19,7 +19,7 @@
     /// <summary>The content of the detail row.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

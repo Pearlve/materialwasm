@@ -1,5 +1,5 @@
 @* A row of colour buttons with one chosen, as markup you own. *@
-<div class="@Css" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
+<div class="@Css" aria-invalid="@(HasError ? "true" : null)" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     <span class="md-color-field__label">@Label</span>
     <div class="md-colors">
         @foreach (var color in Palette)
@@ -52,7 +52,7 @@
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

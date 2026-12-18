@@ -1,6 +1,7 @@
 @* A Material 3 checkbox, as markup you own. The behavior stays in the package. *@
 <label class="@Css" @attributes="Attributes">
     <input class="md-check__input" type="checkbox" checked="@Value" required="@Required" disabled="@Disabled"
+           aria-invalid="@(HasError ? "true" : null)"
            aria-describedby="@(HasError ? ErrorId : null)" @onchange="OnChangedAsync" />
     <span class="md-check__box"></span>
     <span class="md-check__label">@Label</span>
@@ -45,7 +46,7 @@
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

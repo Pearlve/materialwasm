@@ -1,5 +1,7 @@
 @* A row of stars that records a score, as markup you own. *@
-<div class="@Css" role="radiogroup" aria-label="@Label" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
+<div class="@Css" role="radiogroup" aria-label="@Label"
+     aria-invalid="@(HasError ? "true" : null)"
+     aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     @for (var score = Max; score >= 1; score--)
     {
         var current = score;
@@ -52,7 +54,7 @@
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

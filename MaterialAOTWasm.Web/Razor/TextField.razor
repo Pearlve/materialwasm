@@ -6,8 +6,8 @@
             <span class="md-icon md-field__leading">@LeadingIcon</span>
         }
         <input class="md-field__input" type="@TypeName" placeholder=" " value="@Value" required="@Required" disabled="@Disabled"
-               aria-invalid="@(Error is not null ? "true" : null)"
-               aria-describedby="@(Error is not null ? ErrorId : null)"
+               aria-invalid="@(HasError ? "true" : null)"
+               aria-describedby="@(HasError ? ErrorId : null)"
                @oninput="Input" @onfocus="Focus" @onblur="Blur" @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes" />
         @if (ShowClearButton)
         {
@@ -19,9 +19,9 @@
     {
         <span class="md-field__support">@Supporting</span>
     }
-    @if (Error is not null)
+    @if (HasError)
     {
-        <span class="md-field__support" id="@ErrorId" aria-live="polite">@Error</span>
+        <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </label>
 
@@ -43,6 +43,9 @@
 
     /// <summary>The error text under the field. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
     /// <summary>An icon you pass in: <c>LeadingIcon="@((MarkupString)Icons.Svg("mail"))"</c>.</summary>
     [Parameter] public MarkupString? LeadingIcon { get; set; }
@@ -94,12 +97,17 @@
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private int _inputTicket;
+    private readonly MaterialControl.ErrorReporter _error = new();
 
     /// <summary>The name of this field on the page, so its error id is unique
     /// and the input can point at it with aria-describedby.</summary>
     private readonly string _prefix = MaterialControl.UniqueName("md-textfield-");
 
     private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 
     private async Task Input(ChangeEventArgs args)
     {
@@ -169,7 +177,7 @@
             css += MaterialControl.SizeCss(Size);
             if (LeadingIcon is not null) css += " md-field--leading";
             if (Required) css += " md-field--required";
-            if (Error is not null) css += " md-field--error";
+            if (HasError) css += " md-field--error";
             if (Type is TextFieldType.Date or TextFieldType.Time or TextFieldType.Month or TextFieldType.DateTimeLocal) css += " md-field--fixed-label";
             return css;
         }

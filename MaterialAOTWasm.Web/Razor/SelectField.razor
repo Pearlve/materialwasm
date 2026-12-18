@@ -3,7 +3,9 @@
     <span class="md-field__label">@Label</span>
     @if (Multiple)
     {
-        <div class="md-field__body md-combo__panel" role="listbox" aria-multiselectable="true" aria-describedby="@(Error is not null ? ErrorId : null)">
+        <div class="md-field__body md-combo__panel" role="listbox" aria-multiselectable="true"
+             aria-invalid="@(HasError ? "true" : null)"
+             aria-describedby="@(HasError ? ErrorId : null)">
             @foreach (var item in Options)
             {
                 var option = item;
@@ -29,7 +31,9 @@
     else
     {
         <div class="md-field__body">
-            <select class="md-field__input" required="@Required" disabled="@Disabled" aria-describedby="@(Error is not null ? ErrorId : null)" @bind="Text"
+            <select class="md-field__input" required="@Required" disabled="@Disabled"
+                    aria-invalid="@(HasError ? "true" : null)"
+                    aria-describedby="@(HasError ? ErrorId : null)" @bind="Text"
                     @onfocus="e => SetOpen(true)" @onblur="e => SetOpen(false)">
                 @if (string.IsNullOrEmpty(Selected))
                 {
@@ -46,7 +50,11 @@
             }
         </div>
     }
-    @if (Error is not null)
+    @if (Supporting is not null)
+    {
+        <span class="md-field__support">@Supporting</span>
+    }
+    @if (HasError)
     {
         <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
     }
@@ -59,12 +67,15 @@
     private bool? _givenOpen;
     private string? _givenSelected;
     private IReadOnlyList<string>? _givenValues;
+    private readonly MaterialControl.ErrorReporter _error = new();
 
     /// <summary>The name of this field on the page, so its error id is unique
     /// and the control can point at it with aria-describedby.</summary>
     private readonly string _prefix = MaterialControl.UniqueName("md-selectfield-");
 
     private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
 
     /// <summary>The text above the field.</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
@@ -100,8 +111,14 @@
     /// <summary>The look of the field.</summary>
     [Parameter] public FieldVariant Variant { get; set; } = FieldVariant.Outlined;
 
+    /// <summary>A short hint under the control.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
     /// <summary>The error text under the field. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
     /// <summary>True marks the control as required, and the form does not submit it empty.</summary>
     [Parameter] public bool Required { get; set; }
@@ -115,12 +132,14 @@
     /// <summary>Runs with the choice the user picked.</summary>
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     protected override void OnParametersSet()
     {
+        _error.Report(Error, ErrorChanged);
+
         // The given value rule: a Selected the page changes is news, the same
         // one means the page has not answered the pick yet, and the pick stays.
         if (Selected is not null && Selected != _givenSelected)
@@ -190,7 +209,7 @@
             css += MaterialControl.SizeCss(Size);
             if (Multiple ? _picks.Count > 0 : !string.IsNullOrEmpty(_selected)) css += " md-field--filled-label";
             if (Required) css += " md-field--required";
-            if (Error is not null) css += " md-field--error";
+            if (HasError) css += " md-field--error";
             return css;
         }
     }

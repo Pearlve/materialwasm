@@ -15,7 +15,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.4.13  
+**Version:** 0.4.14  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -242,7 +242,7 @@ when the secret is missing, so a click cannot publish by accident.
 
 `material` copies a control's C# file into your project, records it in
 `material.json`, and leaves it there to read and change. The behavior stays in
-the package. This follows the model of [Blaizio](https://blaiz.io/), and the
+the package. The
 plan and the open steps are in [DESIGN.md](DESIGN.md).
 
 ```bash

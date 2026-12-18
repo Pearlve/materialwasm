@@ -6,6 +6,8 @@
                text: a box that reports only a change says nothing when the user types
                the number it already shows, and the page then holds the old one. *@
             <input class="md-field__input" type="number" min="@Min" max="@Max" step="@Step" placeholder=" " value="@Text"
+                   aria-invalid="@(HasError ? "true" : null)"
+                   aria-describedby="@(HasError ? ErrorId : null)"
                    @oninput="Input" @onchange="Input" @onkeydown="KeyDown" @onkeyup="KeyUp" />
 
             @* The label stays beside the input, which is what floats it. *@
@@ -47,6 +49,10 @@
         {
             <span class="md-field__support">@Supporting</span>
         }
+        @if (HasError)
+        {
+            <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
+        }
     </label>
 </div>
 
@@ -76,6 +82,12 @@
     /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
 
+    /// <summary>The error text under the field. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     /// <summary>An icon you pass in: <c>MinusIcon="@((MarkupString)Icons.Svg("remove"))"</c>.</summary>
     [Parameter] public MarkupString? MinusIcon { get; set; }
 
@@ -103,12 +115,22 @@
     /// <summary>Milliseconds to wait after a keystroke before the value reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-numberfield-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
     /// <summary>The field keeps room at its end for the steps, which sit over it.</summary>
-    private static string FieldCss => "md-field md-field--outlined md-field--steps";
+    private string FieldCss => "md-field md-field--outlined md-field--steps" + (HasError ? " md-field--error" : string.Empty);
 
     private double? _givenValue;
     private double _givenMin;
@@ -121,6 +143,7 @@
     /// </summary>
     protected override void OnParametersSet()
     {
+        _error.Report(Error, ErrorChanged);
         if (_givenValue is not null && _givenValue == Value && _givenMin == Min && _givenMax == Max)
             return;
 

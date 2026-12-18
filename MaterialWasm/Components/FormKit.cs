@@ -43,6 +43,13 @@ public sealed class MaskedField
         return this;
     }
 
+    /// <summary>The error text under the field. A value adds the error style.</summary>
+    public MaskedField Error(string? message)
+    {
+        _field.Error(message);
+        return this;
+    }
+
     private void Commit(string text)
     {
         var formatted = Format(text);
@@ -93,6 +100,7 @@ public sealed class RangeSlider
     private readonly Slider _low;
     private readonly Slider _high;
     private readonly Action<int, int>? _changed;
+    private DomNode? _support;
     private Action<int, int>? _committed;
     private bool _commitBound;
     private int _lowValue;
@@ -152,6 +160,30 @@ public sealed class RangeSlider
         Root.Add(_low.Root, _high.Root);
     }
 
+    /// <summary>The error text under the sliders. A value adds the error style.</summary>
+    public RangeSlider Error(string? message)
+    {
+        Root.ToggleClass("md-range--error", message is not null);
+        _low.Input.Aria("invalid", message is null ? "false" : "true");
+        _high.Input.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-range__support md-range__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
+    }
+
     /// <summary>
     /// Runs once when the user lets go of a handle, with the two values. The
     /// constructor handler runs on every move, so use this one to save.
@@ -179,6 +211,7 @@ public sealed class ColorField
 
     private readonly List<DomNode> _swatches = new();
     private readonly Action<string>? _changed;
+    private DomNode? _support;
 
     public DomNode Root { get; }
 
@@ -207,6 +240,29 @@ public sealed class ColorField
         }
 
         Root.Add(row);
+    }
+
+    /// <summary>The error text under the palette. A value adds the error style.</summary>
+    public ColorField Error(string? message)
+    {
+        Root.ToggleClass("md-field--error", message is not null);
+        Root.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-field__support md-field__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
     }
 
     private void Pick(string color, DomNode swatch)

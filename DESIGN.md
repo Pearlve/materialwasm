@@ -4,7 +4,7 @@ The components are also a tool's cargo. `material add button` copies the
 component's C# file into your project, records it in `material.json`, and leaves
 it there for you to read and change. The behavior stays in the package.
 
-This follows the model of [Blaizio](https://blaiz.io/): the runtime sits in the
+The runtime sits in the
 package, the styled part ships as source you own, and one small tool copies it in
 and keeps a record.
 
@@ -105,11 +105,11 @@ one `pkgrazor.wasm` of 822,946 bytes with no `_framework` folder.
 ## What is next
 
 1. **Razor files on the IL path.** The research and the plan are in
-   [RAZOR-PLAN.md](RAZOR-PLAN.md): what Blaizio does, the three designs, and the
+   [RAZOR-PLAN.md](RAZOR-PLAN.md): the three designs, and the
    spikes that decide between them. The first spike is a `.razor` file that
    compiles in a browser-wasm app against our own component types.
 2. **`material apply <preset>`.** One token file for the colors and the shape
-   scale, the way Blaizio splits a skin from a palette. The stylesheet reads the
+   scale. The stylesheet reads the
    tokens, so a page restyles without a rebuild of the C#.
 3. **Pack `Base` and the tool** in the publish workflow, after the three
    packages that are there now.

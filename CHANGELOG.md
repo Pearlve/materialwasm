@@ -7,6 +7,15 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.14
+
+- Add error support across the C# and `.razor` input controls: error text, `aria-invalid`, `aria-describedby`, `aria-live` and `ErrorChanged` callbacks. `OtpField` keeps its old bool `Error` flag and adds `ErrorText`.
+- Add C# `Error(string?)` methods for `RadioGroup`, `Switch`, `Slider`, `Rating`, `ColorField`, `RangeSlider`, `ColorPicker`, `FileField`, `SearchBar`, `DateRangePicker`, `DatePicker`, `TimePicker`, `NumberField`, `TagInput`, `Field` and `MaskedField`.
+- Add error styles for those controls, including dark-mode colors, focus and checked states, and layout fixes for supporting text under `Switch` and `Rating`.
+- Make the surface token follow the theme accent in light and dark schemes.
+- Fix `OtpField` input, focus, paste and keyboard navigation behavior.
+- Add C# `DateRangePicker` and error examples to the C# demo, and add error tests for C# controls.
+
 ## 0.4.13
 
 - Fix Razor IntelliSense for `MaterialRazorLibrary` apps outside the Razor SDK.

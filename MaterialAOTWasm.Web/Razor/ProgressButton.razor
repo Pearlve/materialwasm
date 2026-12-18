@@ -20,7 +20,7 @@
     /// <summary>The work to run. The button refuses a second click until it ends.</summary>
     [Parameter] public EventCallback OnWork { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

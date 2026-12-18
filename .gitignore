@@ -10,3 +10,4 @@ nupkg/
 out/
 out-inv/
 build.log
+artifacts/

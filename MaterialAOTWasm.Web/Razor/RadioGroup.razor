@@ -1,5 +1,7 @@
 @* A group of radio buttons, as markup you own. The behavior stays in the package. *@
-<div class="@Css" role="radiogroup" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
+<div class="@Css" role="radiogroup"
+     aria-invalid="@(HasError ? "true" : null)"
+     aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     @foreach (var option in Options)
     {
         <label class="md-radio">
@@ -49,7 +51,7 @@
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

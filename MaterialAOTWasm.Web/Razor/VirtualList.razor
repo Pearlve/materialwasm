@@ -34,7 +34,7 @@
     /// <summary>One row of your own markup per item, with the row number.</summary>
     [Parameter] public RenderFragment<int>? ItemTemplate { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

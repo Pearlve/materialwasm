@@ -20,6 +20,7 @@ public sealed class DatePicker
     private readonly DomNode _title;
     private readonly DomNode _value;
     private readonly DomNode _grid;
+    private DomNode? _support;
     private readonly DomNode[] _cells = new DomNode[CellCount];
     private readonly int[] _cellDay = new int[CellCount];
     private readonly List<Action<DateTime>> _changed = new();
@@ -91,6 +92,29 @@ public sealed class DatePicker
     public DatePicker OnChange(Action<DateTime> handler)
     {
         _changed.Add(handler);
+        return this;
+    }
+
+    /// <summary>The error text under the calendar. A value adds the error style.</summary>
+    public DatePicker Error(string? message)
+    {
+        Root.ToggleClass("md-datepicker--error", message is not null);
+        Root.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-datepicker__support md-datepicker__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
         return this;
     }
 
@@ -170,6 +194,7 @@ public sealed class TimePicker
     private readonly DomNode _hand;
     private readonly DomNode[] _hourButtons = new DomNode[12];
     private readonly DomNode[] _minuteButtons = new DomNode[12];
+    private DomNode? _support;
     private readonly Action<TimeSpan>? _changed;
 
     private int _hour;
@@ -253,6 +278,29 @@ public sealed class TimePicker
         Update();
     }
 
+    /// <summary>The error text under the clock. A value adds the error style.</summary>
+    public TimePicker Error(string? message)
+    {
+        Root.ToggleClass("md-clock--error", message is not null);
+        Root.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-clock__support md-clock__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
+    }
+
     public TimeSpan Value => new(_hour, _minute, 0);
 
     private DomNode Number(string label, int index)
@@ -320,6 +368,8 @@ public sealed class DateRangePicker
 {
     private const string FieldCss = "md-field md-field--outlined md-field--fixed-label";
 
+    private readonly DomNode _fromField;
+    private readonly DomNode _toField;
     private readonly DomNode _from;
     private readonly DomNode _to;
     private readonly DomNode _support;
@@ -355,9 +405,11 @@ public sealed class DateRangePicker
         ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("role", "group").Aria("label", fromLabel + " to " + toLabel);
 
-        Root.Add(Field(fromLabel, out _from));
+        _fromField = Field(fromLabel, out _from);
+        Root.Add(_fromField);
         Root.Add(Dom.Span("md-range__dash", "\u2013"));
-        Root.Add(Field(toLabel, out _to));
+        _toField = Field(toLabel, out _to);
+        Root.Add(_toField);
 
         // The support line takes the whole row when it shows, so it waits hidden.
         _support = Dom.Span("md-range__support");
@@ -541,6 +593,11 @@ public sealed class DateRangePicker
         Root.ToggleClass("md-range--reversed", Reversed);
 
         var broken = !string.IsNullOrEmpty(_error);
+        Root.ToggleClass("md-range--error", broken);
+        _fromField.ToggleClass("md-field--error", broken);
+        _toField.ToggleClass("md-field--error", broken);
+        _from.Aria("invalid", broken ? "true" : "false");
+        _to.Aria("invalid", broken ? "true" : "false");
         var shown = broken ? _error : _supporting;
 
         _support.SetText(shown ?? string.Empty);

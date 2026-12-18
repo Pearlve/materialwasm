@@ -609,6 +609,99 @@ public sealed class FrameRendererTests
     }
 
     [Fact]
+    public void ADatePickerPointsItsInputAtTheError()
+    {
+        var page = new DateErrorField();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var box = Find(host, "input")!;
+        var describedBy = box.Attributes["aria-describedby"];
+        Assert.False(string.IsNullOrEmpty(describedBy));
+        Assert.Equal("true", box.Attributes["aria-invalid"]);
+
+        var error = FindByClass(host, "md-field__support--error")!;
+        Assert.Equal(describedBy, error.Attributes["id"]);
+        Assert.Equal("polite", error.Attributes["aria-live"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void AOtpFieldTakesOneDigitPerBoxAndMovesOn()
+    {
+        var page = new OtpPage();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+        var boxes = FindByClass(host, "md-otp__boxes")!;
+        var cells = boxes.Children.Where(child => child.Tag == "input").ToList();
+        Assert.Equal(4, cells.Count);
+
+        cells[0].Input("1");
+        Assert.Equal("1", cells[0].Attributes["value"]);
+        Assert.True(cells[1].FocusCount > 0);
+
+        // A pasted code spreads across the boxes from the box that took it.
+        cells[0].Input("1234");
+        Assert.Equal(new[] { "1", "2", "3", "4" }, cells.Select(cell => cell.Attributes["value"]).ToArray());
+        Assert.Equal("1", cells[0].Value);
+        Assert.True(cells[3].FocusCount > 0);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void AOtpFieldKeepsTheBoolErrorAndShowsErrorText()
+    {
+        var page = new OtpErrorPage();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+        var root = FindByClass(host, "md-otp")!;
+        var boxes = FindByClass(host, "md-otp__boxes")!;
+        var cells = boxes.Children.Where(child => child.Tag == "input").ToList();
+
+        // The old bool flag with a message marks the boxes and describes them.
+        Assert.True(root.HasClass("md-otp--error"));
+        Assert.Equal("true", root.Attributes["aria-invalid"]);
+        foreach (var cell in cells) Assert.Equal("true", cell.Attributes["aria-invalid"]);
+        var error = FindByClass(host, "md-otp__support--error")!;
+        Assert.Equal("Bad code", TextOf(error));
+        Assert.Equal(error.Attributes["id"], root.Attributes["aria-describedby"]);
+        foreach (var cell in cells) Assert.Equal(error.Attributes["id"], cell.Attributes["aria-describedby"]);
+
+        // The old bool flag with no message still marks the boxes invalid.
+        page.Message = null;
+        page.Redraw();
+        Assert.True(root.HasClass("md-otp--error"));
+        Assert.Equal("true", root.Attributes["aria-invalid"]);
+        foreach (var cell in cells) Assert.Equal("true", cell.Attributes["aria-invalid"]);
+        Assert.Null(FindByClass(host, "md-otp__support--error"));
+        Assert.False(root.Attributes.ContainsKey("aria-describedby"));
+
+        // The new error text shows the same error state.
+        page.Error = false;
+        page.ErrorText = "Bad code";
+        page.Redraw();
+        Assert.True(root.HasClass("md-otp--error"));
+        Assert.Equal("true", root.Attributes["aria-invalid"]);
+        foreach (var cell in cells) Assert.Equal("true", cell.Attributes["aria-invalid"]);
+        error = FindByClass(host, "md-otp__support--error")!;
+        Assert.Equal("Bad code", TextOf(error));
+        Assert.Equal(error.Attributes["id"], root.Attributes["aria-describedby"]);
+
+        // Clearing the error removes the error state and the description.
+        page.ErrorText = null;
+        page.Redraw();
+        Assert.False(root.HasClass("md-otp--error"));
+        Assert.False(root.Attributes.ContainsKey("aria-invalid"));
+        foreach (var cell in cells) Assert.False(cell.Attributes.ContainsKey("aria-invalid"));
+        Assert.False(root.Attributes.ContainsKey("aria-describedby"));
+        foreach (var cell in cells) Assert.False(cell.Attributes.ContainsKey("aria-describedby"));
+        Assert.Null(FindByClass(host, "md-otp__support--error"));
+        renderer.Unmount();
+    }
+
+    [Fact]
     public void ANumberFieldKeepsTheNumberTypedWhenThePageStaysSilent()
     {
         var page = new SilentNumber();
@@ -813,6 +906,53 @@ public sealed class FrameRendererTests
             builder.OpenComponent<TextField>(0);
             builder.AddComponentParameter(1, "Label", "Name");
             builder.AddComponentParameter(2, "Error", "bad");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a date field that holds an error.</summary>
+    private sealed class DateErrorField : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<DatePicker>(0);
+            builder.AddComponentParameter(1, "Label", "Date");
+            builder.AddComponentParameter(2, "Error", "bad");
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with a one-time code field.</summary>
+    private sealed class OtpPage : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<OtpField>(0);
+            builder.AddComponentParameter(1, "Label", "Code");
+            builder.AddComponentParameter(2, "Length", 4);
+            builder.CloseComponent();
+        }
+    }
+
+    /// <summary>A page with the old bool error flag and the new error text.</summary>
+    private sealed class OtpErrorPage : ComponentBase
+    {
+        public bool Error { get; set; } = true;
+
+        public string? ErrorText { get; set; }
+
+        public string? Message { get; set; } = "Bad code";
+
+        public void Redraw() => StateHasChanged();
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<OtpField>(0);
+            builder.AddComponentParameter(1, "Label", "Code");
+            builder.AddComponentParameter(2, "Length", 4);
+            builder.AddComponentParameter(3, "Error", Error);
+            builder.AddComponentParameter(4, "ErrorText", ErrorText);
+            builder.AddComponentParameter(5, "Message", Message);
             builder.CloseComponent();
         }
     }

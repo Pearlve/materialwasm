@@ -77,6 +77,8 @@ public sealed class Checkbox
 /// <summary>A group of radio buttons that reports the selected value.</summary>
 public sealed class RadioGroup
 {
+    private DomNode? _support;
+
     public DomNode Root { get; }
 
     public RadioGroup(string name, string[] options, string? selected = null, Action<string>? onChange = null)
@@ -107,6 +109,29 @@ public sealed class RadioGroup
         }
     }
 
+    /// <summary>The error text under the group. A value adds the error style.</summary>
+    public RadioGroup Error(string? message)
+    {
+        Root.ToggleClass("md-field--error", message is not null);
+        Root.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-field__support md-field__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
+    }
+
     /// <summary>Vertical stacks the choices; horizontal puts them in one row.</summary>
     public RadioGroup Direction(StackDirection direction)
     {
@@ -124,6 +149,8 @@ public sealed class RadioGroup
 /// <summary>A Material switch with a native checkbox underneath.</summary>
 public sealed class Switch
 {
+    private DomNode? _support;
+
     public DomNode Root { get; }
 
     public DomNode Input { get; }
@@ -153,6 +180,29 @@ public sealed class Switch
         return this;
     }
 
+    /// <summary>The error text under the switch. A value adds the error style.</summary>
+    public Switch Error(string? message)
+    {
+        Root.ToggleClass("md-field--error", message is not null);
+        Input.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-field__support md-field__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
+    }
+
     public Switch Size(ControlSize size)
     {
         ControlSizeCss.Apply(Root, size);
@@ -168,6 +218,7 @@ public sealed class Slider
     private readonly int _max;
     private readonly string _suffix;
     private Action<int>? _changed;
+    private DomNode? _support;
     private bool _commitBound;
 
     public DomNode Root { get; }
@@ -236,6 +287,29 @@ public sealed class Slider
         Input.Value = Numbers.Digits(clamped);
         _output.SetText(clamped + _suffix);
         Input.Style("--md-slider-fill", Percent(clamped, _min, _max));
+    }
+
+    /// <summary>The error text under the slider. A value adds the error style.</summary>
+    public Slider Error(string? message)
+    {
+        Root.ToggleClass("md-field--error", message is not null);
+        Input.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-field__support md-field__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
     }
 
     public Slider Name(string name)
@@ -367,6 +441,7 @@ public sealed class Rating
     private readonly int _max;
     private readonly Action<int>? _changed;
     private readonly List<Action<int>> _listeners = new();
+    private DomNode? _support;
 
     private int _value;
 
@@ -404,6 +479,29 @@ public sealed class Rating
     {
         get => _value;
         set => SetValue(value);
+    }
+
+    /// <summary>The error text under the stars. A value adds the error style.</summary>
+    public Rating Error(string? message)
+    {
+        Root.ToggleClass("md-field--error", message is not null);
+        Root.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-field__support md-field__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
     }
 
     public Rating Size(ControlSize size)

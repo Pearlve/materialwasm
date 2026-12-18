@@ -4,24 +4,28 @@
     picker of each end stops at the date of the other.
 *@
 <div class="@Css" @attributes="Attributes">
-    <label class="md-field md-field--outlined md-field--fixed-label">
+    <label class="@FieldCss">
         <div class="md-field__body">
             <input class="md-field__input" type="date" value="@FromText" min="@MinText" max="@ToText"
-                   required="@Required" disabled="@Disabled" aria-describedby="@(string.IsNullOrEmpty(Error) ? null : SupportId)" @onchange="FromInput" />
+                   required="@Required" disabled="@Disabled"
+                   aria-invalid="@(HasError ? "true" : null)"
+                   aria-describedby="@(HasError ? SupportId : null)" @onchange="FromInput" />
             <span class="md-field__label">@FromLabel</span>
         </div>
     </label>
     <span class="md-range__dash">–</span>
-    <label class="md-field md-field--outlined md-field--fixed-label">
+    <label class="@FieldCss">
         <div class="md-field__body">
             <input class="md-field__input" type="date" value="@ToText" min="@FromText" max="@MaxText"
-                   required="@Required" disabled="@Disabled" aria-describedby="@(string.IsNullOrEmpty(Error) ? null : SupportId)" @onchange="ToInput" />
+                   required="@Required" disabled="@Disabled"
+                   aria-invalid="@(HasError ? "true" : null)"
+                   aria-describedby="@(HasError ? SupportId : null)" @onchange="ToInput" />
             <span class="md-field__label">@ToLabel</span>
         </div>
     </label>
     @if (Shown.Length > 0)
     {
-        <span class="md-range__support@(string.IsNullOrEmpty(Error) ? string.Empty : " md-range__support--error")" id="@SupportId" aria-live="polite">@Shown</span>
+        <span class="md-range__support@(HasError ? " md-range__support--error" : string.Empty)" id="@SupportId" aria-live="polite">@Shown</span>
     }
 </div>
 
@@ -50,6 +54,9 @@
     /// <summary>A broken span, which shows in the red support line.</summary>
     [Parameter] public string? Error { get; set; }
 
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     /// <summary>A hint under the fields, which the error replaces.</summary>
     [Parameter] public string? Supporting { get; set; }
 
@@ -71,12 +78,20 @@
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private readonly MaterialControl.ErrorReporter _error = new();
+
     private string Css =>
-        "md-range" + (NotBefore() ? " md-range--reversed" : string.Empty) + MaterialControl.SizeCss(Size);
+        "md-range" + (NotBefore() ? " md-range--reversed" : string.Empty) + (HasError ? " md-range--error" : string.Empty) + MaterialControl.SizeCss(Size);
+
+    private string FieldCss => "md-field md-field--outlined md-field--fixed-label" + (HasError ? " md-field--error" : string.Empty);
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 
     private string? FromText => From?.ToString("yyyy-MM-dd");
 
@@ -92,7 +107,7 @@
 
     private string SupportId => _prefix + "support";
 
-    private string Shown => string.IsNullOrEmpty(Error) ? Supporting ?? string.Empty : Error!;
+    private string Shown => HasError ? Error! : Supporting ?? string.Empty;
 
     /// <summary>True when the last date comes before the first one.</summary>
     private bool NotBefore() => From.HasValue && To.HasValue && To.Value < From.Value;

@@ -20,7 +20,7 @@
     /// <summary>True adds the star that marks a required control.</summary>
     [Parameter] public bool Required { get; set; } = true;
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

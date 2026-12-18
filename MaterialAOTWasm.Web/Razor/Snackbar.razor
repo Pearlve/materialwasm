@@ -33,7 +33,7 @@
     /// <summary>Runs when the message leaves the page, by the action or by the time-out.</summary>
     [Parameter] public EventCallback OnDismiss { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

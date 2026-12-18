@@ -480,6 +480,32 @@ public sealed class ControlParityTests
     }
 
     [Fact]
+    public void AnOtpFieldTakesOneDigitPerBoxAndSpreadsAPaste()
+    {
+        var otp = new OtpField("Code", 4);
+        var root = Element(otp.Root);
+        var boxes = root.Children[1];
+        var cells = new List<FakeElement>();
+        foreach (var child in boxes.Children)
+        {
+            if (child.Tag == "input") cells.Add(child);
+        }
+
+        Assert.Equal(4, cells.Count);
+
+        cells[0].Input("1");
+        Assert.Equal("1", cells[0].Value);
+        Assert.True(cells[1].FocusCount > 0);
+
+        cells[0].Input("1234");
+        Assert.Equal("1", cells[0].Value);
+        Assert.Equal("2", cells[1].Value);
+        Assert.Equal("3", cells[2].Value);
+        Assert.Equal("4", cells[3].Value);
+        Assert.True(cells[3].FocusCount > 0);
+    }
+
+    [Fact]
     public void AButtonAndATextFieldTakeTheirType()
     {
         var button = new Button("Send").Type(ButtonType.Submit);

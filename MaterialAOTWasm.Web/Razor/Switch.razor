@@ -1,6 +1,7 @@
 @* A Material 3 switch with a native checkbox underneath, as markup you own. *@
 <label class="@Css" @attributes="Attributes">
     <input class="md-switch__input" type="checkbox" role="switch" checked="@Value" disabled="@Disabled"
+           aria-invalid="@(HasError ? "true" : null)"
            aria-describedby="@(HasError ? ErrorId : null)" @onchange="OnChangedAsync" />
     <span class="md-switch__track"></span>
     <span class="md-switch__label">@Label</span>
@@ -42,7 +43,7 @@
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

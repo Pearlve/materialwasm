@@ -1,11 +1,13 @@
 @* A rounded search field, as markup you own. The behavior stays in the package. *@
-<div class="md-search@(MaterialControl.SizeCss(Size))" role="search" @attributes="Attributes">
+<div class="@Css" role="search" @attributes="Attributes">
     @if (Icon is not null)
     {
         <span class="md-icon md-search__icon">@Icon</span>
     }
-    <input class="md-search__input" type="search" placeholder="@Placeholder" aria-label="@Placeholder" @bind="Text" @bind:event="oninput"
-           @onkeydown="KeyDown" @onkeyup="KeyUp" />
+    <input class="md-search__input" type="search" placeholder="@Placeholder" aria-label="@Placeholder"
+           aria-invalid="@(HasError ? "true" : null)"
+           aria-describedby="@(HasError ? ErrorId : null)"
+           @bind="Text" @bind:event="oninput" @onkeydown="KeyDown" @onkeyup="KeyUp" />
     @if (ShowClearButton)
     {
         <button class="md-icon-button md-icon-button--small md-search__clear" type="button" aria-label="Clear search"
@@ -16,15 +18,51 @@
             }
         </button>
     }
+    @if (Supporting is not null)
+    {
+        <span class="md-search__support">@Supporting</span>
+    }
+    @if (HasError)
+    {
+        <span class="md-search__support md-search__support--error" id="@ErrorId" aria-live="polite">@Error</span>
+    }
 </div>
 
 @code {
     private string _value = string.Empty;
 
     private int _inputTicket;
+    private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-searchbar-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-search" + MaterialControl.SizeCss(Size);
+            if (HasError) css += " md-search--error";
+            return css;
+        }
+    }
 
     /// <summary>The hint text in the field.</summary>
     [Parameter] public string Placeholder { get; set; } = "Search";
+
+    /// <summary>A short hint under the control.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the field. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
@@ -59,12 +97,13 @@
     /// <summary>Milliseconds to wait after a keystroke before the search reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     protected override void OnParametersSet()
     {
+        _error.Report(Error, ErrorChanged);
         if (Value is not null) _value = Value;
     }
 

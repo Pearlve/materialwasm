@@ -5,9 +5,9 @@
         <span class="md-field-wrap__label">@Label</span>
     }
     @ChildContent
-    @if (!string.IsNullOrEmpty(Error))
+    @if (HasError)
     {
-        <span class="md-field-wrap__support" aria-live="polite">@Error</span>
+        <span class="md-field-wrap__support" id="@ErrorId" aria-live="polite">@Error</span>
     }
     else if (!string.IsNullOrEmpty(Supporting))
     {
@@ -25,22 +25,36 @@
     /// <summary>The error text under the content. A value adds the error style.</summary>
     [Parameter] public string? Error { get; set; }
 
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     /// <summary>The content inside the field.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>Any extra class.</summary>
     [Parameter] public string? ClassName { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this field on the page, so its error id is unique.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-field-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 
     private string Css
     {
         get
         {
             var css = "md-field-wrap";
-            if (!string.IsNullOrEmpty(Error)) css += " md-field-wrap--error";
+            if (HasError) css += " md-field-wrap--error";
             return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
         }
     }

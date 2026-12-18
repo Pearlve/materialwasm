@@ -2,8 +2,10 @@
 <label class="@Css">
     <div class="md-field__body">
         <input class="md-field__input" type="tel" inputmode="numeric" autocomplete="off" placeholder=" "
-               maxlength="@(Pattern.Length)" disabled="@Disabled" @bind="Text"
-               @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes" />
+               maxlength="@(Pattern.Length)" disabled="@Disabled"
+               aria-invalid="@(HasError ? "true" : null)"
+               aria-describedby="@(HasError ? ErrorId : null)"
+               @bind="Text" @onkeydown="KeyDown" @onkeyup="KeyUp" @attributes="Attributes" />
         @if (ShowClearButton)
         {
             <button class="md-icon md-icon-button md-icon-button--small md-field__clear" type="button" aria-label="Clear" @onclick="Clear">×</button>
@@ -11,6 +13,10 @@
         <span class="md-field__label">@Label</span>
     </div>
     <span class="md-field__support">@(Supporting ?? Pattern)</span>
+    @if (HasError)
+    {
+        <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
+    }
 </label>
 
 @code {
@@ -29,6 +35,12 @@
 
     /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the field. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
     /// <summary>The text in the field.</summary>
     [Parameter] public string? Value { get; set; }
@@ -57,12 +69,23 @@
     /// <summary>Milliseconds to wait after a keystroke before the value reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-maskedfield-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
     protected override void OnParametersSet()
     {
+        _error.Report(Error, ErrorChanged);
         if (Value is not null) _value = Format(Value);
     }
 
@@ -105,7 +128,7 @@
 
     private Task KeyUp(KeyboardEventArgs args) => OnKeyUp.InvokeAsync(args);
 
-    private string Css => "md-field md-field--outlined" + (Disabled ? " md-field--disabled" : string.Empty) + MaterialControl.SizeCss(Size);
+    private string Css => "md-field md-field--outlined" + (Disabled ? " md-field--disabled" : string.Empty) + (HasError ? " md-field--error" : string.Empty) + MaterialControl.SizeCss(Size);
 
     /// <summary>Puts the digits of the text into the pattern.</summary>
     private string Format(string text)

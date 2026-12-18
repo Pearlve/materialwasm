@@ -228,10 +228,11 @@ members follow the C# controls of the package:
   `OnInput`, which runs with the same wait.
 - Select and autocomplete: `Open` and `OpenChanged`; the select adds `Multiple`
   with `SelectedValues` and `SelectedValuesChanged`.
-- Check, switch, radio group, slider, range slider, rating and colour field:
-  `Error`, `Supporting` and `ErrorChanged`, so a form shows a broken value the
-  same way on every input.
-- Date and time pickers: `PickerOpened` and `PickerClosed`.
+- Fields: `Error`, `Supporting` and `ErrorChanged`, so a form shows a broken
+  value the same way on every input. `OtpField` keeps the old bool `Error`
+  flag; `ErrorText` gives the message.
+- Date and time pickers: `PickerOpened` and `PickerClosed`, beside `Error`,
+  `Supporting` and `ErrorChanged`.
 - Menu, context menu, popover, dialog, side sheet and bottom sheet: `OnOpen`
   and `OnClose`, beside `Open` and `OpenChanged`. A click on a `DialogAction`
   of a dialog closes it.

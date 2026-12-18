@@ -38,6 +38,9 @@ internal sealed class FakeElement
     /// <summary>How many times the element moved to a new place, so a test can count moves.</summary>
     public int Moves { get; set; }
 
+    /// <summary>How many times the element took the focus, so a test can follow a move.</summary>
+    public int FocusCount { get; set; }
+
     public List<Action> Clicks { get; } = new();
 
     /// <summary>The handlers of an event that carries its own fields.</summary>
@@ -398,7 +401,7 @@ internal static class DomBackend
 
     internal static void SetDisabled(object element, bool value) => Write(element).Disabled = value;
 
-    internal static void Focus(object element) { }
+    internal static void Focus(object element) => Live(element).FocusCount++;
 
     internal static void ScrollIntoView(object element) { }
 

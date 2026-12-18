@@ -29,7 +29,7 @@
     /// <summary>An icon you pass in, shown on every item.</summary>
     [Parameter] public MarkupString? Icon { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

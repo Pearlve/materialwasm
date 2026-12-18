@@ -1,23 +1,33 @@
 @* A row of single-digit boxes for a one-time code, as markup you own. *@
-<div class="@Css" role="group" aria-label="@Label" @attributes="Attributes">
+<div class="@Css" role="group" aria-label="@Label"
+     aria-invalid="@(HasError ? "true" : null)"
+     aria-describedby="@(HasErrorText ? ErrorId : null)" @attributes="Attributes">
     <span class="md-otp__label">@Label</span>
     <div class="md-otp__boxes">
         @for (var i = 0; i < _cells.Count; i++)
         {
-            if (i == _cells.Count / 2 && _cells.Count % 2 == 0)
+            var index = i;
+            if (index == _cells.Count / 2 && _cells.Count % 2 == 0)
             {
                 <span class="md-otp__gap">–</span>
             }
-            <input class="md-otp__cell" type="text" inputmode="numeric" autocomplete="@(i == 0 ? "one-time-code" : "off")"
-                   aria-label="@(Label + " digit " + (i + 1))" @bind="_cells[i].Text"
-                   @onkeydown="KeyDown" @onkeyup="KeyUp" />
+            <input class="md-otp__cell" type="text" inputmode="numeric" autocomplete="@(index == 0 ? "one-time-code" : "off")"
+                   aria-label="@(Label + " digit " + (index + 1))"
+                   aria-invalid="@(HasError ? "true" : null)"
+                   aria-describedby="@(HasErrorText ? ErrorId : null)"
+                   value="@_cells[index].Text" @ref="_boxes[index]"
+                   @oninput="e => Input(index, e)" @onkeydown="e => KeyDown(index, e)" @onkeyup="KeyUp" />
         }
     </div>
     @if (ShowClearButton)
     {
         <button class="md-icon md-icon-button md-icon-button--small md-otp__clear" type="button" aria-label="Clear" @onclick="Clear">×</button>
     }
-    @if (Message is not null)
+    @if (HasErrorText)
+    {
+        <span class="md-otp__support md-otp__support--error" id="@ErrorId" aria-live="polite">@ShownError</span>
+    }
+    else if (Message is not null)
     {
         <span class="md-otp__support">@Message</span>
     }
@@ -25,6 +35,7 @@
 
 @code {
     private readonly List<Cell> _cells = new();
+    private ElementReference[] _boxes = Array.Empty<ElementReference>();
 
     private int _inputTicket;
 
@@ -43,8 +54,14 @@
     /// <summary>Shown under the boxes. Null shows nothing.</summary>
     [Parameter] public string? Message { get; set; }
 
-    /// <summary>True shows the error style on the boxes.</summary>
+    /// <summary>True shows the error style on the boxes. Kept for pages that use the old flag.</summary>
     [Parameter] public bool Error { get; set; }
+
+    /// <summary>The error text under the boxes. A value adds the error style.</summary>
+    [Parameter] public string? ErrorText { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
     /// <summary>Runs with the code when it changes.</summary>
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
@@ -67,31 +84,48 @@
     /// <summary>Milliseconds to wait after a keystroke before the code reaches the page. 0 raises at once.</summary>
     [Parameter] public int DebounceInterval { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the boxes can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-otpfield-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => Error || !string.IsNullOrEmpty(ErrorText);
+
+    private string? ShownError => !string.IsNullOrEmpty(ErrorText) ? ErrorText : (Error ? Message : null);
+
+    private bool HasErrorText => !string.IsNullOrEmpty(ShownError);
+
     protected override void OnParametersSet()
     {
+        _error.Report(ErrorText, ErrorChanged);
         var length = Length < 2 ? 2 : Length;
 
-        while (_cells.Count < length) _cells.Add(new Cell(this));
+        while (_cells.Count < length) _cells.Add(new Cell());
         while (_cells.Count > length) _cells.RemoveAt(_cells.Count - 1);
+        if (_boxes.Length != _cells.Count) Array.Resize(ref _boxes, _cells.Count);
 
         if (Value is not null) Fill(Value);
     }
 
-    private string Css => "md-otp" + (Error ? " md-otp--error" : string.Empty) + MaterialControl.SizeCss(Size);
+    private string Css => "md-otp" + (HasError ? " md-otp--error" : string.Empty) + MaterialControl.SizeCss(Size);
 
     private void Fill(string value)
     {
-        var index = 0;
+        var digits = OnlyDigits(value);
+        var changed = false;
         for (var i = 0; i < _cells.Count; i++)
         {
-            while (index < value.Length && (value[index] < '0' || value[index] > '9')) index++;
-            _cells[i].Text = index < value.Length ? value[index].ToString() : string.Empty;
-            index++;
+            changed |= SetCell(i, i < digits.Length ? digits[i].ToString() : null);
         }
+
+        if (changed) Typed();
     }
 
     /// <summary>The code as typed.</summary>
@@ -124,42 +158,89 @@
     private void Clear()
     {
         _inputTicket++;
-        for (var i = 0; i < _cells.Count; i++) _cells[i].Reset();
+        for (var i = 0; i < _cells.Count; i++) _cells[i].Text = string.Empty;
         _ = ValueChanged.InvokeAsync(string.Empty);
         _ = OnClearButtonClick.InvokeAsync();
     }
 
-    private Task KeyDown(KeyboardEventArgs args) => OnKeyDown.InvokeAsync(args);
+    /// <summary>One typed digit fills its box and moves the focus to the next box.</summary>
+    private void Input(int index, ChangeEventArgs args)
+    {
+        var digits = OnlyDigits(args.Value?.ToString() ?? string.Empty);
+        if (digits.Length == 0)
+        {
+            if (SetCell(index, null)) Typed();
+            return;
+        }
+
+        // A paste lands in one box, so the extra digits spread to the right.
+        var changed = false;
+        for (var i = 0; i < digits.Length && index + i < _cells.Count; i++)
+        {
+            changed |= SetCell(index + i, digits[i].ToString());
+        }
+
+        // The model may already hold the first digit, so the renderer can skip
+        // the value update. Set the box directly to keep one digit in it.
+        _boxes[index].Node().Value = digits[0].ToString();
+
+        var next = index + digits.Length;
+        FocusCell(next < _cells.Count ? next : _cells.Count - 1);
+        if (changed) Typed();
+    }
+
+    private async Task KeyDown(int index, KeyboardEventArgs args)
+    {
+        switch (args.Key)
+        {
+            case "Backspace":
+                // A filled box clears itself; an empty one steps back.
+                if (_cells[index].Text.Length == 0 && index > 0)
+                {
+                    if (SetCell(index - 1, null)) Typed();
+                    FocusCell(index - 1);
+                }
+                break;
+            case "ArrowLeft":
+                if (index > 0) FocusCell(index - 1);
+                break;
+            case "ArrowRight":
+                if (index < _cells.Count - 1) FocusCell(index + 1);
+                break;
+        }
+
+        await OnKeyDown.InvokeAsync(args);
+    }
 
     private Task KeyUp(KeyboardEventArgs args) => OnKeyUp.InvokeAsync(args);
 
-    /// <summary>One box. Its setter tells the field, so the code reaches the page.</summary>
+    private void FocusCell(int index)
+    {
+        if (index < 0 || index >= _boxes.Length) return;
+        _boxes[index].Node().Focus();
+    }
+
+    private bool SetCell(int index, string? text)
+    {
+        var digit = string.IsNullOrEmpty(text) ? string.Empty : text.Substring(0, 1);
+        if (_cells[index].Text == digit) return false;
+        _cells[index].Text = digit;
+        return true;
+    }
+
+    private static string OnlyDigits(string text)
+    {
+        var digits = string.Empty;
+        foreach (var c in text)
+        {
+            if (c >= '0' && c <= '9') digits += c;
+        }
+        return digits;
+    }
+
+    /// <summary>One box. It holds one digit.</summary>
     private sealed class Cell
     {
-        private readonly OtpField _owner;
-        private string _text = string.Empty;
-
-        public Cell(OtpField owner) => _owner = owner;
-
-        public string Text
-        {
-            get => _text;
-            set
-            {
-                var digits = string.Empty;
-                foreach (var c in value ?? string.Empty)
-                {
-                    if (c >= '0' && c <= '9') digits += c;
-                    if (digits.Length == 1) break;
-                }
-
-                if (_text == digits) return;
-                _text = digits;
-                _owner.Typed();
-            }
-        }
-
-        /// <summary>Empties the box without telling the field, for a clear of every box.</summary>
-        public void Reset() => _text = string.Empty;
+        public string Text { get; set; } = string.Empty;
     }
 }

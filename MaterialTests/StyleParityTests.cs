@@ -39,7 +39,6 @@ public sealed class StyleParityTests
         "md-shell__rail-slot",
         "md-speed-dial__label",
         "md-split__anchor",
-        "md-switch__label",
         "md-tab__label",
         "md-table__cell",
         "md-table__sort-label",

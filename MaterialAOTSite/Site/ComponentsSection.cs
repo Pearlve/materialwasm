@@ -494,16 +494,15 @@ internal static class ComponentsSection
         stack.Add(new Chip("Draft", null, true, true).Root);
         demo.Add(stack.Root);
 
-        // Three cards that sit in one row on a wide page, two on a small page
-        // and one on a phone. The width belongs to the cell, so no media query
-        // is needed in C#.
+        // Three cards that take different widths at every breakpoint. The
+        // width belongs to the cell, so no media query is needed in C#.
         var responsive = new Grid(3);
         responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("One").Root)
-            .Xs(12).Sm(6).Md(4));
+            .Xs(12).Sm(6).Md(4).Lg(3).Xl(2).Xxl(1));
         responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Two").Root)
-            .Xs(12).Sm(6).Md(4));
+            .Xs(12).Sm(6).Md(4).Lg(3).Xl(2).Xxl(1));
         responsive.Add(new GridItem(new Card(CardVariant.Outlined).Title("Three").Root)
-            .Xs(12).Sm(6).Md(4));
+            .Xs(12).Sm(6).Md(4).Lg(3).Xl(2).Xxl(1));
         demo.Add(responsive.Root);
 
         var centered = new Grid(3, Justify.Center);

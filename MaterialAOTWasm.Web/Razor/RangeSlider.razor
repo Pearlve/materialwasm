@@ -1,11 +1,13 @@
 @* Two sliders for a low and a high value, as markup you own. *@
-<div class="@Css" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
+<div class="@Css" aria-invalid="@(HasError ? "true" : null)" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     <div class="md-slider-field">
         <div class="md-slider-field__head">
             <span class="md-slider-field__label">@(Label + " low")</span>
             <span class="md-slider-field__value">@(Low + Suffix)</span>
         </div>
-        <input class="md-slider" type="range" min="@Min" max="@Max" @bind="LowText" />
+        <input class="md-slider" type="range" min="@Min" max="@Max"
+               aria-invalid="@(HasError ? "true" : null)"
+               aria-describedby="@(HasError ? ErrorId : null)" @bind="LowText" />
     </div>
 
     <div class="md-slider-field">
@@ -13,7 +15,9 @@
             <span class="md-slider-field__label">@(Label + " high")</span>
             <span class="md-slider-field__value">@(High + Suffix)</span>
         </div>
-        <input class="md-slider" type="range" min="@Min" max="@Max" @bind="HighText" />
+        <input class="md-slider" type="range" min="@Min" max="@Max"
+               aria-invalid="@(HasError ? "true" : null)"
+               aria-describedby="@(HasError ? ErrorId : null)" @bind="HighText" />
     </div>
 
     @if (Supporting is not null)
@@ -70,7 +74,7 @@
     /// <summary>Runs when the error text changes, with the new text.</summary>
     [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 

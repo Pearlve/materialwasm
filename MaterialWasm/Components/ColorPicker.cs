@@ -21,10 +21,12 @@ public sealed class ColorPicker
     private readonly DomNode _field;
     private readonly DomNode _input;
     private readonly DomNode _hint;
+    private DomNode? _error;
 
     private string[] _colors = Defaults;
     private Action<string>? _changed;
     private bool _disabled;
+    private bool _invalid;
 
     // The text the field holds now, kept from the keystrokes, so Enter and a
     // move away report what the user typed and not what the page passed.
@@ -141,6 +143,33 @@ public sealed class ColorPicker
         return this;
     }
 
+    /// <summary>The error text under the control. A value adds the error style.</summary>
+    public ColorPicker Error(string? message)
+    {
+        Root.ToggleClass("md-field--error", message is not null);
+        _input.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_error is not null)
+            {
+                _error.Remove();
+                _error = null;
+            }
+            ShowHint(_invalid);
+            return this;
+        }
+
+        if (_error is null)
+        {
+            _error = Dom.Span("md-color-picker__hint md-color-picker__hint--error");
+            Root.Add(_error);
+        }
+
+        _error.SetText(message);
+        ShowHint(_invalid);
+        return this;
+    }
+
     public ColorPicker Size(ControlSize size)
     {
         ControlSizeCss.Apply(Root, size);
@@ -217,7 +246,11 @@ public sealed class ColorPicker
         }
     }
 
-    private void ShowHint(bool show) => _hint.SetAttr("hidden", show ? null : string.Empty);
+    private void ShowHint(bool show)
+    {
+        _invalid = show;
+        _hint.SetAttr("hidden", show && _error is null ? null : string.Empty);
+    }
 
     /// <summary>True for "#rgb" and for "#rrggbb", in either case.</summary>
     private static bool IsHex(string text)

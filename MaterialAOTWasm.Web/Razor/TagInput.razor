@@ -2,14 +2,21 @@
 <div class="md-tags@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <label class="@Css">
         <div class="md-field__body">
-            <input class="md-field__input" placeholder=" " @bind="Draft" @onkeydown="KeyDown" />
+            <input class="md-field__input" placeholder=" "
+                   aria-invalid="@(HasError ? "true" : null)"
+                   aria-describedby="@(HasError ? ErrorId : null)"
+                   @bind="Draft" @onkeydown="KeyDown" />
             <span class="md-field__label">@Label</span>
             <button class="md-icon-button md-field__trailing" type="button" aria-label="Add tag"
                     aria-disabled="@(string.IsNullOrEmpty(_draft) ? "true" : "false")" @onclick="e => Add()">
                 <span class="md-icon">@(AddIcon ?? Plus)</span>
             </button>
         </div>
-        <span class="md-field__support">Press Enter or the add button to add a tag</span>
+        <span class="md-field__support">@(Supporting ?? "Press Enter or the add button to add a tag")</span>
+        @if (HasError)
+        {
+            <span class="md-field__support md-field__support--error" id="@ErrorId" aria-live="polite">@Error</span>
+        }
     </label>
 
     <div class="md-tags__list md-cluster">
@@ -45,20 +52,40 @@
     /// <summary>The tags the field shows at first.</summary>
     [Parameter] public string[]? Initial { get; set; }
 
+    /// <summary>A short hint under the control.</summary>
+    [Parameter] public string? Supporting { get; set; }
+
+    /// <summary>The error text under the field. A value adds the error style.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Runs when the error text changes, with the new text.</summary>
+    [Parameter] public EventCallback<string?> ErrorChanged { get; set; }
+
     /// <summary>An icon you pass in: <c>AddIcon="@((MarkupString)Icons.Svg("add"))"</c>.</summary>
     [Parameter] public MarkupString? AddIcon { get; set; }
 
     /// <summary>Runs with the tags when they change.</summary>
     [Parameter] public EventCallback<string[]> ValuesChanged { get; set; }
 
-    /// <summary>Any other attribute, as Blaizio's controls take them.</summary>
+    /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Css => "md-field md-field--outlined md-field--trailing";
+    private readonly MaterialControl.ErrorReporter _error = new();
+
+    /// <summary>The name of this field on the page, so its error id is unique
+    /// and the input can point at it with aria-describedby.</summary>
+    private readonly string _prefix = MaterialControl.UniqueName("md-taginput-");
+
+    private string ErrorId => _prefix + "error";
+
+    private bool HasError => !string.IsNullOrEmpty(Error);
+
+    private string Css => "md-field md-field--outlined md-field--trailing" + (HasError ? " md-field--error" : string.Empty);
 
     protected override void OnParametersSet()
     {
+        _error.Report(Error, ErrorChanged);
         if (_values.Count > 0 || Initial is null) return;
 
         for (var i = 0; i < Initial.Length; i++)

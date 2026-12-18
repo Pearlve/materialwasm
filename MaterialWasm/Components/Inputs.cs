@@ -158,14 +158,19 @@ public sealed class TextField
                 return this;
             }
 
+            _support.ToggleClass("md-field__support--error", false);
             _support.SetText(_hint);
             return this;
         }
 
         if (_support is null)
         {
-            _support = Dom.Span("md-field__support");
+            _support = Dom.Span("md-field__support md-field__support--error");
             Root.Add(_support);
+        }
+        else
+        {
+            _support.ToggleClass("md-field__support--error", true);
         }
 
         _support.SetText(message);
@@ -290,7 +295,7 @@ public sealed class TextArea
         }
         if (_support is null)
         {
-            _support = Dom.Span("md-field__support");
+            _support = Dom.Span("md-field__support md-field__support--error");
             Root.Add(_support);
         }
         _support.SetText(message);
@@ -678,7 +683,7 @@ public sealed class SelectField
 
         if (_support is null)
         {
-            _support = Dom.Span("md-field__support");
+            _support = Dom.Span("md-field__support md-field__support--error");
             Root.Add(_support);
         }
 
@@ -702,6 +707,8 @@ public sealed class SelectField
 /// <summary>A rounded search field with an inline clear action.</summary>
 public sealed class SearchBar
 {
+    private DomNode? _support;
+
     public DomNode Root { get; }
 
     public DomNode Input { get; }
@@ -729,6 +736,28 @@ public sealed class SearchBar
         if (onSubmit is not null) Input.OnEnter(onSubmit);
     }
 
+    public SearchBar Error(string? message)
+    {
+        Root.ToggleClass("md-search--error", message is not null);
+        Input.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-search__support md-search__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
+        return this;
+    }
+
     public SearchBar Size(ControlSize size)
     {
         ControlSizeCss.Apply(Root, size);
@@ -746,6 +775,7 @@ public sealed class SearchBar
 public sealed class FileField
 {
     private readonly DomNode _name;
+    private DomNode? _support;
     private Action<PickedFile[]>? _onFiles;
 
     public DomNode Root { get; }
@@ -799,6 +829,28 @@ public sealed class FileField
     public FileField OnFiles(Action<PickedFile[]> handler)
     {
         _onFiles = handler;
+        return this;
+    }
+
+    public FileField Error(string? message)
+    {
+        Root.ToggleClass("md-upload--error", message is not null);
+        Input.Aria("invalid", message is null ? "false" : "true");
+        if (message is null)
+        {
+            if (_support is null) return this;
+            _support.Remove();
+            _support = null;
+            return this;
+        }
+
+        if (_support is null)
+        {
+            _support = Dom.Span("md-upload__support md-upload__support--error");
+            Root.Add(_support);
+        }
+
+        _support.SetText(message);
         return this;
     }
 
@@ -937,6 +989,8 @@ public sealed class OtpField
     public OtpField Error(string? message)
     {
         Root.ToggleClass("md-otp--error", message is not null);
+        Root.Aria("invalid", message is null ? "false" : "true");
+        foreach (var cell in _cells) cell.Aria("invalid", message is null ? "false" : "true");
 
         if (message is null)
         {
@@ -949,14 +1003,19 @@ public sealed class OtpField
                 return this;
             }
 
+            _support.ToggleClass("md-otp__support--error", false);
             _support.SetText(_hint);
             return this;
         }
 
         if (_support is null)
         {
-            _support = Dom.Span("md-otp__support");
+            _support = Dom.Span("md-otp__support md-otp__support--error");
             Root.Add(_support);
+        }
+        else
+        {
+            _support.ToggleClass("md-otp__support--error", true);
         }
 
         _support.SetText(message);
