@@ -1321,6 +1321,37 @@ page.Add(calendar.Root);
 Members: `Month`, `Selected`, `SetMonth(DateTime)`, `OnMonthChange(Action<DateTime>)`.
 The arrow buttons move one month back or forward. The week starts on Monday.
 
+### CalendarScheduler
+
+A full-size month scheduler. Each day cell lists its events; the side panel
+shows the selected day and holds the editor for a new or existing event. The
+callbacks report an add, an edit or a delete and receive a copy of the event.
+
+```csharp
+public CalendarScheduler(DateTime? month = null)
+public ScheduleEvent(string title, DateTime date, TimeSpan start, TimeSpan end, string? details = null, int id = 0)
+```
+
+```csharp
+var scheduler = new CalendarScheduler(DateTime.Today)
+    .SetEvents(new[]
+    {
+        new ScheduleEvent("Design review", DateTime.Today,
+            new TimeSpan(10, 0, 0), new TimeSpan(11, 0, 0)),
+    })
+    .OnAdd(item => Aot.Log("added " + item.Title))
+    .OnEdit(item => Aot.Log("saved " + item.Title))
+    .OnDelete(item => Aot.Log("deleted " + item.Title));
+page.Add(scheduler.Root);
+```
+
+Members: `Month`, `SelectedDate`, `Events`, `SetEvents(IEnumerable<ScheduleEvent>)`,
+`AddEvent`, `UpdateEvent`, `RemoveEvent`, `SetMonth`, `SelectDate`, `NewEvent`,
+`EditEvent`, `OnAdd`, `OnEdit`, `OnDelete`, `OnSelectDate`, `OnMonthChange`.
+The week starts on Monday. An event id of zero gets the next id. The `.razor`
+control takes the same events through `Events` and the same callbacks as
+`EventCallback` parameters.
+
 ### Card
 
 ```csharp

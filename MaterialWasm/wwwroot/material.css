@@ -3281,6 +3281,156 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-calendar__day--selected,
 .md-calendar__day--selected:hover { background: var(--md-primary); color: var(--md-on-primary); }
 
+/* Scheduler: a full-month grid with a day panel and an event editor. */
+.md-scheduler {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-lg);
+  background: var(--md-surface-container);
+}
+.md-scheduler__head,
+.md-scheduler__heading,
+.md-scheduler__actions { display: flex; align-items: center; gap: 8px; }
+.md-scheduler__head { flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.md-scheduler__actions { flex-wrap: wrap; }
+.md-scheduler__title { font-size: 20px; font-weight: 600; }
+.md-scheduler__nav { color: var(--md-on-surface-variant); }
+.md-scheduler__nav:hover { background: var(--md-surface-container-high); }
+.md-scheduler__nav--previous { margin-inline-start: -4px; }
+.md-scheduler__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: 12px;
+  align-items: start;
+}
+.md-scheduler__month { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.md-scheduler__week,
+.md-scheduler__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.md-scheduler__weekday { color: var(--md-on-surface-variant); font-size: 12px; padding: 4px 0; text-align: center; }
+.md-scheduler__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-sm);
+  background: var(--md-surface);
+}
+.md-scheduler__cell--blank { border-color: transparent; background: transparent; }
+.md-scheduler__cell--selected { border-color: var(--md-primary); box-shadow: inset 0 0 0 1px var(--md-primary); }
+.md-scheduler__date-row { display: flex; justify-content: flex-end; }
+.md-scheduler__day {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.md-scheduler__day:hover { background: var(--md-surface-container-high); }
+.md-scheduler__day:disabled { cursor: default; }
+.md-scheduler__day--today { border: 1px solid var(--md-primary); color: var(--md-primary); font-weight: 600; }
+.md-scheduler__day--selected,
+.md-scheduler__day--selected:hover { background: var(--md-primary); color: var(--md-on-primary); border-color: transparent; }
+.md-scheduler__events { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.md-scheduler__event {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font: inherit;
+  font-size: 11px;
+  text-align: start;
+  cursor: pointer;
+}
+.md-scheduler__event:hover { background: color-mix(in srgb, var(--md-secondary-container) 84%, var(--md-primary)); }
+.md-scheduler__event-time { font-size: 10px; opacity: 0.8; }
+.md-scheduler__event-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-scheduler__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container-lowest);
+}
+.md-scheduler__panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.md-scheduler__panel-title { margin: 0; font-size: 15px; font-weight: 600; }
+.md-scheduler__agenda { display: flex; flex-direction: column; gap: 6px; }
+.md-scheduler__agenda-empty { margin: 0; color: var(--md-on-surface-variant); font-size: 13px; }
+.md-scheduler__agenda-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-sm);
+  background: var(--md-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.md-scheduler__agenda-item:hover { background: var(--md-surface-container); }
+.md-scheduler__agenda-time { flex: none; color: var(--md-on-surface-variant); font-size: 12px; }
+.md-scheduler__agenda-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.md-scheduler__agenda-name { font-size: 13px; font-weight: 600; }
+.md-scheduler__agenda-details { color: var(--md-on-surface-variant); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.md-scheduler__editor { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--md-outline-variant); }
+.md-scheduler__editor-title { margin: 0; font-size: 14px; font-weight: 600; }
+.md-scheduler__fields { display: flex; flex-direction: column; gap: 8px; }
+.md-scheduler__field { display: flex; flex-direction: column; gap: 4px; }
+.md-scheduler__label { color: var(--md-on-surface-variant); font-size: 12px; }
+.md-scheduler__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--md-outline);
+  border-radius: var(--md-shape-sm);
+  background: var(--md-surface-container-lowest);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.md-scheduler__input:focus { outline: 2px solid var(--md-primary); outline-offset: -1px; border-color: var(--md-primary); }
+textarea.md-scheduler__input { resize: vertical; }
+.md-scheduler__error { margin: 0; color: var(--md-error); font-size: 12px; }
+.md-scheduler__editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 900px) {
+  .md-scheduler__body { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .md-scheduler { padding: 8px; }
+  .md-scheduler__cell { min-height: 72px; padding: 2px; }
+  .md-scheduler__event { padding: 2px 4px; }
+  .md-scheduler__event-time { display: none; }
+}
+
 /* Split pane: two panes with a divider. Under 900px they stack. */
 .md-split-pane {
   display: grid;

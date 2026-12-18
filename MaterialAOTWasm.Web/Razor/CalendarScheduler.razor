@@ -1,0 +1,492 @@
+@*
+    A full-size month scheduler, as markup you own. Users pick a day, add an
+    event, edit it or delete it. Events stay in the page; the callbacks let a
+    page save them to a server.
+*@
+<div class="md-scheduler@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
+    <div class="md-scheduler__head">
+        <div class="md-scheduler__heading">
+            <button type="button" class="md-icon-button md-scheduler__nav md-scheduler__nav--previous" aria-label="Previous month" title="Previous month" @onclick="@((MouseEventArgs e) => MoveAsync(-1))">&#8249;</button>
+            <span class="md-scheduler__title">@MonthTitle</span>
+            <button type="button" class="md-icon-button md-scheduler__nav" aria-label="Next month" title="Next month" @onclick="@((MouseEventArgs e) => MoveAsync(1))">&#8250;</button>
+        </div>
+
+        <div class="md-scheduler__actions">
+            <button type="button" class="md-button md-button--outlined" @onclick="@((MouseEventArgs e) => GoTodayAsync())">
+                <span class="md-button__label">Today</span>
+            </button>
+            <button type="button" class="md-button md-button--filled" @onclick="@((MouseEventArgs e) => BeginNew())">
+                <span class="md-button__label">New event</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="md-scheduler__body">
+        <div class="md-scheduler__month">
+            <div class="md-scheduler__week">
+                @foreach (var name in Weekdays)
+                {
+                    <span class="md-scheduler__weekday">@name</span>
+                }
+            </div>
+
+            <div class="md-scheduler__grid">
+                @for (var i = 0; i < 42; i++)
+                {
+                    var index = i;
+                    var date = DateAt(index);
+                    var dayEvents = date.HasValue ? EventsOn(date.Value) : new List<ScheduleEvent>();
+                    <div class="@CellCss(date)">
+                        <div class="md-scheduler__date-row">
+                            <button type="button" class="@DayCss(date)" aria-label="@DayAria(date)"
+                                    aria-current="@(date.HasValue && date.Value == DateTime.Today ? "date" : null)"
+                                    disabled="@(!date.HasValue)"
+                                    @onclick="@((MouseEventArgs e) => PickDayAsync(index))">@DayText(date)</button>
+                        </div>
+                        <div class="md-scheduler__events">
+                            @foreach (var item in dayEvents)
+                            {
+                                var captured = item;
+                                <button type="button" class="md-scheduler__event" @onclick="@((MouseEventArgs e) => BeginEdit(captured))">
+                                    <span class="md-scheduler__event-time">@SchedulerFormat.Time(captured.Start)</span>
+                                    <span class="md-scheduler__event-title">@captured.Title</span>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="md-scheduler__panel">
+            <div class="md-scheduler__panel-head">
+                <h3 class="md-scheduler__panel-title">@SchedulerFormat.LongDate(_selectedDate)</h3>
+            </div>
+
+            <div class="md-scheduler__agenda">
+                @if (EventsOn(_selectedDate).Count == 0)
+                {
+                    <p class="md-scheduler__agenda-empty">No events on this day.</p>
+                }
+                else
+                {
+                    @foreach (var item in EventsOn(_selectedDate))
+                    {
+                        var captured = item;
+                        <button type="button" class="md-scheduler__agenda-item" @onclick="@((MouseEventArgs e) => BeginEdit(captured))">
+                            <span class="md-scheduler__agenda-time">@SchedulerFormat.TimeRange(captured)</span>
+                            <span class="md-scheduler__agenda-body">
+                                <span class="md-scheduler__agenda-name">@captured.Title</span>
+                                @if (!string.IsNullOrWhiteSpace(captured.Details))
+                                {
+                                    <span class="md-scheduler__agenda-details">@captured.Details</span>
+                                }
+                            </span>
+                        </button>
+                    }
+                }
+            </div>
+
+            <div class="md-scheduler__editor">
+                <h4 class="md-scheduler__editor-title">@(_editing ? "Edit event" : "New event")</h4>
+
+                <div class="md-scheduler__fields">
+                    <label class="md-scheduler__field">
+                        <span class="md-scheduler__label">Title</span>
+                        <input class="md-scheduler__input" type="text" placeholder="Event title" @bind="EditTitle" />
+                    </label>
+                    <label class="md-scheduler__field">
+                        <span class="md-scheduler__label">Date</span>
+                        <input class="md-scheduler__input" type="date" value="@EditDate"
+                               @onchange="@((ChangeEventArgs e) => EditDate = e.Value?.ToString() ?? string.Empty)" />
+                    </label>
+                    <label class="md-scheduler__field">
+                        <span class="md-scheduler__label">Start time</span>
+                        <input class="md-scheduler__input" type="time" value="@EditStart"
+                               @onchange="@((ChangeEventArgs e) => EditStart = e.Value?.ToString() ?? string.Empty)" />
+                    </label>
+                    <label class="md-scheduler__field">
+                        <span class="md-scheduler__label">End time</span>
+                        <input class="md-scheduler__input" type="time" value="@EditEnd"
+                               @onchange="@((ChangeEventArgs e) => EditEnd = e.Value?.ToString() ?? string.Empty)" />
+                    </label>
+                    <label class="md-scheduler__field">
+                        <span class="md-scheduler__label">Details</span>
+                        <textarea class="md-scheduler__input" rows="3" placeholder="Notes" @bind="EditDetails"></textarea>
+                    </label>
+                </div>
+
+                @if (_error is not null)
+                {
+                    <p class="md-scheduler__error" role="alert">@_error</p>
+                }
+
+                <div class="md-scheduler__editor-actions">
+                    <button type="button" class="md-button md-button--filled" @onclick="@((MouseEventArgs e) => SaveEditAsync())">
+                        <span class="md-button__label">@(_editing ? "Save" : "Add event")</span>
+                    </button>
+                    <button type="button" class="md-button md-button--text" @onclick="@((MouseEventArgs e) => CancelEdit())">
+                        <span class="md-button__label">Cancel</span>
+                    </button>
+                    @if (_editing)
+                    {
+                        <button type="button" class="md-button md-button--outlined" @onclick="@((MouseEventArgs e) => DeleteEditAsync())">
+                            <span class="md-button__label">Delete</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly string[] MonthNames =
+    {
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    };
+
+    private static readonly string[] Weekdays = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+    /// <summary>The events to show. Null shows no events.</summary>
+    [Parameter] public IEnumerable<ScheduleEvent>? Events { get; set; }
+
+    /// <summary>The month to show. Null shows this month.</summary>
+    [Parameter] public DateTime? Month { get; set; }
+
+    /// <summary>The day shown in the side panel. Null shows today or the first day of the month.</summary>
+    [Parameter] public DateTime? SelectedDate { get; set; }
+
+    /// <summary>Runs when the editor adds an event, with a copy of the event.</summary>
+    [Parameter] public EventCallback<ScheduleEvent> OnAdd { get; set; }
+
+    /// <summary>Runs when the editor saves an edit, with a copy of the event.</summary>
+    [Parameter] public EventCallback<ScheduleEvent> OnEdit { get; set; }
+
+    /// <summary>Runs when the editor deletes an event, with a copy of the event.</summary>
+    [Parameter] public EventCallback<ScheduleEvent> OnDelete { get; set; }
+
+    /// <summary>Runs when a day is picked, with the day.</summary>
+    [Parameter] public EventCallback<DateTime> OnSelectDate { get; set; }
+
+    /// <summary>Runs when the arrows or Today move to the first day of another month.</summary>
+    [Parameter] public EventCallback<DateTime> OnMonthChange { get; set; }
+
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private readonly List<ScheduleEvent> _events = new();
+    private bool _ready;
+    private DateTime _month;
+    private DateTime _selectedDate;
+    private int _nextId;
+    private bool _editing;
+    private int _editId;
+    private string? _error;
+
+    private DateTime? _monthParam;
+    private DateTime? _selectedParam;
+    private IEnumerable<ScheduleEvent>? _eventsParam;
+
+    private string EditTitle { get; set; } = string.Empty;
+    private string EditDate { get; set; } = string.Empty;
+    private string EditStart { get; set; } = string.Empty;
+    private string EditEnd { get; set; } = string.Empty;
+    private string EditDetails { get; set; } = string.Empty;
+
+    private string MonthTitle => MonthNames[_month.Month - 1] + " " + _month.Year.ToString();
+
+    protected override void OnInitialized()
+    {
+        var start = Month ?? DateTime.Today;
+        _month = new DateTime(start.Year, start.Month, 1);
+
+        if (SelectedDate.HasValue)
+        {
+            _selectedDate = SelectedDate.Value.Date;
+            _month = new DateTime(_selectedDate.Year, _selectedDate.Month, 1);
+        }
+        else if (_month == new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1))
+        {
+            _selectedDate = DateTime.Today;
+        }
+        else
+        {
+            _selectedDate = _month;
+        }
+
+        _monthParam = Month;
+        _selectedParam = SelectedDate;
+        _eventsParam = Events;
+        LoadEvents(Events);
+        _ready = true;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!_ready) return;
+
+        if (Month.HasValue && Month != _monthParam)
+        {
+            _monthParam = Month;
+            ShowMonth(Month.Value, true);
+        }
+
+        if (SelectedDate.HasValue && SelectedDate != _selectedParam)
+        {
+            _selectedParam = SelectedDate;
+            _selectedDate = SelectedDate.Value.Date;
+            _month = new DateTime(_selectedDate.Year, _selectedDate.Month, 1);
+            ResetEditor();
+        }
+
+        if (!ReferenceEquals(Events, _eventsParam))
+        {
+            _eventsParam = Events;
+            LoadEvents(Events);
+            if (_editing && Find(_editId) is null) ResetEditor();
+        }
+    }
+
+    private void LoadEvents(IEnumerable<ScheduleEvent>? source)
+    {
+        _events.Clear();
+        _nextId = 0;
+        if (source is not null)
+        {
+            foreach (var item in source)
+            {
+                if (item is null) continue;
+                var copy = Copy(item);
+                if (copy.Id <= 0) copy.Id = ++_nextId;
+                else if (copy.Id > _nextId) _nextId = copy.Id;
+                _events.Add(copy);
+            }
+        }
+    }
+
+    private DateTime? DateAt(int index)
+    {
+        var lead = ((int)new DateTime(_month.Year, _month.Month, 1).DayOfWeek + 6) % 7;
+        var day = index - lead + 1;
+        if (day < 1 || day > DateTime.DaysInMonth(_month.Year, _month.Month)) return null;
+        return new DateTime(_month.Year, _month.Month, day);
+    }
+
+    private string CellCss(DateTime? date)
+    {
+        if (date is null) return "md-scheduler__cell md-scheduler__cell--blank";
+        return date.Value == _selectedDate
+            ? "md-scheduler__cell md-scheduler__cell--selected"
+            : "md-scheduler__cell";
+    }
+
+    private string DayCss(DateTime? date)
+    {
+        if (date is null) return "md-scheduler__day";
+        var css = "md-scheduler__day";
+        if (date.Value == DateTime.Today) css += " md-scheduler__day--today";
+        if (date.Value == _selectedDate) css += " md-scheduler__day--selected";
+        return css;
+    }
+
+    private static string DayText(DateTime? date) => date.HasValue ? date.Value.Day.ToString() : string.Empty;
+
+    private static string DayAria(DateTime? date) => date.HasValue ? SchedulerFormat.DayLabel(date.Value) : string.Empty;
+
+    private List<ScheduleEvent> EventsOn(DateTime date)
+    {
+        var list = new List<ScheduleEvent>();
+        foreach (var item in _events)
+        {
+            if (item.Date.Date == date.Date) list.Add(item);
+        }
+
+        SchedulerFormat.SortByStart(list);
+        return list;
+    }
+
+    private async Task MoveAsync(int months)
+    {
+        ShowMonth(_month.AddMonths(months), true);
+        await OnMonthChange.InvokeAsync(_month);
+    }
+
+    private async Task GoTodayAsync()
+    {
+        var today = DateTime.Today;
+        var previous = _month;
+        _selectedDate = today;
+        _month = new DateTime(today.Year, today.Month, 1);
+        ResetEditor();
+
+        if (previous != _month) await OnMonthChange.InvokeAsync(_month);
+        await OnSelectDate.InvokeAsync(today);
+    }
+
+    private void ShowMonth(DateTime month, bool keepDay)
+    {
+        var first = new DateTime(month.Year, month.Month, 1);
+        _month = first;
+
+        if (keepDay)
+        {
+            var day = Math.Min(_selectedDate.Day, DateTime.DaysInMonth(first.Year, first.Month));
+            _selectedDate = new DateTime(first.Year, first.Month, day);
+        }
+        else if (_selectedDate.Year != first.Year || _selectedDate.Month != first.Month)
+        {
+            _selectedDate = first;
+        }
+
+        ResetEditor();
+    }
+
+    private async Task PickDayAsync(int index)
+    {
+        var date = DateAt(index);
+        if (date is null) return;
+
+        _selectedDate = date.Value;
+        _month = new DateTime(date.Value.Year, date.Value.Month, 1);
+        ResetEditor();
+        await OnSelectDate.InvokeAsync(date.Value);
+    }
+
+    private void BeginNew()
+    {
+        _editing = false;
+        _editId = 0;
+        EditTitle = string.Empty;
+        EditDate = SchedulerFormat.Date(_selectedDate);
+        EditStart = "09:00";
+        EditEnd = "10:00";
+        EditDetails = string.Empty;
+        _error = null;
+    }
+
+    private void BeginEdit(ScheduleEvent item)
+    {
+        _editing = true;
+        _editId = item.Id;
+        EditTitle = item.Title;
+        EditDate = SchedulerFormat.Date(item.Date);
+        EditStart = SchedulerFormat.Time(item.Start);
+        EditEnd = SchedulerFormat.Time(item.End);
+        EditDetails = item.Details ?? string.Empty;
+        _error = null;
+        _selectedDate = item.Date.Date;
+        _month = new DateTime(_selectedDate.Year, _selectedDate.Month, 1);
+    }
+
+    private void CancelEdit()
+    {
+        ResetEditor();
+    }
+
+    private void ResetEditor()
+    {
+        _editing = false;
+        _editId = 0;
+        _error = null;
+    }
+
+    private async Task SaveEditAsync()
+    {
+        var title = EditTitle.Trim();
+        var date = SchedulerFormat.ParseDate(EditDate);
+        var start = SchedulerFormat.ParseTime(EditStart);
+        var end = SchedulerFormat.ParseTime(EditEnd);
+        var error = SchedulerFormat.Check(title, date, start, end);
+
+        if (error is not null)
+        {
+            _error = error;
+            return;
+        }
+
+        var day = date!.Value.Date;
+        var details = string.IsNullOrWhiteSpace(EditDetails) ? null : EditDetails.Trim();
+        var wasEdit = _editing;
+        var existing = wasEdit ? Find(_editId) : null;
+
+        if (existing is not null)
+        {
+            existing.Title = title;
+            existing.Date = day;
+            existing.Start = start!.Value;
+            existing.End = end!.Value;
+            existing.Details = details;
+        }
+        else
+        {
+            existing = AddInternal(new ScheduleEvent
+            {
+                Title = title,
+                Date = day,
+                Start = start!.Value,
+                End = end!.Value,
+                Details = details,
+            });
+            wasEdit = false;
+        }
+
+        _selectedDate = day;
+        _month = new DateTime(day.Year, day.Month, 1);
+        ResetEditor();
+
+        var saved = Copy(existing);
+        if (wasEdit) await OnEdit.InvokeAsync(saved);
+        else await OnAdd.InvokeAsync(saved);
+    }
+
+    private async Task DeleteEditAsync()
+    {
+        if (!_editing) return;
+
+        var existing = Find(_editId);
+        if (existing is null)
+        {
+            ResetEditor();
+            return;
+        }
+
+        var removed = Copy(existing);
+        _events.Remove(existing);
+        ResetEditor();
+        await OnDelete.InvokeAsync(removed);
+    }
+
+    private ScheduleEvent AddInternal(ScheduleEvent item)
+    {
+        var added = Copy(item);
+        if (added.Id <= 0) added.Id = ++_nextId;
+        else if (added.Id > _nextId) _nextId = added.Id;
+        _events.Add(added);
+        return added;
+    }
+
+    private ScheduleEvent? Find(int id)
+    {
+        foreach (var item in _events)
+        {
+            if (item.Id == id) return item;
+        }
+        return null;
+    }
+
+    private static ScheduleEvent Copy(ScheduleEvent source) => new()
+    {
+        Id = source.Id,
+        Title = source.Title,
+        Date = source.Date.Date,
+        Start = source.Start,
+        End = source.End,
+        Details = source.Details,
+    };
+}

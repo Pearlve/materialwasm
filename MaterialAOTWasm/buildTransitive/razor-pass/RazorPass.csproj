@@ -64,6 +64,8 @@
     <Compile Include="Env.cs" />
     <!-- The arguments of a details toggle, which the .razor rows name. -->
     <Compile Include="ToggleEventArgs.cs" />
+    <!-- The scheduler event and its text rules, which the scheduler names. -->
+    <Compile Include="Scheduler.cs" />
   </ItemGroup>
 
   <!--

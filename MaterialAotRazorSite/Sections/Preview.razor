@@ -114,6 +114,13 @@
         <p class="site-note">Picked: @_day.ToString("d MMMM yyyy")</p>
         break;
 
+    case "Calendar scheduler":
+        <CalendarScheduler Events="_schedulerEvents" Month="_schedulerMonth" SelectedDate="_schedulerDay"
+                           OnAdd="SchedulerAdded" OnEdit="SchedulerEdited" OnDelete="SchedulerDeleted"
+                           OnSelectDate="SchedulerDayPicked" />
+        <p class="site-note">@_schedulerNote</p>
+        break;
+
     case "Card":
         <Card Variant="CardVariant.Outlined" Title="Ship faster" Subtitle="Material 3" Body="The markup is yours." />
         break;
@@ -892,6 +899,54 @@
     private DateTime _day = new DateTime(2026, 12, 11);
 
     private void DayPicked(DateTime day) => _day = day;
+
+    // Calendar scheduler.
+    private DateTime _schedulerMonth = new DateTime(2026, 12, 1);
+    private DateTime _schedulerDay = new DateTime(2026, 12, 11);
+    private IReadOnlyList<ScheduleEvent> _schedulerEvents = new[]
+    {
+        new ScheduleEvent("Design review", new DateTime(2026, 12, 11),
+            new TimeSpan(10, 0, 0), new TimeSpan(11, 0, 0), "Review the release checklist.", id: 1),
+        new ScheduleEvent("Release build", new DateTime(2026, 12, 11),
+            new TimeSpan(14, 0, 0), new TimeSpan(15, 30, 0), id: 2),
+        new ScheduleEvent("Team lunch", new DateTime(2026, 12, 18),
+            new TimeSpan(12, 0, 0), new TimeSpan(13, 0, 0), id: 3),
+    };
+    private string _schedulerNote = "Pick an event to edit it, or add a new one.";
+
+    private void SchedulerAdded(ScheduleEvent item)
+    {
+        var list = new List<ScheduleEvent>(_schedulerEvents) { item };
+        _schedulerEvents = list;
+        _schedulerDay = item.Date;
+        _schedulerNote = "Added " + item.Title + ".";
+    }
+
+    private void SchedulerEdited(ScheduleEvent item)
+    {
+        var list = new List<ScheduleEvent>(_schedulerEvents);
+        for (var i = 0; i < list.Count; i++)
+        {
+            if (list[i].Id == item.Id) { list[i] = item; break; }
+        }
+        _schedulerEvents = list;
+        _schedulerDay = item.Date;
+        _schedulerNote = "Saved " + item.Title + ".";
+    }
+
+    private void SchedulerDeleted(ScheduleEvent item)
+    {
+        var list = new List<ScheduleEvent>(_schedulerEvents);
+        list.RemoveAll(entry => entry.Id == item.Id);
+        _schedulerEvents = list;
+        _schedulerNote = "Deleted " + item.Title + ".";
+    }
+
+    private void SchedulerDayPicked(DateTime day)
+    {
+        _schedulerDay = day;
+        _schedulerNote = "Selected " + day.ToString("d MMMM yyyy") + ".";
+    }
 
     // Checkbox.
     private bool _check = true;

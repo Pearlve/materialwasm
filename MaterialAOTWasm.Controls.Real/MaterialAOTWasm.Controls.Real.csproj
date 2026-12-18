@@ -24,6 +24,7 @@
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Theme.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Enums.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
+    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Scheduler.cs" />
   </ItemGroup>
 
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
