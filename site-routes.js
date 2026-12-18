@@ -107,6 +107,10 @@ window.MATERIAL_ROUTES = {
     "title": "Calendar — MaterialWasm",
     "description": "A month grid for picking one day. Use it when the user needs to see nearby dates."
   },
+  "control-calendar-scheduler": {
+    "title": "Calendar scheduler — MaterialWasm",
+    "description": "A full-size month scheduler for adding, editing and deleting events. Use it to plan a day or a month and keep the event list in your page."
+  },
   "control-card": {
     "title": "Card — MaterialWasm",
     "description": "A box that groups one piece of content and its actions. Use a plain, outlined, filled or elevated style to set its importance."

@@ -83,6 +83,10 @@ window.MATERIAL_ROUTES = {
     "title": "Calendar — MaterialWasm",
     "description": "A month grid for picking one day, with no time."
   },
+  "control-calendar-scheduler": {
+    "title": "Calendar scheduler — MaterialWasm",
+    "description": "A full-size month scheduler for adding, editing and deleting events."
+  },
   "control-card": {
     "title": "Card — MaterialWasm",
     "description": "A surface for one subject, with a title, a body and actions."
