@@ -15,6 +15,7 @@ public sealed class Chart
 {
     private readonly List<double> _values = new();
     private DomNode? _label;
+    private string _name = string.Empty;
     private readonly DomNode _plot;
     private ChartVariant _variant = ChartVariant.Line;
     private string _color = string.Empty;
@@ -98,6 +99,8 @@ public sealed class Chart
     /// <summary>The look of the chart: line, bar or area.</summary>
     public Chart Variant(ChartVariant variant)
     {
+        if (variant == _variant) return this;
+
         _variant = variant;
         Root.RemoveClass("md-chart--bar").RemoveClass("md-chart--area");
         if (_variant != ChartVariant.Line) Root.Class("md-chart--" + VariantName(_variant));

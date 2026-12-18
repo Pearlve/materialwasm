@@ -228,13 +228,13 @@ public sealed class ControlParityTests
     public void AnUnchangedChartSettingDoesNoDomWork()
     {
         // The first Variant changed line to bar, so the picture was drawn once.
-        var chart = new Chart(12, 18, 9).Variant("bar");
+        var chart = new Chart(12, 18, 9).Variant(ChartVariant.Bar);
         var plot = Element(chart.Plot);
         var writes = plot.Writes;
 
         // The same variant, the same height, the same colour and the same grid
         // leave the picture alone, and the same numbers draw the same picture.
-        chart.Variant("bar");
+        chart.Variant(ChartVariant.Bar);
         chart.Height(160);
         chart.Color(string.Empty);
         chart.ShowGrid(true);
