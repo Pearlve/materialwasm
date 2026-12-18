@@ -24,7 +24,7 @@
        turns the controls and the page into C#, and the compiler puts all of it
        in one module. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Web" Version="0.4.12" />
+    <PackageReference Include="MaterialAOTWasm.Web" Version="0.4.13" />
   </ItemGroup>
 
   <!-- NativeAOT-LLVM needs two packages of its own: the compiler, and the

@@ -7,6 +7,21 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.13
+
+- Fix Razor IntelliSense for `MaterialRazorLibrary` apps outside the Razor SDK.
+  The design-time target adds the Razor compiler and its shared utilities from
+  the .NET SDK at their full path, and stops C# Dev Kit from adding a duplicate
+  analyzer.
+- Add `CalendarScheduler` to both the C# and `.razor` paths, with add, edit and
+  delete in a dialog, shared event helpers, styles, demos and tests.
+- The stepper step is a real button inside the list item. Twelve field controls
+  point their input at the error text with `aria-describedby`, and four announce
+  errors with `aria-live="polite"`.
+- A released listener's forget callback now goes through the WebAssembly table,
+  so removing the scheduler's string panel no longer calls a table index as a
+  function.
+
 ## 0.4.12
 
 - Fix the ahead-of-time DOM UTF-8 writer so short ASCII and non-ASCII strings

@@ -5,7 +5,7 @@
 This package holds the Material Design 3 components in C#, compiled ahead of
 time to WebAssembly with NativeAOT-LLVM.
 
-**Version:** 0.4.12 · **License:** MIT
+**Version:** 0.4.13 · **License:** MIT
 
 ## What is inside
 
