@@ -6,9 +6,9 @@
     <title>Stepper — MaterialWasm</title>
     <meta name="description" content="The steps of one job with the current step marked. Use it to show where the user is in a process." />
     <base href="/materialwasm/" />
-    <link rel="stylesheet" href="./material.css?v=20261218203745" />
-    <script src="./site-routes.js?v=20261218203745"></script>
-    <script src="./site-router.js?v=20261218203745"></script>
+    <link rel="stylesheet" href="./material.css?v=20261218212559" />
+    <script src="./site-routes.js?v=20261218212559"></script>
+    <script src="./site-router.js?v=20261218212559"></script>
 </head>
 <body style="margin: 0;">
     <div id="app"></div>
@@ -318,7 +318,7 @@
             }, 4000);
         }
 
-        var MATERIAL_BUILD = "20261218203745";
+        var MATERIAL_BUILD = "20261218212559";
         var Module = {
             onMaterialStart: function (start) { start(); },
             locateFile: function (path) { return "./" + path + "?v=" + MATERIAL_BUILD; },
@@ -326,6 +326,6 @@
             printErr: function (text) { document.getElementById("log").textContent += "ERR " + text + "\n"; }
         };
     </script>
-    <script src="./materialaotrazorsite.js?v=20261218203745"></script>
+    <script src="./materialaotrazorsite.js?v=20261218212559"></script>
 </body>
 </html>
