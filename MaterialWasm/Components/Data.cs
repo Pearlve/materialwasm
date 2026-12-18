@@ -171,6 +171,12 @@ public sealed class Table
     private readonly List<RowDetails> _detailList = new();
     private readonly Dictionary<DomNode, DomNode> _expandCells = new();
     private readonly HashSet<DomNode> _boundRows = new();
+    // Rows that left a plain table wait here, with their cells, so a table that
+    // adds and removes rows reuses the row nodes and their cells instead of
+    // making new ones each time. Only a plain row pools: a row that carries a
+    // check or an expander holds a control a reuse would have to rebuild.
+    private readonly List<DomNode> _rowPool = new();
+    private readonly Dictionary<DomNode, List<DomNode>> _rowCells = new();
     private readonly DomNode _headRow;
     private DomNode? _selectAll;
     private DomNode? _selectedRow;
@@ -279,6 +285,11 @@ public sealed class Table
 
     public DomNode AddRow(params string[] cells)
     {
+        // A plain table reuses the row it removed, with its cells; a table that
+        // carries a check or an expander makes a new row, because the row holds
+        // a control a reuse would have to rebuild.
+        if (!_details && !_selectable && !_selectRows) return PooledRow(cells);
+
         var row = Dom.Create("tr");
         if (_details) AddExpandCell(row);
         if (_selectable) AddCheckCell(row);
@@ -293,6 +304,60 @@ public sealed class Table
         _rows.Add(row);
         BindRow(row);
         return row;
+    }
+
+    /// <summary>Adds a row to a plain table, reusing a row it removed and its cells.</summary>
+    private DomNode PooledRow(string[] cells)
+    {
+        var row = RentRow();
+        var rowCells = CellsOf(row);
+
+        while (rowCells.Count > cells.Length)
+        {
+            var spare = rowCells[rowCells.Count - 1];
+            rowCells.RemoveAt(rowCells.Count - 1);
+            spare.Remove();
+        }
+        while (rowCells.Count < cells.Length)
+        {
+            var cell = Dom.Create("td");
+            row.Add(cell);
+            rowCells.Add(cell);
+        }
+
+        for (var i = 0; i < cells.Length; i++)
+        {
+            var cell = rowCells[i];
+            if (i < _headers.Count) cell.SetAttr("data-label", _headers[i]);
+            else cell.RemoveAttr("data-label");
+            cell.SetText(cells[i]);
+        }
+
+        Body.Add(row);
+        _rows.Add(row);
+        BindRow(row);
+        return row;
+    }
+
+    /// <summary>A row that left the table, or a new one.</summary>
+    private DomNode RentRow()
+    {
+        if (_rowPool.Count > 0)
+        {
+            var row = _rowPool[_rowPool.Count - 1];
+            _rowPool.RemoveAt(_rowPool.Count - 1);
+            return row;
+        }
+        return Dom.Create("tr");
+    }
+
+    /// <summary>The cells of a row, made once and kept for the next reuse.</summary>
+    private List<DomNode> CellsOf(DomNode row)
+    {
+        if (_rowCells.TryGetValue(row, out var cells)) return cells;
+        cells = new List<DomNode>();
+        _rowCells[row] = cells;
+        return cells;
     }
 
     public DomNode AddRow(params DomNode[] cells)
@@ -345,6 +410,19 @@ public sealed class Table
         }
 
         row.Remove();
+
+        // A plain row goes back to the pool with its cells, so the next row of a
+        // plain table reuses them. A row that carries a check or an expander, or
+        // one made from nodes, is let go.
+        if (!_details && !_selectable && !_selectRows && _rowCells.ContainsKey(row))
+        {
+            _rowPool.Add(row);
+        }
+        else
+        {
+            _rowCells.Remove(row);
+        }
+
         NotifySelection();
         return this;
     }

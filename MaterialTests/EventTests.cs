@@ -228,4 +228,52 @@ public sealed class EventTests
 
         Assert.Equal(1, dismissals);
     }
+
+    [Fact]
+    public void APlainTableReusesTheRowItRemoved()
+    {
+        var table = new Table("Name", "Owner");
+
+        var first = table.AddRow("Site", "Pearlve");
+        var second = table.AddRow("Docs", "Ada");
+
+        var body = Element(table.Body);
+        Assert.Equal(2, body.Children.Count);
+
+        table.RemoveRow(first);
+        Assert.Equal(1, body.Children.Count);
+
+        // The row that left goes back to the pool, so the next row reuses it.
+        var third = table.AddRow("Blog", "Sam");
+        Assert.Same(Element(first), Element(third));
+
+        // The reused row carries the new values, and the table shows the rows it has.
+        Assert.Equal("Blog", Element(third).Children[0].Text);
+        Assert.Equal("Sam", Element(third).Children[1].Text);
+        Assert.Equal(2, body.Children.Count);
+        Assert.Same(Element(second), body.Children[0]);
+        Assert.Same(Element(third), body.Children[1]);
+    }
+
+    [Fact]
+    public void APlainTableGrowsAndShrinksItsReusedRow()
+    {
+        var table = new Table("Name", "Owner");
+
+        var wide = table.AddRow("Site", "Pearlve");
+        table.RemoveRow(wide);
+
+        // One cell instead of two: the reused row gives back its spare cell.
+        var narrow = table.AddRow("Solo");
+        Assert.Same(Element(wide), Element(narrow));
+        Assert.Equal(1, Element(narrow).Children.Count);
+        Assert.Equal("Solo", Element(narrow).Children[0].Text);
+
+        // Three cells instead of one: the reused row takes on more.
+        table.RemoveRow(narrow);
+        var many = table.AddRow("A", "B", "C");
+        Assert.Same(Element(narrow), Element(many));
+        Assert.Equal(3, Element(many).Children.Count);
+        Assert.Equal("C", Element(many).Children[2].Text);
+    }
 }
