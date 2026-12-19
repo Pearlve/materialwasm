@@ -27,6 +27,12 @@ jobs:
             10.0.x
             11.0.x
 
+      - uses: actions/setup-node@v4
+        with:
+          # The template browser check needs Node 22 or later, for fetch and
+          # WebSocket.
+          node-version: 22
+
       - name: Check the secret
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
@@ -54,6 +60,12 @@ jobs:
           dotnet pack MaterialAOTWasm.Templates -c Release -o nupkg
           dotnet pack MaterialAOTWasm.Controls.Template -c Release -o nupkg
           ls nupkg
+
+      # Restore, build and open every template from the packages packed above.
+      # A compile error, a missing file or a browser console error stops the
+      # release before any package reaches nuget.org.
+      - name: Check the templates in a browser
+        run: node check-templates.mjs --packages nupkg
 
       - name: Push to nuget.org
         env:
