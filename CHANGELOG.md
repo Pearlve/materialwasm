@@ -7,6 +7,11 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.15
+
+- Fix the `.razor` `RangeSlider` error styles: the root uses `md-range--error` and the supporting text uses `md-range__support` and `md-range__support--error`, matching the C# control.
+- Add normal and error examples for six selection controls to the `.razor` demo, and add a test that every `.razor` catalog card has a live preview.
+
 ## 0.4.14
 
 - Add error support across the C# and `.razor` input controls: error text, `aria-invalid`, `aria-describedby`, `aria-live` and `ErrorChanged` callbacks. `OtpField` keeps its old bool `Error` flag and adds `ErrorText`.
