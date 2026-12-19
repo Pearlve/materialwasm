@@ -145,7 +145,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-color-field": {
     "title": "Colour field — MaterialWasm",
-    "description": "A text field with a color value and a small preview. Use it when the user types or picks a hex color."
+    "description": "A palette with one colour chosen, with a normal example and an error example."
   },
   "control-columns": {
     "title": "Columns — MaterialWasm",
@@ -305,15 +305,15 @@ window.MATERIAL_ROUTES = {
   },
   "control-radio-group": {
     "title": "Radio group — MaterialWasm",
-    "description": "A set of round buttons where the user picks one option. Use Direction to stack the choices in a column or put them in one row."
+    "description": "One choice out of a short list, with a normal example and an error example."
   },
   "control-range-slider": {
     "title": "Range slider — MaterialWasm",
-    "description": "Two handles on one track for a low and high value. Use it to filter or limit a range."
+    "description": "Two handles for the low and the high end of a range, with a normal example and an error example."
   },
   "control-rating": {
     "title": "Rating — MaterialWasm",
-    "description": "A row of stars that records a score. Use Max to set the number of stars."
+    "description": "Five stars, with a hover preview, a normal example and an error example."
   },
   "control-required-label": {
     "title": "Required label — MaterialWasm",
@@ -361,7 +361,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-slider": {
     "title": "Slider — MaterialWasm",
-    "description": "One handle on a track for a value from a range. Use it when the exact number matters less than the rough position."
+    "description": "A number in a range, with a readout, a normal example and an error example."
   },
   "control-snackbar": {
     "title": "Snackbar — MaterialWasm",
@@ -397,7 +397,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-switch": {
     "title": "Switch — MaterialWasm",
-    "description": "A setting that turns on or off at once. Use it for a change that takes effect with no Save button."
+    "description": "One setting that is on or off, with a normal example and an error example."
   },
   "control-table": {
     "title": "Table and Row details — MaterialWasm",
