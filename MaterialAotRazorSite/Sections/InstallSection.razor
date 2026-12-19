@@ -8,21 +8,21 @@
         <div class="md-card md-card--outlined md-theme-card" style="margin-top: 22px">
             <div class="md-theme-label">
                 <strong>Requirements</strong>
-                <span>Use .NET SDK 11 for the .razor templates. The C# template works with .NET SDK 10 or 11. Install the wasm tools once.</span>
+                <span>Use .NET SDK 11 for the templates: Debug builds target net11.0 and Release builds target net10.0. Install the wasm tools once.</span>
             </div>
             <pre class="md-code"><code>@Code("dotnet workload install wasm-tools")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Start a new app</strong>
-                <span>Install the templates, create an app, and run it. dotnet run publishes the module and serves it at http://127.0.0.1:8123/.</span>
+                <span>Install the templates, create an app, and run it. Debug runs as standard .NET WebAssembly (Mono) for C# debugging; Release publishes one NativeAOT-LLVM .wasm module.</span>
             </div>
             <pre class="md-code"><code>@Code("dotnet new install MaterialAOTWasm.Templates\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run")</code></pre>
 
             <div class="md-theme-label">
-                <strong>Debug with watch</strong>
-                <span>Add debug info, then restart the server after each change. dotnet watch does not hot reload the module; it does a full publish and restart.</span>
+                <strong>Debug and publish</strong>
+                <span>Debug (default) uses the .NET 11 Mono browser-wasm runtime with the normal browser debug proxy, so VS/VS Code can debug C# (including .razor). Release publishes the NativeAOT-LLVM single-wasm output.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet run --property:MaterialAOTWasmDebug=true\ndotnet watch --no-hot-reload run --property:MaterialAOTWasmDebug=true")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet run                      # Debug: Mono, C# debugging\ndotnet publish -c Release -o out  # Release: one .wasm, no _framework")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Choose a template</strong>

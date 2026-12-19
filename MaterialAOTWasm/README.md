@@ -3,7 +3,7 @@
 **Material Design 3 components in C#, compiled ahead of time to WebAssembly.**
 
 This package holds the Material Design 3 components in C#, compiled ahead of
-time to WebAssembly with NativeAOT-LLVM.
+time to WebAssembly. Debug uses the standard .NET 11 browser-wasm (Mono) runtime for C# debugging; Release publishes one NativeAOT-LLVM .wasm (net10.0).
 
 **Version:** 0.4.16 · **License:** MIT
 
@@ -136,46 +136,57 @@ page.Add(new Card(CardVariant.Outlined).Title("Release").Body("One module.").Roo
 
 ## Run and debug
 
-`dotnet run` publishes the app into
-`bin/<Configuration>/net10.0/browser-wasm/run` and serves that folder. It opens
-the browser and prints the address. Press Ctrl+C to stop it.
+A Debug `dotnet run` builds with the .NET 11 browser-wasm (Mono) runtime and
+starts WasmAppHost. It serves the page files at the printed address with the
+browser debug proxy. Press Ctrl+C to stop it. A Debug build targets `net11.0`.
+
+A Release `dotnet run`, or a run with `-p:MaterialAOTWasmRuntime=Aot`, publishes
+the app into `bin/<Configuration>/net10.0/browser-wasm/run` and serves that
+folder with `serve.js`. That server sends `application/wasm` and `no-store`, so a
+change shows after a reload of the page. The Node binary it needs comes from the
+emscripten pack, so a machine that can publish the app can run it too. It opens
+the browser and prints the address:
 
 ```bash
-dotnet run
-dotnet run -- --port 9000   # another port
-dotnet run -- --no-open     # do not open a browser
+dotnet run -c Release
+dotnet run -c Release -- --port 9000   # another port
+dotnet run -c Release -- --no-open     # do not open a browser
 ```
 
-The server is `serve.js`, which the package puts next to its targets. It sends
-`application/wasm` and `no-store`, so a change shows after a reload of the page.
-The Node binary it needs comes from the emscripten pack, so a machine that can
-publish the app can run it too.
-
-`dotnet run` links the module on each start, so the first start takes about as
-long as a publish. To step through the C# code in the browser developer tools,
-set one switch:
+A Release `dotnet run` links the module on each start, so the first start takes
+about as long as a publish. A Release publish stays stripped unless debug info is
+asked for, and a Debug build keeps the SDK's debug settings and portable PDBs:
 
 ```bash
-dotnet run --property:MaterialAOTWasmDebug=true
-dotnet publish --property:MaterialAOTWasmDebug=true   # the same switch for a publish
+dotnet run -c Release                                 # Release: stripped
+dotnet publish -c Release -p:MaterialAOTWasmDebug=true
 ```
 
-The switch keeps the debug info of the module, so a breakpoint opens the source
-file, and it keeps method names in a stack trace.
+For an AOT build, `MaterialAOTWasmDebug=true` keeps the debug info and
+stack-trace names; set `<MaterialAOTWasmDebug>false</MaterialAOTWasmDebug>`, or
+pass `-p:MaterialAOTWasmDebug=false`, to turn them off (for example in a Debug
+build with `-p:MaterialAOTWasmRuntime=Aot`).
+`<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` keeps the line table
+alone, without the stack-trace names. For AOT browser DWARF debugging, install
+the **C/C++ DevTools Support (DWARF)** extension in Chrome or Edge and allow file
+URL access, or **WebAssembly DWARF Debugging** (`ms-vscode.wasm-dwarf-debugging`)
+in VS Code.
 
 To rebuild and restart after a code change, use `dotnet watch` with
 `--no-hot-reload`. An ahead-of-time module cannot use hot reload, so each change
 does a full publish and restart:
 
 ```bash
-dotnet watch --no-hot-reload run --property:MaterialAOTWasmDebug=true
+dotnet watch --no-hot-reload run
 ```
 
-Add `-- --no-open` to keep the browser shut, or `-c Release` for the release
-configuration.
+Add `-c Release` for the Release configuration, or
+`--property:MaterialAOTWasmDebug=true` to force debug info in a Release watch. In
+a Release watch, `-- --no-open` keeps the `serve.js` browser shut.
 
-`MaterialAOTWasmDotnetRun=false` turns the support off and keeps the SDK's own
-Run step.
+`MaterialAOTWasmDotnetRun=false` turns off the `serve.js` Run support of an AOT
+build and keeps the SDK's own Run step. A Debug Mono build always uses the SDK's
+WasmAppHost.
 
 ## Start the app
 
@@ -219,15 +230,15 @@ passed through `Aot.SetStart` does work.
 
 ## Notes
 
-- Debug info is the largest part of a wasm module. For a `browser-wasm` build,
-  the package turns debug info off and sets `StackTraceSupport=false`, so a
-  small page is 0.8 MB instead of 4.6 MB. A library that uses the package keeps
-  its own debug info. To debug the published module, set
-  `<MaterialAOTWasmDebug>true</MaterialAOTWasmDebug>` in your project, or pass
-  `-p:MaterialAOTWasmDebug=true` to a build, a run or a publish. This one switch
-  keeps the debug info and sets `StackTraceSupport` to true.
+- Debug info is the largest part of a wasm module. For an AOT `browser-wasm`
+  build, `MaterialAOTWasmDebug=true` keeps debug info and sets
+  `StackTraceSupport=true`, and a Release build without the switch sets both off,
+  so a small page is 0.8 MB instead of 4.6 MB; a Debug AOT build
+  (`MaterialAOTWasmRuntime=Aot`) keeps them unless `MaterialAOTWasmDebug=false`.
+  A library that uses the package keeps its own debug info.
   `<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` keeps the debug
-  info alone, without the stack-trace names.
+  info alone, without the stack-trace names. A Debug build with the default Mono
+  runtime uses the SDK's debug settings and portable PDBs.
 - `System.Console` writes nothing in this runtime. Use `Aot.Log` and
   `Aot.Error`, or keep a small shim.
 - Everything runs on one thread, on the event loop.
@@ -240,3 +251,4 @@ passed through `Aot.SetStart` does work.
 ## License
 
 This package is MIT.
+

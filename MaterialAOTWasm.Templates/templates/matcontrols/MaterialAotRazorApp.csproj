@@ -1,10 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(Configuration)' == 'Debug'">net11.0</TargetFramework>
+    <TargetFramework Condition="'$(Configuration)' != 'Debug'">net10.0</TargetFramework>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
     <!-- Set these before restore. NuGet does not import package targets during
          restore, so the SDK must see PublishTrimmed here to add the linker
          task package. The MaterialAOTWasm.Controls package sets the other wasm values. -->
@@ -28,7 +32,7 @@
 
   <!-- NativeAOT-LLVM needs two packages of its own: the compiler, and the
        compiler's native tools for the machine that builds. -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
                       Condition="$([MSBuild]::IsOSPlatform('windows'))" />
@@ -42,4 +46,6 @@
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
 </Project>

@@ -956,6 +956,7 @@ mergeInto(LibraryManager.library, {
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
+    globalThis.__materialStart = call;
     watchPanels();
     focusTrap();
     menuKeys();
@@ -965,8 +966,13 @@ mergeInto(LibraryManager.library, {
     modalDialogs();
     dropTargets();
     virtualList();
-    if (typeof Module["onMaterialStart"] === "function") {
-      Module["onMaterialStart"](call);
+    var hook = typeof Module["onMaterialStart"] === "function"
+      ? Module["onMaterialStart"]
+      : (globalThis.Module && typeof globalThis.Module.onMaterialStart === "function"
+        ? globalThis.Module.onMaterialStart
+        : (typeof globalThis.onMaterialStart === "function" ? globalThis.onMaterialStart : null));
+    if (hook) {
+      hook(call);
     } else {
       console.error("[dom] the page did not set Module.onMaterialStart");
     }

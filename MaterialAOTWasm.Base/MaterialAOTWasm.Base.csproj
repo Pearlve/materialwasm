@@ -10,7 +10,7 @@
     sites and the tests of this repository reference it.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <OutputType>Library</OutputType>
     <AssemblyName>MaterialAOTWasm.Base</AssemblyName>
     <RootNamespace>MaterialWasm</RootNamespace>
@@ -64,3 +64,4 @@
   </ItemGroup>
 
 </Project>
+

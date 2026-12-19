@@ -58,6 +58,45 @@ for the control names and their parameters. The controls land in
 An app that uses the `MaterialAOTWasm.Controls` package gets the same completion
 from the control DLL.
 
+## Debugging
+
+`Debug` builds target `net11.0` and use the standard .NET 11 browser-wasm (Mono)
+runtime. `dotnet run` starts WasmAppHost and serves the page files at the printed
+address with the browser debug proxy, so normal C# debugging works in VS / VS
+Code. Razor components are compiled to C# with `#line` directives that point at
+the original `.razor` files (not `obj/material-razor/gen`), so breakpoints map
+to `.razor` source.
+
+`Release` builds target `net10.0` and publish the NativeAOT-LLVM single-`.wasm`
+output, with no `_framework` folder.
+
+```bash
+dotnet run                        # Debug: Mono, C# debugging
+dotnet publish -c Release -o out  # Release: one .wasm, no _framework
+```
+
+For Release AOT browser DWARF debugging, opt in explicitly:
+
+```bash
+dotnet publish -c Release -p:MaterialAOTWasmDebug=true -o debug-out
+```
+
+In Chrome or Edge, install the **C/C++ DevTools Support (DWARF)** extension and
+allow file URL access; in VS Code, install **WebAssembly DWARF Debugging**
+(`ms-vscode.wasm-dwarf-debugging`). Then serve the `debug-out` folder with a
+static web server and set breakpoints in the `.razor` files.
+
+In an AOT build, `-p:MaterialAOTWasmDebug=false` turns the debug info and
+stack-trace names off. `<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>`
+keeps the line table without the stack-trace names. A Debug Mono build uses the
+SDK's debug settings and portable PDBs.
+
+When `MaterialRazorLibrary` is true, the controls compile from the
+`MaterialAOTWasm.Web` package in the NuGet cache, so the debugger opens those
+files from the cache. Use `material add <name> --razor` to copy a control into
+the app and edit it. There is no hot reload: use
+`dotnet watch --no-hot-reload run` to rebuild and restart after each change.
+
 ## Binding
 
 A control that holds a value takes three parameters:
@@ -405,3 +444,4 @@ no dead listener behind.
 - `NavigationDrawer`: `Open` shows the drawer and its scrim over the page, and
   `OnToggle` runs with the new state when `Open` changes, so one page can keep
   the drawer, the app bar and the rest of the shell in step.
+

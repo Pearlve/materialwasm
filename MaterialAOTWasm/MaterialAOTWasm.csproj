@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <OutputType>Library</OutputType>
     <AssemblyName>MaterialAOTWasm</AssemblyName>
     <RootNamespace>MaterialWasm</RootNamespace>
@@ -49,19 +49,21 @@
        from one reference. Its file must be built first, so the pack stops with a
        message when it is missing. -->
   <PropertyGroup>
-    <_MaterialRuntimeDll>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll>
+    <_MaterialRuntimeDll10>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll10>
+    <_MaterialRuntimeDll11>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net11.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll11>
   </PropertyGroup>
 
   <Target Name="MaterialAOTWasmNeedsTheRuntime" BeforeTargets="GenerateNuspec"
-          Condition="'$(IsPackable)' == 'true' and !Exists('$(_MaterialRuntimeDll)')">
-    <Error Text="The runtime is missing: $(_MaterialRuntimeDll). Build MaterialWasm.Runtime in Release first: dotnet build MaterialWasm.Runtime/MaterialWasm.Runtime.csproj -c Release" />
+          Condition="'$(IsPackable)' == 'true' and (!Exists('$(_MaterialRuntimeDll10)') or !Exists('$(_MaterialRuntimeDll11)'))">
+    <Error Text="The runtime is missing. Build MaterialWasm.Runtime in Release for net10.0 and net11.0." />
   </Target>
 
   <ItemGroup>
-    <None Include="$(_MaterialRuntimeDll)" Pack="true" PackagePath="lib\net10.0\" />
-    <None Update="README.md" Pack="true" PackagePath="\" />
-    <None Update="CONTROLS.md" Pack="true" PackagePath="\" />
-    <None Update="Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
+    <None Include="$(_MaterialRuntimeDll10)" Pack="true" PackagePath="lib\net10.0\" />
+    <None Include="$(_MaterialRuntimeDll11)" Pack="true" PackagePath="lib\net11.0\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="CONTROLS.md" Pack="true" PackagePath="\" />
+    <None Include="Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
     <!-- Where the build steps look for them: contentFiles cannot be read that way. -->
     <None Include="Dom\dom.js" Pack="true" PackagePath="buildTransitive\dom.js" />
     <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="buildTransitive\material.css" />
@@ -72,3 +74,4 @@
     <!-- No Razor pass here: a .razor control comes from MaterialAOTWasm.Web. -->
   </ItemGroup>
 </Project>
+

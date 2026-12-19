@@ -51,11 +51,21 @@
         console.error(text);
       }
     };
-
-    // Load the glue with the same stamp. Module is set above, before it runs.
-    var glue = document.createElement("script");
-    glue.src = "./MaterialAOTSite.js?v=" + MATERIAL_BUILD;
-    document.body.appendChild(glue);
+  </script>
+  <script type="module">
+    // Debug uses the standard .NET WebAssembly (Mono) runtime. Release uses
+    // NativeAOT-LLVM emcc glue. Detect by the presence of dotnet.js.
+    const mono = await fetch('./_framework/dotnet.js', { method: 'HEAD' }).then(r => r.ok).catch(() => false);
+    if (mono) {
+      const { dotnet } = await import('./_framework/dotnet.js');
+      globalThis.onMaterialStart = (start) => window.MaterialSettings.ready.then(start, start);
+      await dotnet.runMain();
+    } else {
+      // Load the glue with the same stamp. Module is set above, before it runs.
+      const glue = document.createElement('script');
+      glue.src = './MaterialAOTSite.js?v=' + MATERIAL_BUILD;
+      document.body.appendChild(glue);
+    }
   </script>
 </body>
 </html>

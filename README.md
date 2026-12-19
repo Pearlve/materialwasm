@@ -139,7 +139,8 @@ To make a new app with every file it needs, use the template:
 dotnet new install MaterialAOTWasm.Templates
 dotnet new mataot -n MyApp
 cd MyApp
-dotnet run             # publishes and serves http://127.0.0.1:8123/
+dotnet run             # Debug (Mono): C# debugging
+dotnet publish -c Release -o out  # Release: one .wasm, no _framework
 ```
 
 The package finds the Emscripten packs from `wasm-tools` and sets the linker
@@ -151,18 +152,19 @@ Requirements: **.NET SDK 11** and the wasm tools (Emscripten 3.1.56, which the
 build script finds or restores). The two .razor projects build with C# 15, and
 C# 15 needs SDK 11.
 
-The code builds with **C# 14** and targets `net10.0`. The version is pinned in
-`Directory.Build.props` at the repository root, so every project uses the same
-one. Do not set `LangVersion` to `latest`: that value follows the installed SDK
-and can put C# 15 on an older runtime, which is unsupported.
+The code builds with **C# 14** and the libraries target both `net10.0` and
+`net11.0`: Release builds target `net10.0` for the NativeAOT-LLVM compiler, and
+Debug builds target `net11.0` for the Mono browser-wasm runtime. The version is
+pinned in `Directory.Build.props` at the repository root, so every project uses
+the same one. Do not set `LangVersion` to `latest`: that value follows the
+installed SDK and can put C# 15 on an older runtime, which is unsupported.
 
 The **.razor projects** are the exception: `MaterialAOTWasm.Web`, the .razor app
 and the Razor pass that compiles the `.razor` files all set **C# 15**. The pass
 needs the same version as the app, because it compiles the `.razor` files and the
-app compiles the C# the pass writes. Their target framework stays `net10.0`,
-because the AOT compiler is `net10.0`. The output does not change: one `.wasm`
-module, with no framework folder. The C# site and the `mataot` template stay on
-C# 14.
+app compiles the C# the pass writes. The Release output does not change: one
+`.wasm` module, with no framework folder. The C# site and the `mataot` template
+stay on C# 14.
 
 ```bash
 dotnet restore
@@ -181,6 +183,68 @@ dotnet publish MaterialAotRazorSite/MaterialAotRazorSite.csproj -c Release -o pu
 
 Serve `publish/` from any static web server. The deployment is fully static:
 `index.html`, `material.css`, the JavaScript glue and one `.wasm` module.
+
+## Debugging `.razor` controls
+
+**Debug** builds target `net11.0` and use the standard .NET 11 browser-wasm
+(Mono) runtime. `dotnet run` starts WasmAppHost, which serves the page files at
+the printed address and opens the browser debug proxy. The Razor pass emits
+`#line` directives to the original `.razor` files, and portable PDBs carry the
+`.razor` source paths, so a breakpoint opens the `.razor` source you wrote.
+
+**Release** builds target `net10.0` and publish the NativeAOT-LLVM single-`.wasm`
+output, with no `_framework` folder.
+
+```bash
+dotnet run                        # Debug: Mono, C# debugging
+dotnet publish -c Release -o out  # Release: one .wasm, no _framework
+```
+
+For Release AOT browser DWARF debugging, opt in explicitly:
+
+```bash
+dotnet publish -c Release -p:MaterialAOTWasmDebug=true -o debug-out
+```
+
+The same switch is an MSBuild property in the project:
+
+```xml
+<MaterialAOTWasmDebug>true</MaterialAOTWasmDebug>
+```
+
+In an AOT build, `<MaterialAOTWasmDebug>true</MaterialAOTWasmDebug>` keeps the
+debug info and stack-trace names, and `-p:MaterialAOTWasmDebug=false` turns them
+off. `<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` keeps the source
+line table without stack-trace method names. Release AOT debug info increases
+size; the normal Release publish stays stripped. A Debug Mono build uses the
+SDK's debug settings and portable PDBs.
+
+- **VS / VS Code (Debug, recommended):** run `dotnet run` and use the normal
+  .NET WebAssembly debugger and browser debug proxy. The templates include
+  `.vscode` launch and task files for Chrome and Edge, and
+  `Properties/launchSettings.json`; the task runs
+  `dotnet run -c Debug --launch-profile http`.
+- **Chrome or Edge (Release AOT DWARF):** install the **C/C++ DevTools Support
+  (DWARF)** extension from the Chrome Web Store, allow file URL access, serve
+  the `debug-out` folder with any static web server, then open DevTools →
+  **Sources** and set breakpoints in your `.razor` files.
+- **VS Code (Release AOT DWARF):** install the **WebAssembly DWARF Debugging**
+  extension (`ms-vscode.wasm-dwarf-debugging`) and point it at the served
+  `debug-out` page. The templates' `.vscode` files are for the Debug Mono
+  launch; they do not add a Release DWARF configuration.
+- **Library controls:** with `MaterialRazorLibrary=true` the controls compile
+  from the `MaterialAOTWasm.Web` package in the NuGet cache
+  (`~/.nuget/packages/materialaotwasm.web/<version>/Razor`), and the debugger
+  opens those files from there. Copy a control into your project with
+  `material add <name> --razor` when you want to change it. In this repository,
+  the controls are in `MaterialAOTWasm.Web/Razor/`.
+- **Other build machine:** DWARF stores the absolute paths of the build machine.
+  When you debug a module built elsewhere (CI, a container or another folder),
+  map the old source path to the local checkout in the DWARF extension options
+  or your launch configuration.
+- **No hot reload:** an ahead-of-time module is linked as a whole. Use
+  `dotnet watch --no-hot-reload run` to rebuild and restart the Debug app after
+  a change. A Release AOT change needs a full publish.
 
 ### Deploying the demo
 
@@ -315,8 +379,9 @@ source files.
 
 ```razor
 @using MaterialRazorControls.Components.Material
+@using MaterialWasm
 
-<Button Label="Save" Variant="tonal" />
+<Button Label="Save" Variant="ButtonVariant.Tonal" />
 ```
 
 Then `dotnet publish` makes one `.wasm` module. The app adds no reference to a
@@ -480,7 +545,7 @@ MaterialAOTSite/            The C# page, built ahead of time
   index.html                page shell that calls Module.onMaterialStart
 MaterialAotRazorSite/       The .razor control site, built from the library
   SiteInfo.cs               the numbers the page shows
-  Sections/                 seven sections that use every control
+  Sections/                 eight sections that use every control
   Site.razor                the page that puts the sections together
   build.sh                  finds emscripten, then publish to out/
 ```
@@ -513,7 +578,7 @@ narrow.
   `MaterialAotRazorSite/out/material.css`. The publish copies the stylesheet
   from `MaterialWasm/wwwroot/material.css`.
 - A headless Chromium test loaded the `.razor` control site over a static
-  server: all seven sections and 83 icons are in the rendered DOM, and typing in
+  server: all eight sections and 124 icons are in the rendered DOM, and typing in
   the email field reached the page and painted back.
 - A headless Chromium test loaded the C# page the same way: the page mounts,
   every section and icon renders, and the host serves the module with
@@ -535,3 +600,5 @@ Third-party notice: the inline SVG paths in
 `MaterialWasm/Dom/MaterialIcons.cs` are generated from Google's Material Design
 Icons (`@material-design-icons/svg`), which are licensed under the Apache
 License 2.0. That license continues to apply to those icon paths.
+
+

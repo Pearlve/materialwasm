@@ -42,10 +42,15 @@
     does not publish a module is not changed by any of these: they act in the
     publish of a module.
 
-    SelfContained and PublishTrimmed sit in the targets file, inside the
-    browser-wasm group, so a plain library keeps its own values there.
+    Debug uses the standard .NET WebAssembly (Mono) runtime so C# debugging works
+    in VS/VS Code. Release keeps the NativeAOT-LLVM one-wasm path.
   -->
   <PropertyGroup>
+    <MaterialAOTWasmRuntime Condition="'$(MaterialAOTWasmRuntime)' == '' and '$(Configuration)' == 'Debug'">Mono</MaterialAOTWasmRuntime>
+    <MaterialAOTWasmRuntime Condition="'$(MaterialAOTWasmRuntime)' == ''">Aot</MaterialAOTWasmRuntime>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MaterialAOTWasmRuntime)' != 'Mono'">
     <AllowUnsafeBlocks Condition="'$(AllowUnsafeBlocks)' == ''">true</AllowUnsafeBlocks>
     <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
     <OptimizationPreference Condition="'$(OptimizationPreference)' == ''">Size</OptimizationPreference>
@@ -59,5 +64,10 @@
          RuntimeIdentifier, so a test for browser-wasm would always fail. The
          targets file sets debug info inside that test, so a plain library keeps
          its own debug info. -->
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MaterialAOTWasmRuntime)' == 'Mono'">
+    <AllowUnsafeBlocks Condition="'$(AllowUnsafeBlocks)' == ''">true</AllowUnsafeBlocks>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
   </PropertyGroup>
 </Project>

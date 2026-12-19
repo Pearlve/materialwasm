@@ -13,7 +13,7 @@ The DLL path has its own package and its own template: `dotnet new matcontrols`,
 from `MaterialAOTWasm.Controls.Template`. Its controls come from
 `MaterialAOTWasm.Controls` as one DLL, and the project holds no control file.
 
-Each compiles with NativeAOT-LLVM and publishes to one `.wasm` file.
+Debug runs as standard .NET 11 browser-wasm (Mono) for C# debugging. Release publishes one NativeAOT-LLVM `.wasm` file (net10.0), with no `_framework` folder.
 
 ## Install and make a project
 
@@ -34,40 +34,65 @@ dotnet new matcontrols -n MyApp
 ## Build and open it
 
 ```bash
-dotnet run               # publishes, serves http://127.0.0.1:8123/ and opens it
+dotnet run                        # Debug: .NET 11 Mono, C# debugging
+dotnet publish -c Release -o out  # Release: NativeAOT-LLVM, one .wasm, no _framework
 ```
 
-`dotnet run` publishes into `bin/<Configuration>/net10.0/browser-wasm/run` and
-serves that folder, so a change shows after a reload. Ctrl+C stops it. Add
-`-- --port 9000` for another port, or `-- --no-open` to keep the browser shut.
-
-To publish to a folder:
-
-```bash
-dotnet publish -c Release -o out
-```
-
-The package finds the Emscripten packs that `wasm-tools` installs and sets the
-linker values. Serve `out/` with any static server that sends `application/wasm`.
+`dotnet run` (Debug) starts WasmAppHost and serves the page on the address in
+`Properties/launchSettings.json` (`http://localhost:5201`, `5202` or `5203` for
+the three templates). The browser debug proxy lets VS / VS Code debug C#,
+including `.razor` through `#line` mapping. `dotnet publish -c Release`
+produces the trimmed `net10.0` NativeAOT-LLVM single-`.wasm` output.
 
 ## Run and debug
 
-Add debug info to the module with one switch. A breakpoint then opens the source
-file, and a stack trace keeps method names:
+**Debug** uses the .NET 11 browser-wasm (Mono) runtime for normal managed C#
+debugging. **Release** keeps the NativeAOT-LLVM single-`.wasm` publish
+(net10.0). Each template includes `.vscode` launch and task files for Chrome
+and Edge, and `Properties/launchSettings.json`; the task runs
+`dotnet run -c Debug --launch-profile http`.
 
 ```bash
-dotnet run --property:MaterialAOTWasmDebug=true
+dotnet run                        # Debug: Mono, C# debugging
+dotnet publish -c Release -o out  # Release: one .wasm, no _framework
 ```
+
+For Release AOT browser DWARF debugging, opt in explicitly:
+
+```bash
+dotnet publish -c Release -p:MaterialAOTWasmDebug=true -o debug-out
+```
+
+`<MaterialAOTWasmDebugInfo>true</MaterialAOTWasmDebugInfo>` keeps the line table
+without stack-trace names. Release AOT debug info increases size; the normal
+Release publish stays stripped. The `.vscode` files start the Debug Mono launch;
+they do not add a Release DWARF configuration.
+
+The Razor pass writes `#line` directives that point back to the original
+`.razor` files, so a breakpoint opens your page or control, not the generated
+C# under `obj/material-razor/gen`. To debug the Release AOT module, serve
+`debug-out` with any static web server. In Chrome or Edge, install the **C/C++
+DevTools Support (DWARF)** extension, allow access to file URLs, open DevTools →
+**Sources**, and set a breakpoint in your `.razor` file. For VS Code, install
+the **WebAssembly DWARF Debugging** extension
+(`ms-vscode.wasm-dwarf-debugging`).
+
+Controls from the `MaterialAOTWasm.Web` package are compiled from the NuGet
+cache, so the debugger opens them there. Run `material add <name> --razor` in
+the project to copy a control into your own folder and edit it. If a module was
+built on another machine, map the build machine's absolute source paths to your
+local checkout in the DWARF extension settings or launch configuration.
 
 `dotnet watch` can rebuild and restart the server after a change, but the module
-has no hot reload. Use `--no-hot-reload` and the debug switch:
+has no hot reload. Use `--no-hot-reload`; each change does a full build and
+restart:
 
 ```bash
-dotnet watch --no-hot-reload run --property:MaterialAOTWasmDebug=true
+dotnet watch --no-hot-reload run
 ```
 
-Each change does a full publish and restart, so it takes several seconds. Add
-`-- --no-open` to keep the browser shut.
+Add `-c Release` for the Release AOT configuration. In a Release run,
+`-- --no-open` keeps the `serve.js` browser shut.
 
 ## What is in the project
 
@@ -92,12 +117,15 @@ Each change does a full publish and restart, so it takes several seconds. Add
   counts as development. To make the page production, set `window.MaterialMode`
   to `"production"` in `index.html`, or set `window.MaterialEnv` before
   `settings.js` runs.
+- `.vscode` and `Properties/launchSettings.json`: the editor launch and task
+  files for the Debug Mono run.
 - `nuget.config`: adds the feed that holds the NativeAOT-LLVM release
   candidate.
 
 ## What you need
 
-- .NET SDK 10 or 11. The .razor template builds with C# 15, so use SDK 11 for
-  it.
+- .NET SDK 11. Release builds target `net10.0` and Debug builds target
+  `net11.0`. The `.razor` templates build with C# 15.
 - The wasm tools, which bring emscripten: `dotnet workload install wasm-tools`.
 - You do not need Git Bash or Python.
+

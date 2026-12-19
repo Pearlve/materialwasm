@@ -11,7 +11,7 @@
     this one package and nothing else.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>Microsoft.AspNetCore.Components.Web</AssemblyName>
     <RootNamespace>Microsoft.AspNetCore.Components.Web</RootNamespace>
     <OutputType>Library</OutputType>
@@ -30,10 +30,12 @@
     <PackageTags>material;wasm;aot;razor</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The runtime assembly of the base project, packed here. -->
-    <_MaterialBaseDll>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Base\bin\Release\net10.0\MaterialAOTWasm.Base.dll</_MaterialBaseDll>
+    <_MaterialBaseDll10>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Base\bin\Release\net10.0\MaterialAOTWasm.Base.dll</_MaterialBaseDll10>
+    <_MaterialBaseDll11>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Base\bin\Release\net11.0\MaterialAOTWasm.Base.dll</_MaterialBaseDll11>
     <!-- The DOM layer under the base: both travel together, so an app needs one
          reference and gets both assemblies. -->
-    <_MaterialRuntimeDll>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll>
+    <_MaterialRuntimeDll10>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll10>
+    <_MaterialRuntimeDll11>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net11.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll11>
   </PropertyGroup>
 
   <ItemGroup>
@@ -44,8 +46,8 @@
        back: a package restore stops on a loop. Its assembly is packed from its
        output folder, so build it first. -->
   <Target Name="MaterialWebNeedsTheBaseAssembly" BeforeTargets="GenerateNuspec"
-          Condition="'$(IsPackable)' == 'true' and (!Exists('$(_MaterialBaseDll)') or !Exists('$(_MaterialRuntimeDll)'))">
-    <Error Text="The runtime is missing: $(_MaterialBaseDll) or $(_MaterialRuntimeDll). Build MaterialWasm.Runtime, then MaterialAOTWasm.Base, in Release." />
+          Condition="'$(IsPackable)' == 'true' and (!Exists('$(_MaterialBaseDll10)') or !Exists('$(_MaterialRuntimeDll10)') or !Exists('$(_MaterialBaseDll11)') or !Exists('$(_MaterialRuntimeDll11)'))">
+    <Error Text="The runtime is missing. Build MaterialWasm.Runtime and MaterialAOTWasm.Base in Release for net10.0 and net11.0." />
   </Target>
 
   <!-- The 119 .razor controls, as the library's source. An app compiles them with
@@ -54,10 +56,10 @@
     <!-- The name comes after the folder, or NuGet adds the folder of the file
          again and a package holds Razor\Razor\Button.razor. The props of this
          package reads Razor\Button.razor, so the two must agree. -->
-    <None Update="Razor\*.razor" Pack="true" PackagePath="Razor\%(Filename)%(Extension)" />
-    <None Update="RAZOR.md" Pack="true" PackagePath="" />
-    <None Update="buildTransitive\MaterialAOTWasm.Web.props" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Web.props" />
-    <None Update="buildTransitive\MaterialAOTWasm.Web.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Web.targets" />
+    <None Include="Razor\*.razor" Pack="true" PackagePath="Razor\%(Filename)%(Extension)" />
+    <None Include="RAZOR.md" Pack="true" PackagePath="" />
+    <None Include="buildTransitive\MaterialAOTWasm.Web.props" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Web.props" />
+    <None Include="buildTransitive\MaterialAOTWasm.Web.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Web.targets" />
   </ItemGroup>
 
   <!-- The runtime of the base project and the build steps that used to travel in
@@ -65,8 +67,10 @@
        named after the package, so MaterialAOTWasm.Web.props and .targets import
        these files, which keep their own names. -->
   <ItemGroup>
-    <None Include="$(_MaterialBaseDll)" Pack="true" PackagePath="lib\net10.0\" />
-    <None Include="$(_MaterialRuntimeDll)" Pack="true" PackagePath="lib\net10.0\" />
+    <None Include="$(_MaterialBaseDll10)" Pack="true" PackagePath="lib\net10.0\" />
+    <None Include="$(_MaterialRuntimeDll10)" Pack="true" PackagePath="lib\net10.0\" />
+    <None Include="$(_MaterialBaseDll11)" Pack="true" PackagePath="lib\net11.0\" />
+    <None Include="$(_MaterialRuntimeDll11)" Pack="true" PackagePath="lib\net11.0\" />
     <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     <None Include="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="buildTransitive\dom.js" />
     <None Include="..\MaterialAOTWasm\Dom\dom.js" Pack="true" PackagePath="contentFiles\any\any\dom.js" />
@@ -83,3 +87,4 @@
   </ItemGroup>
 
 </Project>
+

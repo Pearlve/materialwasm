@@ -11,14 +11,15 @@
     its own in this build.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>MaterialRazorControls</AssemblyName>
     <RootNamespace>MaterialRazorControls</RootNamespace>
     <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
     <PackageId>MaterialAOTWasm.Controls</PackageId>
     <Description>Every .razor control of MaterialWasm as one DLL, for an ahead-of-time WebAssembly app: the controls, the runtime they call, the stylesheet and the build steps. Add this package and nothing else.</Description>
     <PackageTags>material;wasm;aot;razor</PackageTags>
-    <_MaterialControlsRealDll>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Controls.Real\bin\Release\net10.0\MaterialRazorControls.Real.dll</_MaterialControlsRealDll>
+    <_MaterialControlsRealDll10>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Controls.Real\bin\Release\net10.0\MaterialRazorControls.Real.dll</_MaterialControlsRealDll10>
+    <_MaterialControlsRealDll11>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Controls.Real\bin\Release\net11.0\MaterialRazorControls.Real.dll</_MaterialControlsRealDll11>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,7 +34,8 @@
     <ProjectReference Include="..\MaterialAOTWasm.Controls.Real\MaterialAOTWasm.Controls.Real.csproj"
                       ReferenceOutputAssembly="false" PrivateAssets="all" />
     <None Include="buildTransitive\MaterialAOTWasm.Controls.props" Pack="true" PackagePath="buildTransitive\" />
-    <None Include="$(_MaterialControlsRealDll)" Pack="true" PackagePath="tools\net10.0\" />
+    <None Include="$(_MaterialControlsRealDll10)" Pack="true" PackagePath="tools\net10.0\" />
+    <None Include="$(_MaterialControlsRealDll11)" Pack="true" PackagePath="tools\net11.0\" />
   </ItemGroup>
 
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />
@@ -44,3 +46,4 @@
   </ItemGroup>
 
 </Project>
+

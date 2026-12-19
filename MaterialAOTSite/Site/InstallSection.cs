@@ -18,18 +18,18 @@ internal static class InstallSection
 
         Step(card,
             "Requirements",
-            "Use .NET SDK 11 for the .razor templates. The C# template works with .NET SDK 10 or 11. Install the wasm tools once.",
+            "Use .NET SDK 11 for the templates: Debug builds target net11.0 and Release builds target net10.0. Install the wasm tools once.",
             "dotnet workload install wasm-tools");
 
         Step(card,
             "Start a new app",
-            "Install the templates, create an app, and run it. dotnet run publishes the module and serves it at http://127.0.0.1:8123/.",
+            "Install the templates, create an app, and run it. Debug runs as standard .NET WebAssembly (Mono) for C# debugging; Release publishes one NativeAOT-LLVM .wasm module.",
             "dotnet new install MaterialAOTWasm.Templates\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run");
 
         Step(card,
-            "Debug with watch",
-            "Add debug info, then restart the server after each change. dotnet watch does not hot reload the module; it does a full publish and restart.",
-            "dotnet run --property:MaterialAOTWasmDebug=true\ndotnet watch --no-hot-reload run --property:MaterialAOTWasmDebug=true");
+            "Debug and publish",
+            "Debug (default) uses the .NET 11 Mono browser-wasm runtime with the normal browser debug proxy, so VS/VS Code can debug C# (including .razor). Release publishes the NativeAOT-LLVM single-wasm output.",
+            "dotnet run                      # Debug: Mono, C# debugging\ndotnet publish -c Release -o out  # Release: one .wasm, no _framework");
 
         Step(card,
             "Choose a template",

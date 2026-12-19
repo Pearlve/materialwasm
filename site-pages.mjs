@@ -155,7 +155,18 @@ function main() {
   }
 
   const out = resolve(process.cwd(), outArg);
-  const template = readFileSync(join(out, 'index.html'), 'utf8');
+  let template = readFileSync(join(out, 'index.html'), 'utf8');
+  if (process.argv.includes('--dev')) {
+    // A Debug run serves the page at the root. Stamp the build, the base and
+    // the mode, so the page loads the module from ./_framework and Env says
+    // development, as a Release publish does.
+    const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+    template = template
+      .replaceAll('__MATERIAL_BUILD__', stamp)
+      .replaceAll('__MATERIAL_BASE__', '/')
+      .replaceAll('__MATERIAL_ENV__', 'development');
+    writeFileSync(join(out, 'index.html'), template);
+  }
   if (!template.includes('__MATERIAL_TITLE__') || !template.includes('__MATERIAL_DESCRIPTION__')) {
     console.error('The page template in ' + join(out, 'index.html') + ' needs the title and description placeholders.');
     process.exit(1);

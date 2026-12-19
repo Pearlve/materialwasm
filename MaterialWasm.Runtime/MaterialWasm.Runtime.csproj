@@ -11,7 +11,7 @@
     in-memory page instead, because a DllImport needs a module.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <OutputType>Library</OutputType>
     <AssemblyName>MaterialWasm.Runtime</AssemblyName>
     <RootNamespace>MaterialWasm</RootNamespace>

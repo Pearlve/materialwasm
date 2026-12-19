@@ -4,7 +4,11 @@
     props file, because a props file is read before the app sets its
     RuntimeIdentifier. Each value keeps a value the app sets itself.
   -->
-  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+  <PropertyGroup>
+    <MaterialAOTWasmRuntime Condition="'$(MaterialAOTWasmRuntime)' == '' and '$(Configuration)' == 'Debug'">Mono</MaterialAOTWasmRuntime>
+    <MaterialAOTWasmRuntime Condition="'$(MaterialAOTWasmRuntime)' == ''">Aot</MaterialAOTWasmRuntime>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono'">
     <!-- The SDK gives these two a value before this file, so the test is for the
          value that a browser build cannot use, and an app that sets either one
          on purpose still wins: SelfContained=false stops the publish with
@@ -16,7 +20,43 @@
     <OptimizationPreference Condition="'$(OptimizationPreference)' == ''">Size</OptimizationPreference>
     <EmccExtraArgs Condition="'$(EmccExtraArgs)' == ''">-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
     <StackTraceSupport Condition="'$(StackTraceSupport)' == ''">false</StackTraceSupport>
+    <!-- A Debug build keeps the line table and stack-trace names by default,
+         so `dotnet run` is debuggable. A Release build stays stripped unless
+         MaterialAOTWasmDebug (or MaterialAOTWasmDebugInfo) asks for them. -->
+    <MaterialAOTWasmDebug Condition="'$(MaterialAOTWasmDebug)' == '' and '$(Configuration)' == 'Debug'">true</MaterialAOTWasmDebug>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">
+    <AllowUnsafeBlocks Condition="'$(AllowUnsafeBlocks)' != 'true'">true</AllowUnsafeBlocks>
+    <InvariantGlobalization Condition="'$(InvariantGlobalization)' != 'true'">true</InvariantGlobalization>
+    <MaterialAOTWasmDebug Condition="'$(MaterialAOTWasmDebug)' == '' and '$(Configuration)' == 'Debug'">true</MaterialAOTWasmDebug>
+    <!-- WasmAppHost has no browser-tools host for hot reload, so the client
+         would request a settings file that is not there and log a console
+         error. Debug uses the browser debug proxy instead. -->
+    <EnableHotReloadInRuntimeConfigDevFile>false</EnableHotReloadInRuntimeConfigDevFile>
+    <WasmEnableHotReload>false</WasmEnableHotReload>
+    <_WasmEnableHotReload>false</_WasmEnableHotReload>
+    <!-- WasmAppHost serves the page at / and hands a path without a file to
+         index.html, as the static host does for a Release publish. -->
+    <StaticWebAssetDefaultDocumentEnabled Condition="'$(StaticWebAssetDefaultDocumentEnabled)' == ''">true</StaticWebAssetDefaultDocumentEnabled>
+    <StaticWebAssetSpaFallbackEnabled Condition="'$(StaticWebAssetSpaFallbackEnabled)' == ''">true</StaticWebAssetSpaFallbackEnabled>
+  </PropertyGroup>
+
+  <!--
+    The managed compile reads DebugType and DebugSymbols while CoreCompile runs.
+    The browser-wasm compile runs later, so these settings cannot wait for the
+    target below. A build that keeps debug info forces the portable PDB, whose
+    line numbers and source paths the IL compiler turns into the line table of
+    the module. This keeps a project that set DebugType=none or DebugSymbols=false
+    debuggable when it asks for the switch.
+  -->
+  <Target Name="MaterialAOTWasmDebugSymbols" BeforeTargets="CoreCompile"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and ('$(MaterialAOTWasmDebug)' == 'true' or '$(MaterialAOTWasmDebugInfo)' == 'true')">
+    <PropertyGroup>
+      <DebugType>portable</DebugType>
+      <DebugSymbols>true</DebugSymbols>
+    </PropertyGroup>
+  </Target>
 
   <!--
     Debug info is the largest part of a wasm module: 4.6 MB with it, 0.8 MB
@@ -34,13 +74,12 @@
   -->
   <Target Name="MaterialAOTWasmNoDebugInfo"
           BeforeTargets="IlcCompile;WriteIlcRspFileForCompilation;CompileWasmObjects;LinkNative"
-          Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono'">
 
     <!-- The debug switch also turns the stack-trace names on. A debug build
          wants both, so this value wins over the one an app set. The managed
-         debug settings (DebugType, DebugSymbols) need no change here: the debug
-         info of the module comes from NativeDebugSymbols, and the C# compile
-         has already run when this target starts. -->
+         debug settings (DebugType, DebugSymbols) are set before CoreCompile by
+         MaterialAOTWasmDebugSymbols. -->
     <PropertyGroup Condition="'$(MaterialAOTWasmDebug)' == 'true'">
       <NativeDebugSymbols>true</NativeDebugSymbols>
       <StackTraceSupport>true</StackTraceSupport>
@@ -48,8 +87,6 @@
 
     <PropertyGroup Condition="'$(MaterialAOTWasmDebug)' != 'true' and '$(MaterialAOTWasmDebugInfo)' != 'true'">
       <NativeDebugSymbols>false</NativeDebugSymbols>
-      <DebugType>none</DebugType>
-      <DebugSymbols>false</DebugSymbols>
     </PropertyGroup>
   </Target>
 
@@ -89,7 +126,7 @@
 
   <Target Name="MaterialAOTWasmEmscriptenEnvironment"
           BeforeTargets="_InitializeEmsdk;SetupOSSpecificProps;WriteIlcRspFileForCompilation;IlcCompile;CompileWasmObjects;LinkNative"
-          Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono'">
 
     <PropertyGroup>
       <_MaterialEmscriptenSdk Condition="'$(EmscriptenSdkToolsPath)' != ''">$([MSBuild]::NormalizeDirectory($(EmscriptenSdkToolsPath)))</_MaterialEmscriptenSdk>
@@ -140,6 +177,98 @@
              Text="emcc needs the Emscripten packs, which the wasm-tools workload installs. Run: dotnet workload install wasm-tools" />
   </Target>
 
+  <!-- Mono debug path: link dom.js and export the "material" P/Invoke module. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">
+    <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == '' and Exists('$(MSBuildThisFileDirectory)dom.js')">$(MSBuildThisFileDirectory)dom.js</MaterialAOTWasmDomJs>
+    <MaterialAOTWasmDomJs Condition="'$(MaterialAOTWasmDomJs)' == '' and Exists('$(MSBuildThisFileDirectory)..\Dom\dom.js')">$(MSBuildThisFileDirectory)..\Dom\dom.js</MaterialAOTWasmDomJs>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">
+    <_WasmPInvokeModules Include="material" />
+    <LinkerArg Include="--js-library=$(MaterialAOTWasmDomJs.Replace('\', '/'))" Condition="'$(MaterialAOTWasmDomJs)' != ''" />
+  </ItemGroup>
+
+  <Target Name="MaterialAOTWasmMonoEnvironment"
+          BeforeTargets="CompileWasmObjects;_WasmLinkDotNet"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">
+    <Error Condition="!Exists('$(MaterialAOTWasmDomJs)')" Text="dom.js is missing. Set MaterialAOTWasmDomJs to its path." />
+  </Target>
+
+  <!--
+    A Debug run serves the page through WasmAppHost, which reads only the
+    static web assets of the build. The page files sit at the root of a Release
+    publish, so stage them into a page folder and add each one as a static web
+    asset at the root. A demo site also writes its route pages and its router
+    into that folder, through MaterialAOTWasmDevPagesScript.
+  -->
+  <!-- The SDK computes the browser-tools flag before a package targets file
+       is imported, so clear it here, just before the SDK decides whether to
+       make the hot reload client assets. -->
+  <Target Name="MaterialAOTWasmMonoNoHotReload"
+          BeforeTargets="_DefineHotReloadBrowserToolsAssetsCore"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">
+    <PropertyGroup>
+      <_HotReloadBrowserToolsEnabled>false</_HotReloadBrowserToolsEnabled>
+      <_WasmEnableHotReload>false</_WasmEnableHotReload>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="MaterialAOTWasmMonoPageAssets"
+          BeforeTargets="ResolveProjectStaticWebAssets"
+          DependsOnTargets="ResolveStaticWebAssetsConfiguration"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">
+    <PropertyGroup>
+      <_MaterialPageOut>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)page'))</_MaterialPageOut>
+      <_MaterialPageDir>$([MSBuild]::EnsureTrailingSlash('$(_MaterialPageOut)'))</_MaterialPageDir>
+    </PropertyGroup>
+
+    <RemoveDir Directories="$(_MaterialPageDir)" />
+    <MakeDir Directories="$(_MaterialPageDir)" />
+
+    <ItemGroup>
+      <_MaterialPageContent Include="@(Content)"
+          Condition="'%(Content.CopyToPublishDirectory)' != '' and '%(Content.CopyToPublishDirectory)' != 'Never'" />
+      <_MaterialPageCopy Include="@(_MaterialPageContent)">
+        <_MaterialPageName>%(Filename)%(Extension)</_MaterialPageName>
+      </_MaterialPageCopy>
+    </ItemGroup>
+
+    <Copy SourceFiles="@(_MaterialPageCopy)"
+          DestinationFiles="@(_MaterialPageCopy->'$(_MaterialPageDir)%(Filename)%(Extension)')" />
+
+    <Exec Command="node &quot;$(MaterialAOTWasmDevPagesScript)&quot; --site $(MaterialAOTWasmDevPagesSite) --out &quot;$(_MaterialPageOut)&quot; --dev"
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          Condition="'$(MaterialAOTWasmDevPagesScript)' != '' and '$(MaterialAOTWasmDevPagesSite)' != ''" />
+
+    <ItemGroup>
+      <_MaterialPageStaged Include="$(_MaterialPageDir)**\*">
+        <RelativePath>$([System.String]::Copy('%(RecursiveDir)%(Filename)%(Extension)').Replace('\', '/'))</RelativePath>
+        <OriginalItemSpec>%(FullPath)</OriginalItemSpec>
+      </_MaterialPageStaged>
+    </ItemGroup>
+
+    <DefineStaticWebAssets
+      CandidateAssets="@(_MaterialPageStaged)"
+      FingerprintCandidates="$(StaticWebAssetsFingerprintContent)"
+      FingerprintPatterns="@(StaticWebAssetFingerprintPattern)"
+      SourceId="$(PackageId)"
+      SourceType="Project"
+      ContentRoot="$(_MaterialPageDir)"
+      BasePath="$(StaticWebAssetBasePath)"
+      AssetKind="All"
+      CopyToPublishDirectory="Never">
+      <Output TaskParameter="Assets" ItemName="StaticWebAsset" />
+      <Output TaskParameter="Assets" ItemName="_MaterialPageAsset" />
+    </DefineStaticWebAssets>
+
+    <DefineStaticWebAssetEndpoints
+      CandidateAssets="@(_MaterialPageAsset)"
+      ContentTypeMappings="@(StaticWebAssetContentTypeMapping)"
+      AdditionalEndpointDefinitions="@(StaticWebAssetAdditionalEndpointDefinition)">
+      <Output TaskParameter="Endpoints" ItemName="StaticWebAssetEndpoint" />
+    </DefineStaticWebAssetEndpoints>
+  </Target>
+
   <!--
     Every DOM call in this package is a DllImport into "__Internal", and the C
     side of it lives in dom.js. So the link step must do two things: link
@@ -147,7 +276,7 @@
     the module. emscripten wants forward slashes in a path, so the value has
     them.
   -->
-  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono'">
     <DirectPInvoke Include="__Internal" />
   </ItemGroup>
 
@@ -159,7 +288,7 @@
     emcc before the app is ready.
   -->
   <Target Name="MaterialAOTWasmNoMonoRelink" BeforeTargets="_SetWasmBuildNativeDefaults"
-          Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono'">
     <ItemGroup>
       <_PropertiesThatTriggerRelinking Remove="@(_PropertiesThatTriggerRelinking)" />
     </ItemGroup>
@@ -182,7 +311,7 @@
 
   <Target Name="MaterialAOTWasmRun" AfterTargets="ComputeRunArguments"
           DependsOnTargets="MaterialAOTWasmEmscriptenEnvironment"
-          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmDotnetRun)' != 'false'">
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono' and '$(MaterialAOTWasmDotnetRun)' != 'false'">
 
 
     <!-- The pack paths come from MaterialAOTWasmEmscriptenEnvironment, the same
@@ -194,8 +323,10 @@
          so it does not see a property that this one got. -->
     <PropertyGroup>
       <_MaterialAOTWasmRunPublishArgs></_MaterialAOTWasmRunPublishArgs>
-      <_MaterialAOTWasmRunPublishArgs Condition="'$(MaterialAOTWasmDebug)' == 'true'"> -p:MaterialAOTWasmDebug=true</_MaterialAOTWasmRunPublishArgs>
-      <_MaterialAOTWasmRunPublishArgs Condition="'$(MaterialAOTWasmDebugInfo)' == 'true'">$(_MaterialAOTWasmRunPublishArgs) -p:MaterialAOTWasmDebugInfo=true</_MaterialAOTWasmRunPublishArgs>
+      <!-- Pass an explicit choice through, including false: the publish is a
+           new MSBuild process, and in Debug it would turn the switch back on. -->
+      <_MaterialAOTWasmRunPublishArgs Condition="'$(MaterialAOTWasmDebug)' != ''"> -p:MaterialAOTWasmDebug=$(MaterialAOTWasmDebug)</_MaterialAOTWasmRunPublishArgs>
+      <_MaterialAOTWasmRunPublishArgs Condition="'$(MaterialAOTWasmDebugInfo)' != ''">$(_MaterialAOTWasmRunPublishArgs) -p:MaterialAOTWasmDebugInfo=$(MaterialAOTWasmDebugInfo)</_MaterialAOTWasmRunPublishArgs>
     </PropertyGroup>
 
     <!-- The app is the publish output: emcc links the module there. -->

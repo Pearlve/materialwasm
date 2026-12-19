@@ -316,6 +316,11 @@ public sealed class SiteTests
             var generated = File.ReadAllText(page[0]);
             Assert.Contains("\"Login\"", generated, StringComparison.Ordinal);
             Assert.Contains("\"Extra\"", generated, StringComparison.Ordinal);
+
+            // The Razor pass maps its generated C# back to the original .razor
+            // file, so a debugger opens the source that was written.
+            Assert.Contains("#line", generated, StringComparison.Ordinal);
+            Assert.Contains(Path.Combine(folder, "SignInGate.razor"), generated, StringComparison.Ordinal);
         }
         finally
         {

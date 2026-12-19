@@ -1,7 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(Configuration)' == 'Debug'">net11.0</TargetFramework>
+    <TargetFramework Condition="'$(Configuration)' != 'Debug'">net10.0</TargetFramework>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
     <AssemblyName>MaterialAOTSite</AssemblyName>
@@ -9,6 +12,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultContentItems Condition="'$(Configuration)' == 'Debug'">false</EnableDefaultContentItems>
   </PropertyGroup>
 
   <!-- The components and the ahead-of-time back end come from the package
@@ -53,13 +57,18 @@
   <PropertyGroup>
     <MaterialAOTWasmDomJs>..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
     <MaterialAOTWasmCss>..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
+    <!-- A Debug run writes the route pages and the router into its page folder. -->
+    <MaterialAOTWasmDevPagesScript>..\site-pages.mjs</MaterialAOTWasmDevPagesScript>
+    <MaterialAOTWasmDevPagesSite>aot</MaterialAOTWasmDevPagesSite>
   </PropertyGroup>
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
     <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
   </ItemGroup>
 
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
 </Project>

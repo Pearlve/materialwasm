@@ -7,6 +7,24 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## Unreleased
+
+- Debug builds target `net11.0` and use the .NET 11 browser-wasm (Mono) runtime
+  for C# and `.razor` debugging; Release builds keep the `net10.0`
+  NativeAOT-LLVM single-`.wasm` output.
+- `dotnet run` in Debug starts WasmAppHost and serves the page files, route pages
+  and router in both demo sites and the templates. The page calls
+  `dotnet.runMain()` so the Mono runtime stays alive, and Debug turns hot reload
+  off so the missing browser-tools settings file gives no console error.
+- The templates include `.vscode` launch and task files for Chrome and Edge, and
+  `Properties/launchSettings.json` for the Debug run.
+- The Razor and Controls templates use `ButtonVariant.Outlined` in their sample
+  button, so their Debug build compiles.
+- The library packages add `net11.0` targets, and the publish and deploy
+  workflows use the .NET 11 SDK.
+- Clarify the Debug and Release debug documentation and the template launch
+  configuration claims.
+
 ## 0.4.16
 
 - Add `Icons.Names`, the list of every icon name the library carries.
