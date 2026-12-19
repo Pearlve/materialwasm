@@ -1,6 +1,8 @@
 // Checks the theme in the built .razor site in a browser.
 // It clicks each accent button in the theming section and checks that the
-// selected button, the pill text and the page accent follow MaterialTheme.
+// selected button, the pill text and the page accent follow MaterialTheme. It
+// also checks that the Light and Dark buttons and the scheme pill follow the
+// scheme from MaterialTheme, including after a top bar theme toggle.
 // A ThemeProvider sets its own scheme and accent on its element, so both the
 // light and the dark example must keep their accent in a light page and in a
 // dark page. The check compares their tokens and control colors with the
@@ -184,6 +186,44 @@ const snapshotScript = `(() => {
   };
 })()`;
 
+// The theming section reports its scheme buttons, its scheme pill and the
+// scheme the page shows.
+const schemeStateScript = `(() => {
+  const section = document.querySelector('#theming');
+  if (!section) return null;
+  const names = ['Light', 'Dark'];
+  const buttons = {};
+  for (const name of names) {
+    const button = Array.from(section.querySelectorAll('button')).find((el) => el.textContent.trim() === name);
+    buttons[name] = button ? {
+      filled: button.classList.contains('md-button--filled'),
+      outlined: button.classList.contains('md-button--outlined'),
+    } : null;
+  }
+  const pills = Array.from(section.querySelectorAll('.md-pill')).map((el) => el.textContent.trim());
+  const schemePill = pills.find((text) => /^(light|dark) scheme$/.test(text)) || '';
+  return {
+    pageTheme: document.documentElement.dataset.theme || '',
+    onSurface: getComputedStyle(document.documentElement).getPropertyValue('--md-on-surface').trim(),
+    buttons,
+    schemePill,
+  };
+})()`;
+
+function schemeOk(state, scheme) {
+  if (!state) return false;
+  const title = scheme === 'dark' ? 'Dark' : 'Light';
+  const other = title === 'Dark' ? 'Light' : 'Dark';
+  const onSurface = scheme === 'dark' ? '#e6e0e9' : '#1d1b20';
+  return state.pageTheme === scheme
+    && state.schemePill === scheme + ' scheme'
+    && state.onSurface === onSurface
+    && state.buttons[title]?.filled === true
+    && state.buttons[title]?.outlined === false
+    && state.buttons[other]?.filled === false
+    && state.buttons[other]?.outlined === true;
+}
+
 // The theming section reports its accent buttons, its accent pill and the
 // page accent that MaterialTheme wrote.
 const accentStateScript = `(() => {
@@ -359,6 +399,86 @@ async function main() {
       style.textContent = '*{transition:none!important;animation:none!important}';
       document.head.appendChild(style);
     })()`);
+
+    // The scheme buttons and pill in the theming section must follow
+    // MaterialTheme, including when the page scheme changes elsewhere.
+    let schemeState = await evaluate(schemeStateScript);
+    check(
+      'theming section starts with the MaterialTheme scheme',
+      schemeOk(schemeState, 'light'),
+      JSON.stringify(schemeState),
+    );
+
+    const waitForScheme = async (scheme) => {
+      const until = Date.now() + 5000;
+      let state = null;
+      while (Date.now() < until) {
+        state = await evaluate(schemeStateScript);
+        if (schemeOk(state, scheme)) break;
+        await pause(100);
+      }
+      return state;
+    };
+
+    const checkSchemeClick = async (label, clickExpression, scheme) => {
+      const clicked = await evaluate(clickExpression);
+      if (!clicked) {
+        check(label, false, 'scheme button not found');
+        return;
+      }
+      const state = await waitForScheme(scheme);
+      check(label, schemeOk(state, scheme), JSON.stringify(state));
+    };
+
+    await checkSchemeClick(
+      'top bar theme toggle updates the theming scheme buttons and pill',
+      `(() => {
+        const button = document.querySelector('.md-app-bar button[aria-label="Switch to dark theme"]');
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`,
+      'dark',
+    );
+    await checkSchemeClick(
+      'clicking Light updates the scheme button, pill and page',
+      `(() => {
+        const section = document.querySelector('#theming');
+        if (!section) return false;
+        const button = Array.from(section.querySelectorAll('button'))
+          .find((el) => el.textContent.trim() === 'Light');
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`,
+      'light',
+    );
+    await checkSchemeClick(
+      'clicking Dark updates the scheme button, pill and page',
+      `(() => {
+        const section = document.querySelector('#theming');
+        if (!section) return false;
+        const button = Array.from(section.querySelectorAll('button'))
+          .find((el) => el.textContent.trim() === 'Dark');
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`,
+      'dark',
+    );
+    await checkSchemeClick(
+      'clicking Light returns the page to the light scheme',
+      `(() => {
+        const section = document.querySelector('#theming');
+        if (!section) return false;
+        const button = Array.from(section.querySelectorAll('button'))
+          .find((el) => el.textContent.trim() === 'Light');
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`,
+      'light',
+    );
 
     // The accent buttons in the theming section must follow MaterialTheme:
     // the clicked button is filled, the others are outlined, and the pill names

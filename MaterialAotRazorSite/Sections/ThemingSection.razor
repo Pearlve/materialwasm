@@ -8,8 +8,8 @@
         <p>Two schemes and five accents. A click writes the tokens on the page, and every control follows.</p>
 
         <div class="md-row" style="margin-top: 20px">
-            <Button Label="Light" Variant="@(_mode == ThemeMode.Light ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseLight" />
-            <Button Label="Dark" Variant="@(_mode == ThemeMode.Dark ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseDark" />
+            <Button Label="Light" Variant="@(CurrentMode == ThemeMode.Light ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseLight" />
+            <Button Label="Dark" Variant="@(CurrentMode == ThemeMode.Dark ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseDark" />
         </div>
 
         <div class="md-row" style="margin-top: 16px">
@@ -21,7 +21,7 @@
         </div>
 
         <div class="md-row" style="margin-top: 18px">
-            <span class="md-pill md-pill--primary">@(_mode == ThemeMode.Dark ? "dark" : "light") scheme</span>
+            <span class="md-pill md-pill--primary">@(CurrentMode == ThemeMode.Dark ? "dark" : "light") scheme</span>
             <span class="md-pill">@CurrentAccent.ToString().ToLowerInvariant() accent</span>
             <span class="md-pill">Material 3 tokens</span>
         </div>
@@ -52,7 +52,7 @@
 </Section>
 
 @code {
-    private ThemeMode _mode = ThemeMode.Light;
+    private static MaterialWasm.ThemeMode CurrentMode => MaterialWasm.MaterialTheme.Mode;
 
     private static MaterialWasm.Accent CurrentAccent => MaterialWasm.MaterialTheme.CurrentAccent;
 
@@ -70,11 +70,7 @@
 
     private void UseRose(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Rose);
 
-    private void SetMode(MaterialWasm.ThemeMode mode)
-    {
-        MaterialWasm.MaterialTheme.SetMode(mode);
-        _mode = mode;
-    }
+    private void SetMode(MaterialWasm.ThemeMode mode) => MaterialWasm.MaterialTheme.SetMode(mode);
 
     private void SetAccent(MaterialWasm.Accent accent) => MaterialWasm.MaterialTheme.SetAccent(accent);
 }
