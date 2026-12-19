@@ -1,7 +1,8 @@
 /* MaterialWasm — Material Design 3 component styles.
    Token names follow the Material 3 color, shape and type scales. */
 
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
   --md-accent: #6750a4;
   --md-primary: var(--md-accent);
@@ -15,7 +16,7 @@
   --md-tertiary-container: color-mix(in srgb, var(--md-tertiary) 16%, #ffffff);
   --md-on-tertiary-container: color-mix(in srgb, var(--md-tertiary) 76%, #000000);
   --md-surface: color-mix(in srgb, var(--md-accent) 5%, #ffffff);
-  --md-surface-dim: #ded8e1;
+  --md-surface-dim: color-mix(in srgb, var(--md-accent) 5%, #e2e2e2);
   --md-surface-container-lowest: #ffffff;
   --md-surface-container-low: #f7f2fa;
   --md-surface-container: #f3edf7;
@@ -3308,7 +3309,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-stat__label { color: var(--md-on-surface-variant); font-size: 13px; }
 .md-stat__value { font-size: 28px; font-weight: 600; line-height: 1.2; }
 .md-stat__trend { color: var(--md-on-surface-variant); font-size: 13px; }
-.md-stat__trend--up { color: #1b7f3b; }
+.md-stat__trend--up { color: var(--md-success); }
 .md-stat__trend--down { color: var(--md-error); }
 
 /* Description list: term and value in two columns. */
