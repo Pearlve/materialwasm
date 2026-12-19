@@ -90,7 +90,7 @@ jobs:
           cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm
           # The path routes, so a shared link such as /aot/components/button
           # loads the page on GitHub Pages.
-          for route in overview install components forms data theming size; do
+          for route in overview install components forms data theming size icons; do
             cp -r "MaterialAOTSite/out/$route" "stage/aot/$route"
           done
           touch stage/.nojekyll
