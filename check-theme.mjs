@@ -1,0 +1,467 @@
+// Checks the theme in the built .razor site in a browser.
+// It clicks each accent button in the theming section and checks that the
+// selected button, the pill text and the page accent follow MaterialTheme.
+// A ThemeProvider sets its own scheme and accent on its element, so both the
+// light and the dark example must keep their accent in a light page and in a
+// dark page. The check compares their tokens and control colors with the
+// expected accent, so a missing light token block or a stale accent fails.
+//
+//   node check-theme.mjs
+//   node check-theme.mjs --chrome <path>
+//
+// It needs Node 22 or later, for `fetch` and `WebSocket`, and a browser of its
+// own: Chromium, Chrome or Edge. It speaks to that browser over the DevTools
+// protocol, so no package is installed. It serves the built page with
+// serve.js and opens it at its <base href>:
+//   MaterialAotRazorSite/out/
+// Build the site first: bash MaterialAotRazorSite/build.sh
+
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repo = dirname(fileURLToPath(import.meta.url));
+const serveScript = resolve(repo, 'MaterialAOTWasm', 'buildTransitive', 'serve.js');
+const page = 'MaterialAotRazorSite/out';
+const pageSchemes = ['light', 'dark'];
+const accentNames = ['Violet', 'Blue', 'Green', 'Orange', 'Rose'];
+const accentColors = {
+  violet: '#6750a4',
+  blue: '#0061a4',
+  green: '#006c4c',
+  orange: '#8b5000',
+  rose: '#9a4058',
+};
+
+function flag(name, fallback) {
+  const index = process.argv.indexOf('--' + name);
+  return index > 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+}
+
+function pause(ms) {
+  return new Promise((done) => setTimeout(done, ms));
+}
+
+const checks = [];
+function check(name, ok, detail) {
+  checks.push({ name, ok, detail });
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
+}
+
+function findBrowser() {
+  const names = [
+    process.env.CHROME,
+    flag('chrome', null),
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+
+  for (const name of names) if (name && existsSync(name)) return name;
+  return null;
+}
+
+async function waitForFile(file, timeout) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    if (existsSync(file)) {
+      try {
+        const text = readFileSync(file, 'utf8');
+        if (/^\d+/.test(text)) return text;
+      } catch {
+        // Windows can hold the file while the browser is still writing it.
+      }
+    }
+    await pause(100);
+  }
+  return null;
+}
+
+async function waitUntil(evaluate, expression, timeout) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    try {
+      if (await evaluate(expression)) return true;
+    } catch {
+      // The page can replace its execution context while it loads.
+    }
+    await pause(150);
+  }
+  return false;
+}
+
+// The path prefix of the built page, from its <base href>, such as /materialwasm/.
+function basePathOf() {
+  const html = readFileSync(join(repo, page, 'index.html'), 'utf8');
+  const match = html.match(/<base\s+href="([^"]*)"/i);
+  let base = match ? match[1] : '/';
+  if (!base.startsWith('/')) base = '/' + base;
+  if (!base.endsWith('/')) base += '/';
+  return base;
+}
+
+// Starts serve.js on a free port and reads the port the server picked.
+function startServer(root, port, base) {
+  return new Promise((started, failed) => {
+    const server = spawn(process.execPath, [serveScript, '--root', resolve(repo, root), '--port', String(port), '--base', base, '--no-open'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    let output = '';
+    let settled = false;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) failed(error);
+      else started(value);
+    };
+    const read = (chunk) => {
+      output += String(chunk);
+      const match = output.match(/open (http:\/\/127\.0\.0\.1:\d+)\//);
+      if (match) finish(null, { server, base: match[1] + '/' });
+    };
+    const timer = setTimeout(() => {
+      server.kill();
+      finish(new Error('serve.js did not start: ' + output.trim()));
+    }, 10000);
+
+    server.stdout.on('data', read);
+    server.stderr.on('data', read);
+    server.on('error', (error) => finish(error));
+    server.on('exit', (code) => finish(new Error('serve.js exited with code ' + code + ': ' + output.trim())));
+  });
+}
+
+// The page reports the tokens and control colors of both ThemeProvider
+// examples, with the expected colors resolved by the same browser.
+const snapshotScript = `(() => {
+  const resolve = (color) => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = color;
+    document.body.appendChild(probe);
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return value;
+  };
+  const describe = (selector) => {
+    const el = document.querySelector(selector);
+    if (!el) return null;
+    const style = getComputedStyle(el);
+    const token = (name) => style.getPropertyValue(name).trim();
+    const filled = el.querySelector('.md-button--filled');
+    const outlined = el.querySelector('.md-button--outlined');
+    const text = el.querySelector('.md-button--text');
+    return {
+      scheme: style.colorScheme,
+      accent: token('--md-accent'),
+      primary: token('--md-primary'),
+      primaryContainer: token('--md-primary-container'),
+      secondaryContainer: token('--md-secondary-container'),
+      tertiary: token('--md-tertiary'),
+      surface: token('--md-surface'),
+      onSurface: token('--md-on-surface'),
+      filledBg: filled ? getComputedStyle(filled).backgroundColor : '',
+      outlinedColor: outlined ? getComputedStyle(outlined).color : '',
+      textColor: text ? getComputedStyle(text).color : '',
+    };
+  };
+  return {
+    pageTheme: document.documentElement.dataset.theme || '',
+    light: describe('.md-theme[data-theme="light"][data-accent="rose"]'),
+    dark: describe('.md-theme[data-theme="dark"][data-accent="blue"]'),
+    expected: {
+      lightFilled: resolve('#9a4058'),
+      darkFilled: resolve('color-mix(in srgb, #0061a4 55%, #ffffff)'),
+    },
+  };
+})()`;
+
+// The theming section reports its accent buttons, its accent pill and the
+// page accent that MaterialTheme wrote.
+const accentStateScript = `(() => {
+  const section = document.querySelector('#theming');
+  if (!section) return null;
+  const names = ${JSON.stringify(accentNames)};
+  const buttons = {};
+  for (const name of names) {
+    const button = Array.from(section.querySelectorAll('button')).find((el) => el.textContent.trim() === name);
+    buttons[name] = button ? {
+      filled: button.classList.contains('md-button--filled'),
+      outlined: button.classList.contains('md-button--outlined'),
+    } : null;
+  }
+  const pills = Array.from(section.querySelectorAll('.md-pill')).map((el) => el.textContent.trim());
+  const accentPill = pills.find((text) => /^[a-z]+ accent$/.test(text)) || '';
+  return {
+    documentAccent: document.documentElement.dataset.accent || '',
+    primary: getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim(),
+    buttons,
+    accentPill,
+  };
+})()`;
+
+function accentOk(state, name) {
+  if (!state) return false;
+  const key = name.toLowerCase();
+  return state.documentAccent === key
+    && state.accentPill === key + ' accent'
+    && state.primary.toLowerCase() === accentColors[key]
+    && state.buttons[name]?.filled === true
+    && state.buttons[name]?.outlined === false
+    && accentNames
+      .filter((other) => other !== name)
+      .every((other) => state.buttons[other]?.filled === false && state.buttons[other]?.outlined === true);
+}
+
+function lightOk(value, expected) {
+  return !!value
+    && value.scheme === 'light'
+    && value.onSurface === '#1d1b20'
+    && value.accent === '#9a4058'
+    && value.primary === '#9a4058'
+    && value.primaryContainer.includes('#9a4058')
+    && value.primaryContainer.includes('#ffffff')
+    && value.secondaryContainer.includes('#9a4058')
+    && value.tertiary.includes('#9a4058')
+    && value.surface.includes('#9a4058')
+    && value.filledBg === expected.lightFilled
+    && value.outlinedColor === expected.lightFilled
+    && value.textColor === expected.lightFilled;
+}
+
+function darkOk(value, expected) {
+  return !!value
+    && value.scheme === 'dark'
+    && value.onSurface === '#e6e0e9'
+    && value.accent === '#0061a4'
+    && value.primary.includes('#0061a4')
+    && value.primary.includes('55%')
+    && value.primaryContainer.includes('#0061a4')
+    && value.primaryContainer.includes('42%')
+    && value.secondaryContainer.includes('#0061a4')
+    && value.tertiary.includes('#0061a4')
+    && value.surface.includes('#0061a4')
+    && value.filledBg === expected.darkFilled
+    && value.outlinedColor === expected.darkFilled
+    && value.textColor === expected.darkFilled;
+}
+
+async function main() {
+  if (!existsSync(join(repo, page, 'index.html'))) {
+    console.error('No page in ' + join(repo, page) + '. Build the site first: bash MaterialAotRazorSite/build.sh');
+    process.exit(2);
+  }
+
+  const browserPath = findBrowser();
+  if (!browserPath) {
+    console.error('No Chrome, Chromium or Edge found. Pass one with --chrome <path>.');
+    process.exit(2);
+  }
+
+  // A profile of its own on every run, so nothing a run leaves can change the
+  // answer of the next one.
+  const profile = mkdtempSync(join(tmpdir(), 'material-theme-'));
+  let server = null;
+  let browser = null;
+  let socket = null;
+  let send = null;
+
+  try {
+    const basePath = basePathOf();
+    const started = await startServer(page, 8150, basePath);
+    server = started.server;
+    const base = started.base.replace(/\/$/, '') + basePath;
+
+    browser = spawn(browserPath, [
+      '--headless=new',
+      '--remote-debugging-port=0',
+      '--user-data-dir=' + profile,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--window-size=1280,900',
+      'about:blank',
+    ], { stdio: 'ignore' });
+
+    const active = await waitForFile(join(profile, 'DevToolsActivePort'), 20000);
+    if (!active) throw new Error('The browser did not start.');
+    const browserPort = Number(active.split('\n')[0].trim());
+
+    const pages = await (await fetch('http://127.0.0.1:' + browserPort + '/json/list')).json();
+    const tab = pages.find((entry) => entry.type === 'page');
+    if (!tab) throw new Error('The browser opened no page.');
+
+    socket = new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise((opened, failed) => {
+      socket.onopen = opened;
+      socket.onerror = () => failed(new Error('The browser refused the connection.'));
+    });
+
+    let next = 0;
+    const waiting = new Map();
+    socket.onmessage = (message) => {
+      const data = JSON.parse(message.data);
+      if (data.id && waiting.has(data.id)) {
+        const { done, fail } = waiting.get(data.id);
+        waiting.delete(data.id);
+        if (data.error) fail(new Error(data.error.message));
+        else done(data.result);
+      }
+    };
+
+    send = (method, params) =>
+      new Promise((done, fail) => {
+        const id = ++next;
+        waiting.set(id, { done, fail });
+        socket.send(JSON.stringify({ id, method, params: params || {} }));
+      });
+
+    const evaluate = async (expression) => {
+      const result = await send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      if (result.exceptionDetails) {
+        throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+      }
+      return result.result.value;
+    };
+
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Network.enable');
+    await send('Network.setCacheDisabled', { cacheDisabled: true });
+    await send('Page.navigate', { url: base });
+
+    const ready = await waitUntil(
+      evaluate,
+      "!!document.querySelector('.md-theme[data-theme=\"light\"][data-accent=\"rose\"]')"
+        + " && !!document.querySelector('.md-theme[data-theme=\"dark\"][data-accent=\"blue\"]')"
+        + " && document.querySelectorAll('#app button').length >= 500",
+      30000,
+    );
+    check('Razor site loads with the ThemeProvider examples', ready);
+    if (!ready) return;
+
+    // Turn transitions off, so a token change is read at once.
+    await evaluate(`(() => {
+      const style = document.createElement('style');
+      style.textContent = '*{transition:none!important;animation:none!important}';
+      document.head.appendChild(style);
+    })()`);
+
+    // The accent buttons in the theming section must follow MaterialTheme:
+    // the clicked button is filled, the others are outlined, and the pill names
+    // the same accent that MaterialTheme writes on the page.
+    await evaluate('document.documentElement.dataset.theme = "light"');
+    const initial = await evaluate(accentStateScript);
+    check(
+      'theming section starts with the MaterialTheme accent',
+      accentOk(initial, 'Violet'),
+      JSON.stringify(initial),
+    );
+
+    for (const name of ['Blue', 'Green', 'Orange', 'Rose', 'Violet']) {
+      const clicked = await evaluate(`(() => {
+        const section = document.querySelector('#theming');
+        if (!section) return false;
+        const button = Array.from(section.querySelectorAll('button'))
+          .find((el) => el.textContent.trim() === ${JSON.stringify(name)});
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`);
+      if (!clicked) {
+        check('clicking ' + name + ' updates the theming controls', false, 'no accent button found');
+        continue;
+      }
+
+      let state = null;
+      const until = Date.now() + 5000;
+      while (Date.now() < until) {
+        state = await evaluate(accentStateScript);
+        if (accentOk(state, name)) break;
+        await pause(100);
+      }
+      check(
+        'clicking ' + name + ' updates the accent button and pill from MaterialTheme',
+        accentOk(state, name),
+        JSON.stringify(state),
+      );
+    }
+
+    for (const pageScheme of pageSchemes) {
+      await evaluate('document.documentElement.dataset.theme = ' + JSON.stringify(pageScheme));
+      await pause(300);
+      const snapshot = await evaluate(snapshotScript);
+      const prefix = pageScheme + ' page: ';
+
+      check(
+        prefix + 'page uses the ' + pageScheme + ' scheme',
+        snapshot.pageTheme === pageScheme,
+        JSON.stringify({ pageTheme: snapshot.pageTheme }),
+      );
+      check(
+        prefix + 'light ThemeProvider keeps its rose accent',
+        lightOk(snapshot.light, snapshot.expected),
+        JSON.stringify(snapshot.light),
+      );
+      check(
+        prefix + 'dark ThemeProvider keeps its blue accent',
+        darkOk(snapshot.dark, snapshot.expected),
+        JSON.stringify(snapshot.dark),
+      );
+    }
+  } finally {
+    if (send) {
+      await Promise.race([send('Browser.close').catch(() => {}), pause(3000)]);
+      await pause(800);
+    }
+
+    if (socket) socket.close();
+
+    // A browser opens more than one process, and the profile stays locked while
+    // any of them lives, so the whole tree goes.
+    if (browser) {
+      await new Promise((done) => {
+        if (process.platform !== 'win32' || !browser.pid) {
+          browser.kill();
+          done();
+          return;
+        }
+        const killer = spawn('taskkill', ['/pid', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+        killer.on('exit', done);
+        killer.on('error', () => {
+          browser.kill();
+          done();
+        });
+      });
+    }
+
+    await pause(500);
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {
+      // Windows can hold the profile for a moment after the browser closes.
+    }
+
+    if (server) server.kill();
+  }
+
+  const failed = checks.filter((entry) => !entry.ok);
+  console.log('');
+  console.log(checks.length - failed.length + ' of ' + checks.length + ' checks passed.');
+  if (failed.length) process.exit(1);
+}
+
+await main();

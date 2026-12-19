@@ -67,11 +67,12 @@ jobs:
           test -f MaterialAOTSite/out/MaterialAOTSite.wasm
 
       # Checks both built sites in a headless browser before anything goes live.
-      - name: Check routes, pages and layout in a browser
+      - name: Check routes, pages, theme and layout in a browser
         run: |
           node check-routes.mjs
           node check-pages.mjs
           node check-layout.mjs
+          node check-theme.mjs
 
       - name: Put the ahead-of-time page under /aot/
         run: |

@@ -1,7 +1,8 @@
 /* MaterialWasm — Material Design 3 component styles.
    Token names follow the Material 3 color, shape and type scales. */
 
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
   --md-accent: #6750a4;
   --md-primary: var(--md-accent);

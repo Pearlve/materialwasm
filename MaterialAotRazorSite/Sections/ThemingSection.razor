@@ -13,16 +13,16 @@
         </div>
 
         <div class="md-row" style="margin-top: 16px">
-            <Button Label="Violet" Variant="@(_accent == Accent.Violet ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseViolet" />
-            <Button Label="Blue" Variant="@(_accent == Accent.Blue ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseBlue" />
-            <Button Label="Green" Variant="@(_accent == Accent.Green ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseGreen" />
-            <Button Label="Orange" Variant="@(_accent == Accent.Orange ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseOrange" />
-            <Button Label="Rose" Variant="@(_accent == Accent.Rose ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseRose" />
+            <Button Label="Violet" Variant="@(CurrentAccent == Accent.Violet ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseViolet" />
+            <Button Label="Blue" Variant="@(CurrentAccent == Accent.Blue ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseBlue" />
+            <Button Label="Green" Variant="@(CurrentAccent == Accent.Green ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseGreen" />
+            <Button Label="Orange" Variant="@(CurrentAccent == Accent.Orange ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseOrange" />
+            <Button Label="Rose" Variant="@(CurrentAccent == Accent.Rose ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseRose" />
         </div>
 
         <div class="md-row" style="margin-top: 18px">
             <span class="md-pill md-pill--primary">@(_mode == ThemeMode.Dark ? "dark" : "light") scheme</span>
-            <span class="md-pill">@_accent.ToString().ToLowerInvariant() accent</span>
+            <span class="md-pill">@CurrentAccent.ToString().ToLowerInvariant() accent</span>
             <span class="md-pill">Material 3 tokens</span>
         </div>
 
@@ -37,12 +37,24 @@
             </div>
         </ThemeProvider>
 
+        <ThemeProvider Mode="ThemeMode.Light" Accent="Accent.Rose" style="margin-top: 22px">
+            <p class="md-eyebrow">ThemeProvider</p>
+            <h3>A light part with a rose accent</h3>
+            <p>The provider sets a light scheme and its own accent on this box, even when the page around it is dark.</p>
+            <div class="md-row">
+                <Button Label="Filled" />
+                <Button Label="Outlined" Variant="ButtonVariant.Outlined" />
+                <Button Label="Text" Variant="ButtonVariant.Text" />
+            </div>
+        </ThemeProvider>
+
     </Container>
 </Section>
 
 @code {
     private ThemeMode _mode = ThemeMode.Light;
-    private Accent _accent = Accent.Violet;
+
+    private static MaterialWasm.Accent CurrentAccent => MaterialWasm.MaterialTheme.CurrentAccent;
 
     private void UseLight(MouseEventArgs args) => SetMode(MaterialWasm.ThemeMode.Light);
 
@@ -64,9 +76,5 @@
         _mode = mode;
     }
 
-    private void SetAccent(MaterialWasm.Accent accent)
-    {
-        MaterialWasm.MaterialTheme.SetAccent(accent);
-        _accent = accent;
-    }
+    private void SetAccent(MaterialWasm.Accent accent) => MaterialWasm.MaterialTheme.SetAccent(accent);
 }
