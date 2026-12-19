@@ -8,51 +8,51 @@
         <div class="md-card md-card--outlined md-theme-card" style="margin-top: 22px">
             <div class="md-theme-label">
                 <strong>Requirements</strong>
-                <span>Use .NET SDK 11 for the templates: Debug builds target net11.0 and Release builds target net10.0. Install the wasm tools once.</span>
+                <span>Use .NET SDK 11. Debug builds target net11.0 with the Mono browser-wasm runtime; Release builds target net10.0 with NativeAOT-LLVM. Install the wasm tools once.</span>
             </div>
             <pre class="md-code"><code>@Code("dotnet workload install wasm-tools")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Start a new app</strong>
-                <span>Install the templates, create an app, and run it. Debug runs as standard .NET WebAssembly (Mono) for C# debugging; Release publishes one NativeAOT-LLVM .wasm module.</span>
+                <span>Install the 0.4.17 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, and 5203 for matcontrols.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet new install MaterialAOTWasm.Templates\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet new install MaterialAOTWasm.Templates::0.4.17\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/")</code></pre>
 
             <div class="md-theme-label">
-                <strong>Debug and publish</strong>
-                <span>Debug (default) uses the .NET 11 Mono browser-wasm runtime with the normal browser debug proxy, so VS/VS Code can debug C# (including .razor). Release publishes the NativeAOT-LLVM single-wasm output.</span>
+                <strong>Debug and release</strong>
+                <span>Debug uses the .NET 11 Mono runtime with the browser debug proxy, so VS or VS Code can debug C# and .razor through #line mapping. The templates include .vscode launch and task files and Properties/launchSettings.json; the task runs dotnet run -c Debug --launch-profile http. Release publishes one NativeAOT-LLVM .wasm module with no _framework folder; serve out/ with any static host that sends application/wasm. For Release DWARF debugging, publish with MaterialAOTWasmDebug=true to debug-out.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet run                      # Debug: Mono, C# debugging\ndotnet publish -c Release -o out  # Release: one .wasm, no _framework")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet run -c Debug --launch-profile http   # Mono, debug proxy\ndotnet publish -c Release -o out            # Release: one .wasm, no _framework")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Choose a template</strong>
-                <span>mataotrazor makes a .razor page. matcontrols makes a .razor page whose controls come from one DLL. Install MaterialAOTWasm.Controls.Template before matcontrols.</span>
+                <span>mataotrazor makes a .razor page with the controls as source. matcontrols makes a .razor page whose controls come from one DLL; install its template package first.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet new mataotrazor -n MyApp\n\ndotnet new install MaterialAOTWasm.Controls.Template\ndotnet new matcontrols -n MyApp")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.4.17\ndotnet new matcontrols -n MyControlsApp")</code></pre>
 
             <div class="md-theme-label">
-                <strong>Publish to a folder</strong>
-                <span>dotnet publish writes the static site to out/. Serve it with any static host that sends application/wasm.</span>
+                <strong>Compiler feed for existing apps</strong>
+                <span>The compiler package is a release candidate from the dotnet-experimental feed. The templates include this nuget.config; add the same feed to an existing app before you add the compiler packages.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet publish -c Release -o out")</code></pre>
+            <pre class="md-code"><code>@Code("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"dotnet-experimental\"\n         value=\"https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json\" />\n    <add key=\"nuget\" value=\"https://api.nuget.org/v3/index.json\" />\n  </packageSources>\n</configuration>")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Add to an existing C# app</strong>
-                <span>Add the control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux.</span>
+                <span>Add the 0.4.17 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet add package MaterialAOTWasm\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet add package MaterialAOTWasm --version 0.4.17\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Add to an existing .razor app</strong>
-                <span>MaterialAOTWasm.Web gives you the controls as .razor source. MaterialAOTWasm.Controls gives you the same controls as one DLL. Add the compiler packages above too.</span>
+                <span>MaterialAOTWasm.Web gives you the controls as .razor source at 0.4.17. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.4.17. Add the compiler packages and project settings above too.</span>
             </div>
-            <pre class="md-code"><code>@Code("# .razor controls as source\ndotnet add package MaterialAOTWasm.Web\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls")</code></pre>
+            <pre class="md-code"><code>@Code("# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.4.17\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.4.17")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Add the page shell</strong>
-                <span>An existing app needs index.html and material.css in the publish folder. The package targets add the rest of the wasm build.</span>
+                <span>An existing app needs the page shell: index.html, settings.js, appsettings*.json and material.css, copied to the publish folder. The package targets stage these Content files for the Debug run and add the rest of the wasm build.</span>
             </div>
-            <pre class="md-code"><code>@Code("<Content Include=\"index.html\" CopyToPublishDirectory=\"PreserveNewest\" />\n<Content Include=\"$(MaterialAOTWasmCss)\" Link=\"material.css\"\n         CopyToPublishDirectory=\"PreserveNewest\" />")</code></pre>
+            <pre class="md-code"><code>@Code("<Content Include=\"index.html;settings.js;appsettings*.json\"\n         CopyToPublishDirectory=\"PreserveNewest\" />\n<Content Include=\"$(MaterialAOTWasmCss)\" Link=\"material.css\"\n         CopyToOutputDirectory=\"PreserveNewest\"\n         CopyToPublishDirectory=\"PreserveNewest\" />")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Use a control in C#</strong>

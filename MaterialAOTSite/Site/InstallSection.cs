@@ -18,43 +18,43 @@ internal static class InstallSection
 
         Step(card,
             "Requirements",
-            "Use .NET SDK 11 for the templates: Debug builds target net11.0 and Release builds target net10.0. Install the wasm tools once.",
+            "Use .NET SDK 11. Debug builds target net11.0 with the Mono browser-wasm runtime; Release builds target net10.0 with NativeAOT-LLVM. Install the wasm tools once.",
             "dotnet workload install wasm-tools");
 
         Step(card,
             "Start a new app",
-            "Install the templates, create an app, and run it. Debug runs as standard .NET WebAssembly (Mono) for C# debugging; Release publishes one NativeAOT-LLVM .wasm module.",
-            "dotnet new install MaterialAOTWasm.Templates\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run");
+            "Install the 0.4.17 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, and 5203 for matcontrols.",
+            "dotnet new install MaterialAOTWasm.Templates::0.4.17\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/");
 
         Step(card,
-            "Debug and publish",
-            "Debug (default) uses the .NET 11 Mono browser-wasm runtime with the normal browser debug proxy, so VS/VS Code can debug C# (including .razor). Release publishes the NativeAOT-LLVM single-wasm output.",
-            "dotnet run                      # Debug: Mono, C# debugging\ndotnet publish -c Release -o out  # Release: one .wasm, no _framework");
+            "Debug and release",
+            "Debug uses the .NET 11 Mono runtime with the browser debug proxy, so VS or VS Code can debug C# and .razor through #line mapping. The templates include .vscode launch and task files and Properties/launchSettings.json; the task runs dotnet run -c Debug --launch-profile http. Release publishes one NativeAOT-LLVM .wasm module with no _framework folder; serve out/ with any static host that sends application/wasm. For Release DWARF debugging, publish with MaterialAOTWasmDebug=true to debug-out.",
+            "dotnet run -c Debug --launch-profile http   # Mono, debug proxy\ndotnet publish -c Release -o out            # Release: one .wasm, no _framework");
 
         Step(card,
             "Choose a template",
-            "mataotrazor makes a .razor page. matcontrols makes a .razor page whose controls come from one DLL. Install MaterialAOTWasm.Controls.Template before matcontrols.",
-            "dotnet new mataotrazor -n MyApp\n\ndotnet new install MaterialAOTWasm.Controls.Template\ndotnet new matcontrols -n MyApp");
+            "mataotrazor makes a .razor page with the controls as source. matcontrols makes a .razor page whose controls come from one DLL; install its template package first.",
+            "dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.4.17\ndotnet new matcontrols -n MyControlsApp");
 
         Step(card,
-            "Publish to a folder",
-            "dotnet publish writes the static site to out/. Serve it with any static host that sends application/wasm.",
-            "dotnet publish -c Release -o out");
+            "Compiler feed for existing apps",
+            "The compiler package is a release candidate from the dotnet-experimental feed. The templates include this nuget.config; add the same feed to an existing app before you add the compiler packages.",
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"dotnet-experimental\"\n         value=\"https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json\" />\n    <add key=\"nuget\" value=\"https://api.nuget.org/v3/index.json\" />\n  </packageSources>\n</configuration>");
 
         Step(card,
             "Add to an existing C# app",
-            "Add the control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux.",
-            "dotnet add package MaterialAOTWasm\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"");
+            "Add the 0.4.17 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.",
+            "dotnet add package MaterialAOTWasm --version 0.4.17\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"");
 
         Step(card,
             "Add to an existing .razor app",
-            "MaterialAOTWasm.Web gives you the controls as .razor source. MaterialAOTWasm.Controls gives you the same controls as one DLL. Add the compiler packages above too.",
-            "# .razor controls as source\ndotnet add package MaterialAOTWasm.Web\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls");
+            "MaterialAOTWasm.Web gives you the controls as .razor source at 0.4.17. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.4.17. Add the compiler packages and project settings above too.",
+            "# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.4.17\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.4.17");
 
         Step(card,
             "Add the page shell",
-            "An existing app needs index.html and material.css in the publish folder. The package targets add the rest of the wasm build.",
-            "<Content Include=\"index.html\" CopyToPublishDirectory=\"PreserveNewest\" />\n<Content Include=\"$(MaterialAOTWasmCss)\" Link=\"material.css\"\n         CopyToPublishDirectory=\"PreserveNewest\" />");
+            "An existing app needs the page shell: index.html, settings.js, appsettings*.json and material.css, copied to the publish folder. The package targets stage these Content files for the Debug run and add the rest of the wasm build.",
+            "<Content Include=\"index.html;settings.js;appsettings*.json\"\n         CopyToPublishDirectory=\"PreserveNewest\" />\n<Content Include=\"$(MaterialAOTWasmCss)\" Link=\"material.css\"\n         CopyToOutputDirectory=\"PreserveNewest\"\n         CopyToPublishDirectory=\"PreserveNewest\" />");
 
         Step(card,
             "Use a control in C#",
@@ -64,7 +64,7 @@ internal static class InstallSection
         Step(card,
             "Use a control in Razor",
             "Name the control in markup. The .razor templates already set up the page and the renderer.",
-            "<Button Variant=\"filled\" OnClick=\"Save\">Save</Button>");
+            "<Button Variant=\"ButtonVariant.Filled\" OnClick=\"Save\">Save</Button>");
 
         var next = Dom.Div("md-row");
         next.Add(Dom.Link("md-button md-button--filled", "components", "Explore controls"));
