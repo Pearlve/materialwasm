@@ -179,6 +179,10 @@ window.MATERIAL_ROUTES = {
     "title": "Date picker — MaterialWasm",
     "description": "A field with a calendar for one date. Use it when the user must pick a date and the format should not be guessed."
   },
+  "control-date-range-picker": {
+    "title": "Date range picker — MaterialWasm",
+    "description": "Two date fields for one span of time, with a normal example and an error example."
+  },
   "control-description-list": {
     "title": "Description list — MaterialWasm",
     "description": "Label and value pairs, such as region and size. Use it to show the details of one record without a table."
