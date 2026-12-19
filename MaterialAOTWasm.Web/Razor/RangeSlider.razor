@@ -22,11 +22,11 @@
 
     @if (Supporting is not null)
     {
-        <span class="md-field__support">@Supporting</span>
+        <span class="md-range__support">@Supporting</span>
     }
     @if (HasError)
     {
-        <span class="md-field__support" id="@ErrorId" aria-live="polite">@Error</span>
+        <span class="md-range__support md-range__support--error" id="@ErrorId" aria-live="polite">@Error</span>
     }
 </div>
 
@@ -100,7 +100,7 @@
         get
         {
             var css = "md-range" + MaterialControl.SizeCss(Size);
-            if (HasError) css += " md-field--error";
+            if (HasError) css += " md-range--error";
             return css;
         }
     }

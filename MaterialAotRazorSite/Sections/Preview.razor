@@ -162,8 +162,12 @@
         break;
 
     case "Colour field":
-        <ColorField Label="Accent" Value="@_color" ValueChanged="ColorChanged" />
-        <p class="site-note">Accent: @_color</p>
+        <div style="width: 100%">
+            <Stack Gap="20px">
+                <ColorField Label="Accent" Value="@_color" ValueChanged="ColorChanged" />
+                <ColorField Label="Required accent" Value="#6750a4" Error="Pick an accent colour." />
+            </Stack>
+        </div>
         break;
 
     case "Command palette":
@@ -435,18 +439,32 @@
         break;
 
     case "Radio group":
-        <RadioGroup Name="plan" Options="@_plans" Value="@_plan" ValueChanged="PlanChanged" Direction="StackDirection.Horizontal" />
-        <p class="site-note">Plan: @_plan</p>
+        <div style="width: 100%">
+            <Stack Gap="20px">
+                <RadioGroup Name="plan" Options="@_plans" Value="@_plan" ValueChanged="PlanChanged" Direction="StackDirection.Horizontal" />
+                <RadioGroup Name="plan-required" Options="@_plans" Value="Enterprise" Direction="StackDirection.Horizontal"
+                            Error="The Enterprise plan is not available." />
+            </Stack>
+        </div>
         break;
 
     case "Range slider":
-        <RangeSlider Label="Budget" Min="0" Max="100" Low="@_low" High="@_high" Suffix="%" ValueChanged="RangeChanged" />
-        <p class="site-note">@_low to @_high</p>
+        <div style="width: 100%">
+            <Stack Gap="20px">
+                <RangeSlider Label="Price" Min="0" Max="1000" Low="@_low" High="@_high" Suffix=" kr" ValueChanged="RangeChanged" />
+                <RangeSlider Label="Budget" Min="0" Max="1000" Low="200" High="800" Suffix=" kr"
+                             Error="The range is too wide." />
+            </Stack>
+        </div>
         break;
 
     case "Rating":
-        <Rating Label="Score" Value="@_score" ValueChanged="ScoreChanged" StarIcon="Icons.Star" />
-        <p class="site-note">@_score of 5</p>
+        <div style="width: 100%">
+            <Stack Gap="20px">
+                <Rating Value="@_score" ValueChanged="ScoreChanged" Max="5" StarIcon="Icons.Star" />
+                <Rating Value="2" Max="5" StarIcon="Icons.Star" Error="The rating could not be saved." />
+            </Stack>
+        </div>
         break;
 
     case "Required label":
@@ -533,8 +551,13 @@
         break;
 
     case "Slider":
-        <Slider Label="Replicas" Min="1" Max="9" Value="@_slider" Suffix=" pods" ValueChanged="SliderChanged" />
-        <p class="site-note">@_slider pods</p>
+        <div style="width: 100%">
+            <Stack Gap="20px">
+                <Slider Label="Corner radius" Min="0" Max="28" Value="@_slider" Suffix="px" ValueChanged="SliderChanged" />
+                <Slider Label="Corner radius" Min="0" Max="28" Value="28" Suffix="px"
+                        Error="The radius must be below 28 px." />
+            </Stack>
+        </div>
         break;
 
     case "Snackbar":
@@ -596,8 +619,12 @@
         break;
 
     case "Switch":
-        <Switch Label="Auto-deploy on merge" Value="@_switch" ValueChanged="SwitchChanged" />
-        <p class="site-note">@(_switch ? "on" : "off")</p>
+        <div style="width: 100%">
+            <Stack Gap="20px">
+                <Switch Label="Compact density" Value="@_switch" ValueChanged="SwitchChanged" />
+                <Switch Label="Email alerts" Value="true" Error="This address cannot receive alerts." />
+            </Stack>
+        </div>
         break;
 
     case "Table of contents":
@@ -745,7 +772,7 @@
     // Fixed lists the previews share.
     private static readonly string[] _teams = new[] { "Design", "Platform", "Growth" };
     private static readonly string[] _regions = new[] { "Europe", "Asia", "Americas" };
-    private static readonly string[] _plans = new[] { "Free", "Team", "Enterprise" };
+    private static readonly string[] _plans = new[] { "Starter", "Team", "Enterprise" };
     private static readonly string[] _views = new[] { "Day", "Week", "Month" };
     private static readonly string[] _steps = new[] { "Account", "Address", "Pay" };
     private static readonly string[] _trail = new[] { "Home", "Controls", "Navigation" };
@@ -1192,8 +1219,8 @@
     private void PlanChanged(string? value) => _plan = value;
 
     // Range slider.
-    private int _low = 20;
-    private int _high = 80;
+    private int _low = 200;
+    private int _high = 800;
 
     private void RangeChanged((int Low, int High) value)
     {
@@ -1231,7 +1258,7 @@
     private void SideDone(MouseEventArgs args) => _sideOpen = false;
 
     // Slider.
-    private int _slider = 3;
+    private int _slider = 16;
 
     private void SliderChanged(int value) => _slider = value;
 
