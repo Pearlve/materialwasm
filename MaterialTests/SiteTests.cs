@@ -118,6 +118,31 @@ public sealed class SiteTests
     }
 
     [Fact]
+    public void EveryControlCardHasALivePreview()
+    {
+        var root = Root();
+        var cards = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "ControlCards.razor"));
+        var preview = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "Sections", "Preview.razor"));
+        var cardPattern = new Regex(@"^\s*new\(""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)""", RegexOptions.Multiline);
+        var cardMatches = cardPattern.Matches(cards);
+        var casePattern = new Regex(@"^\s*case\s+""([^""]+)""\s*:", RegexOptions.Multiline);
+        var cases = casePattern.Matches(preview)
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.True(cardMatches.Count > 0, "The scan found no control cards.");
+        var missing = cardMatches
+            .Select(match => match.Groups[2].Value)
+            .Where(name => !cases.Contains(name))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(
+            missing.Length == 0,
+            "These control cards have no live preview in Preview.razor: " + string.Join(", ", missing));
+    }
+
+    [Fact]
     public void EveryRazorParameterHasADocComment()
     {
         var root = Root();
