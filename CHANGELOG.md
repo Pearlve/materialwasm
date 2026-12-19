@@ -7,7 +7,7 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
-## Unreleased
+## 0.4.17
 
 - Debug builds target `net11.0` and use the .NET 11 browser-wasm (Mono) runtime
   for C# and `.razor` debugging; Release builds keep the `net10.0`
