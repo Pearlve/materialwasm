@@ -36,6 +36,13 @@ const accentColors = {
   orange: '#8b5000',
   rose: '#9a4058',
 };
+const surfaceContainerNames = [
+  '--md-surface-container-lowest',
+  '--md-surface-container-low',
+  '--md-surface-container',
+  '--md-surface-container-high',
+  '--md-surface-container-highest',
+];
 
 function flag(name, fallback) {
   const index = process.argv.indexOf('--' + name);
@@ -225,7 +232,8 @@ function schemeOk(state, scheme) {
 }
 
 // The theming section reports its accent buttons, its accent pill and the
-// page accent that MaterialTheme wrote.
+// page accent that MaterialTheme wrote. The surface-container tokens in both
+// schemes must follow that accent.
 const accentStateScript = `(() => {
   const section = document.querySelector('#theming');
   if (!section) return null;
@@ -260,6 +268,37 @@ function accentOk(state, name) {
       .filter((other) => other !== name)
       .every((other) => state.buttons[other]?.filled === false && state.buttons[other]?.outlined === true);
 }
+
+// The page reports the surface-container tokens for the current accent in both
+// schemes, with each color resolved by the same browser.
+const surfaceContainerScript = `(() => {
+  const root = document.documentElement;
+  const names = ${JSON.stringify(surfaceContainerNames)};
+  const resolve = (color) => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = color;
+    document.body.appendChild(probe);
+    const value = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return value;
+  };
+  const originalTheme = root.dataset.theme || '';
+  const read = (scheme) => {
+    root.dataset.theme = scheme;
+    const style = getComputedStyle(root);
+    const values = {};
+    for (const name of names) {
+      const token = style.getPropertyValue(name).trim();
+      values[name] = { token, color: resolve(token) };
+    }
+    return values;
+  };
+  try {
+    return { light: read('light'), dark: read('dark') };
+  } finally {
+    root.dataset.theme = originalTheme;
+  }
+})()`;
 
 function lightOk(value, expected) {
   return !!value
@@ -490,6 +529,7 @@ async function main() {
       accentOk(initial, 'Violet'),
       JSON.stringify(initial),
     );
+    const containersByAccent = {};
 
     for (const name of ['Blue', 'Green', 'Orange', 'Rose', 'Violet']) {
       const clicked = await evaluate(`(() => {
@@ -517,6 +557,31 @@ async function main() {
         'clicking ' + name + ' updates the accent button and pill from MaterialTheme',
         accentOk(state, name),
         JSON.stringify(state),
+      );
+      containersByAccent[name.toLowerCase()] = await evaluate(surfaceContainerScript);
+    }
+
+    // Every surface-container token must resolve to a different color for each
+    // accent in both schemes. A hard-coded neutral or violet surface fails.
+    for (const scheme of pageSchemes) {
+      const values = {};
+      const missing = [];
+      const repeated = [];
+      for (const token of surfaceContainerNames) {
+        const colors = {};
+        for (const name of accentNames) {
+          colors[name.toLowerCase()] =
+            containersByAccent[name.toLowerCase()]?.[scheme]?.[token]?.color || '';
+        }
+        values[token] = colors;
+        const list = Object.values(colors);
+        if (list.some((color) => !color)) missing.push(token);
+        else if (new Set(list).size !== list.length) repeated.push(token);
+      }
+      check(
+        scheme + ' surface-container tokens change with the accent',
+        missing.length === 0 && repeated.length === 0,
+        JSON.stringify({ missing, repeated, values }),
       );
     }
 
