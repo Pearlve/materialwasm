@@ -1,0 +1,19 @@
+@* Every icon the page carries, with its name. The icon class is the site's
+   own, read from the same Material Symbols set as MaterialWasm.Icons. *@
+<Section Id="icons" ClassName="md-doc-page">
+    <Container>
+        <p class="md-eyebrow">11 · Icons</p>
+        <h2>Icons</h2>
+        <p>Every icon the library carries. Pass a name to <code class="md-code-inline">Icons.Svg</code> or <code class="md-code-inline">Icons.Create</code>.</p>
+
+        <div class="md-icon-grid" style="margin-top: 22px">
+            @foreach (var name in Icons.Names)
+            {
+                <div class="md-icon-tile">
+                    <span class="md-icon">@Icons.Svg(name)</span>
+                    <span class="md-icon-tile__name">@name</span>
+                </div>
+            }
+        </div>
+    </Container>
+</Section>

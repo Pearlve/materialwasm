@@ -39,6 +39,10 @@ const staticPages = {
     title: 'Global size — MaterialWasm',
     description: 'Set one size for every control, override it on one control, and keep the choice across pages.',
   },
+  icons: {
+    title: 'Icons — MaterialWasm',
+    description: 'Every icon the library carries, with its name, as inline Material Symbols SVG.',
+  },
   actions: {
     title: 'Actions — MaterialWasm',
     description: 'Buttons, icon buttons, floating action buttons and other action controls.',
@@ -72,7 +76,7 @@ const sites = {
       title: 'MaterialWasm — Material Design 3 in .razor',
       description: 'A Material Design 3 component library written in .razor and compiled ahead of time to one WebAssembly module.',
     },
-    pages: ['overview', 'install', 'components', 'forms', 'data', 'theming', 'size', 'actions', 'layout', 'inputs', 'choice', 'feedback', 'navigation'],
+    pages: ['overview', 'install', 'components', 'forms', 'data', 'theming', 'size', 'icons', 'actions', 'layout', 'inputs', 'choice', 'feedback', 'navigation'],
     controls: controlsFromRazor,
   },
   aot: {
@@ -81,7 +85,7 @@ const sites = {
       title: 'MaterialWasm — Material Design 3 components for NativeAOT',
       description: 'A Material Design 3 component library written in C#, compiled ahead of time to one WebAssembly module.',
     },
-    pages: ['overview', 'install', 'components', 'forms', 'data', 'theming', 'size'],
+    pages: ['overview', 'install', 'components', 'forms', 'data', 'theming', 'size', 'icons'],
     controls: controlsFromAot,
   },
 };

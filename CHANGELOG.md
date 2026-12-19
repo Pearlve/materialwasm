@@ -7,6 +7,11 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.16
+
+- Add `Icons.Names`, the list of every icon name the library carries.
+- Add an Icons page to the `.razor` and C# demo sites, with every icon and its name.
+
 ## 0.4.15
 
 - Fix the `.razor` `RangeSlider` error styles: the root uses `md-range--error` and the supporting text uses `md-range__support` and `md-range__support--error`, matching the C# control.

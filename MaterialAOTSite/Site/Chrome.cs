@@ -22,6 +22,7 @@ internal static class Chrome
         Nav("Data", "data");
         Nav("Theming", "theming");
         Nav("Size", "size");
+        Nav("Icons", "icons");
 
         var github = Dom.Create("a", "md-button md-button--outlined md-button--small md-app-bar__github");
         github.SetAttr("href", ProjectUrl)
@@ -63,6 +64,7 @@ internal static class Chrome
         PageItem("table_chart", "Data display", "data", "data");
         PageItem("palette", "Theming", "theming", "theming");
         PageItem("tune", "Global size", "size", "size");
+        PageItem("star", "Icons", "icons", "icons");
 
         // Every control, so one click jumps to its card and its code. The
         // search box in the header filters the list.
@@ -106,8 +108,8 @@ internal static class Chrome
 
         grid.Add(Column(
             "Explore",
-            new[] { "Overview", "Installation", "Components", "Forms", "Data display", "Theming", "Global size" },
-            new[] { "./", "install", "components", "forms", "data", "theming", "size" }));
+            new[] { "Overview", "Installation", "Components", "Forms", "Data display", "Theming", "Global size", "Icons" },
+            new[] { "./", "install", "components", "forms", "data", "theming", "size", "icons" }));
 
         grid.Add(Column(
             "Project",

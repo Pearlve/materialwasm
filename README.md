@@ -15,7 +15,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
-**Version:** 0.4.15  
+**Version:** 0.4.16  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -85,7 +85,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   children, text/HTML, value/checked state, focus, scrolling and events.
 - `Dom` — factories (`Create`, `Div`, `Span`, `Paragraph`, `Link`, `Icon`) and
   page helpers (mount, theme, scroll, title).
-- `Icons` — 122 inline Material Symbols (outlined) rendered as SVG.
+- `Icons` — 124 inline Material Symbols (outlined) rendered as SVG. `Icons.Names` lists every name, `Icons.Svg(name)` returns the markup and `Icons.Create(name)` makes a span.
 - `ControlSize` — `Small`, `Normal` or `Large`. `Size(ControlSize)` on every
   control scales its height, padding, icon and text together.
 - `MaterialSize` — one global size for every control (`SetGlobal(ControlSize.Small)`,

@@ -75,6 +75,7 @@ public static unsafe class App
             DataSection.Create,
             ThemingSection.Create,
             SizeSection.Create,
+            IconsSection.Create,
         };
         var next = 0;
 

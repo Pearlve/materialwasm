@@ -19,6 +19,7 @@
             <a class="md-app-bar__link" href="data">Data</a>
             <a class="md-app-bar__link" href="theming">Theming</a>
             <a class="md-app-bar__link" href="size">Size</a>
+            <a class="md-app-bar__link" href="icons">Icons</a>
         </Nav>
         <Actions>
             <a class="md-button md-button--outlined md-button--small md-app-bar__github" href="https://github.com/Pearlve/materialwasm"
@@ -78,6 +79,10 @@
                 <span class="md-icon md-nav-item__icon">@Icons.Settings</span>
                 <span class="md-nav-item__label">Global size</span>
             </a>
+            <a class="md-nav-item" href="icons" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.AutoAwesome</span>
+                <span class="md-nav-item__label">Icons</span>
+            </a>
 
             @foreach (var group in SiteInfo.Groups)
             {
@@ -126,6 +131,7 @@
         <DataSection />
         <ThemingSection />
         <SizeSection />
+        <IconsSection />
         <ActionsSection />
         <LayoutSection />
         <InputsSection />
