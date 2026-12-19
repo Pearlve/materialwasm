@@ -23,8 +23,8 @@ internal static class InstallSection
 
         Step(card,
             "Start a new app",
-            "Install the 0.4.17 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, and 5203 for matcontrols.",
-            "dotnet new install MaterialAOTWasm.Templates::0.4.17\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/");
+            "Install the 0.4.18 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, and 5203 for matcontrols.",
+            "dotnet new install MaterialAOTWasm.Templates::0.4.18\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/");
 
         Step(card,
             "Debug and release",
@@ -34,7 +34,7 @@ internal static class InstallSection
         Step(card,
             "Choose a template",
             "mataotrazor makes a .razor page with the controls as source. matcontrols makes a .razor page whose controls come from one DLL; install its template package first.",
-            "dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.4.17\ndotnet new matcontrols -n MyControlsApp");
+            "dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.4.18\ndotnet new matcontrols -n MyControlsApp");
 
         Step(card,
             "Compiler feed for existing apps",
@@ -43,13 +43,13 @@ internal static class InstallSection
 
         Step(card,
             "Add to an existing C# app",
-            "Add the 0.4.17 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.",
-            "dotnet add package MaterialAOTWasm --version 0.4.17\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"");
+            "Add the 0.4.18 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.",
+            "dotnet add package MaterialAOTWasm --version 0.4.18\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"");
 
         Step(card,
             "Add to an existing .razor app",
-            "MaterialAOTWasm.Web gives you the controls as .razor source at 0.4.17. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.4.17. Add the compiler packages and project settings above too.",
-            "# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.4.17\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.4.17");
+            "MaterialAOTWasm.Web gives you the controls as .razor source at 0.4.18. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.4.18. Add the compiler packages and project settings above too.",
+            "# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.4.18\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.4.18");
 
         Step(card,
             "Add the page shell",

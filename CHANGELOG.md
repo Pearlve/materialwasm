@@ -7,6 +7,12 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.18
+
+- The light scheme tokens apply at the root, so a `ThemeProvider` with the light scheme keeps its accent. The `.razor` site shows a light rose `ThemeProvider` example.
+- The theming section reads the current scheme and accent from `MaterialTheme`, so its buttons and pills stay in sync with the page. Browser checks cover the scheme and accent controls and both `ThemeProvider` examples.
+- The light `surface-dim` token, the positive stat trend color and the light and dark `surface-container` tokens use theme tokens. The surface containers follow the chosen accent instead of keeping a violet tint, and browser checks fail if they stop changing with the accent.
+
 ## 0.4.17
 
 - Debug builds target `net11.0` and use the .NET 11 browser-wasm (Mono) runtime
