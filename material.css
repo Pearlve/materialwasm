@@ -2101,6 +2101,32 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-feature__title { font-size: 0.98rem; font-weight: 650; }
 .md-feature__body { font-size: 0.85rem; line-height: 1.55; color: var(--md-on-surface-variant); }
 
+/* The icon page: one tile for each icon name the library carries. */
+.md-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.md-icon-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  background: var(--md-surface-container-low);
+  text-align: center;
+}
+.md-icon-tile .md-icon { font-size: 26px; color: var(--md-primary); }
+.md-icon-tile__name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-family: var(--md-mono);
+  font-size: 0.72rem;
+  color: var(--md-on-surface-variant);
+}
+
 /* ---------- Code ---------- */
 
 .md-code-bar {

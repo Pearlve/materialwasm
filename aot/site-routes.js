@@ -27,6 +27,10 @@ window.MATERIAL_ROUTES = {
     "title": "Global size — MaterialWasm",
     "description": "Set one size for every control, override it on one control, and keep the choice across pages."
   },
+  "icons": {
+    "title": "Icons — MaterialWasm",
+    "description": "Every icon the library carries, with its name, as inline Material Symbols SVG."
+  },
   "control-accordion": {
     "title": "Accordion — MaterialWasm",
     "description": "A titled section that opens and closes."
