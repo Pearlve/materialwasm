@@ -14,9 +14,9 @@
 
             <div class="md-theme-label">
                 <strong>Start a new app</strong>
-                <span>Install the 0.4.18 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, and 5203 for matcontrols.</span>
+                <span>Install the 0.4.19 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, and 5203 for matcontrols.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet new install MaterialAOTWasm.Templates::0.4.18\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet new install MaterialAOTWasm.Templates::0.4.19\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Debug and release</strong>
@@ -28,7 +28,7 @@
                 <strong>Choose a template</strong>
                 <span>mataotrazor makes a .razor page with the controls as source. matcontrols makes a .razor page whose controls come from one DLL; install its template package first.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.4.18\ndotnet new matcontrols -n MyControlsApp")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.4.19\ndotnet new matcontrols -n MyControlsApp")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Compiler feed for existing apps</strong>
@@ -38,15 +38,15 @@
 
             <div class="md-theme-label">
                 <strong>Add to an existing C# app</strong>
-                <span>Add the 0.4.18 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.</span>
+                <span>Add the 0.4.19 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.</span>
             </div>
-            <pre class="md-code"><code>@Code("dotnet add package MaterialAOTWasm --version 0.4.18\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"")</code></pre>
+            <pre class="md-code"><code>@Code("dotnet add package MaterialAOTWasm --version 0.4.19\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Add to an existing .razor app</strong>
-                <span>MaterialAOTWasm.Web gives you the controls as .razor source at 0.4.18. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.4.18. Add the compiler packages and project settings above too.</span>
+                <span>MaterialAOTWasm.Web gives you the controls as .razor source at 0.4.19. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.4.19. Add the compiler packages and project settings above too.</span>
             </div>
-            <pre class="md-code"><code>@Code("# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.4.18\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.4.18")</code></pre>
+            <pre class="md-code"><code>@Code("# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.4.19\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.4.19")</code></pre>
 
             <div class="md-theme-label">
                 <strong>Add the page shell</strong>

@@ -7,6 +7,10 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.4.19
+
+- The Publish workflow checks all three templates in a browser from the packed packages before it pushes to NuGet. A restore or build error, a missing page heading or a browser console error stops the release.
+
 ## 0.4.18
 
 - The light scheme tokens apply at the root, so a `ThemeProvider` with the light scheme keeps its accent. The `.razor` site shows a light rose `ThemeProvider` example.
