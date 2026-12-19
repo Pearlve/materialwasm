@@ -89,10 +89,25 @@ jobs:
           cp MaterialAOTSite/out/MaterialAOTSite.js stage/aot/MaterialAOTSite.js
           cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm
           # The path routes, so a shared link such as /aot/components/button
-          # loads the page on GitHub Pages.
-          for route in overview install components forms data theming size icons; do
+          # loads the page on GitHub Pages. Read them from the route map that
+          # the build writes, so a new page needs no change here.
+          node -e "
+            const fs = require('fs');
+            const text = fs.readFileSync('MaterialAOTSite/out/site-routes.js', 'utf8');
+            const match = text.match(/window\.MATERIAL_ROUTES\s*=\s*(\{[\s\S]*\})\s*;?\s*$/);
+            if (!match) throw new Error('site-routes.js holds no route map');
+            const routes = JSON.parse(match[1]);
+            const dirs = new Set();
+            for (const id of Object.keys(routes)) {
+              if (id === 'overview') continue;
+              dirs.add(id.startsWith('control-') ? 'components' : id);
+            }
+            console.log([...dirs].join('\n'));
+          " > aot-routes.txt
+          while IFS= read -r route; do
+            test -d "MaterialAOTSite/out/$route"
             cp -r "MaterialAOTSite/out/$route" "stage/aot/$route"
-          done
+          done < aot-routes.txt
           touch stage/.nojekyll
 
       - name: Deploy to gh-pages
