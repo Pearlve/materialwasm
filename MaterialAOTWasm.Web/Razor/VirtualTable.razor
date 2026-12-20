@@ -13,11 +13,13 @@
     <div class="md-vlist__items">
         @for (var i = 0; i < Count; i++)
         {
-            var index = i;
-            <div class="md-vlist__row md-vtable__row" role="listitem" style="@RowStyle" @onclick="(e) => RowClicked(index)">
-                @for (var c = 0; c < CellCount(index); c++)
+            var row = i;
+            var cells = CellsFor(row);
+            var columns = Headers.Count > 0 ? Headers.Count : cells.Length;
+            <div class="md-vlist__row md-vtable__row" role="listitem" style="@RowStyle" @onclick="(e) => RowClicked(row)">
+                @for (var c = 0; c < columns; c++)
                 {
-                    <span class="md-vtable__cell">@Cell(index, c)</span>
+                    <span class="md-vtable__cell">@CellText(cells, c)</span>
                 }
             </div>
         }
@@ -60,25 +62,14 @@
 
     private static string Columns(int count) => "repeat(" + count.ToString() + ", minmax(0, 1fr))";
 
-    private int CellCount(int row)
+    private string[] CellsFor(int row)
     {
-        if (Headers.Count > 0) return Headers.Count;
-        if (Values is null) return 1;
-        var cells = Values(row);
-        return cells is null ? 0 : cells.Length;
+        if (Values is null) return new[] { "Row " + (row + 1).ToString() };
+        return Values(row) ?? Array.Empty<string>();
     }
 
-    private string Cell(int row, int column)
-    {
-        if (Values is null)
-        {
-            return column == 0 ? "Row " + (row + 1).ToString() : string.Empty;
-        }
-
-        var cells = Values(row);
-        if (cells is not null && column >= 0 && column < cells.Length && cells[column] is not null) return cells[column];
-        return Headers.Count == 0 && column == 0 ? "Row " + (row + 1).ToString() : string.Empty;
-    }
+    private static string CellText(string[] cells, int column) =>
+        column < cells.Length && cells[column] is not null ? cells[column] : string.Empty;
 
     private void RowClicked(int row) => OnRowClick.InvokeAsync(row);
 }

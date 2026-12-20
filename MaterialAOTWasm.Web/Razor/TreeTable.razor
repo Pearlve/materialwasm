@@ -120,34 +120,17 @@
 
     private bool _ignoreClick;
 
-    private sealed class RowEntry
+    private List<(TreeRow Row, int Depth, bool Visible)> BuildRows()
     {
-        public RowEntry(TreeRow row, int depth, bool visible)
-        {
-            Row = row;
-            Depth = depth;
-            Visible = visible;
-        }
-
-        public TreeRow Row { get; }
-
-        public int Depth { get; }
-
-        public bool Visible { get; }
-    }
-
-    private List<RowEntry> BuildRows()
-    {
-        var rows = new List<RowEntry>();
-        foreach (var row in Rows) Collect(rows, row, 0, true, null);
+        var rows = new List<(TreeRow Row, int Depth, bool Visible)>();
+        foreach (var row in Rows) Collect(rows, row, 0, true);
         return rows;
     }
 
-    private static void Collect(List<RowEntry> rows, TreeRow row, int depth, bool parentVisible, TreeRow? parent)
+    private static void Collect(List<(TreeRow Row, int Depth, bool Visible)> rows, TreeRow row, int depth, bool visible)
     {
-        var visible = parentVisible && (parent is null || parent.IsExpanded);
-        rows.Add(new RowEntry(row, depth, visible));
-        foreach (var child in row.Children) Collect(rows, child, depth + 1, visible, row);
+        rows.Add((row, depth, visible));
+        foreach (var child in row.Children) Collect(rows, child, depth + 1, visible && row.IsExpanded);
     }
 
     private static int CountRows(TreeRow row)
@@ -161,7 +144,7 @@
         row.IsExpanded ? "md-table__expand md-table__expand--open" : "md-table__expand";
 
     private static string CellText(TreeRow row, int column) =>
-        column >= 0 && column < row.Cells.Length && row.Cells[column] is not null ? row.Cells[column] : string.Empty;
+        column < row.Cells.Length && row.Cells[column] is not null ? row.Cells[column] : string.Empty;
 
     private void RowClicked(TreeRow row)
     {
@@ -181,6 +164,5 @@
         _ignoreClick = true;
         row.IsExpanded = !row.IsExpanded;
         OnToggle.InvokeAsync(new TreeToggleEventArgs { Row = row, Open = row.IsExpanded });
-        StateHasChanged();
     }
 }

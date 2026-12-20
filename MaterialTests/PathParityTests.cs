@@ -18,11 +18,11 @@ public sealed class PathParityTests
     /// not controls: the size service and its class helper, the form model, the
     /// motion helper, the group of a NavMenu, which the .razor NavMenu takes as
     /// a record, the record of a picked file, the two validation providers, and
-    /// the queue behind the toasts, and TreeRow, the C# row of a TreeTable (the
-    /// .razor TreeTable carries its rows in the nested TreeTable.TreeRow class).
-    /// The .razor path does the same jobs with
-    /// MaterialControl.SizeCss (which reads MaterialSize), MatForm,
-    /// ValidationMessage, SnackbarHost and the motion of the stylesheet.
+    /// the queue behind the toasts. TreeRow is the C# row of a TreeTable; the
+    /// .razor TreeTable keeps its rows in the nested TreeTable.TreeRow class.
+    /// The .razor path does the same jobs with MaterialControl.SizeCss (which
+    /// reads MaterialSize), MatForm, ValidationMessage, SnackbarHost and the
+    /// motion of the stylesheet.
     /// </summary>
     private static readonly string[] CsharpOnly =
     {

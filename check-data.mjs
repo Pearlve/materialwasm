@@ -198,6 +198,20 @@ const treeOk = (state) => !!state
   && state.buttonHidden === true
   && state.buttonVisible === false;
 
+// Clicks a chevron or label in the tree row that holds the text.
+function treeClickScript(label, selector) {
+  return `(() => {
+    const table = Array.from(document.querySelectorAll('#data table')).find((el) => el.querySelector('.md-table__expand'));
+    if (!table) return false;
+    const row = Array.from(table.querySelectorAll('tbody tr'))
+      .find((el) => ((el.children[0] && el.children[0].textContent) || '').includes(${JSON.stringify(label)}));
+    const target = row ? row.querySelector(${JSON.stringify(selector)}) : null;
+    if (!target) return false;
+    target.click();
+    return true;
+  })()`;
+}
+
 async function main() {
   for (const site of sites) {
     if (!existsSync(join(repo, site.page, 'index.html'))) {
@@ -285,7 +299,7 @@ async function main() {
       const basePath = basePathOf(site);
       const started = await startServer(site.page, site.port, basePath);
       server = started.server;
-      const base = started.base.replace(/\/$/, '') + basePath;
+      const base = started.base + basePath.slice(1);
       const prefix = site.name + ': ';
 
       await send('Page.navigate', { url: base + 'data/' });
@@ -305,16 +319,7 @@ async function main() {
       const initial = await evaluate(treeScript);
       check(prefix + 'tree table starts with collapsed children hidden', treeOk(initial), JSON.stringify(initial));
 
-      const toggled = await evaluate(`(() => {
-        const table = Array.from(document.querySelectorAll('#data table')).find((el) => el.querySelector('.md-table__expand'));
-        if (!table) return false;
-        const row = Array.from(table.querySelectorAll('tbody tr'))
-          .find((el) => ((el.children[0] && el.children[0].textContent) || '').includes('Components'));
-        const button = row ? row.querySelector('.md-table__expand') : null;
-        if (!button) return false;
-        button.click();
-        return true;
-      })()`);
+      const toggled = await evaluate(treeClickScript('Components', '.md-table__expand'));
       const opened = toggled && await waitUntil(
         evaluate,
         `(() => {
@@ -329,16 +334,7 @@ async function main() {
         toggled ? JSON.stringify(await evaluate(treeScript)) : 'no chevron found',
       );
 
-      const closed = await evaluate(`(() => {
-        const table = Array.from(document.querySelectorAll('#data table')).find((el) => el.querySelector('.md-table__expand'));
-        if (!table) return false;
-        const row = Array.from(table.querySelectorAll('tbody tr'))
-          .find((el) => ((el.children[0] && el.children[0].textContent) || '').includes('Components'));
-        const button = row ? row.querySelector('.md-table__expand') : null;
-        if (!button) return false;
-        button.click();
-        return true;
-      })()`) && await waitUntil(
+      const closed = await evaluate(treeClickScript('Components', '.md-table__expand')) && await waitUntil(
         evaluate,
         `(() => {
           const state = ${treeScript};
@@ -348,16 +344,8 @@ async function main() {
       );
       check(prefix + 'a second click closes the child rows again', closed, JSON.stringify(await evaluate(treeScript)));
 
-      const picked = await evaluate(`(() => {
-        const table = Array.from(document.querySelectorAll('#data table')).find((el) => el.querySelector('.md-table__expand'));
-        if (!table) return false;
-        const row = Array.from(table.querySelectorAll('tbody tr'))
-          .find((el) => ((el.children[0] && el.children[0].textContent) || '').includes('src'));
-        const label = row ? row.querySelector('td > span') : null;
-        if (!label) return false;
-        label.click();
-        return true;
-      })()`) && await waitUntil(evaluate, noticeScript('Selected src.'), 5000);
+      const picked = await evaluate(treeClickScript('src', 'td > span'))
+        && await waitUntil(evaluate, noticeScript('Selected src.'), 5000);
       check(prefix + 'a row click reports the selected row', picked);
 
       const beforeScroll = await evaluate(virtualScript);
