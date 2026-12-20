@@ -3570,6 +3570,43 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       var slot = domState.elementSlots[handle];
       return slot === undefined ? null : (domState.elements[slot] || null);
     }
+  
+  var domState = {
+  elements:[null],
+  subs:[null],
+  freeElements:[],
+  freeSubs:[],
+  serials:{
+  },
+  elementSlots:{
+  },
+  nextSerial:1,
+  scratch:0,
+  size:0,
+  needed:0,
+  };
+  function domWrite(text) {
+      domState.needed = 0;
+      if (!domState.scratch) return 0;
+      var value = text == null ? "" : String(text);
+      var length = lengthBytesUTF8(value);
+      var room = domState.size - 1;
+      if (length > room) domState.needed = length + 1;
+      var fit = length < room ? length : room;
+      stringToUTF8(value, domState.scratch, fit + 1);
+      return domState.scratch;
+    }
+  function _dom_childHeights(handle) {
+      var element = domGet(handle);
+      if (!element || !element.children) return domWrite("");
+      element.getBoundingClientRect();
+      var heights = [];
+      for (var i = 0; i < element.children.length; i++) {
+        heights.push(Math.ceil(element.children[i].getBoundingClientRect().height));
+      }
+      return domWrite(heights.join("\n"));
+    }
+
   function _dom_clientHeightOf(handle) {
       var element = domGet(handle);
       return element ? Math.round(element.clientHeight || 0) : 0;
@@ -3600,20 +3637,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
-  var domState = {
-  elements:[null],
-  subs:[null],
-  freeElements:[],
-  freeSubs:[],
-  serials:{
-  },
-  elementSlots:{
-  },
-  nextSerial:1,
-  scratch:0,
-  size:0,
-  needed:0,
-  };
   function domPut(element) {
       var slot = domState.freeElements.pop();
       if (slot === undefined) {
@@ -3643,17 +3666,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domPut(element);
     }
 
-  function domWrite(text) {
-      domState.needed = 0;
-      if (!domState.scratch) return 0;
-      var value = text == null ? "" : String(text);
-      var length = lengthBytesUTF8(value);
-      var room = domState.size - 1;
-      if (length > room) domState.needed = length + 1;
-      var fit = length < room ? length : room;
-      stringToUTF8(value, domState.scratch, fit + 1);
-      return domState.scratch;
-    }
   
   function domEnvModeText() {
       var env = globalThis.MaterialEnv || {};
@@ -3968,6 +3980,11 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   function _dom_scrollHeightOf(handle) {
       var element = domGet(handle);
       return element ? Math.round(element.scrollHeight || 0) : 0;
+    }
+
+  function _dom_scrollToEnd(handle) {
+      var element = domGet(handle);
+      if (element) element.scrollTop = element.scrollHeight;
     }
 
   function _dom_scrollTop() {
@@ -6021,6 +6038,8 @@ var wasmImports = {
   /** @export */
   dom_after: _dom_after,
   /** @export */
+  dom_childHeights: _dom_childHeights,
+  /** @export */
   dom_clientHeightOf: _dom_clientHeightOf,
   /** @export */
   dom_copyText: _dom_copyText,
@@ -6068,6 +6087,8 @@ var wasmImports = {
   dom_removeAttr: _dom_removeAttr,
   /** @export */
   dom_scrollHeightOf: _dom_scrollHeightOf,
+  /** @export */
+  dom_scrollToEnd: _dom_scrollToEnd,
   /** @export */
   dom_scrollTop: _dom_scrollTop,
   /** @export */
@@ -6124,8 +6145,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1360783;
-var ___stop_em_js = Module['___stop_em_js'] = 1363802;
+var ___start_em_js = Module['___start_em_js'] = 1362127;
+var ___stop_em_js = Module['___stop_em_js'] = 1365146;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
