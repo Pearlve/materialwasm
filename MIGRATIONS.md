@@ -4,6 +4,27 @@ This guide helps you move an app to a new MaterialWasm release. Each section
 lists the changes that can affect an existing project. The full release history
 is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.5.0
+
+No app code change is needed to upgrade. This release adds the theme controls,
+locales, data views, chart variants, two templates, the test harness and the
+quality checks. The template packages reference version `0.5.0`.
+
+Some behavior is different:
+
+- `MaterialTheme.SetMode` and `MaterialTheme.SetAccent` keep the current density,
+  shape and direction. `Apply` also keeps them, and clears a custom seed color.
+  `SetAccent` clears the seed color too.
+- Every C# field with an `Error` method now sets `aria-describedby` on its input
+  and puts a unique id and `aria-live="polite"` on the error message. Screen
+  readers announce the error when it appears. A control that removes its error
+  also removes the link and the live attributes.
+- The `mataotstarter` and `mataotpwa` templates are new. `mataot`, `mataotrazor`
+  and `matcontrols` keep their project layout.
+- The Deploy workflow now runs `check-a11y.mjs` and `check-visual.mjs` before it
+  publishes the demo site. A fork that deploys its own site needs these scripts
+  only if it keeps the workflow.
+
 ## 0.4.19
 
 No app code change is needed. This release updates the Publish workflow so the

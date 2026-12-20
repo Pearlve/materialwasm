@@ -16,7 +16,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
 **Docs:** [Roadmap](ROADMAP.md) · [Migration guide](MIGRATIONS.md) · [Debugging](DEBUGGING.md) · [Size report](SIZE.md) · [Test harness](MaterialWasm.Testing/README.md)  
-**Version:** 0.4.19  
+**Version:** 0.5.0  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -549,8 +549,8 @@ size after it renders must render again to update its controls.
 ## Project guides
 
 - [ROADMAP.md](ROADMAP.md) — what has shipped and what is next.
-- [MIGRATIONS.md](MIGRATIONS.md) — upgrade notes for 0.4.19, 0.4.18, 0.4.17
-  and the newer theme, data, chart and template features.
+- [MIGRATIONS.md](MIGRATIONS.md) — upgrade notes for 0.5.0, 0.4.19, 0.4.18,
+  0.4.17 and the newer theme, data, chart and template features.
 - [DEBUGGING.md](DEBUGGING.md) — source maps, VS Code launch notes and
   Release AOT debugging.
 - [SIZE.md](SIZE.md) — the wasm and CSS size report and how to trim unused

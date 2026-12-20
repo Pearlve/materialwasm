@@ -6,6 +6,23 @@ in this repository.
 
 ## Shipped
 
+### 0.5.0
+- Theme playground on the demo site: scheme, accent, density and shape
+  controls, with a copyable CSS token block.
+- Seed colour generator and density, shape and RTL direction support in
+  `MaterialTheme` and the stylesheet.
+- Locale-aware date and number formatting for seven locales in `MaterialLocale`.
+- Data grid saved views and column resizing, tree table and virtual table.
+- Scatter and donut chart variants and live-update helpers.
+- `mataotstarter` and `mataotpwa` templates; the template browser check covers
+  all five templates.
+- `MaterialWasm.Testing` in-memory test harness, wasm and CSS size report,
+  debugging guide, migration notes and this roadmap.
+- Accessibility, visual regression and browser compatibility checks in the
+  workflows.
+- Every C# field error links to a polite live message, and the Razor `Field`
+  matches it.
+
 ### 0.4.19
 - The Publish workflow checks all three templates in a browser from the packed
   NuGet packages before it pushes to NuGet.
@@ -24,47 +41,6 @@ in this repository.
 - `dotnet run` in Debug starts WasmAppHost and serves both demo sites and the
   templates.
 - The templates include `.vscode` launch and task files and launch settings.
-
-## Now: next release
-
-These items are implemented in the current work on `open-runtime`:
-
-### Theme and language
-- Theme playground on the demo site: scheme, accent, density and shape
-  controls, with a copyable CSS token block.
-- Seed colour generator that derives a Material palette from one brand colour.
-- Density and shape scales in `MaterialTheme` and the stylesheet.
-- RTL direction support and locale-aware date and number formatting.
-- Browser checks for density, shape, seed colour, direction and formatting.
-
-### Data and charts
-- Data grid saved views, column resizing and virtualized rows.
-- Tree table for nested data.
-- New chart variants and live-update helpers.
-- Examples for the new data and chart features on both demo sites.
-
-### Templates
-- `mataotstarter`: a starter with client-side routing, an API page and sign-in
-  wiring.
-- `mataotpwa`: a Progressive Web App template with a web manifest, a service
-  worker and an install action.
-- The template browser check covers all five templates before any package is
-  pushed to NuGet.
-
-### Developer tools and docs
-- A small in-memory test harness for user apps that tests controls without a
-  browser.
-- A wasm and CSS size report with guidance for trimming unused controls.
-- Source-map notes and a VS Code debugging guide.
-- Migration notes for every release and this public roadmap.
-
-### Quality and releases
-- Automated accessibility checks for keyboard order, focus traps, labels and
-  ARIA states.
-- Visual regression checks across light, dark and all five accents.
-- A browser compatibility check for current Chrome, Edge, Firefox and Safari.
-- The Deploy workflow runs the new browser checks before it publishes the demo
-  site.
 
 ## Next
 

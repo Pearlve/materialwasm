@@ -27,7 +27,7 @@
   <!-- One package: the .razor controls and the runtime they call. The PWA files
        in this folder add the manifest, the icon and the offline service worker. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Web" Version="0.4.19" />
+    <PackageReference Include="MaterialAOTWasm.Web" Version="0.5.0" />
   </ItemGroup>
 
   <!-- NativeAOT-LLVM needs two packages of its own: the compiler, and the

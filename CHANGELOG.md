@@ -7,6 +7,17 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.5.0
+
+- `MaterialTheme` adds control density (`ThemeDensity`), shape scale (`ThemeShape`), page direction (`TextDirection`), seed colors (`ApplySeed`, `ClearSeed`, `SeedColor`, `HasSeed`) and a copyable CSS token block (`CssTokens`). Both demo sites add a theme playground, and `check-theme.mjs` checks the new controls.
+- `MaterialLocale` formats numbers and short dates for seven locales (`en-US`, `en-GB`, `de-DE`, `fr-FR`, `es-ES`, `ja-JP` and `ar-EG`) without runtime culture data. The Arabic locale also sets right-to-left direction and Arabic digits. The stylesheet adds density, shape and right-to-left rules.
+- `DataGrid` adds saved views (`SaveView`, `ApplyView`, `DeleteView`, `SavedViews`) and draggable column widths (`ResizableColumns`, `ColumnWidth`). New `TreeTable` and `VirtualTable` controls show nested rows and many rows with only the visible rows in the page. Both demo sites show the new data features.
+- `Chart` adds the `Scatter` and `Donut` variants, `AddValues`, `Push`, `Shift`, `StartLive`, `StopLive` and `Remove`. Both demo sites show scatter, donut and live charts.
+- Two new templates: `mataotstarter` has hash routing, an API helper and sign-in wiring; `mataotpwa` has a web manifest, a service worker and an install button. The template browser check now covers all five templates.
+- New `MaterialWasm.Testing` harness tests controls in memory without a browser. New `scripts/size-report.mjs` reports wasm and CSS sizes. New guides: `DEBUGGING.md`, `MIGRATIONS.md`, `ROADMAP.md` and `SIZE.md`.
+- New browser checks: `check-a11y.mjs` checks keyboard order, focus traps, labels and ARIA states; `check-visual.mjs` compares a theme token specimen with `visual/baseline.json`; `check-browsers.mjs` checks Chrome, Edge, Firefox and WebKit, with a weekly Compatibility workflow. The Deploy workflow runs the accessibility and visual checks before it publishes the site.
+- Every C# field with an `Error` method now sets `aria-describedby` on its input and a polite live error message with a unique id. The Razor `Field` sets the same `aria-describedby` link. `ErrorTests` checks the ids, live state and cleanup.
+
 ## 0.4.19
 
 - The Publish workflow checks all three templates in a browser from the packed packages before it pushes to NuGet. A restore or build error, a missing page heading or a browser console error stops the release.
