@@ -4004,6 +4004,50 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
+  
+  
+  function domEventText(event) {
+      var target = event.target || {};
+      function text(value) {
+        var out = value === undefined || value === null ? "" : String(value);
+        return out.replace(/[\r\n]+/g, " ");
+      }
+      return [
+        "type=" + text(event.type),
+        "clientX=" + text(event.clientX || 0),
+        "clientY=" + text(event.clientY || 0),
+        "deltaX=" + text(event.deltaX || 0),
+        "deltaY=" + text(event.deltaY || 0),
+        "key=" + text(event.key),
+        "code=" + text(event.code),
+        "repeat=" + (event.repeat ? 1 : 0),
+        "ctrlKey=" + (event.ctrlKey ? 1 : 0),
+        "shiftKey=" + (event.shiftKey ? 1 : 0),
+        "altKey=" + (event.altKey ? 1 : 0),
+        "metaKey=" + (event.metaKey ? 1 : 0),
+        // A check reports its state, as Blazor's change event does for a box:
+        // "true" or "false", not the value attribute, which is "on". The kind of
+        // box goes along, so the page reads a bool from a check and a text from
+        // every other box.
+        "value=" + (target.type === "checkbox" ? (target.checked ? "true" : "false") : text(target.value)),
+        "field=" + text(target.type),
+        "open=" + (target.open ? 1 : 0),
+      ].join("\n");
+    }
+  
+  function _dom_onData(handle, namePtr, callback, id) {
+      var element = domGet(handle);
+      if (!element) return 0;
+      return domAddSub(element, UTF8ToString(namePtr), function (event) {
+        // A submit that the page handles must not also send the page to the server,
+        // which would throw away the page and everything it holds.
+        if (event.type === "submit") event.preventDefault();
+  
+        wasmTable.get(callback)(id, domWrite(domEventText(event)));
+      }, id);
+    }
+
+  
   function _dom_onEnter(handle, callback, id) {
       var element = domGet(handle);
       if (!element) return 0;
@@ -4206,6 +4250,24 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (meta) meta.setAttribute("content", theme === "dark" ? "#141218" : "#fef7ff");
     }
 
+  function _dom_setThemeOption(namePtr, valuePtr) {
+      var name = UTF8ToString(namePtr);
+      var value = UTF8ToString(valuePtr);
+      var root = document.documentElement;
+      if (name === "seed") {
+        if (value) root.style.setProperty("--md-accent", value);
+        else root.style.removeProperty("--md-accent");
+      } else if (name === "direction") {
+        root.dir = value || "ltr";
+      } else if (name === "lang") {
+        if (value) root.setAttribute("lang", value);
+        else root.removeAttribute("lang");
+      } else if (name === "density" || name === "shape") {
+        if (value) root.dataset[name] = value;
+        else delete root.dataset[name];
+      }
+    }
+
   
   function _dom_setValue(handle, valuePtr) {
       var element = domGet(handle);
@@ -4313,7 +4375,16 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       function openDialog() {
         var list = document.querySelectorAll("dialog[open], [role=\"dialog\"]");
         for (var i = list.length - 1; i >= 0; i--) {
-          if (list[i].tagName === "DIALOG" ? list[i].open : list[i].offsetParent !== null) return list[i];
+          // A dialog on a hidden route page is open in the DOM, but it is not
+          // visible and must not take the Tab trap from the visible dialog.
+          var visible = list[i].offsetParent !== null ||
+            (list[i].getClientRects && list[i].getClientRects().length > 0);
+          if (!visible) continue;
+          if (list[i].tagName === "DIALOG") {
+            if (list[i].open) return list[i];
+          } else {
+            return list[i];
+          }
         }
         return null;
       }
@@ -6283,6 +6354,8 @@ var wasmImports = {
   /** @export */
   dom_onChecked: _dom_onChecked,
   /** @export */
+  dom_onData: _dom_onData,
+  /** @export */
   dom_onEnter: _dom_onEnter,
   /** @export */
   dom_onKey: _dom_onKey,
@@ -6326,6 +6399,8 @@ var wasmImports = {
   dom_setText: _dom_setText,
   /** @export */
   dom_setTheme: _dom_setTheme,
+  /** @export */
+  dom_setThemeOption: _dom_setThemeOption,
   /** @export */
   dom_setValue: _dom_setValue,
   /** @export */
@@ -6374,8 +6449,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1231655;
-var ___stop_em_js = Module['___stop_em_js'] = 1234674;
+var ___start_em_js = Module['___start_em_js'] = 1249215;
+var ___stop_em_js = Module['___stop_em_js'] = 1252234;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

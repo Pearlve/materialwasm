@@ -4018,6 +4018,24 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (meta) meta.setAttribute("content", theme === "dark" ? "#141218" : "#fef7ff");
     }
 
+  function _dom_setThemeOption(namePtr, valuePtr) {
+      var name = UTF8ToString(namePtr);
+      var value = UTF8ToString(valuePtr);
+      var root = document.documentElement;
+      if (name === "seed") {
+        if (value) root.style.setProperty("--md-accent", value);
+        else root.style.removeProperty("--md-accent");
+      } else if (name === "direction") {
+        root.dir = value || "ltr";
+      } else if (name === "lang") {
+        if (value) root.setAttribute("lang", value);
+        else root.removeAttribute("lang");
+      } else if (name === "density" || name === "shape") {
+        if (value) root.dataset[name] = value;
+        else delete root.dataset[name];
+      }
+    }
+
   
   function _dom_setValue(handle, valuePtr) {
       var element = domGet(handle);
@@ -4125,7 +4143,16 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       function openDialog() {
         var list = document.querySelectorAll("dialog[open], [role=\"dialog\"]");
         for (var i = list.length - 1; i >= 0; i--) {
-          if (list[i].tagName === "DIALOG" ? list[i].open : list[i].offsetParent !== null) return list[i];
+          // A dialog on a hidden route page is open in the DOM, but it is not
+          // visible and must not take the Tab trap from the visible dialog.
+          var visible = list[i].offsetParent !== null ||
+            (list[i].getClientRects && list[i].getClientRects().length > 0);
+          if (!visible) continue;
+          if (list[i].tagName === "DIALOG") {
+            if (list[i].open) return list[i];
+          } else {
+            return list[i];
+          }
         }
         return null;
       }
@@ -6037,6 +6064,8 @@ var wasmImports = {
   /** @export */
   dom_setTheme: _dom_setTheme,
   /** @export */
+  dom_setThemeOption: _dom_setThemeOption,
+  /** @export */
   dom_setValue: _dom_setValue,
   /** @export */
   dom_set_start: _dom_set_start,
@@ -6074,8 +6103,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1340975;
-var ___stop_em_js = Module['___stop_em_js'] = 1343994;
+var ___start_em_js = Module['___start_em_js'] = 1351463;
+var ___stop_em_js = Module['___stop_em_js'] = 1354482;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
