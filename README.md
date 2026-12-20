@@ -83,9 +83,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `DataGrid` — filtering, paging, editing, row details, saved views, column
   resizing and virtualized rows.
 - `TreeTable` — nested rows with expandable parents.
-- `VirtualTable` — many rows in a scroll box. The C# control makes each row as it
-  comes into view; the `.razor` control keeps every row and lets
-  `content-visibility` skip the rows off the screen.
+- `VirtualTable` — many rows in a scroll box. Both the C# and `.razor` controls
+  make only the rows near the viewport and take the far rows off the page.
 - `Chart` — line, bar, area, scatter and donut variants, with live-update
   helpers.
 

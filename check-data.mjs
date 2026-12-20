@@ -4,8 +4,11 @@
 //   hidden
 // - a chevron opens and closes the child rows and updates aria-expanded
 // - a row click reports the selected row
-// - the virtual table shows its headings and first row, reports the clicked row
-//   and reaches its last row after a scroll to the end
+// - the virtual table shows its headings and first row, keeps only a window of
+//   rows in the page, reports the clicked row and reaches its last row after a
+//   scroll to the end
+// - the virtual list keeps only a window of rows in the page and reaches its
+//   last row after a scroll to the end
 //
 //   node check-data.mjs
 //   node check-data.mjs --chrome <path>
@@ -172,9 +175,27 @@ const virtualScript = `(() => {
     headers: Array.from(table.querySelectorAll('.md-vtable__head .md-vtable__cell')).map((el) => el.textContent.trim()),
     first: first ? Array.from(first.querySelectorAll('.md-vtable__cell')).map((el) => el.textContent.trim()) : [],
     lastText: last ? last.textContent.trim() : '',
+    rowNodes: rows.length,
     scrollTop: table.scrollTop,
     scrollHeight: table.scrollHeight,
     clientHeight: table.clientHeight,
+  };
+})()`;
+
+// The state of the virtual list in the data section, or null when the page has
+// no virtual list of its own.
+const listScript = `(() => {
+  const data = document.querySelector('#data');
+  const list = data ? data.querySelector('.md-vlist:not(.md-vtable)') : null;
+  if (!list) return null;
+  const rows = Array.from(list.querySelectorAll('.md-vlist__row'));
+  const first = rows[0];
+  return {
+    first: first ? first.textContent.trim() : '',
+    rowNodes: rows.length,
+    scrollTop: list.scrollTop,
+    scrollHeight: list.scrollHeight,
+    clientHeight: list.clientHeight,
   };
 })()`;
 
@@ -358,6 +379,12 @@ async function main() {
         JSON.stringify(beforeScroll),
       );
 
+      check(
+        prefix + 'virtual table keeps only a window of rows in the page',
+        !!beforeScroll && beforeScroll.rowNodes > 0 && beforeScroll.rowNodes < 40,
+        JSON.stringify(beforeScroll),
+      );
+
       const rowPicked = await evaluate(`(() => {
         const row = document.querySelector('#data .md-vtable .md-vlist__row');
         if (!row) return false;
@@ -388,6 +415,49 @@ async function main() {
         5000,
       );
       check(prefix + 'a scroll to the end shows the last row', lastShown, JSON.stringify(await evaluate(virtualScript)));
+
+      const afterScroll = await evaluate(virtualScript);
+      check(
+        prefix + 'virtual table keeps a small row window after a scroll',
+        !!afterScroll && afterScroll.rowNodes > 0 && afterScroll.rowNodes < 40,
+        JSON.stringify(afterScroll),
+      );
+
+      const listBefore = await evaluate(listScript);
+      if (listBefore) {
+        check(
+          prefix + 'virtual list keeps only a window of rows in the page',
+          listBefore.rowNodes > 0
+            && listBefore.rowNodes < 40
+            && listBefore.first === 'Row 1 of 200'
+            && listBefore.scrollHeight > listBefore.clientHeight,
+          JSON.stringify(listBefore),
+        );
+
+        const listScrolled = await evaluate(`(() => {
+          const list = document.querySelector('#data .md-vlist:not(.md-vtable)');
+          if (!list) return false;
+          list.scrollTop = list.scrollHeight;
+          return true;
+        })()`);
+        const listLastShown = listScrolled && await waitUntil(
+          evaluate,
+          `(() => {
+            const list = document.querySelector('#data .md-vlist:not(.md-vtable)');
+            if (!list) return false;
+            return Array.from(list.querySelectorAll('.md-vlist__row')).some((row) => {
+              if (!row.textContent.includes('Row 200 of 200')) return false;
+              return row.getBoundingClientRect().height > 0;
+            });
+          })()`,
+          5000,
+        );
+        check(
+          prefix + 'a scroll to the end shows the last list row',
+          listLastShown,
+          JSON.stringify(await evaluate(listScript)),
+        );
+      }
 
       server.kill();
       server = null;

@@ -1630,9 +1630,9 @@ Members: `Root`, `Header`, `Body` (the `VirtualList`), `RowCount`. Each cell is 
 span in a grid row with the same number of columns as the headings.
 
 A `.razor` page uses `<VirtualTable Headers="..." RowCount="500" Values="Cells" />`
-with `Height`, `RowHeight` and `OnRowClick`. The `.razor` control draws every row
-in its scroll box and lets `content-visibility` skip the rows off the screen; the
-C# control makes each row as it comes into view.
+with `Height`, `RowHeight` and `OnRowClick`. Both controls make the rows near the
+viewport and take the far rows off the page, so a table of a thousand rows holds
+about the rows on screen.
 
 ### VirtualList
 
@@ -1654,13 +1654,13 @@ page.Add(list.Root);
 Members: `Count`, `Items`, `Root`. Without `renderItem` each row shows
 "Row 1", "Row 2" and so on.
 
-`rowHeight` is the guess for a row that has not been on the page yet. The page
-measures each row it makes and keeps the top of every row from those heights, so
-a row keeps its own height and a tall row pushes the rows below it down. The
-heights settle as the user looks at the list. The `.razor` control keeps the rows
-its markup draws, so a `.razor` page that needs ten thousand rows builds them all;
-a C# page that needs that many uses `VirtualList` and pays only for the rows in
-view.
+`rowHeight` is the guess for a row that has not been on the page yet. The C#
+control measures each row it makes and keeps the top of every row from those
+heights, so a row keeps its own height and a tall row pushes the rows below it
+down. The heights settle as the user looks at the list. The `.razor` control uses
+`Count`, `Height`, `RowHeight` and `ItemTemplate`: it builds only the rows near
+the scroll position, and `RowHeight` is the height of a row that is not in the
+page yet. A scroll moves the window and builds the rows that come into view.
 
 ### Carousel
 

@@ -447,6 +447,15 @@ public static class Dom
 
     public static void ScrollToTop() => DomBackend.ScrollTop();
 
+    /// <summary>The scroll offset of an element, in pixels.</summary>
+    public static int ScrollTopOf(object element) => DomBackend.ScrollTopOf(element);
+
+    /// <summary>The visible height of an element, in pixels.</summary>
+    public static int ClientHeightOf(object element) => DomBackend.ClientHeightOf(element);
+
+    /// <summary>The scrollable height of an element, in pixels.</summary>
+    public static int ScrollHeightOf(object element) => DomBackend.ScrollHeightOf(element);
+
     /// <summary>The hash part of the page URL, such as "#control-table", or empty.</summary>
     public static string CurrentHash() => DomBackend.Hash();
 

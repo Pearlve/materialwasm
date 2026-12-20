@@ -490,6 +490,12 @@ internal static unsafe class DomBackend
 
     public static void ScrollIntoView(object element) => DomScrollIntoView(H(element));
 
+    public static int ScrollTopOf(object element) => DomScrollTopOf(H(element));
+
+    public static int ClientHeightOf(object element) => DomClientHeightOf(H(element));
+
+    public static int ScrollHeightOf(object element) => DomScrollHeightOf(H(element));
+
     public static void SetTheme(string theme)
     {
         var a = Utf8(theme);
@@ -715,6 +721,9 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_focus")] private static extern void DomFocus(int element);
     [DllImport(Library, EntryPoint = "dom_scrollToId")] private static extern void DomScrollToId(byte* id);
     [DllImport(Library, EntryPoint = "dom_scrollIntoView")] private static extern void DomScrollIntoView(int element);
+    [DllImport(Library, EntryPoint = "dom_scrollTopOf")] private static extern int DomScrollTopOf(int element);
+    [DllImport(Library, EntryPoint = "dom_clientHeightOf")] private static extern int DomClientHeightOf(int element);
+    [DllImport(Library, EntryPoint = "dom_scrollHeightOf")] private static extern int DomScrollHeightOf(int element);
     [DllImport(Library, EntryPoint = "dom_setTheme")] private static extern void DomSetTheme(byte* theme);
     [DllImport(Library, EntryPoint = "dom_setAccent")] private static extern void DomSetAccent(byte* accent);
     [DllImport(Library, EntryPoint = "dom_setControlSize")] private static extern void DomSetControlSize(byte* size);

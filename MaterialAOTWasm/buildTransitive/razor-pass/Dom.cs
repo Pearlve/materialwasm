@@ -99,6 +99,12 @@ public static class Dom
     {
     }
 
+    public static int ScrollTopOf(object element) => 0;
+
+    public static int ClientHeightOf(object element) => 0;
+
+    public static int ScrollHeightOf(object element) => 0;
+
     public static string CurrentHash() => string.Empty;
 
     public static string CurrentPath() => string.Empty;

@@ -455,6 +455,12 @@ internal static class DomBackend
 
     internal static void ScrollIntoView(object element) { }
 
+    internal static int ScrollTopOf(object element) => 0;
+
+    internal static int ClientHeightOf(object element) => 0;
+
+    internal static int ScrollHeightOf(object element) => 0;
+
     internal static void SetDialog(object dialog, bool open) { }
 
     internal static void ShowSnackbar(object element, int milliseconds) { }

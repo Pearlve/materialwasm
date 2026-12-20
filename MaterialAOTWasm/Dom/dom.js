@@ -1442,6 +1442,28 @@ mergeInto(LibraryManager.library, {
     if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
   },
 
+  // The scroll offset of an element, in pixels, so a control that shows only
+  // the rows in view knows where the user is.
+  dom_scrollTopOf__deps: ["$domGet"],
+  dom_scrollTopOf: function (handle) {
+    var element = domGet(handle);
+    return element ? Math.round(element.scrollTop || 0) : 0;
+  },
+
+  // The visible height of an element, in pixels.
+  dom_clientHeightOf__deps: ["$domGet"],
+  dom_clientHeightOf: function (handle) {
+    var element = domGet(handle);
+    return element ? Math.round(element.clientHeight || 0) : 0;
+  },
+
+  // The full scrollable height of an element, in pixels.
+  dom_scrollHeightOf__deps: ["$domGet"],
+  dom_scrollHeightOf: function (handle) {
+    var element = domGet(handle);
+    return element ? Math.round(element.scrollHeight || 0) : 0;
+  },
+
   dom_scrollTop: function () {
     window.scrollTo({ top: 0, behavior: "smooth" });
   },

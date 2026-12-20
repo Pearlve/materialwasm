@@ -1,10 +1,11 @@
 @* A Material 3 virtual list, as markup you own. The behavior stays in the package. *@
-<div class="md-vlist@(MaterialControl.SizeCss(Size))" style="@Style" role="list" @attributes="Attributes">
-    <div class="md-vlist__items">
-        @for (var i = 0; i < Count; i++)
+@* Only the rows near the scroll position are in the page; padding stands in for the rest. *@
+<div class="md-vlist@(MaterialControl.SizeCss(Size))" style="@Style" role="list" @ref="_box" @onscroll="Scrolled" @attributes="Attributes">
+    <div class="md-vlist__items" style="@ItemsStyle">
+        @for (var i = First; i < Last; i++)
         {
             var index = i;
-            <div class="md-vlist__row" role="listitem" style="@RowStyle">
+            <div class="md-vlist__row" role="listitem" aria-posinset="@((index + 1).ToString())" aria-setsize="@Total.ToString()" style="@RowStyle">
                 @if (ItemTemplate is not null)
                 {
                     @ItemTemplate(index)
@@ -19,6 +20,15 @@
 </div>
 
 @code {
+    // Rows above and below the view that stay in the page, so a fast scroll
+    // shows content at once.
+    private const int Keep = 4;
+
+    private double _scrollTop;
+    private double _viewportHeight;
+    private bool _atBottom;
+    private ElementReference _box;
+
     /// <summary>The number of rows.</summary>
     [Parameter] public int Count { get; set; }
 
@@ -38,7 +48,64 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private int Total => Count < 0 ? 0 : Count;
+
+    private double RowPx => RowHeight > 0 ? RowHeight : 44;
+
+    // The height of the view before the first scroll, when no event has told it yet.
+    private double ViewHeight => _viewportHeight > 0 ? _viewportHeight : 320;
+
+    private int First
+    {
+        get
+        {
+            if (Total == 0) return 0;
+            if (_atBottom)
+            {
+                var fromEnd = Total - RowsInView;
+                return fromEnd < 0 ? 0 : fromEnd;
+            }
+
+            var start = (int)(_scrollTop / RowPx) - Keep;
+            if (start < 0) start = 0;
+            if (start >= Total) start = Total - 1;
+            return start;
+        }
+    }
+
+    private int Last
+    {
+        get
+        {
+            if (Total == 0) return 0;
+            if (_atBottom) return Total;
+
+            var stop = (int)Math.Ceiling((_scrollTop + ViewHeight) / RowPx) + Keep;
+            if (stop <= First) stop = First + 1;
+            if (stop > Total) stop = Total;
+            return stop;
+        }
+    }
+
+    private int RowsInView => (int)Math.Ceiling(ViewHeight / RowPx) + Keep * 2;
+
     private string Style => "height: " + Height;
 
-    private string RowStyle => "contain-intrinsic-size: auto " + ((long)RowHeight).ToString() + "px";
+    private string ItemsStyle =>
+        "padding-top: " + ((long)(First * RowPx)).ToString() + "px; padding-bottom: "
+        + ((long)((Total - Last) * RowPx)).ToString() + "px";
+
+    private string RowStyle => "contain-intrinsic-size: auto " + ((long)RowPx).ToString() + "px";
+
+    private void Scrolled(EventArgs args)
+    {
+        var box = _box.Node();
+        if (box is null) return;
+
+        var top = Dom.ScrollTopOf(box.Handle);
+        var height = Dom.ClientHeightOf(box.Handle);
+        _scrollTop = top;
+        if (height > 0) _viewportHeight = height;
+        _atBottom = height > 0 && top + height >= Dom.ScrollHeightOf(box.Handle) - 1;
+    }
 }

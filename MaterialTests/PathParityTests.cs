@@ -73,7 +73,9 @@ public sealed class PathParityTests
     /// The events that the .razor path listens for and the C# path does not. The
     /// .razor FileField takes a file that lands on it, where the C# FileField
     /// reads the input only. The fields of the .razor path also read a key up,
-    /// where the C# fields use a key down.
+    /// where the C# fields use a key down. The .razor virtual list and table
+    /// listen for a scroll to move their row window; the C# virtual list windows
+    /// rows with its own listener in dom.js.
     /// </summary>
     private static readonly string[] RazorEventsOnly =
     {
@@ -81,6 +83,7 @@ public sealed class PathParityTests
         "dragleave",
         "drop",
         "keyup",
+        "scroll",
     };
 
     [Fact]

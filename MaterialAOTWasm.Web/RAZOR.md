@@ -437,8 +437,11 @@ no dead listener behind.
   them, and `RowCount` counts every row, children included.
 - `VirtualTable`: `Headers`, `RowCount` and `Values`, a function that gives the
   cells of one row from its number. `Height` and `RowHeight` set the scroll box
-  and the row guess, and `OnRowClick` reports the row number. With no `Values`,
-  each row shows `Row N`.
+  and the row guess, and `OnRowClick` reports the row number. Only the rows near
+  the scroll position are in the page. With no `Values`, each row shows `Row N`.
+- `VirtualList`: `Count`, `Height`, `RowHeight` and `ItemTemplate`. Only the rows
+  near the scroll position are in the page; a scroll builds the rows that come
+  into view.
 - `DataGrid`: `SavedViews`, `SaveView`, `ApplyView` and `DeleteView` save and
   restore the filter, the row count and the page, and `ResizableColumns` adds a
   drag handle to each heading.
