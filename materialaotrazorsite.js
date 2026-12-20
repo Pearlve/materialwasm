@@ -3566,6 +3566,15 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       }, ms);
     }
 
+  function domGet(handle) {
+      var slot = domState.elementSlots[handle];
+      return slot === undefined ? null : (domState.elements[slot] || null);
+    }
+  function _dom_clientHeightOf(handle) {
+      var element = domGet(handle);
+      return element ? Math.round(element.clientHeight || 0) : 0;
+    }
+
   function _dom_copyText(textPtr) {
       var text = UTF8ToString(textPtr);
       var area = document.createElement("textarea");
@@ -3590,10 +3599,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return ok ? 1 : 0;
     }
 
-  function domGet(handle) {
-      var slot = domState.elementSlots[handle];
-      return slot === undefined ? null : (domState.elements[slot] || null);
-    }
   
   var domState = {
   elements:[null],
@@ -3960,8 +3965,18 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element) element.removeAttribute(UTF8ToString(namePtr));
     }
 
+  function _dom_scrollHeightOf(handle) {
+      var element = domGet(handle);
+      return element ? Math.round(element.scrollHeight || 0) : 0;
+    }
+
   function _dom_scrollTop() {
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+  function _dom_scrollTopOf(handle) {
+      var element = domGet(handle);
+      return element ? Math.round(element.scrollTop || 0) : 0;
     }
 
   function _dom_setAccent(accentPtr) {
@@ -6006,6 +6021,8 @@ var wasmImports = {
   /** @export */
   dom_after: _dom_after,
   /** @export */
+  dom_clientHeightOf: _dom_clientHeightOf,
+  /** @export */
   dom_copyText: _dom_copyText,
   /** @export */
   dom_create: _dom_create,
@@ -6050,7 +6067,11 @@ var wasmImports = {
   /** @export */
   dom_removeAttr: _dom_removeAttr,
   /** @export */
+  dom_scrollHeightOf: _dom_scrollHeightOf,
+  /** @export */
   dom_scrollTop: _dom_scrollTop,
+  /** @export */
+  dom_scrollTopOf: _dom_scrollTopOf,
   /** @export */
   dom_setAccent: _dom_setAccent,
   /** @export */
@@ -6103,8 +6124,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1360559;
-var ___stop_em_js = Module['___stop_em_js'] = 1363578;
+var ___start_em_js = Module['___start_em_js'] = 1360783;
+var ___stop_em_js = Module['___stop_em_js'] = 1363802;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
