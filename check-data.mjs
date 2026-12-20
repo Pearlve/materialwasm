@@ -6,9 +6,9 @@
 // - a row click reports the selected row
 // - the virtual table shows its headings and first row, keeps only a window of
 //   rows in the page, reports the clicked row and reaches its last row after a
-//   scroll to the end
+//   scroll to the end, even when rows are taller than RowHeight
 // - the virtual list keeps only a window of rows in the page and reaches its
-//   last row after a scroll to the end
+//   last row after a scroll to the end, even when rows are taller than RowHeight
 //
 //   node check-data.mjs
 //   node check-data.mjs --chrome <path>
@@ -399,17 +399,23 @@ async function main() {
         table.scrollTop = table.scrollHeight;
         return true;
       })()`);
+      // The Razor table measures tall rows, so the last row must sit inside the
+      // table box. The C# table is checked for the row alone.
+      const insideBox = site.name === 'Razor'
+        ? 'r.top >= box.top - 1 && r.bottom <= box.bottom + 1'
+        : 'true';
       const lastShown = scrolled && await waitUntil(
         evaluate,
         `(() => {
           const table = document.querySelector('#data .md-vtable');
           if (!table) return false;
           const rows = Array.from(table.querySelectorAll('.md-vlist__row'));
+          const box = table.getBoundingClientRect();
           return rows.some((row) => {
             if (!row.textContent.includes('api-500')) return false;
             const text = Array.from(row.querySelectorAll('.md-vtable__cell')).map((el) => el.textContent.trim()).join('|');
             const r = row.getBoundingClientRect();
-            return r.height > 0 && text.startsWith('api-500|');
+            return r.height > 0 && ${insideBox} && text.startsWith('api-500|');
           });
         })()`,
         5000,
@@ -434,20 +440,43 @@ async function main() {
           JSON.stringify(listBefore),
         );
 
+        // Scroll the page to the list, stop in the middle, then go to the end.
+        // The rows are on screen for the whole move, as they are for a user.
         const listScrolled = await evaluate(`(() => {
           const list = document.querySelector('#data .md-vlist:not(.md-vtable)');
           if (!list) return false;
-          list.scrollTop = list.scrollHeight;
+          list.scrollIntoView({ block: 'center' });
+          list.scrollTop = Math.floor(list.scrollHeight / 2);
           return true;
         })()`);
-        const listLastShown = listScrolled && await waitUntil(
+        const listMid = listScrolled && await waitUntil(
           evaluate,
           `(() => {
             const list = document.querySelector('#data .md-vlist:not(.md-vtable)');
             if (!list) return false;
             return Array.from(list.querySelectorAll('.md-vlist__row')).some((row) => {
+              const pos = Number(row.getAttribute('aria-posinset') || '0');
+              return pos > 50 && pos < 150;
+            });
+          })()`,
+          5000,
+        );
+        const listEnded = listMid && await evaluate(`(() => {
+          const list = document.querySelector('#data .md-vlist:not(.md-vtable)');
+          if (!list) return false;
+          list.scrollTop = list.scrollHeight;
+          return true;
+        })()`);
+        const listLastShown = listEnded && await waitUntil(
+          evaluate,
+          `(() => {
+            const list = document.querySelector('#data .md-vlist:not(.md-vtable)');
+            if (!list) return false;
+            const box = list.getBoundingClientRect();
+            return Array.from(list.querySelectorAll('.md-vlist__row')).some((row) => {
               if (!row.textContent.includes('Row 200 of 200')) return false;
-              return row.getBoundingClientRect().height > 0;
+              const r = row.getBoundingClientRect();
+              return r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
             });
           })()`,
           5000,

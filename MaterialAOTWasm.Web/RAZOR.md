@@ -436,12 +436,17 @@ no dead listener behind.
   `Open`. Collapsed children keep the `hidden` attribute, as the C# table keeps
   them, and `RowCount` counts every row, children included.
 - `VirtualTable`: `Headers`, `RowCount` and `Values`, a function that gives the
-  cells of one row from its number. `Height` and `RowHeight` set the scroll box
-  and the row guess, and `OnRowClick` reports the row number. Only the rows near
-  the scroll position are in the page. With no `Values`, each row shows `Row N`.
+  cells of one row from its number. `Height` sets the scroll box, `RowHeight` is
+  the starting height guess for rows that have not been shown yet, and
+  `OnRowClick` reports the row number. Only the rows near the scroll position
+  are in the page. A row taller than `RowHeight` keeps its real height, so
+  wrapped text stays visible and the last row is still reachable. With no
+  `Values`, each row shows `Row N`.
 - `VirtualList`: `Count`, `Height`, `RowHeight` and `ItemTemplate`. Only the rows
   near the scroll position are in the page; a scroll builds the rows that come
-  into view.
+  into view. A row taller than `RowHeight`, such as one with wrapped text or a
+  tall template, keeps its real height, so the padding and the last row stay
+  correct.
 - `DataGrid`: `SavedViews`, `SaveView`, `ApplyView` and `DeleteView` save and
   restore the filter, the row count and the page, and `ResizableColumns` adds a
   drag handle to each heading.

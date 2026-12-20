@@ -105,6 +105,12 @@ public static class Dom
 
     public static int ScrollHeightOf(object element) => 0;
 
+    public static void ScrollToEnd(object element)
+    {
+    }
+
+    public static int[] ChildHeights(object element) => Array.Empty<int>();
+
     public static string CurrentHash() => string.Empty;
 
     public static string CurrentPath() => string.Empty;

@@ -1,7 +1,7 @@
 @* A Material 3 virtual list, as markup you own. The behavior stays in the package. *@
 @* Only the rows near the scroll position are in the page; padding stands in for the rest. *@
 <div class="md-vlist@(MaterialControl.SizeCss(Size))" style="@Style" role="list" @ref="_box" @onscroll="Scrolled" @attributes="Attributes">
-    <div class="md-vlist__items" style="@ItemsStyle">
+    <div class="md-vlist__items" style="@ItemsStyle" @ref="_items">
         @for (var i = First; i < Last; i++)
         {
             var index = i;
@@ -28,6 +28,24 @@
     private double _viewportHeight;
     private bool _atBottom;
     private ElementReference _box;
+    private ElementReference _items;
+
+    // The height of each row that has been on the page. A row that has not been
+    // on the page yet counts with RowHeight, so a wrapped or tall row moves the
+    // rows below it as soon as it shows.
+    private double[] _heights = Array.Empty<double>();
+
+    // The top of each row, from the heights that are known, and the top just
+    // past the last row. Made again after a measurement or a scroll.
+    private double[] _offsets = new double[1];
+    private double _totalHeight;
+    private int _first;
+    private int _last;
+    private bool _windowSet;
+
+    // The RowHeight that the offsets and the window were built with, so a new
+    // RowHeight builds them again with the new guess.
+    private double _layoutRowHeight;
 
     /// <summary>The number of rows.</summary>
     [Parameter] public int Count { get; set; }
@@ -38,7 +56,7 @@
     /// <summary>The height of the list, as a CSS length.</summary>
     [Parameter] public string Height { get; set; } = "360px";
 
-    /// <summary>How tall one row is, in pixels.</summary>
+    /// <summary>The height of one row, in pixels. A taller row is measured and keeps its real height.</summary>
     [Parameter] public double RowHeight { get; set; } = 44;
 
     /// <summary>One row of your own markup per item, with the row number.</summary>
@@ -59,17 +77,8 @@
     {
         get
         {
-            if (Total == 0) return 0;
-            if (_atBottom)
-            {
-                var fromEnd = Total - RowsInView;
-                return fromEnd < 0 ? 0 : fromEnd;
-            }
-
-            var start = (int)(_scrollTop / RowPx) - Keep;
-            if (start < 0) start = 0;
-            if (start >= Total) start = Total - 1;
-            return start;
+            Layout();
+            return _first;
         }
     }
 
@@ -77,35 +86,167 @@
     {
         get
         {
-            if (Total == 0) return 0;
-            if (_atBottom) return Total;
-
-            var stop = (int)Math.Ceiling((_scrollTop + ViewHeight) / RowPx) + Keep;
-            if (stop <= First) stop = First + 1;
-            if (stop > Total) stop = Total;
-            return stop;
+            Layout();
+            return _last;
         }
     }
 
-    private int RowsInView => (int)Math.Ceiling(ViewHeight / RowPx) + Keep * 2;
-
     private string Style => "height: " + Height;
 
-    private string ItemsStyle =>
-        "padding-top: " + ((long)(First * RowPx)).ToString() + "px; padding-bottom: "
-        + ((long)((Total - Last) * RowPx)).ToString() + "px";
+    private string ItemsStyle
+    {
+        get
+        {
+            Layout();
+            return "padding-top: " + ((long)_offsets[_first]).ToString() + "px; padding-bottom: "
+                + ((long)(_totalHeight - _offsets[_last])).ToString() + "px";
+        }
+    }
 
-    private string RowStyle => "contain-intrinsic-size: auto " + ((long)RowPx).ToString() + "px";
+    // The rendered rows lay out in full, so the measure reads their real height
+    // and not the guess in contain-intrinsic-size.
+    private string RowStyle => "content-visibility: visible; contain-intrinsic-size: auto " + ((long)RowPx).ToString() + "px";
+
+    // Builds the row offsets and the window of rows from the heights that are
+    // known. The window is made again only when a value it reads changes.
+    private void Layout()
+    {
+        if (_windowSet && _heights.Length == Total) return;
+
+        if (_heights.Length != Total) Array.Resize(ref _heights, Total);
+        if (_offsets.Length != Total + 1) _offsets = new double[Total + 1];
+
+        var y = 0.0;
+        for (var i = 0; i < Total; i++)
+        {
+            _offsets[i] = y;
+            var height = _heights[i];
+            y += height > 0 ? height : RowPx;
+        }
+
+        _offsets[Total] = y;
+        _totalHeight = y;
+
+        if (Total == 0)
+        {
+            _first = 0;
+            _last = 0;
+        }
+        else if (_atBottom)
+        {
+            // The last rows fill the view, so the end of the list stays in view
+            // when a measured row is taller than its guess.
+            var fromEnd = RowAt(_totalHeight - ViewHeight) - Keep;
+            _first = fromEnd < 0 ? 0 : fromEnd;
+            _last = Total;
+        }
+        else
+        {
+            var fromStart = RowAt(_scrollTop) - Keep;
+            if (fromStart < 0) fromStart = 0;
+            if (fromStart >= Total) fromStart = Total - 1;
+            _first = fromStart;
+
+            var stop = RowAt(_scrollTop + ViewHeight) + 1 + Keep;
+            if (stop <= _first) stop = _first + 1;
+            if (stop > Total) stop = Total;
+            _last = stop;
+        }
+
+        _windowSet = true;
+    }
+
+    // The row that holds this point of the list.
+    private int RowAt(double y)
+    {
+        var lo = 0;
+        var hi = Total - 1;
+        var found = 0;
+        while (lo <= hi)
+        {
+            var mid = (lo + hi) >> 1;
+            if (_offsets[mid] <= y) { found = mid; lo = mid + 1; }
+            else hi = mid - 1;
+        }
+        return found;
+    }
+
+    protected override void OnParametersSet()
+    {
+        var rowPx = RowPx;
+        if (_layoutRowHeight == rowPx) return;
+        _layoutRowHeight = rowPx;
+        _windowSet = false;
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        var box = _box.Node();
+        if (box is null) return;
+
+        var changed = false;
+        var height = Dom.ClientHeightOf(box.Handle);
+        if (height > 0 && height != _viewportHeight)
+        {
+            _viewportHeight = height;
+            changed = true;
+        }
+
+        if (MeasureRows()) changed = true;
+        if (changed)
+        {
+            _windowSet = false;
+            StateHasChanged();
+            return;
+        }
+
+        // A tall row makes the list longer, so the scroll offset must move to
+        // the new end to keep the last row in view.
+        if (_atBottom) Dom.ScrollToEnd(box.Handle);
+    }
+
+    // Reads the height of each row on the page and keeps it for the row number.
+    private bool MeasureRows()
+    {
+        var items = _items.Node();
+        if (items is null) return false;
+
+        Layout();
+        var first = _first;
+        var last = _last;
+        var heights = Dom.ChildHeights(items.Handle);
+        var count = heights.Length;
+        if (count > last - first) count = last - first;
+
+        var changed = false;
+        for (var i = 0; i < count; i++)
+        {
+            var row = first + i;
+            if (row < 0 || row >= Total || row >= _heights.Length) continue;
+            var height = heights[i];
+            if (height <= 0) continue;
+            if (_heights[row] != height)
+            {
+                _heights[row] = height;
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
 
     private void Scrolled(EventArgs args)
     {
         var box = _box.Node();
         if (box is null) return;
 
+        MeasureRows();
+
         var top = Dom.ScrollTopOf(box.Handle);
         var height = Dom.ClientHeightOf(box.Handle);
         _scrollTop = top;
         if (height > 0) _viewportHeight = height;
         _atBottom = height > 0 && top + height >= Dom.ScrollHeightOf(box.Handle) - 1;
+        _windowSet = false;
     }
 }

@@ -1464,6 +1464,28 @@ mergeInto(LibraryManager.library, {
     return element ? Math.round(element.scrollHeight || 0) : 0;
   },
 
+  // Moves an element to its end, so a tall row does not hide the last one.
+  dom_scrollToEnd__deps: ["$domGet"],
+  dom_scrollToEnd: function (handle) {
+    var element = domGet(handle);
+    if (element) element.scrollTop = element.scrollHeight;
+  },
+
+  // The height of each child element, rounded up, one per line, so a list or
+  // table knows the real height of the rows on the page. The box is read once
+  // first, so the browser lays out every row before the measure.
+  dom_childHeights__deps: ["$domGet", "$domWrite"],
+  dom_childHeights: function (handle) {
+    var element = domGet(handle);
+    if (!element || !element.children) return domWrite("");
+    element.getBoundingClientRect();
+    var heights = [];
+    for (var i = 0; i < element.children.length; i++) {
+      heights.push(Math.ceil(element.children[i].getBoundingClientRect().height));
+    }
+    return domWrite(heights.join("\n"));
+  },
+
   dom_scrollTop: function () {
     window.scrollTo({ top: 0, behavior: "smooth" });
   },

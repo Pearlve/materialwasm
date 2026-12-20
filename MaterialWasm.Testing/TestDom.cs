@@ -461,6 +461,10 @@ internal static class DomBackend
 
     internal static int ScrollHeightOf(object element) => 0;
 
+    internal static void ScrollToEnd(object element) { }
+
+    internal static int[] ChildHeights(object element) => Array.Empty<int>();
+
     internal static void SetDialog(object dialog, bool open) { }
 
     internal static void ShowSnackbar(object element, int milliseconds) { }

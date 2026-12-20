@@ -83,7 +83,7 @@
     <p class="site-note" data-tree-note="true">@_treeNote</p>
 
     <h3>Virtual table</h3>
-    <VirtualTable Headers="VirtualHeaders" RowCount="500" Values="@VirtualCells" Height="220px" RowHeight="40" OnRowClick="VirtualRowPicked" />
+    <VirtualTable Headers="VirtualHeaders" RowCount="500" Values="@VirtualCells" Height="220px" RowHeight="24" OnRowClick="VirtualRowPicked" />
     <p class="site-note" data-virtual-note="true">@_virtualNote</p>
 
     <h3>Chart</h3>
@@ -136,6 +136,10 @@
     <VirtualList Count="200" Height="240px" RowHeight="44">
         <ItemTemplate Context="index">
             <span class="md-vlist__text">@("Row " + (index + 1).ToString() + " of 200")</span>
+            @if ((index + 1) % 5 == 0)
+            {
+                <div class="md-vlist__text" style="font-size:0.75rem">A wrapped note makes this row taller than RowHeight.</div>
+            }
         </ItemTemplate>
     </VirtualList>
 

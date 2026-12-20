@@ -496,6 +496,20 @@ internal static unsafe class DomBackend
 
     public static int ScrollHeightOf(object element) => DomScrollHeightOf(H(element));
 
+    public static void ScrollToEnd(object element) => DomScrollToEnd(H(element));
+
+    public static int[] ChildHeights(object element)
+    {
+        var handle = H(element);
+        var text = Resolve(Read(DomChildHeights(handle)), DomNeeded(), () => Read(DomChildHeights(handle)));
+        if (text.Length == 0) return Array.Empty<int>();
+
+        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var heights = new int[lines.Length];
+        for (var i = 0; i < lines.Length; i++) int.TryParse(lines[i], out heights[i]);
+        return heights;
+    }
+
     public static void SetTheme(string theme)
     {
         var a = Utf8(theme);
@@ -724,6 +738,8 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_scrollTopOf")] private static extern int DomScrollTopOf(int element);
     [DllImport(Library, EntryPoint = "dom_clientHeightOf")] private static extern int DomClientHeightOf(int element);
     [DllImport(Library, EntryPoint = "dom_scrollHeightOf")] private static extern int DomScrollHeightOf(int element);
+    [DllImport(Library, EntryPoint = "dom_scrollToEnd")] private static extern void DomScrollToEnd(int element);
+    [DllImport(Library, EntryPoint = "dom_childHeights")] private static extern byte* DomChildHeights(int element);
     [DllImport(Library, EntryPoint = "dom_setTheme")] private static extern void DomSetTheme(byte* theme);
     [DllImport(Library, EntryPoint = "dom_setAccent")] private static extern void DomSetAccent(byte* accent);
     [DllImport(Library, EntryPoint = "dom_setControlSize")] private static extern void DomSetControlSize(byte* size);

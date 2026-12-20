@@ -456,6 +456,12 @@ public static class Dom
     /// <summary>The scrollable height of an element, in pixels.</summary>
     public static int ScrollHeightOf(object element) => DomBackend.ScrollHeightOf(element);
 
+    /// <summary>Scrolls an element to its end.</summary>
+    public static void ScrollToEnd(object element) => DomBackend.ScrollToEnd(element);
+
+    /// <summary>The height of each child element, in pixels, rounded up.</summary>
+    public static int[] ChildHeights(object element) => DomBackend.ChildHeights(element);
+
     /// <summary>The hash part of the page URL, such as "#control-table", or empty.</summary>
     public static string CurrentHash() => DomBackend.Hash();
 
