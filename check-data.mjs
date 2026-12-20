@@ -1,0 +1,447 @@
+// Checks the tree table and virtual table demos on both built demo sites in a
+// browser. It opens the data page of each site and checks that:
+// - the tree table shows its headings and rows, with the collapsed child rows
+//   hidden
+// - a chevron opens and closes the child rows and updates aria-expanded
+// - a row click reports the selected row
+// - the virtual table shows its headings and first row, reports the clicked row
+//   and reaches its last row after a scroll to the end
+//
+//   node check-data.mjs
+//   node check-data.mjs --chrome <path>
+//
+// It needs Node 22 or later, for `fetch` and `WebSocket`, and a browser of its
+// own: Chromium, Chrome or Edge. It speaks to that browser over the DevTools
+// protocol, so no package is installed. It serves the repository folder with
+// serve.js and opens the built pages:
+//   MaterialAotRazorSite/out/ and MaterialAOTSite/out/
+// Build both sites first: bash MaterialAotRazorSite/build.sh and
+// bash MaterialAOTSite/build.sh.
+
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repo = dirname(fileURLToPath(import.meta.url));
+const serveScript = resolve(repo, 'MaterialAOTWasm', 'buildTransitive', 'serve.js');
+const sites = [
+  { name: 'Razor', page: 'MaterialAotRazorSite/out', port: 8151 },
+  { name: 'C#', page: 'MaterialAOTSite/out', port: 8152 },
+];
+
+function flag(name, fallback) {
+  const index = process.argv.indexOf('--' + name);
+  return index > 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+}
+
+function pause(ms) {
+  return new Promise((done) => setTimeout(done, ms));
+}
+
+const checks = [];
+function check(name, ok, detail) {
+  checks.push({ name, ok, detail });
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
+}
+
+function findBrowser() {
+  const names = [
+    process.env.CHROME,
+    flag('chrome', null),
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+
+  for (const name of names) if (name && existsSync(name)) return name;
+  return null;
+}
+
+async function waitForFile(file, timeout) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    if (existsSync(file)) {
+      try {
+        const text = readFileSync(file, 'utf8');
+        if (/^\d+/.test(text)) return text;
+      } catch {
+        // Windows can hold the file while the browser is still writing it.
+      }
+    }
+    await pause(100);
+  }
+  return null;
+}
+
+async function waitUntil(evaluate, expression, timeout) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    try {
+      if (await evaluate(expression)) return true;
+    } catch {
+      // The page can replace its execution context while it loads.
+    }
+    await pause(150);
+  }
+  return false;
+}
+
+// The path prefix of the built page, from its <base href>, such as /materialwasm/.
+function basePathOf(site) {
+  const html = readFileSync(join(repo, site.page, 'index.html'), 'utf8');
+  const match = html.match(/<base\s+href="([^"]*)"/i);
+  let base = match ? match[1] : '/';
+  if (!base.startsWith('/')) base = '/' + base;
+  if (!base.endsWith('/')) base += '/';
+  return base;
+}
+
+// Starts serve.js on a fixed port and reads the port the server picked.
+function startServer(root, port, base) {
+  return new Promise((started, failed) => {
+    const server = spawn(process.execPath, [serveScript, '--root', resolve(repo, root), '--port', String(port), '--base', base, '--no-open'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    let output = '';
+    let settled = false;
+    const finish = (error, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) failed(error);
+      else started(value);
+    };
+    const read = (chunk) => {
+      output += String(chunk);
+      const match = output.match(/open (http:\/\/127\.0\.0\.1:\d+)\//);
+      if (match) finish(null, { server, base: match[1] + '/' });
+    };
+    const timer = setTimeout(() => {
+      server.kill();
+      finish(new Error('serve.js did not start: ' + output.trim()));
+    }, 10000);
+
+    server.stdout.on('data', read);
+    server.stderr.on('data', read);
+    server.on('error', (error) => finish(error));
+    server.on('exit', (code) => finish(new Error('serve.js exited with code ' + code + ': ' + output.trim())));
+  });
+}
+
+// The state of the tree table in the data section, and the note or toast text.
+const treeScript = `(() => {
+  const data = document.querySelector('#data');
+  if (!data) return null;
+  const table = Array.from(data.querySelectorAll('table')).find((el) => el.querySelector('.md-table__expand'));
+  if (!table) return null;
+  const rows = Array.from(table.querySelectorAll('tbody tr'));
+  const findRow = (text) => rows.find((row) => ((row.children[0] && row.children[0].textContent) || '').includes(text));
+  const src = findRow('src');
+  const components = findRow('Components');
+  const button = findRow('Button.cs');
+  const toggle = components ? components.querySelector('.md-table__expand') : null;
+  const visible = (el) => !!el && !el.hasAttribute('hidden') && el.getBoundingClientRect().height > 0;
+  return {
+    headers: Array.from(table.querySelectorAll('thead th')).map((el) => el.textContent.trim()),
+    rows: rows.length,
+    srcVisible: visible(src),
+    componentsVisible: visible(components),
+    componentsOpen: toggle ? toggle.getAttribute('aria-expanded') : '',
+    buttonHidden: !!button && button.hasAttribute('hidden'),
+    buttonVisible: visible(button),
+  };
+})()`;
+
+// The state of the virtual table in the data section.
+const virtualScript = `(() => {
+  const data = document.querySelector('#data');
+  const table = data ? data.querySelector('.md-vtable') : null;
+  if (!table) return null;
+  const rows = Array.from(table.querySelectorAll('.md-vlist__row'));
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  return {
+    headers: Array.from(table.querySelectorAll('.md-vtable__head .md-vtable__cell')).map((el) => el.textContent.trim()),
+    first: first ? Array.from(first.querySelectorAll('.md-vtable__cell')).map((el) => el.textContent.trim()) : [],
+    lastText: last ? last.textContent.trim() : '',
+    scrollTop: table.scrollTop,
+    scrollHeight: table.scrollHeight,
+    clientHeight: table.clientHeight,
+  };
+})()`;
+
+// True when a visible note or toast in the page holds the expected text.
+function noticeScript(text) {
+  return `(() => {
+    const nodes = Array.from(document.querySelectorAll('.md-snackbar--open .md-snackbar__message, #data .site-note'));
+    return nodes.some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && el.textContent.includes(${JSON.stringify(text)});
+    });
+  })()`;
+}
+
+const treeOk = (state) => !!state
+  && state.headers.join('|') === 'Name|Kind|Size'
+  && state.rows === 6
+  && state.srcVisible === true
+  && state.componentsVisible === true
+  && state.componentsOpen === 'false'
+  && state.buttonHidden === true
+  && state.buttonVisible === false;
+
+async function main() {
+  for (const site of sites) {
+    if (!existsSync(join(repo, site.page, 'index.html'))) {
+      console.error('No page in ' + join(repo, site.page) + '. Build both sites first.');
+      process.exit(2);
+    }
+  }
+
+  const browserPath = findBrowser();
+  if (!browserPath) {
+    console.error('No Chrome, Chromium or Edge found. Pass one with --chrome <path>.');
+    process.exit(2);
+  }
+
+  const profile = mkdtempSync(join(tmpdir(), 'material-data-'));
+  let server = null;
+  let browser = null;
+  let socket = null;
+  let send = null;
+
+  try {
+    browser = spawn(browserPath, [
+      '--headless=new',
+      '--remote-debugging-port=0',
+      '--user-data-dir=' + profile,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--window-size=1280,900',
+      'about:blank',
+    ], { stdio: 'ignore' });
+
+    const active = await waitForFile(join(profile, 'DevToolsActivePort'), 20000);
+    if (!active) throw new Error('The browser did not start.');
+    const browserPort = Number(active.split('\n')[0].trim());
+
+    const pages = await (await fetch('http://127.0.0.1:' + browserPort + '/json/list')).json();
+    const tab = pages.find((entry) => entry.type === 'page');
+    if (!tab) throw new Error('The browser opened no page.');
+
+    socket = new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise((opened, failed) => {
+      socket.onopen = opened;
+      socket.onerror = () => failed(new Error('The browser refused the connection.'));
+    });
+
+    let next = 0;
+    const waiting = new Map();
+    socket.onmessage = (message) => {
+      const data = JSON.parse(message.data);
+      if (data.id && waiting.has(data.id)) {
+        const { done, fail } = waiting.get(data.id);
+        waiting.delete(data.id);
+        if (data.error) fail(new Error(data.error.message));
+        else done(data.result);
+      }
+    };
+
+    send = (method, params) =>
+      new Promise((done, fail) => {
+        const id = ++next;
+        waiting.set(id, { done, fail });
+        socket.send(JSON.stringify({ id, method, params: params || {} }));
+      });
+
+    const evaluate = async (expression) => {
+      const result = await send('Runtime.evaluate', {
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      });
+      if (result.exceptionDetails) {
+        throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+      }
+      return result.result.value;
+    };
+
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Network.enable');
+    await send('Network.setCacheDisabled', { cacheDisabled: true });
+
+    for (const site of sites) {
+      const basePath = basePathOf(site);
+      const started = await startServer(site.page, site.port, basePath);
+      server = started.server;
+      const base = started.base.replace(/\/$/, '') + basePath;
+      const prefix = site.name + ': ';
+
+      await send('Page.navigate', { url: base + 'data/' });
+      const ready = await waitUntil(
+        evaluate,
+        "!!document.querySelector('#data.md-doc-page--active .md-vtable .md-vlist__row')"
+          + " && !!document.querySelector('#data.md-doc-page--active .md-table__expand')",
+        30000,
+      );
+      check(prefix + 'data page shows the tree table and virtual table', ready);
+      if (!ready) {
+        server.kill();
+        server = null;
+        continue;
+      }
+
+      const initial = await evaluate(treeScript);
+      check(prefix + 'tree table starts with collapsed children hidden', treeOk(initial), JSON.stringify(initial));
+
+      const toggled = await evaluate(`(() => {
+        const table = Array.from(document.querySelectorAll('#data table')).find((el) => el.querySelector('.md-table__expand'));
+        if (!table) return false;
+        const row = Array.from(table.querySelectorAll('tbody tr'))
+          .find((el) => ((el.children[0] && el.children[0].textContent) || '').includes('Components'));
+        const button = row ? row.querySelector('.md-table__expand') : null;
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`);
+      const opened = toggled && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${treeScript};
+          return !!state && state.componentsOpen === 'true' && state.buttonHidden === false && state.buttonVisible === true;
+        })()`,
+        5000,
+      );
+      check(
+        prefix + 'a chevron opens the child rows and updates aria-expanded',
+        opened,
+        toggled ? JSON.stringify(await evaluate(treeScript)) : 'no chevron found',
+      );
+
+      const closed = await evaluate(`(() => {
+        const table = Array.from(document.querySelectorAll('#data table')).find((el) => el.querySelector('.md-table__expand'));
+        if (!table) return false;
+        const row = Array.from(table.querySelectorAll('tbody tr'))
+          .find((el) => ((el.children[0] && el.children[0].textContent) || '').includes('Components'));
+        const button = row ? row.querySelector('.md-table__expand') : null;
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`) && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${treeScript};
+          return !!state && state.componentsOpen === 'false' && state.buttonHidden === true && state.buttonVisible === false;
+        })()`,
+        5000,
+      );
+      check(prefix + 'a second click closes the child rows again', closed, JSON.stringify(await evaluate(treeScript)));
+
+      const picked = await evaluate(`(() => {
+        const table = Array.from(document.querySelectorAll('#data table')).find((el) => el.querySelector('.md-table__expand'));
+        if (!table) return false;
+        const row = Array.from(table.querySelectorAll('tbody tr'))
+          .find((el) => ((el.children[0] && el.children[0].textContent) || '').includes('src'));
+        const label = row ? row.querySelector('td > span') : null;
+        if (!label) return false;
+        label.click();
+        return true;
+      })()`) && await waitUntil(evaluate, noticeScript('Selected src.'), 5000);
+      check(prefix + 'a row click reports the selected row', picked);
+
+      const beforeScroll = await evaluate(virtualScript);
+      check(
+        prefix + 'virtual table shows its headings and first row',
+        !!beforeScroll
+          && beforeScroll.headers.join('|') === 'Name|Region|Status'
+          && beforeScroll.first.join('|') === 'api-1|eu-west-1|Restarting'
+          && beforeScroll.scrollHeight > beforeScroll.clientHeight,
+        JSON.stringify(beforeScroll),
+      );
+
+      const rowPicked = await evaluate(`(() => {
+        const row = document.querySelector('#data .md-vtable .md-vlist__row');
+        if (!row) return false;
+        row.click();
+        return true;
+      })()`) && await waitUntil(evaluate, noticeScript('Row 1.'), 5000);
+      check(prefix + 'a virtual row click reports the row number', rowPicked);
+
+      const scrolled = await evaluate(`(() => {
+        const table = document.querySelector('#data .md-vtable');
+        if (!table) return false;
+        table.scrollTop = table.scrollHeight;
+        return true;
+      })()`);
+      const lastShown = scrolled && await waitUntil(
+        evaluate,
+        `(() => {
+          const table = document.querySelector('#data .md-vtable');
+          if (!table) return false;
+          const rows = Array.from(table.querySelectorAll('.md-vlist__row'));
+          return rows.some((row) => {
+            if (!row.textContent.includes('api-500')) return false;
+            const text = Array.from(row.querySelectorAll('.md-vtable__cell')).map((el) => el.textContent.trim()).join('|');
+            const r = row.getBoundingClientRect();
+            return r.height > 0 && text.startsWith('api-500|');
+          });
+        })()`,
+        5000,
+      );
+      check(prefix + 'a scroll to the end shows the last row', lastShown, JSON.stringify(await evaluate(virtualScript)));
+
+      server.kill();
+      server = null;
+    }
+  } finally {
+    if (send) {
+      await Promise.race([send('Browser.close').catch(() => {}), pause(3000)]);
+      await pause(800);
+    }
+
+    if (socket) socket.close();
+
+    if (browser) {
+      await new Promise((done) => {
+        if (process.platform !== 'win32' || !browser.pid) {
+          browser.kill();
+          done();
+          return;
+        }
+        const killer = spawn('taskkill', ['/pid', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+        killer.on('exit', done);
+        killer.on('error', () => {
+          browser.kill();
+          done();
+        });
+      });
+    }
+
+    await pause(500);
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {
+      // Windows can hold the profile for a moment after the browser closes.
+    }
+
+    if (server) server.kill();
+  }
+
+  const failed = checks.filter((entry) => !entry.ok);
+  console.log('');
+  console.log(checks.length - failed.length + ' of ' + checks.length + ' checks passed.');
+  if (failed.length) process.exit(1);
+}
+
+await main();

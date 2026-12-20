@@ -148,8 +148,22 @@ public enum Accent { Violet, Blue, Green, Orange, Rose }
 MaterialTheme.Apply(ThemeMode.Dark, Accent.Green);
 MaterialTheme.SetMode(ThemeMode.Light);      // keeps the accent
 MaterialTheme.SetAccent(Accent.Rose);        // keeps the mode
+MaterialTheme.SetDensity(ThemeDensity.Compact);
+MaterialTheme.SetShape(ThemeShape.Large);
+MaterialTheme.SetDirection(TextDirection.Rtl);
+MaterialTheme.ApplySeed("#006c4c");           // returns false for other text
+MaterialTheme.ClearSeed();                   // back to the accent palette
 MaterialTheme.Changed += () => Aot.Log("theme changed");
 ```
+
+`ApplySeed` takes a `#rgb` or `#rrggbb` seed colour for the accent. `SeedColor`
+is the current seed in lowercase hex, and `HasSeed` says whether a seed is in
+use. `SetAccent` and `Apply` clear the seed. `CssTokens()` returns the current
+theme tokens as a text block a page can copy into its own stylesheet.
+
+The `.razor` path uses the same `MaterialTheme` calls; see
+[RAZOR.md](../MaterialAOTWasm.Web/RAZOR.md). Both demo sites show a theme
+playground with density, shape, direction, seed colour and the token block.
 
 ## Actions
 
@@ -1578,6 +1592,11 @@ page.Add(tree.Root);
 Members: `Add(params string[] cells)`, `Add(TreeRow parent, params string[] cells)`,
 `OnSelect(Action<TreeRow>)`, `OnToggle(Action<TreeRow, bool>)`, `RowCount`, `Root`.
 
+A `.razor` page uses `<TreeTable Headers="..." Rows="..." />` with one
+`TreeTable.TreeRow` per row. `Add(cells)` adds a child, `Expanded(false)` closes
+it, and `OnSelect` and `OnToggle` report the row. Collapsed children keep the
+`hidden` attribute, as the C# table keeps them.
+
 ### TreeRow
 
 One row of a `TreeTable`, with the cells, its children and its open state.
@@ -1609,6 +1628,11 @@ page.Add(table.Root);
 
 Members: `Root`, `Header`, `Body` (the `VirtualList`), `RowCount`. Each cell is a
 span in a grid row with the same number of columns as the headings.
+
+A `.razor` page uses `<VirtualTable Headers="..." RowCount="500" Values="Cells" />`
+with `Height`, `RowHeight` and `OnRowClick`. The `.razor` control draws every row
+in its scroll box and lets `content-visibility` skip the rows off the screen; the
+C# control makes each row as it comes into view.
 
 ### VirtualList
 

@@ -65,7 +65,7 @@ also copies the menu that `SplitButton` opens.
   marks, and the markup writes it on the root element. Two such names both land
   there. A control without that property stops the build with the component and
   the name, so a wrong name cannot vanish.
-- **All the controls as `.razor`.** `MaterialAOTWasm.Web/Razor/` holds 120 control files,
+- **All the controls as `.razor`.** `MaterialAOTWasm.Web/Razor/` holds 122 control files,
   one per control that draws markup, each on the `md-*` classes the stylesheet has. The
   tool offers all of them, and the whole set compiles in one project with the
   Razor pass and the stub. The library carries the files: a project that sets
@@ -76,6 +76,11 @@ also copies the menu that `SplitButton` opens.
   to the handler. Helpers that draw nothing — `ControlSizeCss`, `Motion`,
   `ErrorProvider`, `ValidationProvider`, `FormModel<T>`, `ToastQueue` — stay in
   the runtime.
+- **The 0.5.0 features match on both paths.** `TreeTable` and `VirtualTable`
+  exist in C# and as `.razor` controls, with a demo on each site. `MaterialTheme`
+  on both paths has the seed colour (`ApplySeed`, `ClearSeed`, `SeedColor`,
+  `HasSeed`) and the `CssTokens()` block. `DataGrid` saved views and resizable
+  columns also match on both paths.
 
 ## The publish shape
 

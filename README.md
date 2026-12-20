@@ -83,6 +83,9 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `DataGrid` — filtering, paging, editing, row details, saved views, column
   resizing and virtualized rows.
 - `TreeTable` — nested rows with expandable parents.
+- `VirtualTable` — many rows in a scroll box. The C# control makes each row as it
+  comes into view; the `.razor` control keeps every row and lets
+  `content-visibility` skip the rows off the screen.
 - `Chart` — line, bar, area, scatter and donut variants, with live-update
   helpers.
 
@@ -102,8 +105,9 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   on hover, dialogs and sheets fade in, and the clock hand and tab panels move
   between states. All motion stops under `prefers-reduced-motion`.
 - `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange and Rose accents,
-  density and shape scales, right-to-left direction, a seed-colour generator
-  and locale-aware number and date formatting.
+  density and shape scales, right-to-left direction, a seed-colour generator,
+  `CssTokens()` for a copyable token block and locale-aware number and date
+  formatting.
 - `material.css` — Material 3 tokens, typography, elevation, state layers,
   ripples, responsive layout and every component style.
 
@@ -346,7 +350,7 @@ carries the DOM layer, the theme, the icons, the sizes and the signals. Its
 `MaterialRazorLibrary`, so nothing is declared twice. Do not add
 `MaterialAOTWasm` next to it: the two carry the same types, and the build stops.
 
-Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 120
+Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 122
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
@@ -422,11 +426,11 @@ scratch feed and builds a scratch app from it with plain `dotnet build`. The
 test `DllPathTests.APageNamesAControlFromADll` makes a small control DLL and an
 app by hand, to check the references themselves.
 
-`MaterialAotRazorSite/` is a site built only from those files. It takes all 120
+`MaterialAotRazorSite/` is a site built only from those files. It takes all 122
 controls from the `MaterialAOTWasm.Web` library, not from copies: the project
 sets `<MaterialRazorLibrary>true</MaterialRazorLibrary>`, and
 `MaterialAOTWasm.Web.props` adds the files to the Razor pass under
-`Components/Material`. Seven section files use every one of them. `dotnet
+`Components/Material`. The section files use every one of them. `dotnet
 publish -c Release -o out` makes one module of about 3.1 MB with no `_framework`
 folder, and the page shows each control with its icon.
 
@@ -487,10 +491,14 @@ MaterialTheme.ToggleMode();
 MaterialTheme.SetAccent(Accent.Rose);
 ```
 
-`MaterialTheme` also carries density and shape scales, page direction, a
-seed-colour generator and locale helpers for numbers and dates. The Theming
-page on the demo site shows the controls and copies the current token block,
-and [MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md) lists the calls.
+`MaterialTheme` also carries density and shape scales, page direction and
+locale helpers for numbers and dates. `ApplySeed` sets the accent from a `#rgb`
+or `#rrggbb` seed colour and returns false for other text, `ClearSeed` goes
+back to the accent palette, and `SeedColor` and `HasSeed` report the current
+seed. `CssTokens()` returns the current theme tokens as text a page can copy
+into its stylesheet. The Theming pages on both demo sites show these controls
+and copy the current token block, and
+[MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md) lists the calls.
 
 Under the hood this sets `data-theme="light|dark"` and
 `data-accent="violet|blue|green|orange|rose"` on `<html>`, with optional
@@ -572,7 +580,7 @@ MaterialWasm/               Component sources, shared by both packages
   wwwroot/material.css      Material 3 tokens and component styles
 MaterialAOTWasm.Web/        The .razor path: the controls as source, with the
                             runtime they call
-  Razor/                    the 120 .razor controls `material add` copies
+  Razor/                    the 122 .razor controls `material add` copies
   buildTransitive/          the Razor pass, dom.js and material.css
 MaterialAOTWasm/            Ahead-of-time package (net10.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error

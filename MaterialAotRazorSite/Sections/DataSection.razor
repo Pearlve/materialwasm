@@ -78,6 +78,14 @@
         <button type="button" class="md-button md-button--outlined md-button--small" @onclick="DeleteGridView">Delete view</button>
     </div>
 
+    <h3>Tree table</h3>
+    <TreeTable Headers="TreeHeaders" Rows="TreeRows" OnSelect="TreeRowPicked" OnToggle="TreeRowToggled" />
+    <p class="site-note" data-tree-note="true">@_treeNote</p>
+
+    <h3>Virtual table</h3>
+    <VirtualTable Headers="VirtualHeaders" RowCount="500" Values="@VirtualCells" Height="220px" RowHeight="40" OnRowClick="VirtualRowPicked" />
+    <p class="site-note" data-virtual-note="true">@_virtualNote</p>
+
     <h3>Chart</h3>
     <Chart Variant="ChartVariant.Line" Height="140" Label="Requests" Values="@ChartValues" />
     <Chart Variant="ChartVariant.Bar" Height="120" Label="Errors" Values="@ChartBars" ShowGrid="false" />
@@ -213,6 +221,34 @@
 
     private IReadOnlyList<int> PageSizes { get; } = new[] { 3, 5, 0 };
 
+    private IReadOnlyList<string> TreeHeaders { get; } = new[] { "Name", "Kind", "Size" };
+
+    private TreeTable.TreeRow[] TreeRows { get; } = BuildTreeRows();
+
+    private IReadOnlyList<string> VirtualHeaders { get; } = new[] { "Name", "Region", "Status" };
+
+    private string _treeNote = "Click a row to select it, or a chevron to open or close its children.";
+
+    private string _virtualNote = "500 rows. Click a row to pick it.";
+
+    private static TreeTable.TreeRow[] BuildTreeRows()
+    {
+        var src = new TreeTable.TreeRow("src", "folder", "—");
+        var components = src.Add("Components", "folder", "—");
+        components.Add("Button.cs", "file", "18 KB");
+        components.Add("DataGrid.cs", "file", "26 KB");
+        src.Add("Program.cs", "file", "2 KB");
+        components.Expanded(false);
+        return new[] { src, new TreeTable.TreeRow("README.md", "file", "4 KB") };
+    }
+
+    private static string[] VirtualCells(int index) => new[]
+    {
+        "api-" + (index + 1).ToString(),
+        index % 2 == 0 ? "eu-west-1" : "us-east-1",
+        index % 5 == 0 ? "Restarting" : "Healthy",
+    };
+
     private static readonly double[] ChartValues = new[] { 12d, 18d, 9d, 26d, 22d, 31d, 24d };
 
     private static readonly double[] ChartBars = new[] { 2d, 5d, 1d, 0d, 4d, 6d };
@@ -300,6 +336,15 @@
         if (_grid is null) return;
         _viewNote = _grid.DeleteView("Healthy view") ? "Deleted view: Healthy view." : "No saved view yet.";
     }
+
+    private void TreeRowPicked(TreeTable.TreeRow row) =>
+        _treeNote = "Selected " + (row.Cells.Length > 0 ? row.Cells[0] : string.Empty) + ".";
+
+    private void TreeRowToggled(TreeTable.TreeToggleEventArgs e) =>
+        _treeNote = (e.Open ? "Opened " : "Closed ") + (e.Row.Cells.Length > 0 ? e.Row.Cells[0] : string.Empty) + ".";
+
+    private void VirtualRowPicked(int row) =>
+        _virtualNote = "Row " + (row + 1).ToString() + ".";
 
     private void AddChartPoint(MouseEventArgs args)
     {

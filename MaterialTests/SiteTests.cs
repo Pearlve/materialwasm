@@ -71,7 +71,7 @@ public sealed class SiteTests
         var groups = new HashSet<string>();
 
         // The C# page lists 105 group cards. Five pairs share one card, such as
-        // Grid and Grid item. The library holds 120 .razor controls, and the page
+        // Grid and Grid item. The library holds 122 .razor controls, and the page
         // leaves some of them out and adds the helpers it draws itself, such as
         // the async job card that shows a timer.
         Assert.Equal(105, entries.Count);

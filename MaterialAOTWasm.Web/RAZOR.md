@@ -408,6 +408,13 @@ no dead listener behind.
 
 ## Helpers and services
 
+- `MaterialTheme` is the same theme service the C# path uses. `SetDensity`,
+  `SetShape` and `SetDirection` set the control density, the corner scale and
+  the page direction. `ApplySeed` uses a `#rgb` or `#rrggbb` seed colour for the
+  accent and returns false for a text that is not a colour. `ClearSeed` goes
+  back to the accent palette, and `SeedColor` and `HasSeed` tell whether a seed
+  is in use. `CssTokens()` gives the tokens of the current theme as a text block
+  a page can copy into its own stylesheet.
 - `ThemeProvider` wraps a part of the page in its own colour scheme and accent.
   `Mode` is a `ThemeMode`, `Accent` is an `Accent`, and the content goes inside
   the tag. The tokens apply to that box only, so a dark panel can sit inside a
@@ -422,6 +429,19 @@ no dead listener behind.
 
 ## More of each control
 
+- `TreeTable`: `Headers` and `Rows` of `TreeTable.TreeRow`. A row holds its
+  `Cells`, its `Children` and its `IsExpanded` state; `Add(...)` adds a child
+  row, `Expanded(false)` closes one, and `OnSelect` and `OnToggle` report the
+  row the user clicked. `TreeTable.TreeToggleEventArgs` carries `Row` and
+  `Open`. Collapsed children keep the `hidden` attribute, as the C# table keeps
+  them, and `RowCount` counts every row, children included.
+- `VirtualTable`: `Headers`, `RowCount` and `Values`, a function that gives the
+  cells of one row from its number. `Height` and `RowHeight` set the scroll box
+  and the row guess, and `OnRowClick` reports the row number. With no `Values`,
+  each row shows `Row N`.
+- `DataGrid`: `SavedViews`, `SaveView`, `ApplyView` and `DeleteView` save and
+  restore the filter, the row count and the page, and `ResizableColumns` adds a
+  drag handle to each heading.
 - `Button`: `Type` is `ButtonType.Button` or `ButtonType.Submit`.
 - `TextField`: `Type` is a `TextFieldType`, such as `TextFieldType.Email` or
   `TextFieldType.Date`.

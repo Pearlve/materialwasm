@@ -73,6 +73,7 @@ jobs:
           node check-pages.mjs
           node check-layout.mjs
           node check-theme.mjs
+          node check-data.mjs
 
       # Accessibility and visual baselines guard the same built pages. A
       # missing label, broken focus trap or changed theme token stops the deploy.

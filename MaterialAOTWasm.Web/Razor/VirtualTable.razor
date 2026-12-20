@@ -1,0 +1,84 @@
+@* A Material 3 virtual table, as markup you own. The behavior stays in the package. *@
+@* The rows sit in a scroll box with the same columns as the headings. *@
+<div class="md-vlist md-vtable@(MaterialControl.SizeCss(Size))" style="height: @Height" role="list" @attributes="Attributes">
+    @if (Headers.Count > 0)
+    {
+        <div class="md-vtable__head" style="@HeadStyle">
+            @for (var c = 0; c < Headers.Count; c++)
+            {
+                <span class="md-vtable__cell">@Headers[c]</span>
+            }
+        </div>
+    }
+    <div class="md-vlist__items">
+        @for (var i = 0; i < Count; i++)
+        {
+            var index = i;
+            <div class="md-vlist__row md-vtable__row" role="listitem" style="@RowStyle" @onclick="(e) => RowClicked(index)">
+                @for (var c = 0; c < CellCount(index); c++)
+                {
+                    <span class="md-vtable__cell">@Cell(index, c)</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The text of each column heading.</summary>
+    [Parameter] public IReadOnlyList<string> Headers { get; set; } = Array.Empty<string>();
+
+    /// <summary>The number of rows in the table.</summary>
+    [Parameter] public int RowCount { get; set; }
+
+    /// <summary>The cells of one row, from the row number. Null shows "Row N" in one cell.</summary>
+    [Parameter] public Func<int, string[]>? Values { get; set; }
+
+    /// <summary>The height of the table, as a CSS length.</summary>
+    [Parameter] public string Height { get; set; } = "320px";
+
+    /// <summary>How tall one row is, in pixels.</summary>
+    [Parameter] public double RowHeight { get; set; } = 40;
+
+    /// <summary>Runs when a row is clicked, with its number.</summary>
+    [Parameter] public EventCallback<int> OnRowClick { get; set; }
+
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private int Count => RowCount < 0 ? 0 : RowCount;
+
+    private string HeadStyle => Headers.Count > 0 ? "grid-template-columns: " + Columns(Headers.Count) : string.Empty;
+
+    private string RowStyle =>
+        (Headers.Count > 0 ? "grid-template-columns: " + Columns(Headers.Count) + "; " : string.Empty)
+        + "contain-intrinsic-size: auto " + ((long)RowHeight).ToString() + "px";
+
+    private static string Columns(int count) => "repeat(" + count.ToString() + ", minmax(0, 1fr))";
+
+    private int CellCount(int row)
+    {
+        if (Headers.Count > 0) return Headers.Count;
+        if (Values is null) return 1;
+        var cells = Values(row);
+        return cells is null ? 0 : cells.Length;
+    }
+
+    private string Cell(int row, int column)
+    {
+        if (Values is null)
+        {
+            return column == 0 ? "Row " + (row + 1).ToString() : string.Empty;
+        }
+
+        var cells = Values(row);
+        if (cells is not null && column >= 0 && column < cells.Length && cells[column] is not null) return cells[column];
+        return Headers.Count == 0 && column == 0 ? "Row " + (row + 1).ToString() : string.Empty;
+    }
+
+    private void RowClicked(int row) => OnRowClick.InvokeAsync(row);
+}
