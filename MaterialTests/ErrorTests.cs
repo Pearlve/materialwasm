@@ -66,10 +66,26 @@ public sealed class ErrorTests
         var support = Find(root, supportClass);
         Assert.NotNull(support);
         Assert.Equal(message, support!.Text);
+        var errorId = support.Attributes["id"];
+        Assert.False(string.IsNullOrEmpty(errorId));
+        Assert.Equal("polite", support.Attributes["aria-live"]);
+        foreach (var target in invalid) Assert.Equal(errorId, target.Attributes["aria-describedby"]);
+        if (invalid.Length == 0) Assert.Equal(errorId, root.Attributes["aria-describedby"]);
 
         setError(null);
         Assert.False(HasClass(root, errorClass));
-        foreach (var target in invalid) AssertInvalid(target, false);
+        foreach (var target in invalid)
+        {
+            AssertInvalid(target, false);
+            Assert.False(target.Attributes.ContainsKey("aria-describedby"));
+        }
+        Assert.False(root.Attributes.ContainsKey("aria-describedby"));
+        var cleared = Find(root, supportClass);
+        if (cleared is not null)
+        {
+            Assert.False(cleared.Attributes.ContainsKey("aria-live"));
+            Assert.False(cleared.Attributes.ContainsKey("id"));
+        }
     }
 
     [Fact]

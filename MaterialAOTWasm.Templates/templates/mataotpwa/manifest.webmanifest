@@ -1,0 +1,18 @@
+{
+  "name": "MaterialWasm PWA",
+  "short_name": "Material PWA",
+  "description": "An installable Material Design 3 app compiled ahead of time to WebAssembly.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fef7ff",
+  "theme_color": "#6750a4",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

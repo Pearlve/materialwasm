@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Pearlve",
+  "classifications": ["Web", "WebAssembly", "C#", "Razor", "PWA"],
+  "identity": "MaterialAOTWasm.PwaApp.0.1",
+  "name": "MaterialAOTWasm PWA app: offline caching and install support for WebAssembly",
+  "shortName": "mataotpwa",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "MaterialAotPwaApp",
+  "preferNameDirectory": true
+}

@@ -113,12 +113,14 @@ internal static class Chrome
 
         grid.Add(Column(
             "Project",
-            new[] { "MaterialWasm on GitHub", "MaterialAOTWasm on NuGet", "Ahead-of-time readme" },
+            new[] { "MaterialWasm on GitHub", "MaterialAOTWasm on NuGet", "Ahead-of-time readme", "Roadmap", "Migration guide" },
             new[]
             {
                 "https://github.com/Pearlve/materialwasm",
                 "https://www.nuget.org/packages/MaterialAOTWasm",
                 "https://github.com/Pearlve/materialwasm/tree/open-runtime/MaterialAOTWasm",
+                "https://github.com/Pearlve/materialwasm/blob/open-runtime/ROADMAP.md",
+                "https://github.com/Pearlve/materialwasm/blob/open-runtime/MIGRATIONS.md",
             },
             external: true));
 

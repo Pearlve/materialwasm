@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="violet">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MaterialAotPwaApp</title>
+  <meta name="description" content="An installable Material Design 3 app with offline caching, compiled ahead of time to WebAssembly.">
+  <meta name="theme-color" content="#fef7ff">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./material.css">
+</head>
+<body style="margin: 0;">
+  <div id="app"></div>
+  <noscript>This page is rendered by a WebAssembly module compiled from C#. Enable JavaScript to view it.</noscript>
+
+  <div id="pwa-install" hidden style="position: fixed; right: 20px; bottom: 20px; z-index: 100">
+    <button id="pwa-install-button" class="md-button md-button--filled" type="button">Install app</button>
+  </div>
+
+  <script>
+    // The mode of this page: "development" or "production". Env.Mode reads it.
+    // A server can also set values before the module starts:
+    //   window.MaterialEnv = { MODE: "production", API_URL: "https://..." };
+    window.MaterialMode = "development";
+  </script>
+  <!-- appsettings.json, then appsettings.<Mode>.json, then the page values.
+       The result lands in window.MaterialEnv, which Env reads. -->
+  <script src="./settings.js"></script>
+  <script>
+    var Module = {
+      // C# calls this from Main, once, when start is ready. The settings load
+      // first, so Env has every value when the first component asks for one.
+      onMaterialStart: function (start) {
+        window.MaterialSettings.ready.then(start, start);
+      },
+      print: function (text) {
+        console.log("[out] " + text);
+      },
+      printErr: function (text) {
+        console.error(text);
+      }
+    };
+  </script>
+  <script>
+    // Register the service worker and wire the install button. Both calls are
+    // quiet when the browser does not support them, so the page always loads.
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./service-worker.js").catch(function () {});
+      });
+    }
+    (function () {
+      var deferred = null;
+      var box = document.getElementById("pwa-install");
+      var button = document.getElementById("pwa-install-button");
+      window.addEventListener("beforeinstallprompt", function (event) {
+        event.preventDefault();
+        deferred = event;
+        if (box) box.hidden = false;
+      });
+      window.addEventListener("appinstalled", function () {
+        deferred = null;
+        if (box) box.hidden = true;
+      });
+      if (button) {
+        button.addEventListener("click", async function () {
+          if (!deferred) return;
+          deferred.prompt();
+          try { await deferred.userChoice; } catch (error) {}
+          deferred = null;
+          if (box) box.hidden = true;
+        });
+      }
+    })();
+  </script>
+  <script type="module">
+    // Debug uses the standard .NET WebAssembly (Mono) runtime. Release uses
+    // NativeAOT-LLVM emcc glue. Detect by the presence of dotnet.js.
+    const mono = await fetch('./_framework/dotnet.js', { method: 'HEAD' }).then(r => r.ok).catch(() => false);
+    if (mono) {
+      const { dotnet } = await import('./_framework/dotnet.js');
+      globalThis.onMaterialStart = (start) => window.MaterialSettings.ready.then(start, start);
+      await dotnet.runMain();
+    } else {
+      const s = document.createElement('script');
+      s.src = './MaterialAotPwaApp.js';
+      document.body.appendChild(s);
+    }
+  </script>
+</body>
+</html>

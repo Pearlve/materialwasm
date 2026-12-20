@@ -150,6 +150,7 @@ public sealed class ColorPicker
         _input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_error, Root, _input);
             if (_error is not null)
             {
                 _error.Remove();
@@ -166,6 +167,7 @@ public sealed class ColorPicker
         }
 
         _error.SetText(message);
+        ErrorSupport.Attach(message, _error, Root, _input);
         ShowHint(_invalid);
         return this;
     }

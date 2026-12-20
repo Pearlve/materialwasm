@@ -1,0 +1,126 @@
+@* A starter page with three routes, a small API call and a sign-in card.
+   The hash in the address picks the page, and the links below switch it
+   without a reload. *@
+<Container style="padding: 32px 20px">
+    <header class="md-row" style="justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap">
+        <h1 class="md-headline">MaterialWasm starter</h1>
+        <nav class="md-row" aria-label="Pages">
+            <a class="md-button md-button--outlined" href="#/home" @onclick="ShowHome">Home</a>
+            <a class="md-button md-button--outlined" href="#/dashboard" @onclick="ShowDashboard">Dashboard</a>
+            <a class="md-button md-button--outlined" href="#/signin" @onclick="ShowSignIn">Sign in</a>
+        </nav>
+    </header>
+
+    <p class="md-lead">
+        Routing, an API call and sign-in are already wired. The controls come from
+        MaterialAOTWasm.Web, so this page is one WebAssembly module.
+    </p>
+
+    @if (_route == "dashboard")
+    {
+        <h2 class="md-title-lg" style="margin-top: 24px">Dashboard</h2>
+        <p class="md-text">The button calls the API address from <code>appsettings.json</code>.</p>
+        <p class="md-text">API: @Env.Get("API_URL", "no value")</p>
+        <Button Label="Load data" Variant="ButtonVariant.Filled" OnClick="LoadData" />
+        <p class="md-text" role="status">@_apiStatus</p>
+        @if (_apiBody.Length > 0)
+        {
+            <pre class="md-code"><code>@_apiBody</code></pre>
+        }
+    }
+    else if (_route == "signin")
+    {
+        <h2 class="md-title-lg" style="margin-top: 24px">Sign in</h2>
+        <p class="md-text">The card sends the form to the API through <code>AuthApi</code>.</p>
+        <SignInCard Title="Sign in" Action="Sign in"
+                    Note="Set API_URL in appsettings.json, then use your account."
+                    OnSignIn="SignedIn" OnError="SignFailed" />
+        <p class="md-text" role="status">@_authNote</p>
+        <Button Label="Sign out" Variant="ButtonVariant.Text" OnClick="SignOut" />
+    }
+    else
+    {
+        <h2 class="md-title-lg" style="margin-top: 24px">Home</h2>
+        <p class="md-text">This is the home route. Open the dashboard or the sign-in page from the bar above.</p>
+        <Stack Gap="4px">
+            <p class="md-body">Mode: @Env.Mode</p>
+            <p class="md-body">API: @Env.Get("API_URL", "no value")</p>
+            <p class="md-body">App: @Env.Get("APP_NAME", "no name")</p>
+        </Stack>
+    }
+</Container>
+
+@code {
+    private string _route = "home";
+    private string _apiStatus = "Nothing loaded yet.";
+    private string _apiBody = string.Empty;
+    private string _authNote = "Not signed in.";
+
+    protected override void OnInitialized()
+    {
+        var hash = (Dom.CurrentHash() ?? string.Empty).TrimStart('#').TrimStart('/');
+        if (hash == "dashboard") _route = "dashboard";
+        else if (hash == "signin") _route = "signin";
+        else _route = "home";
+    }
+
+    private void ShowHome(MouseEventArgs args) => Go("home");
+
+    private void ShowDashboard(MouseEventArgs args) => Go("dashboard");
+
+    private void ShowSignIn(MouseEventArgs args) => Go("signin");
+
+    private void Go(string route)
+    {
+        _route = route;
+        StateHasChanged();
+    }
+
+    private void LoadData(MouseEventArgs args)
+    {
+        var address = Env.Get("API_URL", string.Empty).TrimEnd('/');
+        if (address.Length == 0)
+        {
+            _apiStatus = "Set API_URL in appsettings.json.";
+            _apiBody = string.Empty;
+            StateHasChanged();
+            return;
+        }
+
+        var url = address + "/status";
+        _apiStatus = "Loading " + url + "...";
+        _apiBody = string.Empty;
+        StateHasChanged();
+
+        var request = new AuthRequest { Method = "GET", Url = url, Cookie = true };
+        AuthApi.Send(request, answer =>
+        {
+            _apiStatus = answer.Status == 0
+                ? "The API did not answer."
+                : answer.Ok ? "Loaded the dashboard data." : "The API said no.";
+            _apiBody = answer.Body;
+            StateHasChanged();
+        });
+    }
+
+    private void SignedIn(MaterialWasm.User user)
+    {
+        _authNote = "Signed in as " + user.Name + ".";
+        StateHasChanged();
+    }
+
+    private void SignFailed(string text)
+    {
+        _authNote = text;
+        StateHasChanged();
+    }
+
+    private void SignOut(MouseEventArgs args)
+    {
+        AuthApi.SignOut(answer =>
+        {
+            _authNote = "Signed out.";
+            StateHasChanged();
+        });
+    }
+}

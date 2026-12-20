@@ -51,6 +51,7 @@ public sealed class Checkbox
         Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_error, Input);
             if (_error is null) return this;
             _error.Remove();
             _error = null;
@@ -64,6 +65,7 @@ public sealed class Checkbox
         }
 
         _error.SetText(message);
+        ErrorSupport.Link(Input, _error, message);
         return this;
     }
 
@@ -116,6 +118,7 @@ public sealed class RadioGroup
         Root.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Root);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -129,6 +132,7 @@ public sealed class RadioGroup
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Root, _support, message);
         return this;
     }
 
@@ -187,6 +191,7 @@ public sealed class Switch
         Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Input);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -200,6 +205,7 @@ public sealed class Switch
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Input, _support, message);
         return this;
     }
 
@@ -296,6 +302,7 @@ public sealed class Slider
         Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Input);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -309,6 +316,7 @@ public sealed class Slider
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Input, _support, message);
         return this;
     }
 
@@ -488,6 +496,7 @@ public sealed class Rating
         Root.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Root);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -501,6 +510,7 @@ public sealed class Rating
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Root, _support, message);
         return this;
     }
 

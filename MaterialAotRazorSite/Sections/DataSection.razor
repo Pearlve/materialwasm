@@ -68,14 +68,24 @@
     </div>
 
     <h3>Data grid</h3>
-    <DataGrid Headers="Headers" Rows="Rows" PageSize="3" PageSizes="PageSizes" SelectedRow="Picked" OnSelect="GridRowPicked" OnPage="PageChanged"
-              Filterable="true" Editable="true" OnFilter="GridFiltered" OnCellClick="GridCellClicked" OnCellEdit="GridCellEdited" />
+    <DataGrid @ref="_grid" Headers="Headers" Rows="Rows" PageSize="3" PageSizes="PageSizes" SelectedRow="Picked" OnSelect="GridRowPicked" OnPage="PageChanged"
+              Filterable="true" Editable="true" ResizableColumns="true" OnFilter="GridFiltered" OnCellClick="GridCellClicked" OnCellEdit="GridCellEdited" />
     <p class="site-note">@_gridNote</p>
+    <p class="site-note">@_viewNote</p>
+    <div class="md-row">
+        <button type="button" class="md-button md-button--outlined md-button--small" @onclick="SaveGridView">Save view</button>
+        <button type="button" class="md-button md-button--outlined md-button--small" @onclick="ApplyGridView">Apply view</button>
+        <button type="button" class="md-button md-button--outlined md-button--small" @onclick="DeleteGridView">Delete view</button>
+    </div>
 
     <h3>Chart</h3>
     <Chart Variant="ChartVariant.Line" Height="140" Label="Requests" Values="@ChartValues" />
     <Chart Variant="ChartVariant.Bar" Height="120" Label="Errors" Values="@ChartBars" ShowGrid="false" />
     <Chart Variant="ChartVariant.Area" Label="Memory" Values="@ChartOne" Color="#6750a4" />
+    <Chart Variant="ChartVariant.Scatter" Height="130" Label="Latency" Values="@_scatterValues" />
+    <Chart Variant="ChartVariant.Donut" Height="150" Label="Traffic" Values="@_donutValues" />
+    <Chart Variant="ChartVariant.Line" Height="120" Label="Live requests" Values="@_liveChartValues" />
+    <button type="button" class="md-button md-button--text" @onclick="AddChartPoint">Add a live point</button>
 
     <h3>Tool bar</h3>
     <ToolBar Label="Project actions">
@@ -258,7 +268,47 @@
 
     private void GridRowPickedZero() => Picked = -1;
 
+    private DataGrid? _grid;
+
     private string _gridNote = "Click a cell, filter the rows, or edit a cell with a double click.";
+
+    private string _viewNote = "Saved views keep the filter, the row count and the page.";
+
+    private static readonly double[] _scatterValues = new[] { 4d, 9d, 6d, 14d, 11d, 17d };
+
+    private static readonly double[] _donutValues = new[] { 38d, 27d, 20d, 15d };
+
+    private double[] _liveChartValues = new[] { 12d, 18d, 9d, 26d, 22d, 31d };
+
+    private int _nextChartValue = 24;
+
+    private void SaveGridView(MouseEventArgs args)
+    {
+        if (_grid is null) return;
+        _grid.SaveView("Healthy view");
+        _viewNote = "Saved view: " + string.Join(", ", _grid.SavedViews) + ".";
+    }
+
+    private void ApplyGridView(MouseEventArgs args)
+    {
+        if (_grid is null) return;
+        _viewNote = _grid.ApplyView("Healthy view") ? "Applied view: Healthy view." : "No saved view yet.";
+    }
+
+    private void DeleteGridView(MouseEventArgs args)
+    {
+        if (_grid is null) return;
+        _viewNote = _grid.DeleteView("Healthy view") ? "Deleted view: Healthy view." : "No saved view yet.";
+    }
+
+    private void AddChartPoint(MouseEventArgs args)
+    {
+        _nextChartValue = _nextChartValue >= 34 ? 12 : _nextChartValue + 3;
+        var next = new double[_liveChartValues.Length + 1];
+        for (var i = 0; i < _liveChartValues.Length; i++) next[i] = _liveChartValues[i];
+        next[next.Length - 1] = _nextChartValue;
+        _liveChartValues = next;
+    }
 
     private void GridCellClicked(DataGrid.CellClickEventArgs e) =>
         _gridNote = "Cell " + e.Header + " of row " + (e.Row + 1).ToString() + ": " + e.Value;

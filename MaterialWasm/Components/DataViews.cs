@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace MaterialWasm;
 
@@ -151,6 +152,252 @@ public sealed class TreeView
     internal void NotifySelect(TreeItem item) => _selected?.Invoke(item);
 
     internal void NotifyActivate(TreeItem item) => _activated?.Invoke(item);
+}
+
+/// <summary>A table whose rows open and close, like a tree.</summary>
+public sealed class TreeTable
+{
+    private readonly DomNode _body;
+    private Action<TreeRow, bool>? _toggled;
+    private Action<TreeRow>? _selected;
+
+    public DomNode Root { get; }
+
+    public int RowCount { get; private set; }
+
+    public TreeTable(params string[] headers)
+    {
+        Root = Dom.Div("md-table-wrap");
+        var table = Dom.Create("table", "md-table");
+        ControlSizeCss.ApplyDefault(table);
+
+        var head = Dom.Create("thead");
+        var headRow = Dom.Create("tr");
+        foreach (var header in headers)
+        {
+            var cell = Dom.Create("th", string.Empty, header);
+            cell.SetAttr("scope", "col");
+            headRow.Add(cell);
+        }
+        head.Add(headRow);
+
+        _body = Dom.Create("tbody");
+        table.Add(head, _body);
+        Root.Add(table);
+    }
+
+    /// <summary>Runs when a row opens or closes, with that row and the new state.</summary>
+    public TreeTable OnToggle(Action<TreeRow, bool> handler)
+    {
+        _toggled = handler;
+        return this;
+    }
+
+    /// <summary>Runs when a row is clicked, with that row.</summary>
+    public TreeTable OnSelect(Action<TreeRow> handler)
+    {
+        _selected = handler;
+        return this;
+    }
+
+    /// <summary>Adds a top-level row and returns it, so children can go onto it.</summary>
+    public TreeRow Add(params string[] cells) => AddRow(null, cells);
+
+    /// <summary>Adds a child row under a row that is already in the table.</summary>
+    public TreeRow Add(TreeRow parent, params string[] cells) => AddRow(parent, cells);
+
+    private TreeRow AddRow(TreeRow? parent, string[] cells)
+    {
+        var row = new TreeRow(this, cells, parent, _body);
+        parent?.AddChild(row);
+        RowCount++;
+        return row;
+    }
+
+    internal void NotifyToggle(TreeRow row, bool open) => _toggled?.Invoke(row, open);
+
+    internal void NotifySelect(TreeRow row) => _selected?.Invoke(row);
+}
+
+/// <summary>One row of a <see cref="TreeTable"/>, with optional children.</summary>
+public sealed class TreeRow
+{
+    private readonly TreeTable _owner;
+    private readonly DomNode _row;
+    private readonly DomNode _toggle;
+    private readonly List<TreeRow> _children = new();
+    private bool _expanded = true;
+    private bool _ignoreClick;
+
+    public DomNode Root => _row;
+
+    public string[] Cells { get; }
+
+    public TreeRow? Parent { get; }
+
+    public IReadOnlyList<TreeRow> Children => _children;
+
+    public int Depth { get; }
+
+    public bool IsExpanded => _expanded;
+
+    public bool IsVisible { get; private set; } = true;
+
+    public bool HasChildren => _children.Count > 0;
+
+    internal TreeRow(TreeTable owner, string[]? cells, TreeRow? parent, DomNode body)
+    {
+        _owner = owner;
+        Cells = cells ?? Array.Empty<string>();
+        Parent = parent;
+        Depth = parent is null ? 0 : parent.Depth + 1;
+
+        _row = Dom.Create("tr", "md-table__row");
+        _row.Class("md-table__row--clickable");
+        _row.On("click", () =>
+        {
+            if (_ignoreClick)
+            {
+                _ignoreClick = false;
+                return;
+            }
+            _owner.NotifySelect(this);
+        });
+
+        var first = Dom.Create("td");
+        first.Style("padding-left", Numbers.Digits(16 + Depth * 18) + "px");
+
+        _toggle = Dom.Create("button", "md-table__expand");
+        _toggle.SetAttr("type", "button")
+            .Aria("label", "Collapse row")
+            .Aria("expanded", "true");
+        _toggle.Class("md-table__expand--open");
+        _toggle.Add(Icons.Create("chevron_right", "md-icon"));
+        _toggle.SetAttr("hidden", string.Empty);
+        _toggle.On("click", Toggle);
+
+        first.Add(_toggle);
+        first.Add(Dom.Span(string.Empty, Cells.Length > 0 ? Cells[0] ?? string.Empty : string.Empty));
+        _row.Add(first);
+
+        for (var c = 1; c < Cells.Length; c++)
+        {
+            var cell = Dom.Create("td");
+            cell.SetText(Cells[c] ?? string.Empty);
+            _row.Add(cell);
+        }
+
+        body.Add(_row);
+    }
+
+    /// <summary>Adds a child row under this row and returns it.</summary>
+    public TreeRow Add(params string[] cells) => _owner.Add(this, cells);
+
+    /// <summary>Opens or closes the children of this row.</summary>
+    public TreeRow Expanded(bool open)
+    {
+        if (_expanded == open) return this;
+
+        _expanded = open;
+        _toggle.ToggleClass("md-table__expand--open", open)
+            .Aria("expanded", open ? "true" : "false")
+            .Aria("label", open ? "Collapse row" : "Expand row");
+        foreach (var child in _children) child.UpdateVisibility(IsVisible);
+        return this;
+    }
+
+    internal void AddChild(TreeRow child)
+    {
+        _children.Add(child);
+        _toggle.RemoveAttr("hidden");
+        child.UpdateVisibility(IsVisible);
+    }
+
+    internal void UpdateVisibility(bool parentVisible)
+    {
+        IsVisible = parentVisible && (Parent is null || Parent.IsExpanded);
+        _row.SetAttr("hidden", IsVisible ? null : string.Empty);
+        foreach (var child in _children) child.UpdateVisibility(IsVisible);
+    }
+
+    private void Toggle()
+    {
+        _ignoreClick = true;
+        Expanded(!_expanded);
+        _owner.NotifyToggle(this, _expanded);
+    }
+}
+
+/// <summary>
+/// A table of many rows in a scroll box. The row maker runs when a row comes
+/// into view, so a thousand rows cost about the rows on screen.
+/// </summary>
+public sealed class VirtualTable
+{
+    public DomNode Root { get; }
+
+    public DomNode Header { get; }
+
+    public VirtualList Body { get; }
+
+    public int RowCount { get; }
+
+    public VirtualTable(
+        string[] headers,
+        int rowCount,
+        Func<int, string[]>? values = null,
+        string height = "320px",
+        double rowHeight = 40,
+        Action<int>? onRowClick = null)
+    {
+        headers ??= Array.Empty<string>();
+        RowCount = rowCount < 0 ? 0 : rowCount;
+
+        Header = Dom.Div("md-vtable__head");
+        if (headers.Length > 0) Header.Style("grid-template-columns", GridColumns(headers.Length));
+        foreach (var header in headers) Header.Add(Dom.Span("md-vtable__cell", header));
+
+        Body = new VirtualList(RowCount, height, index =>
+        {
+            var row = Dom.Div("md-vlist__row");
+            row.Class("md-vtable__row");
+            if (headers.Length > 0) row.Style("grid-template-columns", GridColumns(headers.Length));
+
+            var cells = values is null
+                ? new[] { "Row " + Numbers.Digits(index + 1) }
+                : values(index);
+            if (headers.Length == 0)
+            {
+                if (cells is not null)
+                {
+                    foreach (var cell in cells) row.Add(Dom.Span("md-vtable__cell", cell ?? string.Empty));
+                }
+            }
+            else
+            {
+                for (var c = 0; c < headers.Length; c++)
+                {
+                    var text = cells is not null && c < cells.Length && cells[c] is not null ? cells[c] : string.Empty;
+                    row.Add(Dom.Span("md-vtable__cell", text));
+                }
+            }
+
+            if (onRowClick is not null)
+            {
+                var picked = index;
+                row.On("click", () => onRowClick(picked));
+            }
+
+            return row;
+        }, rowHeight);
+
+        Root = Body.Root;
+        Root.Class("md-vtable");
+        Root.Prepend(Header);
+    }
+
+    private static string GridColumns(int count) =>
+        "repeat(" + Numbers.Digits(count) + ", minmax(0, 1fr))";
 }
 
 /// <summary>A big number with a label and an optional trend.</summary>

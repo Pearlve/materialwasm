@@ -1,0 +1,29 @@
+@* The page of an installable app. The shell in index.html registers the
+   service worker and shows the install button when the browser offers one. *@
+<Container style="padding: 48px 20px">
+    <h1 class="md-headline">MaterialWasm PWA.</h1>
+    <p class="md-lead">
+        This page ships with a manifest, an icon and a service worker, so the
+        browser can install it and open it offline after the first visit.
+    </p>
+
+    <Stack Gap="16px">
+        <div class="md-card md-card--outlined" style="padding: 20px">
+            <h2 class="md-title-lg">Offline shell</h2>
+            <p class="md-text">
+                The service worker caches the page, the stylesheet and the settings.
+                It serves the cached shell when the network is away.
+            </p>
+        </div>
+        <div class="md-card md-card--filled" style="padding: 20px">
+            <h2 class="md-title-lg">Install</h2>
+            <p class="md-text">
+                Open DevTools and check the Application tab for the manifest and
+                the service worker. In a supported browser, the Install app button
+                appears at the bottom of the page.
+            </p>
+        </div>
+        <p class="md-body">Mode: @Env.Mode</p>
+        <p class="md-body">App: @Env.Get("APP_NAME", "no name")</p>
+    </Stack>
+</Container>

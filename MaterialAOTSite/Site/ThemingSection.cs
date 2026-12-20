@@ -1,3 +1,4 @@
+using System;
 using MaterialWasm;
 
 namespace MaterialSite;
@@ -11,7 +12,7 @@ internal static class ThemingSection
         container.Add(Ui.SectionHead(
             "Theming",
             "Change the whole system at once.",
-            "Material 3 color roles are exposed as CSS custom properties. Switch the scheme or accent here; every component updates instantly."));
+            "Material 3 color roles are exposed as CSS custom properties. Switch the scheme, accent, density, shape, direction or seed here; every component updates instantly."));
 
         var card = new Card(CardVariant.Outlined);
         card.Root.Class("md-theme-card");
@@ -29,7 +30,6 @@ internal static class ThemingSection
                 MaterialTheme.SetMode(index == 1 ? ThemeMode.Dark : ThemeMode.Light);
                 Chrome.Toggle?.Sync();
             });
-        MaterialTheme.Changed += () => mode.Select(MaterialTheme.Mode == ThemeMode.Dark ? 1 : 0);
         modeRow.Add(mode.Root);
         card.Root.Add(modeRow);
 
@@ -80,9 +80,83 @@ internal static class ThemingSection
         card.Root.Add(accentRow);
         card.Root.Add(preview);
 
+        var densityRow = Dom.Div("md-theme-row");
+        var densityCopy = Dom.Div("md-theme-label");
+        densityCopy.Add(Dom.Create("strong", string.Empty, "Density"));
+        densityCopy.Add(Dom.Span(string.Empty, "Compact, standard and comfortable spacing and control heights."));
+        densityRow.Add(densityCopy);
+        var density = new Segmented(
+            new[] { "Compact", "Standard", "Comfortable" },
+            (int)MaterialTheme.Density,
+            index => MaterialTheme.SetDensity((ThemeDensity)index));
+        densityRow.Add(density.Root);
+        card.Root.Add(densityRow);
+
+        var shapeRow = Dom.Div("md-theme-row");
+        var shapeCopy = Dom.Div("md-theme-label");
+        shapeCopy.Add(Dom.Create("strong", string.Empty, "Shape"));
+        shapeCopy.Add(Dom.Span(string.Empty, "Small, default and large corner scales."));
+        shapeRow.Add(shapeCopy);
+        var shape = new Segmented(
+            new[] { "Small", "Default", "Large" },
+            (int)MaterialTheme.Shape,
+            index => MaterialTheme.SetShape((ThemeShape)index));
+        shapeRow.Add(shape.Root);
+        card.Root.Add(shapeRow);
+
+        var directionRow = Dom.Div("md-theme-row");
+        var directionCopy = Dom.Div("md-theme-label");
+        directionCopy.Add(Dom.Create("strong", string.Empty, "Direction"));
+        directionCopy.Add(Dom.Span(string.Empty, "Left-to-right or right-to-left layout."));
+        directionRow.Add(directionCopy);
+        var direction = new Segmented(
+            new[] { "LTR", "RTL" },
+            MaterialTheme.Direction == TextDirection.Rtl ? 1 : 0,
+            index => MaterialTheme.SetDirection(index == 1 ? TextDirection.Rtl : TextDirection.Ltr));
+        directionRow.Add(direction.Root);
+        card.Root.Add(directionRow);
+
+        var seedRow = Dom.Div("md-row");
+        seedRow.Style("align-items", "flex-end");
+        var seedText = "#006c4c";
+        var seedField = new TextField("Seed color", supporting: "Enter #rgb or #rrggbb, then press Apply seed.");
+        seedField.SetValue(seedText);
+        seedField.OnInput(text => seedText = text);
+        seedRow.Add(seedField.Root);
+        var seedStatus = Dom.Paragraph("md-text", "No custom seed. The accent above sets the color.");
+        seedStatus.SetAttr("data-seed-status", "true");
+        seedRow.Add(new Button("Apply seed", ButtonVariant.Filled, () =>
+        {
+            seedStatus.SetText(MaterialTheme.ApplySeed(seedText)
+                ? "Seed applied: " + MaterialTheme.SeedColor
+                : "Use #rgb or #rrggbb, such as #006c4c.");
+        }).Root);
+        seedRow.Add(new Button("Clear seed", ButtonVariant.Outlined, () =>
+        {
+            MaterialTheme.ClearSeed();
+            seedStatus.SetText("No custom seed. The accent above sets the color.");
+        }).Root);
+        card.Root.Add(seedRow);
+        card.Root.Add(seedStatus);
+
+        var localeRow = Dom.Div("md-theme-row");
+        var localeCopy = Dom.Div("md-theme-label");
+        localeCopy.Add(Dom.Create("strong", string.Empty, "Language"));
+        localeCopy.Add(Dom.Span(string.Empty, "Number and short-date formats for seven locales."));
+        localeRow.Add(localeCopy);
+        var locale = new Segmented(
+            MaterialLocale.Names,
+            Array.IndexOf(MaterialLocale.Names, MaterialLocale.Current),
+            index => MaterialLocale.Use(MaterialLocale.Names[index]));
+        localeRow.Add(locale.Root);
+        card.Root.Add(localeRow);
+        var localeSample = Dom.Paragraph("md-text", LocaleText());
+        localeSample.SetAttr("data-locale-sample", "true");
+        card.Root.Add(localeSample);
+
         var tokenLabel = Dom.Div("md-theme-label");
         tokenLabel.Add(Dom.Create("strong", string.Empty, "Core tokens"));
-        tokenLabel.Add(Dom.Span(string.Empty, "Override any --md-* property to extend the theme."));
+        tokenLabel.Add(Dom.Span(string.Empty, "Override any --md-* property to extend the theme, or copy the tokens below."));
         card.Root.Add(tokenLabel);
 
         var tokens = Dom.Div("md-token-grid");
@@ -92,14 +166,51 @@ internal static class ThemingSection
         tokens.Add(Token("surface-container", "var(--md-surface-container)"));
         card.Root.Add(tokens);
 
+        var tokenCode = Dom.Create("code");
+        tokenCode.SetText(MaterialTheme.CssTokens());
+        var tokenPre = Dom.Create("pre", "md-code");
+        tokenPre.SetAttr("data-theme-tokens", "true");
+        tokenPre.Add(tokenCode);
+        var copyStatus = Dom.Span("md-text");
+        var copyRow = Dom.Div("md-row");
+        copyRow.Add(new Button("Copy theme tokens", ButtonVariant.Outlined, () =>
+        {
+            if (Dom.CopyText(MaterialTheme.CssTokens())) copyStatus.SetText("Theme tokens copied.");
+        }).Root);
+        copyRow.Add(copyStatus);
+        card.Root.Add(copyRow);
+        card.Root.Add(tokenPre);
+
+        MaterialTheme.Changed += () =>
+        {
+            mode.Select(MaterialTheme.Mode == ThemeMode.Dark ? 1 : 0);
+            density.Select((int)MaterialTheme.Density);
+            shape.Select((int)MaterialTheme.Shape);
+            direction.Select(MaterialTheme.Direction == TextDirection.Rtl ? 1 : 0);
+            locale.Select(Array.IndexOf(MaterialLocale.Names, MaterialLocale.Current));
+            localeSample.SetText(LocaleText());
+            tokenCode.SetText(MaterialTheme.CssTokens());
+            seedStatus.SetText(MaterialTheme.HasSeed
+                ? "Seed applied: " + MaterialTheme.SeedColor
+                : "No custom seed. The accent above sets the color.");
+            Chrome.Toggle?.Sync();
+        };
+
         card.Root.Add(new Alert(
             "No reload, no JavaScript theme engine",
-            "MaterialTheme writes data-theme and data-accent on the document element; CSS color-mix derives the rest.",
+            "MaterialTheme writes data-theme, data-accent, data-density, data-shape and dir on the document element; CSS color-mix derives the rest.",
             AlertSeverity.Info).Root);
 
         container.Add(card.Root);
         section.Add(container);
         return section.Root;
+    }
+
+    private static string LocaleText()
+    {
+        return MaterialLocale.Number(1234.5) + " · " +
+            MaterialLocale.Date(new DateTime(2026, 12, 20)) + " · " +
+            MaterialLocale.Current + " (" + (MaterialLocale.Direction == TextDirection.Rtl ? "RTL" : "LTR") + ")";
     }
 
     private static DomNode Token(string name, string value)

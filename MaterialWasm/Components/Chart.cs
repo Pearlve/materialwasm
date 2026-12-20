@@ -21,6 +21,8 @@ public sealed class Chart
     private string _color = string.Empty;
     private bool _showGrid = true;
     private int _height = 160;
+    private bool _liveOn;
+    private IDisposable? _live;
 
     /// <summary>The box that holds the label and the picture.</summary>
     public DomNode Root { get; }
@@ -96,13 +98,92 @@ public sealed class Chart
         return this;
     }
 
+    /// <summary>Adds several numbers at the right end, and draws the picture once.</summary>
+    public Chart AddValues(params double[] values)
+    {
+        if (values is null || values.Length == 0) return this;
+
+        foreach (var value in values) _values.Add(value);
+        Draw();
+        UpdateAriaLabel();
+        return this;
+    }
+
+    /// <summary>
+    /// Adds one number at the right end. A <paramref name="maxCount"/> above zero
+    /// drops the oldest numbers first, so the chart keeps a moving window.
+    /// </summary>
+    public Chart Push(double value, int maxCount = 0)
+    {
+        if (maxCount > 0)
+        {
+            while (_values.Count >= maxCount) _values.RemoveAt(0);
+        }
+
+        _values.Add(value);
+        Draw();
+        UpdateAriaLabel();
+        return this;
+    }
+
+    /// <summary>Drops the oldest number and adds a new one at the right end.</summary>
+    public Chart Shift(double value)
+    {
+        if (_values.Count > 0) _values.RemoveAt(0);
+        _values.Add(value);
+        Draw();
+        UpdateAriaLabel();
+        return this;
+    }
+
+    /// <summary>
+    /// Draws a new value every <paramref name="milliseconds"/> milliseconds, from
+    /// <paramref name="next"/>. The page calls <see cref="StopLive"/> to stop it.
+    /// </summary>
+    public Chart StartLive(Func<double> next, int milliseconds = 1000)
+    {
+        if (next is null) return this;
+
+        StopLive();
+        _liveOn = true;
+        var wait = milliseconds < 1 ? 1 : milliseconds;
+
+        void Tick()
+        {
+            if (!_liveOn) return;
+            Push(next());
+            if (_liveOn) _live = Dom.After(wait, Tick);
+        }
+
+        _live = Dom.After(wait, Tick);
+        return this;
+    }
+
+    /// <summary>Stops a stream that <see cref="StartLive"/> started.</summary>
+    public Chart StopLive()
+    {
+        _liveOn = false;
+        _live?.Dispose();
+        _live = null;
+        return this;
+    }
+
+    /// <summary>Stops a live stream and takes the chart off the page.</summary>
+    public Chart Remove()
+    {
+        StopLive();
+        Root.Remove();
+        return this;
+    }
+
     /// <summary>The look of the chart: line, bar or area.</summary>
     public Chart Variant(ChartVariant variant)
     {
         if (variant == _variant) return this;
 
         _variant = variant;
-        Root.RemoveClass("md-chart--bar").RemoveClass("md-chart--area");
+        Root.RemoveClass("md-chart--bar").RemoveClass("md-chart--area")
+            .RemoveClass("md-chart--scatter").RemoveClass("md-chart--donut");
         if (_variant != ChartVariant.Line) Root.Class("md-chart--" + VariantName(_variant));
         Draw();
         return this;
@@ -112,6 +193,8 @@ public sealed class Chart
     {
         ChartVariant.Bar => "bar",
         ChartVariant.Area => "area",
+        ChartVariant.Scatter => "scatter",
+        ChartVariant.Donut => "donut",
         _ => "line",
     };
 
@@ -216,9 +299,18 @@ public sealed class Chart
         var count = _values.Count;
         var bars = _variant == ChartVariant.Bar;
         var area = _variant == ChartVariant.Area;
+        var scatter = _variant == ChartVariant.Scatter;
+        var donut = _variant == ChartVariant.Donut;
         var color = _color;
 
         var text = new StringBuilder();
+        if (donut)
+        {
+            DrawDonut(text, color);
+            _plot.SetHtml(text.ToString());
+            return;
+        }
+
         text.Append("<svg class=\"md-chart__svg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" focusable=\"false\">");
 
         if (_showGrid)
@@ -280,6 +372,22 @@ public sealed class Chart
                     text.Append("\" />");
                 }
             }
+            else if (scatter)
+            {
+                for (var i = 0; i < count; i++)
+                {
+                    var x = count == 1 ? 50d : (double)i / (count - 1) * 100d;
+                    var y = Top(Clean(_values[i]), low, high);
+
+                    text.Append("<circle class=\"md-chart__point\" cx=\"");
+                    text.Append(Num(x));
+                    text.Append("\" cy=\"");
+                    text.Append(Num(y));
+                    text.Append("\" r=\"2.4\"");
+                    if (color.Length > 0) text.Append(" style=\"fill:" + color + "\"");
+                    text.AppendLine(" />");
+                }
+            }
             else if (count == 1)
             {
                 // One number is a short mark, because a line of one point shows
@@ -328,6 +436,58 @@ public sealed class Chart
 
         text.Append("</svg>");
         _plot.SetHtml(text.ToString());
+    }
+
+    /// <summary>Draws the values as a ring of slices, with a faint track behind them.</summary>
+    private void DrawDonut(StringBuilder text, string color)
+    {
+        const double circumference = 213.6283;
+        var total = 0d;
+        var positive = 0;
+
+        for (var i = 0; i < _values.Count; i++)
+        {
+            var value = Clean(_values[i]);
+            if (value <= 0) continue;
+            total += value;
+            positive++;
+        }
+
+        text.Append("<svg class=\"md-chart__svg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"xMidYMid meet\" focusable=\"false\">");
+        text.AppendLine("<circle class=\"md-chart__ring\" cx=\"50\" cy=\"50\" r=\"34\" />");
+
+        if (total > 0)
+        {
+            var offset = 0d;
+            var slice = 0;
+
+            for (var i = 0; i < _values.Count; i++)
+            {
+                var value = Clean(_values[i]);
+                if (value <= 0) continue;
+
+                var length = value / total * circumference;
+                var angle = (270d + offset / circumference * 360d) % 360d;
+                var opacity = positive <= 1 ? 0.95 : 0.95 - 0.5 * slice / (positive - 1);
+
+                text.Append("<circle class=\"md-chart__slice\" cx=\"50\" cy=\"50\" r=\"34\" stroke-dasharray=\"");
+                text.Append(Num(length));
+                text.Append(' ');
+                text.Append(Num(circumference));
+                text.Append("\" transform=\"rotate(");
+                text.Append(Num(angle));
+                text.Append(" 50 50)\"");
+                if (color.Length > 0) text.Append(" style=\"stroke:" + color + "\"");
+                text.Append(" opacity=\"");
+                text.Append(Num(opacity));
+                text.AppendLine("\" />");
+
+                offset += length;
+                slice++;
+            }
+        }
+
+        text.Append("</svg>");
     }
 
     /// <summary>The place of a number across the height, from the top.</summary>

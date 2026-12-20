@@ -1,0 +1,61 @@
+name: Compatibility
+
+# Runs the browser compatibility check in Chrome, Edge, Firefox and the WebKit
+# engine behind Safari. It builds both demo sites, installs Playwright and runs
+# check-browsers.mjs with --require-all, so a missing browser engine fails the
+# run. Run it by hand or wait for the weekly schedule.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  browsers:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the wasm workload when emscripten is missing
+        run: |
+          root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
+          if ls "$root/packs" | grep -qi emscripten; then
+            echo "emscripten packs already present"
+          else
+            dotnet workload install wasm-tools
+          fi
+
+      - name: Build both demo sites
+        run: |
+          bash MaterialAotRazorSite/build.sh
+          test -f MaterialAotRazorSite/out/materialaotrazorsite.wasm
+          test -f MaterialAotRazorSite/out/index.html
+          bash MaterialAOTSite/build.sh
+          test -f MaterialAOTSite/out/MaterialAOTSite.wasm
+          test -f MaterialAOTSite/out/index.html
+
+      - name: Install Playwright and its browsers
+        run: |
+          mkdir -p .compat
+          cd .compat
+          npm init -y
+          npm install --no-audit --no-fund --no-package-lock playwright
+          npx playwright install chromium firefox webkit
+
+      - name: Check Chrome, Edge, Firefox and WebKit
+        run: node check-browsers.mjs --require-all

@@ -18,7 +18,9 @@ public sealed class PathParityTests
     /// not controls: the size service and its class helper, the form model, the
     /// motion helper, the group of a NavMenu, which the .razor NavMenu takes as
     /// a record, the record of a picked file, the two validation providers, and
-    /// the queue behind the toasts. The .razor path does the same jobs with
+    /// the queue behind the toasts. TreeRow, TreeTable and VirtualTable are the
+    /// C# tree table and virtual table; the .razor path uses TreeView/TreeItem
+    /// and VirtualList for those jobs. The .razor path does the same jobs with
     /// MaterialControl.SizeCss (which reads MaterialSize), MatForm,
     /// ValidationMessage, SnackbarHost and the motion of the stylesheet.
     /// </summary>
@@ -33,6 +35,9 @@ public sealed class PathParityTests
         "PickedFile",
         "ToastQueue",
         "ValidationProvider",
+        "TreeRow",
+        "TreeTable",
+        "VirtualTable",
     };
 
     /// <summary>

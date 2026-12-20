@@ -26,6 +26,61 @@
             <span class="md-pill">Material 3 tokens</span>
         </div>
 
+        <h3>Theme playground</h3>
+        <p class="md-lead">Change the scheme, accent, density, corner shape, direction and seed color. The token snippet below follows the choices.</p>
+
+        <div class="md-row" style="margin-top: 16px">
+            <span class="md-label">Density</span>
+            <Button Label="Compact" Variant="@(CurrentDensity == ThemeDensity.Compact ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseCompact" />
+            <Button Label="Standard" Variant="@(CurrentDensity == ThemeDensity.Standard ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseStandard" />
+            <Button Label="Comfortable" Variant="@(CurrentDensity == ThemeDensity.Comfortable ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseComfortable" />
+        </div>
+
+        <div class="md-row" style="margin-top: 12px">
+            <span class="md-label">Shape</span>
+            <Button Label="Small" Variant="@(CurrentShape == ThemeShape.Small ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseShapeSmall" />
+            <Button Label="Default" Variant="@(CurrentShape == ThemeShape.Default ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseShapeDefault" />
+            <Button Label="Large" Variant="@(CurrentShape == ThemeShape.Large ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseShapeLarge" />
+        </div>
+
+        <div class="md-row" style="margin-top: 12px">
+            <span class="md-label">Direction</span>
+            <Button Label="LTR" Variant="@(CurrentDirection == TextDirection.Ltr ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseLtr" />
+            <Button Label="RTL" Variant="@(CurrentDirection == TextDirection.Rtl ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseRtl" />
+        </div>
+
+        <div class="md-row" style="margin-top: 14px">
+            <span class="md-pill">@CurrentDensity.ToString().ToLowerInvariant() density</span>
+            <span class="md-pill">@(CurrentShape == ThemeShape.Default ? "default" : CurrentShape.ToString().ToLowerInvariant()) shape</span>
+            <span class="md-pill">@(CurrentDirection == TextDirection.Rtl ? "rtl" : "ltr") direction</span>
+            <span class="md-pill">@(HasSeed ? SeedLabel : "accent palette")</span>
+        </div>
+
+        <div class="md-row" style="margin-top: 16px; align-items: flex-end">
+            <TextField Label="Seed color" Value="@_seedInput" ValueChanged="SeedChanged" Supporting="Enter #rgb or #rrggbb, then press Apply seed." />
+            <Button Label="Apply seed" OnClick="ApplySeed" />
+            <Button Label="Clear seed" Variant="ButtonVariant.Outlined" OnClick="ClearSeed" />
+        </div>
+        <p class="md-text" data-seed-status="true">@_seedStatus</p>
+
+        <div class="md-row" style="margin-top: 16px">
+            <span class="md-label">Language</span>
+            <Button Label="English (US)" Variant="@(CurrentLocale == "en-US" ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseEnUs" />
+            <Button Label="English (UK)" Variant="@(CurrentLocale == "en-GB" ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseEnGb" />
+            <Button Label="Deutsch" Variant="@(CurrentLocale == "de-DE" ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseDe" />
+            <Button Label="Français" Variant="@(CurrentLocale == "fr-FR" ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseFr" />
+            <Button Label="Español" Variant="@(CurrentLocale == "es-ES" ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseEs" />
+            <Button Label="日本語" Variant="@(CurrentLocale == "ja-JP" ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseJa" />
+            <Button Label="العربية" Variant="@(CurrentLocale == "ar-EG" ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseAr" />
+        </div>
+        <p class="md-text" data-locale-sample="true">@LocaleSample</p>
+
+        <div class="md-row" style="margin-top: 16px; align-items: center">
+            <CopyButton Label="Copy theme tokens" Text="@TokenCss" OnCopied="TokensCopied" />
+            <span class="md-text">@_copyStatus</span>
+        </div>
+        <pre class="md-code" data-theme-tokens="true"><code>@TokenCss</code></pre>
+
         <ThemeProvider Mode="ThemeMode.Dark" Accent="Accent.Blue" style="margin-top: 22px">
             <p class="md-eyebrow">ThemeProvider</p>
             <h3>A dark part inside a light page</h3>
@@ -52,9 +107,45 @@
 </Section>
 
 @code {
+    private string _seedInput = "#006c4c";
+    private string _seedStatus = "No custom seed. The accent above sets the color.";
+    private string _copyStatus = string.Empty;
+
     private static MaterialWasm.ThemeMode CurrentMode => MaterialWasm.MaterialTheme.Mode;
 
     private static MaterialWasm.Accent CurrentAccent => MaterialWasm.MaterialTheme.CurrentAccent;
+
+    private static MaterialWasm.ThemeDensity CurrentDensity => MaterialWasm.MaterialTheme.Density;
+
+    private static MaterialWasm.ThemeShape CurrentShape => MaterialWasm.MaterialTheme.Shape;
+
+    private static MaterialWasm.TextDirection CurrentDirection => MaterialWasm.MaterialTheme.Direction;
+
+    private static bool HasSeed => MaterialWasm.MaterialTheme.HasSeed;
+
+    private string SeedLabel => HasSeed ? MaterialWasm.MaterialTheme.SeedColor + " seed" : "";
+
+    private static string CurrentLocale => MaterialWasm.MaterialLocale.Current;
+
+    private string LocaleSample =>
+        MaterialWasm.MaterialLocale.Number(1234.5) + " · " +
+        MaterialWasm.MaterialLocale.Date(new DateTime(2026, 12, 20)) + " · " +
+        MaterialWasm.MaterialLocale.Current + " (" +
+        (MaterialWasm.MaterialLocale.Direction == MaterialWasm.TextDirection.Rtl ? "RTL" : "LTR") + ")";
+
+    private string TokenCss => MaterialWasm.MaterialTheme.CssTokens();
+
+    protected override void OnInitialized()
+    {
+        MaterialWasm.MaterialTheme.Changed += SyncSeedStatus;
+    }
+
+    private void SyncSeedStatus()
+    {
+        _seedStatus = MaterialWasm.MaterialTheme.HasSeed
+            ? "Seed applied: " + MaterialWasm.MaterialTheme.SeedColor
+            : "No custom seed. The accent above sets the color.";
+    }
 
     private void UseLight(MouseEventArgs args) => SetMode(MaterialWasm.ThemeMode.Light);
 
@@ -69,6 +160,55 @@
     private void UseOrange(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Orange);
 
     private void UseRose(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Rose);
+
+    private void UseCompact(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetDensity(MaterialWasm.ThemeDensity.Compact);
+
+    private void UseStandard(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetDensity(MaterialWasm.ThemeDensity.Standard);
+
+    private void UseComfortable(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetDensity(MaterialWasm.ThemeDensity.Comfortable);
+
+    private void UseShapeSmall(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetShape(MaterialWasm.ThemeShape.Small);
+
+    private void UseShapeDefault(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetShape(MaterialWasm.ThemeShape.Default);
+
+    private void UseShapeLarge(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetShape(MaterialWasm.ThemeShape.Large);
+
+    private void UseLtr(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetDirection(MaterialWasm.TextDirection.Ltr);
+
+    private void UseRtl(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetDirection(MaterialWasm.TextDirection.Rtl);
+
+    private void SeedChanged(string value) => _seedInput = value;
+
+    private void ApplySeed(MouseEventArgs args)
+    {
+        _seedStatus = MaterialWasm.MaterialTheme.ApplySeed(_seedInput)
+            ? "Seed applied: " + MaterialWasm.MaterialTheme.SeedColor
+            : "Use #rgb or #rrggbb, such as #006c4c.";
+    }
+
+    private void ClearSeed(MouseEventArgs args)
+    {
+        MaterialWasm.MaterialTheme.ClearSeed();
+        _seedStatus = "No custom seed. The accent above sets the color.";
+    }
+
+    private void UseEnUs(MouseEventArgs args) => UseLocale("en-US");
+
+    private void UseEnGb(MouseEventArgs args) => UseLocale("en-GB");
+
+    private void UseDe(MouseEventArgs args) => UseLocale("de-DE");
+
+    private void UseFr(MouseEventArgs args) => UseLocale("fr-FR");
+
+    private void UseEs(MouseEventArgs args) => UseLocale("es-ES");
+
+    private void UseJa(MouseEventArgs args) => UseLocale("ja-JP");
+
+    private void UseAr(MouseEventArgs args) => UseLocale("ar-EG");
+
+    private void UseLocale(string locale) => MaterialWasm.MaterialLocale.Use(locale);
+
+    private void TokensCopied() => _copyStatus = "Theme tokens copied.";
 
     private void SetMode(MaterialWasm.ThemeMode mode) => MaterialWasm.MaterialTheme.SetMode(mode);
 

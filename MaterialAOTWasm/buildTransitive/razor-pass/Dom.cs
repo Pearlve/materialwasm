@@ -89,13 +89,9 @@ public static class ElementReferenceNodeExtensions
 
 public static class Dom
 {
-    public static void After(Action handler)
-    {
-    }
+    public static IDisposable After(Action handler) => null!;
 
-    public static void After(int ms, Action handler)
-    {
-    }
+    public static IDisposable After(int ms, Action handler) => null!;
 
     public static bool CopyText(string text) => false;
 

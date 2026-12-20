@@ -164,10 +164,12 @@ public sealed class RangeSlider
     public RangeSlider Error(string? message)
     {
         Root.ToggleClass("md-range--error", message is not null);
+        Root.Aria("invalid", message is null ? "false" : "true");
         _low.Input.Aria("invalid", message is null ? "false" : "true");
         _high.Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Root, _low.Input, _high.Input);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -181,6 +183,7 @@ public sealed class RangeSlider
         }
 
         _support.SetText(message);
+        ErrorSupport.Attach(message, _support, Root, _low.Input, _high.Input);
         return this;
     }
 
@@ -249,6 +252,7 @@ public sealed class ColorField
         Root.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Root);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -262,6 +266,7 @@ public sealed class ColorField
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Root, _support, message);
         return this;
     }
 

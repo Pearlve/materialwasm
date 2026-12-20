@@ -4,7 +4,7 @@
     <PackageType>Template</PackageType>
     <PackageId>MaterialAOTWasm.Templates</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>Project templates for a MaterialAOTWasm app: dotnet new mataot makes a C# page, and dotnet new mataotrazor makes a .razor page that uses the MaterialAOTWasm.Web control library. Each publishes to one WebAssembly module. The template for the DLL path is dotnet new matcontrols, in the MaterialAOTWasm.Controls.Template package.</Description>
+    <Description>Project templates for a MaterialAOTWasm app: dotnet new mataot makes a C# page, and dotnet new mataotrazor makes a .razor page that uses the MaterialAOTWasm.Web control library. Each publishes to one WebAssembly module. The template for the DLL path is dotnet new matcontrols, in the MaterialAOTWasm.Controls.Template package. dotnet new mataotstarter adds hash routing, an API call and sign-in, and dotnet new mataotpwa adds a manifest, an offline service worker and an install button.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>

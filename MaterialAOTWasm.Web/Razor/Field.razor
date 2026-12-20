@@ -1,5 +1,5 @@
 @* A label and a helper or error line around any content, as markup you own. *@
-<div class="@Css" @attributes="Attributes">
+<div class="@Css" aria-describedby="@(HasError ? ErrorId : null)" @attributes="Attributes">
     @if (!string.IsNullOrEmpty(Label))
     {
         <span class="md-field-wrap__label">@Label</span>

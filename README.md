@@ -15,6 +15,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
+**Docs:** [Roadmap](ROADMAP.md) · [Migration guide](MIGRATIONS.md) · [Debugging](DEBUGGING.md) · [Size report](SIZE.md) · [Test harness](MaterialWasm.Testing/README.md)  
 **Version:** 0.4.19  
 **License:** [MIT](LICENSE)
 
@@ -79,6 +80,11 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `Card` (elevated/filled/outlined, media, content, actions), `ListItem` /
   `MaterialList`, `Table` (with `Sortable()` headers and `Selectable()` rows),
   `ExpansionCard`, `Carousel`, `Timeline`.
+- `DataGrid` — filtering, paging, editing, row details, saved views, column
+  resizing and virtualized rows.
+- `TreeTable` — nested rows with expandable parents.
+- `Chart` — line, bar, area, scatter and donut variants, with live-update
+  helpers.
 
 ### Foundation
 - `DomNode` — fluent wrapper around a DOM element: attributes, classes, styles,
@@ -95,7 +101,9 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `Motion` — `FadeUp` and `FadeIn` entrance animations for any node. Cards rise
   on hover, dialogs and sheets fade in, and the clock hand and tab panels move
   between states. All motion stops under `prefers-reduced-motion`.
-- `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange and Rose accents.
+- `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange and Rose accents,
+  density and shape scales, right-to-left direction, a seed-colour generator
+  and locale-aware number and date formatting.
 - `material.css` — Material 3 tokens, typography, elevation, state layers,
   ripples, responsive layout and every component style.
 
@@ -113,6 +121,13 @@ The library ships as packages. Each path takes one reference:
   uses the controls package alone and publishes one `.wasm`.
 - `MaterialAOTWasm.Cli` — the `material` tool, which copies a control into a
   project.
+
+The project templates now number five: `mataot`, `mataotrazor`,
+`mataotstarter` (routing, API and sign-in wiring) and `mataotpwa` (web
+manifest, service worker and install support) ship in
+`MaterialAOTWasm.Templates`, and `matcontrols` ships in
+`MaterialAOTWasm.Controls.Template`. The template browser check verifies all
+five from the packed packages before a publish.
 
 `MaterialAOTWasm.Base` is not a package. Its runtime travels inside
 `MaterialAOTWasm.Web`, and so inside `MaterialAOTWasm.Controls`.
@@ -138,6 +153,8 @@ To make a new app with every file it needs, use the template:
 ```bash
 dotnet new install MaterialAOTWasm.Templates
 dotnet new mataot -n MyApp
+dotnet new mataotstarter -n MyStarter   # routing, API and sign-in wiring
+dotnet new mataotpwa -n MyPwa            # offline cache and install support
 cd MyApp
 dotnet run             # Debug (Mono): C# debugging
 dotnet publish -c Release -o out  # Release: one .wasm, no _framework
@@ -245,6 +262,8 @@ SDK's debug settings and portable PDBs.
 - **No hot reload:** an ahead-of-time module is linked as a whole. Use
   `dotnet watch --no-hot-reload run` to rebuild and restart the Debug app after
   a change. A Release AOT change needs a full publish.
+
+See [DEBUGGING.md](DEBUGGING.md) for the full source-map and VS Code guide.
 
 ### Deploying the demo
 
@@ -468,9 +487,15 @@ MaterialTheme.ToggleMode();
 MaterialTheme.SetAccent(Accent.Rose);
 ```
 
+`MaterialTheme` also carries density and shape scales, page direction, a
+seed-colour generator and locale helpers for numbers and dates. The Theming
+page on the demo site shows the controls and copies the current token block,
+and [MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md) lists the calls.
+
 Under the hood this sets `data-theme="light|dark"` and
-`data-accent="violet|blue|green|orange|rose"` on `<html>`. To extend the theme,
-override any `--md-*` custom property:
+`data-accent="violet|blue|green|orange|rose"` on `<html>`, with optional
+`data-density` and `data-shape` settings and `dir="rtl"` for right-to-left
+pages. To extend the theme, override any `--md-*` custom property:
 
 ```css
 :root {
@@ -520,6 +545,21 @@ Dom.SetStorage("material-size", MaterialSize.Name(MaterialSize.Global));
 Read the current value with `MaterialSize.Global`. `MaterialSize.Changed` runs
 with the new size after each change. A `.razor` page that changes the global
 size after it renders must render again to update its controls.
+
+## Project guides
+
+- [ROADMAP.md](ROADMAP.md) — what has shipped and what is next.
+- [MIGRATIONS.md](MIGRATIONS.md) — upgrade notes for 0.4.19, 0.4.18, 0.4.17
+  and the newer theme, data, chart and template features.
+- [DEBUGGING.md](DEBUGGING.md) — source maps, VS Code launch notes and
+  Release AOT debugging.
+- [SIZE.md](SIZE.md) — the wasm and CSS size report and how to trim unused
+  controls.
+- [MaterialWasm.Testing/README.md](MaterialWasm.Testing/README.md) — a small
+  in-memory test harness for user apps that tests controls without a browser.
+
+The demo site also runs accessibility, visual regression and browser
+compatibility checks before a deploy.
 
 ## Repository layout
 

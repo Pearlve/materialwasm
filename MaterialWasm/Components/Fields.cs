@@ -262,6 +262,7 @@ public sealed class Field
         {
             _support = Dom.Span("md-field-wrap__support", text);
             Root.Add(_support);
+            if (hasError) ErrorSupport.Link(Root, _support, error);
         }
     }
 
@@ -274,6 +275,7 @@ public sealed class Field
 
         if (string.IsNullOrEmpty(text))
         {
+            ErrorSupport.Clear(_support, Root);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -287,6 +289,8 @@ public sealed class Field
         }
 
         _support.SetText(text);
+        if (hasError) ErrorSupport.Link(Root, _support, message);
+        else ErrorSupport.Clear(_support, Root);
         return this;
     }
 }

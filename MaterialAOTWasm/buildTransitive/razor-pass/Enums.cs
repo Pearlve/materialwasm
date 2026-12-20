@@ -110,6 +110,8 @@ public enum ChartVariant
     Line,
     Bar,
     Area,
+    Scatter,
+    Donut,
 }
 
 public enum VisibilityMode

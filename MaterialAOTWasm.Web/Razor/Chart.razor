@@ -5,6 +5,7 @@
     the picture fills its box, so one setting of Height fits any width.
 *@
 @using System.Text
+@implements IDisposable
 
 <div class="@Css" @attributes="Attributes">
     @if (Label.Length > 0)
@@ -49,7 +50,7 @@
         get
         {
             var css = "md-chart";
-            if (Variant is ChartVariant.Bar or ChartVariant.Area) css += " md-chart--" + Variant.ToString().ToLowerInvariant();
+            if (Variant != ChartVariant.Line) css += " md-chart--" + Variant.ToString().ToLowerInvariant();
             return css + MaterialControl.SizeCss(Size);
         }
     }
@@ -63,7 +64,7 @@
         get
         {
             var name = Label.Length > 0 ? Label : "Chart";
-            var values = Values;
+            var values = CurrentValues;
             if (values is null || values.Count == 0) return name;
 
             var text = new StringBuilder();
@@ -77,13 +78,107 @@
         }
     }
 
-    private IReadOnlyList<double>? _builtValues;
+    private readonly List<double> _live = new();
+    private readonly List<double> _builtValues = new();
+    private IReadOnlyList<double>? _seenValues;
     private ChartVariant _builtVariant = ChartVariant.Line;
     private string? _builtColor;
     private bool _builtGrid = true;
+    private bool _local;
+    private bool _liveOn;
+    private IDisposable? _liveTimer;
+
+    private IReadOnlyList<double> CurrentValues => _local ? _live : (Values ?? Array.Empty<double>());
+
+    /// <summary>
+    /// Adds one number at the right end. A <paramref name="maxCount"/> above zero
+    /// drops the oldest numbers first, so the chart keeps a moving window.
+    /// </summary>
+    public void Push(double value, int maxCount = 0)
+    {
+        SyncLive();
+        if (maxCount > 0)
+        {
+            while (_live.Count >= maxCount) _live.RemoveAt(0);
+        }
+        _live.Add(value);
+        _local = true;
+        Build();
+        StateHasChanged();
+    }
+
+    /// <summary>Adds several numbers at the right end, and draws the picture once.</summary>
+    public void AddValues(params double[] values)
+    {
+        if (values is null || values.Length == 0) return;
+
+        SyncLive();
+        foreach (var value in values) _live.Add(value);
+        _local = true;
+        Build();
+        StateHasChanged();
+    }
+
+    /// <summary>Drops the oldest number and adds a new one at the right end.</summary>
+    public void Shift(double value)
+    {
+        SyncLive();
+        if (_live.Count > 0) _live.RemoveAt(0);
+        _live.Add(value);
+        _local = true;
+        Build();
+        StateHasChanged();
+    }
+
+    /// <summary>Draws a new value every <paramref name="milliseconds"/> milliseconds.</summary>
+    public void StartLive(Func<double> next, int milliseconds = 1000)
+    {
+        if (next is null) return;
+
+        StopLive();
+        _liveOn = true;
+        var wait = milliseconds < 1 ? 1 : milliseconds;
+
+        void Tick()
+        {
+            if (!_liveOn) return;
+            Push(next());
+            if (_liveOn) _liveTimer = Dom.After(wait, Tick);
+        }
+
+        _liveTimer = Dom.After(wait, Tick);
+    }
+
+    /// <summary>Stops the stream that <see cref="StartLive"/> started.</summary>
+    public void StopLive()
+    {
+        _liveOn = false;
+        _liveTimer?.Dispose();
+        _liveTimer = null;
+    }
+
+    private void SyncLive()
+    {
+        if (_local) return;
+
+        _live.Clear();
+        var values = Values;
+        if (values is not null) foreach (var value in values) _live.Add(value);
+    }
 
     protected override void OnParametersSet()
     {
+        if (!ReferenceEquals(_seenValues, Values))
+        {
+            _seenValues = Values;
+            if (_local)
+            {
+                _local = false;
+                StopLive();
+                _live.Clear();
+            }
+        }
+
         // The same numbers, variant and colour draw the same picture, so a paint
         // that names them again does no work.
         if (Built()) return;
@@ -95,30 +190,39 @@
     {
         if (_builtVariant != Variant || _builtColor != Color || _builtGrid != ShowGrid) return false;
 
-        var values = Values;
-        var built = _builtValues;
-        if (built is null) return false;
-        if (values is null) return built.Count == 0;
-        if (values.Count != built.Count) return false;
+        var values = CurrentValues;
+        if (values.Count != _builtValues.Count) return false;
 
         for (var i = 0; i < values.Count; i++)
         {
-            if (values[i] != built[i]) return false;
+            if (values[i] != _builtValues[i]) return false;
         }
 
         return true;
     }
 
+    public void Dispose() => StopLive();
+
     /// <summary>Writes the picture from the numbers, the variant and the colour.</summary>
     private void Build()
     {
-        var values = Values;
-        var count = values is null ? 0 : values.Count;
+        var values = CurrentValues;
+        var count = values.Count;
         var bars = Variant == ChartVariant.Bar;
         var area = Variant == ChartVariant.Area;
+        var scatter = Variant == ChartVariant.Scatter;
+        var donut = Variant == ChartVariant.Donut;
         var color = Safe(Color);
 
         var text = new StringBuilder();
+        if (donut)
+        {
+            DrawDonut(text, values, color);
+            _svg = new MarkupString(text.ToString());
+            SaveBuilt(values);
+            return;
+        }
+
         text.Append("<svg class=\"md-chart__svg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" focusable=\"false\">");
 
         if (ShowGrid)
@@ -165,7 +269,7 @@
 
                 for (var i = 0; i < count; i++)
                 {
-                    var top = Top(Clean(values![i]), low, high);
+                    var top = Top(Clean(values[i]), low, high);
                     var y = top < zero ? top : zero;
                     var h = top < zero ? zero - top : top - zero;
 
@@ -180,11 +284,27 @@
                     text.AppendLine("\" />");
                 }
             }
+            else if (scatter)
+            {
+                for (var i = 0; i < count; i++)
+                {
+                    var x = count == 1 ? 50d : (double)i / (count - 1) * 100d;
+                    var y = Top(Clean(values[i]), low, high);
+
+                    text.Append("<circle class=\"md-chart__point\" cx=\"");
+                    text.Append(Num(x));
+                    text.Append("\" cy=\"");
+                    text.Append(Num(y));
+                    text.Append("\" r=\"2.4\"");
+                    if (color.Length > 0) text.Append(" style=\"fill:" + color + "\"");
+                    text.AppendLine(" />");
+                }
+            }
             else if (count == 1)
             {
                 // One number is a short mark, because a line of one point shows
                 // nothing, and a dot would stretch with the picture.
-                var mark = Num(Top(Clean(values![0]), low, high));
+                var mark = Num(Top(Clean(values[0]), low, high));
                 text.Append("<line class=\"md-chart__dot\" x1=\"48\" y1=\"");
                 text.Append(mark);
                 text.Append("\" x2=\"52\" y2=\"");
@@ -200,7 +320,7 @@
                 for (var i = 0; i < count; i++)
                 {
                     var x = (double)i / (count - 1) * 100d;
-                    var y = Top(Clean(values![i]), low, high);
+                    var y = Top(Clean(values[i]), low, high);
                     if (i == 0) first = x;
                     if (i == count - 1) last = x;
                     if (i > 0) points.Append(' ');
@@ -236,10 +356,68 @@
 
         text.Append("</svg>");
         _svg = new MarkupString(text.ToString());
-        _builtValues = Values;
+        SaveBuilt(values);
+    }
+
+    private void SaveBuilt(IReadOnlyList<double> values)
+    {
+        _builtValues.Clear();
+        foreach (var value in values) _builtValues.Add(value);
         _builtVariant = Variant;
         _builtColor = Color;
         _builtGrid = ShowGrid;
+    }
+
+    /// <summary>Draws the values as a ring of slices, with a faint track behind them.</summary>
+    private static void DrawDonut(StringBuilder text, IReadOnlyList<double> values, string color)
+    {
+        const double circumference = 213.6283;
+        var total = 0d;
+        var positive = 0;
+
+        for (var i = 0; i < values.Count; i++)
+        {
+            var value = Clean(values[i]);
+            if (value <= 0) continue;
+            total += value;
+            positive++;
+        }
+
+        text.Append("<svg class=\"md-chart__svg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"xMidYMid meet\" focusable=\"false\">");
+        text.AppendLine("<circle class=\"md-chart__ring\" cx=\"50\" cy=\"50\" r=\"34\" />");
+
+        if (total > 0)
+        {
+            var offset = 0d;
+            var slice = 0;
+
+            for (var i = 0; i < values.Count; i++)
+            {
+                var value = Clean(values[i]);
+                if (value <= 0) continue;
+
+                var length = value / total * circumference;
+                var angle = (270d + offset / circumference * 360d) % 360d;
+                var opacity = positive <= 1 ? 0.95 : 0.95 - 0.5 * slice / (positive - 1);
+
+                text.Append("<circle class=\"md-chart__slice\" cx=\"50\" cy=\"50\" r=\"34\" stroke-dasharray=\"");
+                text.Append(Num(length));
+                text.Append(' ');
+                text.Append(Num(circumference));
+                text.Append("\" transform=\"rotate(");
+                text.Append(Num(angle));
+                text.Append(" 50 50)\"");
+                if (color.Length > 0) text.Append(" style=\"stroke:" + color + "\"");
+                text.Append(" opacity=\"");
+                text.Append(Num(opacity));
+                text.AppendLine("\" />");
+
+                offset += length;
+                slice++;
+            }
+        }
+
+        text.Append("</svg>");
     }
 
     /// <summary>The place of a number across the height, from the top.</summary>

@@ -333,6 +333,45 @@ function darkOk(value, expected) {
     && value.textColor === expected.darkFilled;
 }
 
+// The theme playground reports its density, shape, direction, seed, locale and
+// token snippet, with the computed tokens of the page.
+const playgroundStateScript = `(() => {
+  const root = document.documentElement;
+  const section = document.querySelector('#theming');
+  if (!section) return null;
+  const buttons = {};
+  for (const button of section.querySelectorAll('button')) {
+    const text = button.textContent.trim();
+    if (!text) continue;
+    buttons[text] = {
+      filled: button.classList.contains('md-button--filled'),
+      outlined: button.classList.contains('md-button--outlined'),
+      height: getComputedStyle(button).height,
+    };
+  }
+  const probe = section.querySelector('.md-button');
+  const style = getComputedStyle(root);
+  const main = document.querySelector('.md-main');
+  return {
+    density: root.dataset.density || '',
+    shape: root.dataset.shape || '',
+    direction: root.dir || '',
+    lang: root.lang || '',
+    accentInline: root.style.getPropertyValue('--md-accent').trim(),
+    accent: style.getPropertyValue('--md-accent').trim(),
+    shapeMd: style.getPropertyValue('--md-shape-md').trim(),
+    buttonHeight: probe ? getComputedStyle(probe).height : '',
+    buttons,
+    pills: Array.from(section.querySelectorAll('.md-pill')).map((el) => el.textContent.trim()),
+    seedStatus: (section.querySelector('[data-seed-status]')?.textContent || '').trim(),
+    localeSample: (section.querySelector('[data-locale-sample]')?.textContent || '').trim(),
+    tokens: section.querySelector('[data-theme-tokens]')?.textContent || '',
+    bodyDirection: getComputedStyle(document.body).direction,
+    mainMarginLeft: main ? getComputedStyle(main).marginLeft : '',
+    mainMarginRight: main ? getComputedStyle(main).marginRight : '',
+  };
+})()`;
+
 async function main() {
   if (!existsSync(join(repo, page, 'index.html'))) {
     console.error('No page in ' + join(repo, page) + '. Build the site first: bash MaterialAotRazorSite/build.sh');
@@ -607,6 +646,227 @@ async function main() {
         JSON.stringify(snapshot.dark),
       );
     }
+
+    // The theme playground: density, shape, direction, seed color and locale.
+    const clickThemingButton = async (label) => evaluate(`(() => {
+      const section = document.querySelector('#theming');
+      if (!section) return false;
+      const button = Array.from(section.querySelectorAll('button'))
+        .find((el) => el.textContent.trim() === ${JSON.stringify(label)});
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+
+    const waitForPlayground = async (predicate, timeout = 5000) => {
+      const until = Date.now() + timeout;
+      let state = null;
+      while (Date.now() < until) {
+        state = await evaluate(playgroundStateScript);
+        if (state && predicate(state)) break;
+        await pause(100);
+      }
+      return state;
+    };
+
+    const initialPlayground = await evaluate(playgroundStateScript);
+    check(
+      'theme playground starts at standard density and default shape',
+      !!initialPlayground && initialPlayground.density === '' && initialPlayground.shape === ''
+        && initialPlayground.shapeMd === '12px' && parseFloat(initialPlayground.buttonHeight) === 40,
+      JSON.stringify(initialPlayground),
+    );
+
+    let clicked = await clickThemingButton('Compact');
+    let playground = clicked ? await waitForPlayground((state) =>
+      state.density === 'compact' && state.buttons.Compact?.filled === true) : null;
+    check(
+      'Compact density changes the attribute, selection and control height',
+      !!playground && playground.density === 'compact'
+        && playground.buttons.Compact?.filled === true
+        && playground.buttons.Compact?.outlined === false
+        && playground.buttons.Standard?.filled === false
+        && parseFloat(playground.buttonHeight) === 34,
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('Comfortable');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.density === 'comfortable' && state.buttons.Comfortable?.filled === true) : null;
+    check(
+      'Comfortable density changes the attribute, selection and control height',
+      !!playground && playground.density === 'comfortable'
+        && playground.buttons.Comfortable?.filled === true
+        && parseFloat(playground.buttonHeight) === 46,
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('Standard');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.density === 'standard' && state.buttons.Standard?.filled === true) : null;
+    check(
+      'Standard density returns the selected control to its normal height',
+      !!playground && playground.density === 'standard'
+        && playground.buttons.Standard?.filled === true
+        && parseFloat(playground.buttonHeight) === 40,
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('Small');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.shape === 'small' && state.buttons.Small?.filled === true) : null;
+    check(
+      'Small shape changes the data-shape attribute and the corner tokens',
+      !!playground && playground.shape === 'small'
+        && playground.shapeMd === '6px'
+        && playground.buttons.Small?.filled === true,
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('Large');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.shape === 'large' && state.buttons.Large?.filled === true) : null;
+    check(
+      'Large shape changes the corner tokens',
+      !!playground && playground.shape === 'large'
+        && playground.shapeMd === '18px'
+        && playground.buttons.Large?.filled === true,
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('Default');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.shape === 'default' && state.buttons.Default?.filled === true) : null;
+    check(
+      'Default shape restores the Material 3 corner tokens',
+      !!playground && playground.shape === 'default'
+        && playground.shapeMd === '12px'
+        && playground.buttons.Default?.filled === true,
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('RTL');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.direction === 'rtl' && state.buttons.RTL?.filled === true) : null;
+    check(
+      'RTL direction flips the body and the main margin',
+      !!playground && playground.direction === 'rtl'
+        && playground.bodyDirection === 'rtl'
+        && playground.mainMarginLeft === '0px'
+        && parseFloat(playground.mainMarginRight) > 0
+        && playground.buttons.RTL?.filled === true
+        && playground.pills.includes('rtl direction'),
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('LTR');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.direction === 'ltr' && state.buttons.LTR?.filled === true) : null;
+    check(
+      'LTR direction restores the left-to-right layout',
+      !!playground && playground.direction === 'ltr'
+        && playground.bodyDirection === 'ltr'
+        && parseFloat(playground.mainMarginLeft) > 0
+        && playground.mainMarginRight === '0px'
+        && playground.buttons.LTR?.filled === true
+        && playground.pills.includes('ltr direction'),
+      JSON.stringify({ clicked, playground }),
+    );
+
+    const setSeedInput = async (text) => evaluate(`(() => {
+      const input = document.querySelector('#theming input.md-field__input');
+      if (!input) return false;
+      input.value = ${JSON.stringify(text)};
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+
+    await setSeedInput('#006c4c');
+    await pause(150);
+    clicked = await clickThemingButton('Apply seed');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.seedStatus.includes('Seed applied: #006c4c')) : null;
+    check(
+      'Apply seed sets the accent tokens and updates the copied CSS',
+      !!playground && playground.accentInline === '#006c4c'
+        && playground.accent === '#006c4c'
+        && playground.seedStatus.includes('Seed applied: #006c4c')
+        && playground.pills.includes('#006c4c seed')
+        && playground.tokens.includes('--md-accent: #006c4c')
+        && playground.tokens.includes('density: standard')
+        && playground.tokens.includes('shape: default')
+        && playground.tokens.includes('direction: ltr'),
+      JSON.stringify({ clicked, playground }),
+    );
+
+    await setSeedInput('#xyz');
+    await pause(150);
+    clicked = await clickThemingButton('Apply seed');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.seedStatus.includes('Use #rgb')) : null;
+    check(
+      'Apply seed refuses an invalid color and keeps the current seed',
+      !!playground && playground.seedStatus.includes('Use #rgb')
+        && playground.accentInline === '#006c4c',
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('Clear seed');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.seedStatus.startsWith('No custom seed') && state.accentInline === '') : null;
+    check(
+      'Clear seed returns to the accent palette',
+      !!playground && playground.accentInline === ''
+        && playground.accent === '#6750a4'
+        && !playground.pills.includes('#006c4c seed')
+        && playground.tokens.includes('--md-accent: #6750a4'),
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('Deutsch');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.lang === 'de-DE' && state.buttons.Deutsch?.filled === true) : null;
+    check(
+      'German locale formats the number and date and keeps the LTR layout',
+      !!playground && playground.lang === 'de-DE'
+        && playground.localeSample.includes('1.234,50')
+        && playground.localeSample.includes('20.12.2026')
+        && playground.localeSample.includes('de-DE (LTR)')
+        && playground.direction === 'ltr'
+        && playground.buttons.Deutsch?.filled === true,
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('العربية');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.lang === 'ar-EG' && state.buttons['العربية']?.filled === true) : null;
+    check(
+      'Arabic locale uses right-to-left layout and Arabic digits',
+      !!playground && playground.lang === 'ar-EG'
+        && playground.direction === 'rtl'
+        && playground.bodyDirection === 'rtl'
+        && playground.localeSample.includes('١٬٢٣٤٫٥٠')
+        && playground.localeSample.includes('٢٠/١٢/٢٠٢٦')
+        && playground.localeSample.includes('ar-EG (RTL)')
+        && parseFloat(playground.mainMarginRight) > 0
+        && playground.buttons['العربية']?.filled === true
+        && playground.pills.includes('rtl direction'),
+      JSON.stringify({ clicked, playground }),
+    );
+
+    clicked = await clickThemingButton('English (US)');
+    playground = clicked ? await waitForPlayground((state) =>
+      state.lang === 'en-US' && state.buttons['English (US)']?.filled === true) : null;
+    check(
+      'English locale restores LTR and the en-US formats',
+      !!playground && playground.lang === 'en-US'
+        && playground.direction === 'ltr'
+        && playground.bodyDirection === 'ltr'
+        && playground.localeSample.includes('1,234.50')
+        && playground.localeSample.includes('12/20/2026')
+        && playground.localeSample.includes('en-US (LTR)'),
+      JSON.stringify({ clicked, playground }),
+    );
   } finally {
     if (send) {
       await Promise.race([send('Browser.close').catch(() => {}), pause(3000)]);

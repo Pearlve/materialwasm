@@ -454,6 +454,14 @@ internal static class DomBackend
 
     internal static void SetAccent(string accent) { }
 
+    internal static readonly Dictionary<string, string> ThemeOptions = new();
+
+    internal static void SetThemeOption(string name, string value)
+    {
+        if (string.IsNullOrEmpty(value)) ThemeOptions.Remove(name);
+        else ThemeOptions[name] = value;
+    }
+
     internal static string? LastControlSize { get; private set; }
 
     internal static void SetControlSize(string size) => LastControlSize = size;

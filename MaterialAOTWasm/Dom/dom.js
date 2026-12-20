@@ -268,7 +268,16 @@ mergeInto(LibraryManager.library, {
     function openDialog() {
       var list = document.querySelectorAll("dialog[open], [role=\"dialog\"]");
       for (var i = list.length - 1; i >= 0; i--) {
-        if (list[i].tagName === "DIALOG" ? list[i].open : list[i].offsetParent !== null) return list[i];
+        // A dialog on a hidden route page is open in the DOM, but it is not
+        // visible and must not take the Tab trap from the visible dialog.
+        var visible = list[i].offsetParent !== null ||
+          (list[i].getClientRects && list[i].getClientRects().length > 0);
+        if (!visible) continue;
+        if (list[i].tagName === "DIALOG") {
+          if (list[i].open) return list[i];
+        } else {
+          return list[i];
+        }
       }
       return null;
     }
@@ -1505,6 +1514,24 @@ mergeInto(LibraryManager.library, {
 
   dom_setAccent: function (accentPtr) {
     document.documentElement.dataset.accent = UTF8ToString(accentPtr);
+  },
+
+  dom_setThemeOption: function (namePtr, valuePtr) {
+    var name = UTF8ToString(namePtr);
+    var value = UTF8ToString(valuePtr);
+    var root = document.documentElement;
+    if (name === "seed") {
+      if (value) root.style.setProperty("--md-accent", value);
+      else root.style.removeProperty("--md-accent");
+    } else if (name === "direction") {
+      root.dir = value || "ltr";
+    } else if (name === "lang") {
+      if (value) root.setAttribute("lang", value);
+      else root.removeAttribute("lang");
+    } else if (name === "density" || name === "shape") {
+      if (value) root.dataset[name] = value;
+      else delete root.dataset[name];
+    }
   },
 
   dom_setControlSize: function (sizePtr) {

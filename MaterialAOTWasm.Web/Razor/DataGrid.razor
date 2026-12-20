@@ -159,6 +159,9 @@
     /// <summary>Runs when the user saves an edited cell, with the old and the new value.</summary>
     [Parameter] public EventCallback<CellEditEventArgs> OnCellEdit { get; set; }
 
+    /// <summary>Lets the user resize columns by dragging the edge of a heading.</summary>
+    [Parameter] public bool ResizableColumns { get; set; }
+
     /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
@@ -186,6 +189,8 @@
     private int _editRow = -1;
     private int _editColumn = -1;
     private string _editText = string.Empty;
+    private readonly Dictionary<string, SavedView> _views = new();
+    private readonly List<string> _viewOrder = new();
 
     /// <summary>
     /// Takes the filter text and the page of the page as news when they change.
@@ -281,7 +286,8 @@
         }
     }
 
-    private string ElementCss => Details is null ? "md-table" : "md-table md-datagrid--details";
+    private string ElementCss => (Details is null ? "md-table" : "md-table md-datagrid--details")
+        + (ResizableColumns ? " md-table--resizable" : string.Empty);
 
     private string RowStyle => RowHeight > 0 ? "--md-row-height: " + RowHeight.ToString() + "px" : string.Empty;
 
@@ -542,6 +548,50 @@
         OnSearch.InvokeAsync(_query);
     }
 
+    /// <summary>The names of the saved views, in the order they were first saved.</summary>
+    public IReadOnlyList<string> SavedViews => _viewOrder;
+
+    /// <summary>Saves the current filter, row count and page under a name.</summary>
+    public void SaveView(string name)
+    {
+        var key = (name ?? string.Empty).Trim();
+        if (key.Length == 0) return;
+
+        if (!_views.ContainsKey(key)) _viewOrder.Add(key);
+        var size = int.TryParse(_sizeText, out var picked) ? picked : PageSize;
+        _views[key] = new SavedView { Query = _query, Size = size, Page = CurrentPage };
+        StateHasChanged();
+    }
+
+    /// <summary>Restores a saved filter, row count and page. Returns false for an unknown name.</summary>
+    public bool ApplyView(string name)
+    {
+        var key = (name ?? string.Empty).Trim();
+        if (!_views.TryGetValue(key, out var view)) return false;
+
+        _query = view.Query;
+        if (Filterable) _filterText = view.Query;
+        _sizeText = view.Size.ToString();
+        _page = view.Page;
+        ShownRows();
+        _ = OnSearch.InvokeAsync(_query);
+        _ = OnPageSize.InvokeAsync(view.Size);
+        _ = OnPage.InvokeAsync(CurrentPage);
+        StateHasChanged();
+        return true;
+    }
+
+    /// <summary>Removes a saved view. Returns false for an unknown name.</summary>
+    public bool DeleteView(string name)
+    {
+        var key = (name ?? string.Empty).Trim();
+        if (!_views.Remove(key)) return false;
+
+        _viewOrder.Remove(key);
+        StateHasChanged();
+        return true;
+    }
+
     private void RowClicked(int slot)
     {
         OnSelect.InvokeAsync(Start + slot);
@@ -613,5 +663,14 @@
         public string Query { get; set; } = string.Empty;
 
         public int Count { get; set; }
+    }
+
+    private sealed class SavedView
+    {
+        public string Query { get; init; } = string.Empty;
+
+        public int Size { get; init; }
+
+        public int Page { get; init; } = 1;
     }
 }

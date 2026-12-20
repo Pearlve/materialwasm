@@ -466,6 +466,9 @@ public static class Dom
 
     public static void SetAccent(string accent) => DomBackend.SetAccent(accent);
 
+    /// <summary>Sets one theme option on the page: density, shape, direction, lang or seed.</summary>
+    public static void SetThemeOption(string name, string value) => DomBackend.SetThemeOption(name, value);
+
     public static void SetTitle(string title) => DomBackend.SetTitle(title);
 
     /// <summary>Writes one error in the page's console.</summary>

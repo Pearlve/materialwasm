@@ -1208,26 +1208,33 @@ Members: `Add(DomNode)`, `Max(int)`, `Count(int)`, `Size(ControlSize)`, `Remove`
 
 ### Chart
 
-A small chart of numbers: a line, bars or a filled band.
+A small chart of numbers: a line, bars, a filled band, scatter points or a donut ring.
 
 ```csharp
 public Chart(params double[] values)
 public Chart(IEnumerable<double> values)
-public enum ChartVariant { Line, Bar, Area }
+public enum ChartVariant { Line, Bar, Area, Scatter, Donut }
 ```
 
 ```csharp
 page.Add(new Chart(12, 18, 9, 26, 22).Label("Requests").Root);
 page.Add(new Chart(new[] { 2d, 5d, 1d, 4d }).Variant(ChartVariant.Bar).ShowGrid(false).Root);
 page.Add(new Chart(7).Variant(ChartVariant.Area).Color("#6750a4").Height(120).Root);
+page.Add(new Chart(4, 9, 6, 14).Variant(ChartVariant.Scatter).Label("Latency").Root);
+page.Add(new Chart(38, 27, 20, 15).Variant(ChartVariant.Donut).Label("Traffic").Root);
 ```
 
-Members: `SetValues(IEnumerable<double>)`, `AddValue(double)`, `Variant(ChartVariant)`,
-`Height(int)`, `Label(string)`, `Color(string)`,
-`ShowGrid(bool)`, `Size(ControlSize)`, `Small()`, `Large()`, `Root`, `Plot`,
-`Count`. The picture is one block of SVG text inside `Plot`, so the page needs
-no SVG element of its own. An empty list draws the baseline and the grid alone,
-and one value draws a short mark.
+Members: `SetValues(IEnumerable<double>)`, `AddValue(double)`, `AddValues(params double[])`,
+`Push(double, int maxCount = 0)`, `Shift(double)`, `StartLive(Func<double>, int milliseconds = 1000)`,
+`StopLive()`, `Remove()`, `Variant(ChartVariant)`, `Height(int)`, `Label(string)`, `Color(string)`,
+`ShowGrid(bool)`, `Size(ControlSize)`, `Small()`, `Large()`, `Root`, `Plot`, `Count`.
+The picture is one block of SVG text inside `Plot`, so the page needs no SVG
+element of its own. An empty list draws the baseline and the grid alone, and one
+value draws a short mark. A donut adds the positive values into one ring and
+keeps the track behind them. `Push` with a `maxCount` above zero keeps a moving
+window of that many values, and `StartLive` calls its function on a timer until
+`StopLive` or `Remove` is called. The `.razor` control has `Push`, `AddValues`,
+`Shift`, `StartLive` and `StopLive` methods too, and stops its timer on dispose.
 
 ### TreeView
 
@@ -1486,7 +1493,8 @@ Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
 `PageSize(int)`, `PageSizes(params int[])`, `OnPageSize(Action<int>)`,
 `Search(string)`, `Details(Func<string[], DomNode>)`, `Next()`,
 `Previous()`, `RowCount`, `Total`, `RowsPerPage`, `Count`, `Page`, `PageCount`,
-`HasRowDetails`,
+`HasRowDetails`, `SaveView(string)`, `ApplyView(string)`, `DeleteView(string)`,
+`SavedViews`, `ResizableColumns(bool = true)`, `ColumnWidth(int, int)`,
 `Size(ControlSize)`, `Small()`, `Large()`, `RowHeight(int)`,
 `OnRowClick(Action<string[]>)`, `OnRowDoubleClick(Action<string[]>)`,
 `SelectableRows(Action<string[]?>?)`, `OnPage(Action<int>)`,
@@ -1528,6 +1536,79 @@ The build function runs each time a row opens, so the detail always matches the
 values on screen. A new page or filter closes the open detail, and the content is
 built again on the next open. The detail row spans every column and the chevron
 turns to point down while it is open.
+
+`SaveView` keeps the current filter, row count and page under a name.
+`ApplyView` restores them and returns false for a name that was never saved.
+`DeleteView` removes one view, and `SavedViews` lists the names in order.
+
+```csharp
+var grid = new DataGrid(3, "Name", "Region", "Status")
+    .ResizableColumns()
+    .ColumnWidth(0, 160)
+    .AddRow("api-1", "eu-west-1", "Healthy");
+grid.SaveView("Healthy");
+grid.Search("worker");
+grid.ApplyView("Healthy"); // brings back the filter, row count and page
+grid.DeleteView("Healthy");
+```
+
+`ResizableColumns` adds a drag handle to each heading and a `colgroup` for the
+column widths. `ColumnWidth(column, pixels)` sets one width from code, and 0 goes
+back to automatic. The `.razor` grid takes `ResizableColumns="true"`.
+
+### TreeTable
+
+A table whose rows open and close like a tree. The first cell of a row with
+children holds a chevron, and each child is indented by its depth.
+
+```csharp
+public TreeTable(params string[] headers)
+```
+
+```csharp
+var tree = new TreeTable("Name", "Kind", "Size");
+var src = tree.Add("src", "folder", "—");
+var components = src.Add("Components", "folder", "—");
+components.Add("Button.cs", "file", "18 KB");
+src.Add("Program.cs", "file", "2 KB");
+components.Expanded(false);
+page.Add(tree.Root);
+```
+
+Members: `Add(params string[] cells)`, `Add(TreeRow parent, params string[] cells)`,
+`OnSelect(Action<TreeRow>)`, `OnToggle(Action<TreeRow, bool>)`, `RowCount`, `Root`.
+
+### TreeRow
+
+One row of a `TreeTable`, with the cells, its children and its open state.
+
+Members: `Cells`, `Parent`, `Children`, `Depth`, `IsExpanded`, `IsVisible`,
+`HasChildren`, `Expanded(bool)`, `Root`.
+
+### VirtualTable
+
+A table of many rows in a scroll box. The row maker runs when a row comes into
+view, so a thousand rows cost about the rows on screen.
+
+```csharp
+public VirtualTable(string[] headers, int rowCount,
+                    Func<int, string[]>? values = null, string height = "320px",
+                    double rowHeight = 40, Action<int>? onRowClick = null)
+```
+
+```csharp
+var table = new VirtualTable(
+    new[] { "Name", "Region", "Status" },
+    500,
+    index => new[] { "api-" + index, "eu-west-1", "Healthy" },
+    "220px",
+    40,
+    row => Aot.Log("row " + row));
+page.Add(table.Root);
+```
+
+Members: `Root`, `Header`, `Body` (the `VirtualList`), `RowCount`. Each cell is a
+span in a grid row with the same number of columns as the headings.
 
 ### VirtualList
 

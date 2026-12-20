@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug (Mono, Chrome)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5204",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "run"
+    },
+    {
+      "name": "Debug (Mono, Edge)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5204",
+      "webRoot": "${workspaceFolder}",
+      "preLaunchTask": "run"
+    }
+  ]
+}

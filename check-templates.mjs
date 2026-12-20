@@ -1,4 +1,4 @@
-// Checks all three project templates from freshly packed packages.
+// Checks all five project templates from freshly packed packages.
 //
 //   node check-templates.mjs
 //   node check-templates.mjs --packages <dir>
@@ -60,6 +60,17 @@ const templates = [
     name: 'matcontrols',
     short: 'matcontrols',
     heading: 'Hello from a DLL.',
+  },
+  {
+    name: 'mataotstarter',
+    short: 'mataotstarter',
+    heading: 'MaterialWasm starter',
+  },
+  {
+    name: 'mataotpwa',
+    short: 'mataotpwa',
+    heading: 'MaterialWasm PWA.',
+    assets: ['./manifest.webmanifest', './service-worker.js'],
   },
 ];
 
@@ -465,6 +476,46 @@ async function main() {
           headingOk,
           headingOk ? JSON.stringify(template.heading) : 'page did not show ' + JSON.stringify(template.heading),
         );
+
+        if (template.name === 'mataotstarter') {
+          const routed = await evaluate(`(() => {
+            const links = Array.from(document.querySelectorAll('a.md-button'));
+            const dashboard = links.find((el) => el.textContent.trim() === 'Dashboard');
+            if (!dashboard) return false;
+            dashboard.click();
+            return true;
+          })()`);
+          await pause(300);
+          const dashboardShown = routed
+            && await evaluate(`document.getElementById('app')?.innerText.includes('Dashboard') || false`);
+          const signInClicked = await evaluate(`(() => {
+            const links = Array.from(document.querySelectorAll('a.md-button'));
+            const signIn = links.find((el) => el.textContent.trim() === 'Sign in');
+            if (!signIn) return false;
+            signIn.click();
+            return true;
+          })()`);
+          await pause(300);
+          const signInShown = signInClicked
+            && await evaluate(`!!document.querySelector('.md-signin') && document.getElementById('app')?.innerText.includes('Sign in')`);
+          check(
+            template.name + ' routes between pages',
+            dashboardShown && signInShown,
+            JSON.stringify({ dashboardShown, signInShown }),
+          );
+        }
+
+        if (template.assets) {
+          for (const asset of template.assets) {
+            const response = await fetch(new URL(asset, started.url));
+            const body = response.ok ? await response.text() : '';
+            check(
+              template.name + ' serves ' + asset,
+              response.ok && body.length > 0,
+              response.ok ? 'HTTP ' + response.status : 'HTTP ' + response.status,
+            );
+          }
+        }
 
         const uniqueErrors = [...new Set(errors)];
         check(

@@ -1,6 +1,6 @@
 # MaterialAOTWasm app templates
 
-Two templates in this package, one module each:
+Four templates in this package, one module each:
 
 - `dotnet new mataot` makes a Material 3 page in C#. The page uses the
   [MaterialAOTWasm](https://www.nuget.org/packages/MaterialAOTWasm) package,
@@ -8,6 +8,13 @@ Two templates in this package, one module each:
 - `dotnet new mataotrazor` makes a `.razor` page. The page uses the
   [MaterialAOTWasm.Web](https://www.nuget.org/packages/MaterialAOTWasm.Web)
   control library, so the controls are `.razor` files you own.
+- `dotnet new mataotstarter` makes a `.razor` starter app. It has hash routing
+  between Home, Dashboard and Sign in, an API call helper through `Dom.Fetch`,
+  and a `SignInCard` wired to `AuthApi`.
+- `dotnet new mataotpwa` makes an installable `.razor` app. It adds
+  `manifest.webmanifest`, `icon.svg` and `service-worker.js`, registers the
+  service worker for offline caching, and shows an Install app button when the
+  browser offers one.
 
 The DLL path has its own package and its own template: `dotnet new matcontrols`,
 from `MaterialAOTWasm.Controls.Template`. Its controls come from
@@ -23,8 +30,11 @@ dotnet new mataot -n MyApp
 cd MyApp
 ```
 
-For the `.razor` page, use `dotnet new mataotrazor -n MyApp` instead. For the
-page whose controls come from a DLL:
+For the `.razor` page, use `dotnet new mataotrazor -n MyApp` instead. For a
+starter with routing, an API call and sign-in, use
+`dotnet new mataotstarter -n MyApp`. For an installable app with offline
+caching, use `dotnet new mataotpwa -n MyApp`. For the page whose controls come
+from a DLL:
 
 ```bash
 dotnet new install MaterialAOTWasm.Controls.Template
@@ -39,8 +49,9 @@ dotnet publish -c Release -o out  # Release: NativeAOT-LLVM, one .wasm, no _fram
 ```
 
 `dotnet run` (Debug) starts WasmAppHost and serves the page on the address in
-`Properties/launchSettings.json` (`http://localhost:5201`, `5202` or `5203` for
-the three templates). The browser debug proxy lets VS / VS Code debug C#,
+`Properties/launchSettings.json` (`http://localhost:5201` for `mataot`, `5202`
+for `mataotrazor`, `5203` for `matcontrols`, `5204` for `mataotstarter` and
+`5205` for `mataotpwa`). The browser debug proxy lets VS / VS Code debug C#,
 including `.razor` through `#line` mapping. `dotnet publish -c Release`
 produces the trimmed `net10.0` NativeAOT-LLVM single-`.wasm` output.
 
@@ -108,7 +119,10 @@ Add `-c Release` for the Release AOT configuration. In a Release run,
 - `Program.cs`: `Main` hands the page a pointer to `Start`, a
   `[UnmanagedCallersOnly]` method that builds the page.
 - `index.html`: the page shell. It sets `Module.onMaterialStart`, so C# starts
-  when the module is ready.
+  when the module is ready. In `mataotpwa` it also links the manifest and icon,
+  registers `service-worker.js`, and wires the Install app button.
+- `manifest.webmanifest`, `icon.svg` and `service-worker.js` (`mataotpwa`
+  only): the install metadata, the app icon, and the offline cache of the shell.
 - `appsettings.json`, `appsettings.Development.json` and
   `appsettings.Production.json`: the values of the page, one file for each mode.
   `settings.js` loads them before the page starts, and the page reads them with

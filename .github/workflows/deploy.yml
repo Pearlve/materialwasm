@@ -74,6 +74,13 @@ jobs:
           node check-layout.mjs
           node check-theme.mjs
 
+      # Accessibility and visual baselines guard the same built pages. A
+      # missing label, broken focus trap or changed theme token stops the deploy.
+      - name: Check accessibility and visual regressions in a browser
+        run: |
+          node check-a11y.mjs
+          node check-visual.mjs
+
       - name: Put the ahead-of-time page under /aot/
         run: |
           mkdir -p stage

@@ -211,6 +211,140 @@ public sealed class ControlParityTests
     }
 
     [Fact]
+    public void AChartDrawsScatterAndDonutAndKeepsAMovingWindow()
+    {
+        var scatter = new Chart(4, 9, 6, 14).Variant(ChartVariant.Scatter);
+        var plot = Element(scatter.Plot);
+
+        Assert.True(Element(scatter.Root).HasClass("md-chart--scatter"));
+        Assert.Equal(4, Parts(plot.Html, "<circle class=\"md-chart__point\""));
+
+        var donut = new Chart(38, 27, -5, 0).Variant(ChartVariant.Donut);
+        var donutPlot = Element(donut.Plot);
+
+        Assert.True(Element(donut.Root).HasClass("md-chart--donut"));
+        Assert.Equal(1, Parts(donutPlot.Html, "<circle class=\"md-chart__ring\""));
+        Assert.Equal(2, Parts(donutPlot.Html, "<circle class=\"md-chart__slice\""));
+
+        donut.AddValues(5, 5);
+        Assert.Equal(6, donut.Count);
+        Assert.Equal(4, Parts(donutPlot.Html, "<circle class=\"md-chart__slice\""));
+
+        // Push with a window drops the oldest values, and Shift moves one step.
+        scatter.Push(3, 2);
+        Assert.Equal(2, scatter.Count);
+        scatter.Shift(8);
+        Assert.Equal(2, scatter.Count);
+        Assert.Contains("Values: 3, 8", plot.Attributes["aria-label"], StringComparison.Ordinal);
+
+        // Live control is chainable even when the test timer does not fire.
+        Assert.Same(scatter, scatter.StartLive(() => 1).StopLive());
+    }
+
+    [Fact]
+    public void ADataGridSavesViewsAndResizesColumns()
+    {
+        var grid = new DataGrid(2, "Name", "Region")
+            .AddRow("api-1", "eu-west-1")
+            .AddRow("api-2", "us-east-1")
+            .AddRow("worker-1", "eu-west-1")
+            .ResizableColumns()
+            .ColumnWidth(0, 140);
+
+        var table = Element(grid.Element);
+        Assert.True(table.HasClass("md-table--resizable"));
+        Assert.Equal("colgroup", table.Children[0].Tag);
+        Assert.Equal("140px", table.Children[0].Children[0].Styles["width"]);
+
+        var firstHead = table.Children[1].Children[0].Children[0];
+        Assert.Contains(firstHead.Children, child => child.HasClass("md-table__resize"));
+
+        grid.Search("api");
+        grid.SaveView("API");
+        Assert.Equal(2, grid.Count);
+
+        grid.Search("worker");
+        grid.PageSize(5);
+        grid.SaveView("Workers");
+        Assert.Equal(new[] { "API", "Workers" }, grid.SavedViews);
+
+        Assert.True(grid.ApplyView("API"));
+        Assert.Equal(2, grid.Count);
+        Assert.Equal(2, grid.RowsPerPage);
+        Assert.Equal(1, grid.Page);
+
+        Assert.True(grid.DeleteView("API"));
+        Assert.False(grid.DeleteView("API"));
+        Assert.False(grid.ApplyView("API"));
+        Assert.Equal(new[] { "Workers" }, grid.SavedViews);
+    }
+
+    [Fact]
+    public void ATreeTableOpensAndClosesItsChildren()
+    {
+        TreeRow? selected = null;
+        TreeRow? toggled = null;
+        var open = true;
+
+        var tree = new TreeTable("Name", "Kind")
+            .OnSelect(row => selected = row)
+            .OnToggle((row, isOpen) =>
+            {
+                toggled = row;
+                open = isOpen;
+            });
+        var src = tree.Add("src", "folder");
+        var child = src.Add("Program.cs", "file");
+
+        Assert.Equal(2, tree.RowCount);
+        Assert.Equal(1, child.Depth);
+        Assert.True(src.HasChildren);
+
+        var table = Element(tree.Root).Children[0];
+        var body = table.Children[1];
+        Assert.Equal(2, body.Children.Count);
+        Assert.False(body.Children[1].Attributes.ContainsKey("hidden"));
+
+        body.Children[0].Click();
+        Assert.Same(src, selected);
+
+        var toggle = body.Children[0].Children[0].Children[0];
+        Assert.True(toggle.HasClass("md-table__expand"));
+        toggle.Click();
+
+        Assert.False(open);
+        Assert.Same(src, toggled);
+        Assert.False(src.IsExpanded);
+        Assert.True(body.Children[1].Attributes.ContainsKey("hidden"));
+
+        src.Expanded(true);
+        Assert.False(body.Children[1].Attributes.ContainsKey("hidden"));
+    }
+
+    [Fact]
+    public void AVirtualTableKeepsARowMakerAndReleasesIt()
+    {
+        DomBackend.Rows.Clear();
+
+        var table = new VirtualTable(
+            new[] { "Name", "Region" },
+            100,
+            index => new[] { "api-" + index, "eu-west-1" },
+            "200px",
+            40,
+            _ => { });
+
+        Assert.Equal(100, table.RowCount);
+        Assert.True(Element(table.Root).HasClass("md-vtable"));
+        Assert.Equal(2, Element(table.Header).Children.Count);
+        Assert.Equal("Name", Element(table.Header).Children[0].Text);
+        Assert.Equal(1, DomBackend.Rows.Count);
+
+        table.Root.Remove();
+        Assert.Equal(0, DomBackend.Rows.Count);
+    }
+
+    [Fact]
     public void AChartDrawsItsNumbersAndDrawsAgain()
     {
         var chart = new Chart(12, 18, 9).Variant(ChartVariant.Bar).Height(120);

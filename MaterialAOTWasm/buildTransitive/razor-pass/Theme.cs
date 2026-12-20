@@ -21,11 +21,41 @@ public enum Accent
     Rose,
 }
 
+public enum ThemeDensity
+{
+    Compact,
+    Standard,
+    Comfortable,
+}
+
+public enum ThemeShape
+{
+    Small,
+    Default,
+    Large,
+}
+
+public enum TextDirection
+{
+    Ltr,
+    Rtl,
+}
+
 public static class MaterialTheme
 {
     public static ThemeMode Mode => ThemeMode.Light;
 
     public static Accent CurrentAccent => Accent.Violet;
+
+    public static ThemeDensity Density => ThemeDensity.Standard;
+
+    public static ThemeShape Shape => ThemeShape.Default;
+
+    public static TextDirection Direction => TextDirection.Ltr;
+
+    public static string SeedColor => string.Empty;
+
+    public static bool HasSeed => false;
 
     public static void Apply(ThemeMode mode, Accent accent = Accent.Violet)
     {
@@ -42,6 +72,41 @@ public static class MaterialTheme
     public static void ToggleMode()
     {
     }
+
+    public static void SetDensity(ThemeDensity density)
+    {
+    }
+
+    public static void SetShape(ThemeShape shape)
+    {
+    }
+
+    public static void SetDirection(TextDirection direction)
+    {
+    }
+
+    public static bool ApplySeed(string? seed) => false;
+
+    public static void ClearSeed()
+    {
+    }
+
+    public static string CssTokens() => string.Empty;
+
+    public static event Action? Changed;
+}
+
+public static class MaterialLocale
+{
+    public static string Current => "en-US";
+
+    public static TextDirection Direction => TextDirection.Ltr;
+
+    public static bool Use(string? locale) => false;
+
+    public static string Number(double value, int decimals = 2) => value.ToString();
+
+    public static string Date(DateTime date) => date.ToString();
 }
 
 public enum ControlSize

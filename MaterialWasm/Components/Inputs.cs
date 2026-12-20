@@ -150,6 +150,7 @@ public sealed class TextField
 
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Input);
             if (_support is null) return this;
             if (_hint.Length == 0)
             {
@@ -174,6 +175,7 @@ public sealed class TextField
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Input, _support, message);
         return this;
     }
 
@@ -288,6 +290,7 @@ public sealed class TextArea
         Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Input);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -299,6 +302,7 @@ public sealed class TextArea
             Root.Add(_support);
         }
         _support.SetText(message);
+        ErrorSupport.Link(Input, _support, message);
         return this;
     }
 
@@ -675,6 +679,7 @@ public sealed class SelectField
         Select.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Select);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -688,6 +693,7 @@ public sealed class SelectField
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Select, _support, message);
         return this;
     }
 
@@ -742,6 +748,7 @@ public sealed class SearchBar
         Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Input);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -755,6 +762,7 @@ public sealed class SearchBar
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Input, _support, message);
         return this;
     }
 
@@ -838,6 +846,7 @@ public sealed class FileField
         Input.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Input);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -851,6 +860,7 @@ public sealed class FileField
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Input, _support, message);
         return this;
     }
 
@@ -994,6 +1004,9 @@ public sealed class OtpField
 
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Root);
+            foreach (var cell in _cells) ErrorSupport.Bind(cell, null);
+
             // Go back to the hint. Drop the line if the field never had one.
             if (_support is null) return this;
             if (_hint.Length == 0)
@@ -1019,6 +1032,9 @@ public sealed class OtpField
         }
 
         _support.SetText(message);
+        var errorId = ErrorSupport.Prepare(_support, message);
+        ErrorSupport.Bind(Root, errorId);
+        foreach (var cell in _cells) ErrorSupport.Bind(cell, errorId);
         return this;
     }
 

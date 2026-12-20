@@ -511,6 +511,18 @@ internal static unsafe class DomBackend
         finally { NativeMemory.Free(a); }
     }
 
+    public static void SetThemeOption(string name, string value)
+    {
+        var a = Utf8(name);
+        var b = Utf8(value);
+        try { DomSetThemeOption(a, b); }
+        finally
+        {
+            NativeMemory.Free(a);
+            NativeMemory.Free(b);
+        }
+    }
+
     public static string GetStorage(string key)
     {
         var a = Utf8(key);
@@ -706,6 +718,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_setTheme")] private static extern void DomSetTheme(byte* theme);
     [DllImport(Library, EntryPoint = "dom_setAccent")] private static extern void DomSetAccent(byte* accent);
     [DllImport(Library, EntryPoint = "dom_setControlSize")] private static extern void DomSetControlSize(byte* size);
+    [DllImport(Library, EntryPoint = "dom_setThemeOption")] private static extern void DomSetThemeOption(byte* name, byte* value);
     [DllImport(Library, EntryPoint = "dom_getStorage")] private static extern byte* DomGetStorage(byte* key);
     [DllImport(Library, EntryPoint = "dom_setStorage")] private static extern void DomSetStorage(byte* key, byte* value);
     [DllImport(Library, EntryPoint = "dom_setDialog")] private static extern void DomSetDialog(int dialog, int open);

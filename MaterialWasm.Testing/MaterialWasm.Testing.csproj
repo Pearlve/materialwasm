@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>MaterialWasm.Testing</AssemblyName>
+    <RootNamespace>MaterialWasm</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- The library sources, with TestDom.cs in place of the browser back end.
+       A user test project references this project, not the wasm projects, so
+       tests build controls and fire events in memory. -->
+  <ItemGroup>
+    <Compile Include="TestDom.cs" />
+    <Compile Include="..\MaterialWasm\Auth\**\*.cs" LinkBase="Auth" />
+    <Compile Include="..\MaterialWasm\Components\**\*.cs" LinkBase="Components" />
+    <Compile Include="..\MaterialWasm\Config\**\*.cs" LinkBase="Config" />
+    <Compile Include="..\MaterialWasm\Core\**\*.cs" LinkBase="Core" />
+    <Compile Include="..\MaterialWasm\Reactive\**\*.cs" LinkBase="Reactive" />
+    <Compile Include="..\MaterialWasm\Theme\**\*.cs" LinkBase="Theme" />
+    <Compile Include="..\MaterialWasm\Dom\DomNode.cs" Link="DomNode.cs" />
+    <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" Link="MaterialIcons.cs" />
+    <Compile Include="..\MaterialWasm\Dom\RowTable.cs" Link="RowTable.cs" />
+    <Compile Include="..\MaterialAOTWasm\Dom\AotUtf8.cs" Link="AotUtf8.cs" />
+  </ItemGroup>
+
+</Project>

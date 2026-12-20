@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Pearlve",
+  "classifications": ["Web", "WebAssembly", "C#", "Razor", "Starter"],
+  "identity": "MaterialAOTWasm.StarterApp.0.1",
+  "name": "MaterialAOTWasm starter app: routing, API calls and sign-in wired for WebAssembly",
+  "shortName": "mataotstarter",
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sourceName": "MaterialAotStarterApp",
+  "preferNameDirectory": true
+}

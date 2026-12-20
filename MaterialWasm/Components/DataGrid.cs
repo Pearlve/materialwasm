@@ -34,6 +34,17 @@ public sealed class DataGrid
     private Action<int>? _onPage;
     private Action<int>? _onPageSize;
     private Action<string>? _onSearch;
+    private readonly Dictionary<string, GridView> _views = new();
+    private readonly List<string> _viewOrder = new();
+    private readonly List<DomNode> _headerCells = new();
+    private readonly List<DomNode> _colNodes = new();
+    private readonly List<int> _columnWidths = new();
+    private DomNode? _colGroup;
+    private bool _resizable;
+    private bool _resizeBound;
+    private int _dragColumn = -1;
+    private int _dragStartX;
+    private int _dragStartWidth;
     private bool _selectRows;
     private string _query = string.Empty;
     private int _pageSize;
@@ -83,9 +94,11 @@ public sealed class DataGrid
         foreach (var header in headers)
         {
             _headers.Add(header);
+            _columnWidths.Add(0);
             var cell = Dom.Create("th", string.Empty, header);
             cell.SetAttr("scope", "col");
             _headRow.Add(cell);
+            _headerCells.Add(cell);
         }
         head.Add(_headRow);
 
@@ -250,6 +263,176 @@ public sealed class DataGrid
         return this;
     }
 
+    /// <summary>The names of the saved views, in the order they were first saved.</summary>
+    public IReadOnlyList<string> SavedViews => _viewOrder;
+
+    /// <summary>Saves the current filter, row count and page under a name.</summary>
+    public DataGrid SaveView(string name)
+    {
+        var key = (name ?? string.Empty).Trim();
+        if (key.Length == 0) return this;
+
+        if (!_views.ContainsKey(key)) _viewOrder.Add(key);
+        _views[key] = new GridView { Query = _query, PageSize = _pageSize, Page = _page };
+        return this;
+    }
+
+    /// <summary>Restores a saved filter, row count and page. Returns false for an unknown name.</summary>
+    public bool ApplyView(string name)
+    {
+        var key = (name ?? string.Empty).Trim();
+        if (!_views.TryGetValue(key, out var view)) return false;
+
+        _query = view.Query;
+        _pageSize = view.PageSize;
+        RebuildSizes();
+        Filter();
+        _page = view.Page;
+        if (_page > _pageCount) _page = _pageCount;
+        if (_page < 1) _page = 1;
+        Render();
+        _onSearch?.Invoke(_query);
+        _onPageSize?.Invoke(_pageSize);
+        _onPage?.Invoke(_page);
+        return true;
+    }
+
+    /// <summary>Removes a saved view. Returns false for an unknown name.</summary>
+    public bool DeleteView(string name)
+    {
+        var key = (name ?? string.Empty).Trim();
+        if (!_views.Remove(key)) return false;
+
+        _viewOrder.Remove(key);
+        return true;
+    }
+
+    /// <summary>
+    /// Lets the user resize a column by dragging its handle. Resizing is also
+    /// available from code with <see cref="ColumnWidth"/>.
+    /// </summary>
+    public DataGrid ResizableColumns(bool enabled = true)
+    {
+        if (_resizable == enabled) return this;
+
+        _resizable = enabled;
+        Element.ToggleClass("md-table--resizable", enabled);
+
+        if (!enabled)
+        {
+            _colGroup?.Remove();
+            _colGroup = null;
+            _colNodes.Clear();
+            return this;
+        }
+
+        BindResize();
+        RebuildColumns();
+        return this;
+    }
+
+    /// <summary>Sets a column width in pixels. Zero or less goes back to automatic.</summary>
+    public DataGrid ColumnWidth(int column, int pixels)
+    {
+        if (column < 0 || column >= _columns) return this;
+
+        _columnWidths[column] = pixels > 0 ? pixels : 0;
+        if (!_resizable) ResizableColumns(true);
+        else ApplyColumnWidth(column, _columnWidths[column]);
+        return this;
+    }
+
+    private void BindResize()
+    {
+        if (_resizeBound) return;
+        _resizeBound = true;
+
+        Root.OnEventData("pointermove", MoveColumnResize);
+        Root.OnEventData("pointerup", _ => EndColumnResize());
+        Root.OnEventData("pointerleave", _ => EndColumnResize());
+
+        for (var i = 0; i < _headerCells.Count; i++)
+        {
+            var column = i;
+            var handle = Dom.Span("md-table__resize");
+            handle.SetAttr("aria-hidden", "true");
+            handle.OnEventData("pointerdown", data => StartColumnResize(column, data));
+            _headerCells[i].Add(handle);
+        }
+    }
+
+    private void RebuildColumns()
+    {
+        if (!_resizable) return;
+
+        _colGroup?.Remove();
+        _colNodes.Clear();
+        _colGroup = Dom.Create("colgroup");
+
+        if (_details is not null)
+        {
+            var detail = Dom.Create("col");
+            _colNodes.Add(detail);
+            _colGroup.Add(detail);
+        }
+
+        for (var i = 0; i < _columns; i++)
+        {
+            var col = Dom.Create("col");
+            _colNodes.Add(col);
+            _colGroup.Add(col);
+            if (i < _columnWidths.Count && _columnWidths[i] > 0) ApplyColumnWidth(i, _columnWidths[i]);
+        }
+
+        Element.Prepend(_colGroup);
+    }
+
+    private void ApplyColumnWidth(int column, int pixels)
+    {
+        if (_colGroup is null) return;
+
+        var offset = _details is null ? 0 : 1;
+        var index = offset + column;
+        if (index < 0 || index >= _colNodes.Count) return;
+        _colNodes[index].Style("width", pixels > 0 ? Numbers.Digits(pixels) + "px" : string.Empty);
+    }
+
+    private void StartColumnResize(int column, string data)
+    {
+        if (!_resizable || column < 0 || column >= _columns) return;
+
+        _dragColumn = column;
+        _dragStartX = PointerX(data);
+        _dragStartWidth = _columnWidths[column] > 0 ? _columnWidths[column] : 160;
+    }
+
+    private void MoveColumnResize(string data)
+    {
+        if (_dragColumn < 0) return;
+
+        var width = _dragStartWidth + PointerX(data) - _dragStartX;
+        if (width < 48) width = 48;
+        if (width == _columnWidths[_dragColumn]) return;
+
+        _columnWidths[_dragColumn] = width;
+        ApplyColumnWidth(_dragColumn, width);
+    }
+
+    private void EndColumnResize() => _dragColumn = -1;
+
+    private static int PointerX(string data)
+    {
+        if (string.IsNullOrEmpty(data)) return 0;
+
+        foreach (var line in data.Split('\n'))
+        {
+            if (!line.StartsWith("clientX=", StringComparison.Ordinal)) continue;
+            if (int.TryParse(line.Substring(8).Trim(), out var value)) return value;
+        }
+
+        return 0;
+    }
+
     /// <summary>
     /// Gives every row a chevron that opens a detail row under it. The build
     /// function runs each time a row opens, so the detail always matches the
@@ -264,6 +447,7 @@ public sealed class DataGrid
         head.SetAttr("scope", "col").Aria("label", "Row details");
         _headRow.Prepend(head);
         Element.Class("md-datagrid--details");
+        if (_resizable) RebuildColumns();
 
         ClearRows();
         Render();
@@ -559,6 +743,15 @@ public sealed class DataGrid
         }
 
         _size.Value = Numbers.Digits(_pageSize);
+    }
+
+    private sealed class GridView
+    {
+        public string Query { get; init; } = string.Empty;
+
+        public int PageSize { get; init; }
+
+        public int Page { get; init; } = 1;
     }
 
     /// <summary>Frees the pooled rows, so a new column can start from scratch.</summary>

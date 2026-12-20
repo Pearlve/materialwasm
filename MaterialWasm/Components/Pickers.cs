@@ -102,6 +102,7 @@ public sealed class DatePicker
         Root.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Root);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -115,6 +116,7 @@ public sealed class DatePicker
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Root, _support, message);
         return this;
     }
 
@@ -285,6 +287,7 @@ public sealed class TimePicker
         Root.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
         {
+            ErrorSupport.Clear(_support, Root);
             if (_support is null) return this;
             _support.Remove();
             _support = null;
@@ -298,6 +301,7 @@ public sealed class TimePicker
         }
 
         _support.SetText(message);
+        ErrorSupport.Link(Root, _support, message);
         return this;
     }
 
@@ -603,6 +607,8 @@ public sealed class DateRangePicker
         _support.SetText(shown ?? string.Empty);
         _support.ToggleClass("md-range__support--error", broken);
         _support.SetAttr("hidden", string.IsNullOrEmpty(shown) ? string.Empty : null);
+        if (broken) ErrorSupport.Attach(_error, _support, _from, _to);
+        else ErrorSupport.Clear(_support, _from, _to);
     }
 
     /// <summary>
