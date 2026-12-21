@@ -1158,37 +1158,176 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Tabs ---------- */
 
-.md-tabs__bar {
+/* A tab bar and its panel view, laid out as MudBlazor lays out its tabs: a
+   header of uppercase tabs on the surface, a 2px primary slider under the
+   active tab, and the panel view below it or beside it. */
+.md-tabs {
   display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--md-outline-variant);
+  flex-direction: column;
+  min-width: 0;
+}
+.md-tabs--bottom { flex-direction: column-reverse; }
+.md-tabs--start { flex-direction: row; }
+.md-tabs--end { flex-direction: row-reverse; }
+
+.md-tabs__header {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  min-height: 48px;
+  background: var(--md-surface);
+}
+.md-tabs--start > .md-tabs__header,
+.md-tabs--end > .md-tabs__header {
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 260px;
+}
+
+.md-tabs__bar {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 .md-tabs__bar::-webkit-scrollbar { display: none; }
+.md-tabs--start .md-tabs__bar,
+.md-tabs--end .md-tabs__bar {
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.md-tabs--centered .md-tabs__bar { justify-content: center; }
+
+/* The arrows of a scrollable bar. They sit beside the tab list, which stays
+   the only element of the tablist role. */
+.md-tabs__nav {
+  display: none;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  cursor: pointer;
+}
+.md-tabs__nav:hover { color: var(--md-on-surface); background: color-mix(in srgb, var(--md-on-surface) 5%, transparent); }
+.md-tabs__nav .md-icon { font-size: 24px; }
+.md-tabs--scrollable .md-tabs__nav { display: inline-grid; }
+.md-tabs--start .md-tabs__nav .md-icon,
+.md-tabs--end .md-tabs__nav .md-icon { transform: rotate(90deg); }
+
 .md-tab {
   position: relative;
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 96px;
-  height: 48px;
-  padding: 0 18px;
+  min-width: 160px;
+  min-height: 48px;
+  padding: 6px 16px;
   border: 0;
-  border-bottom: 3px solid transparent;
   background: transparent;
   color: var(--md-on-surface-variant);
   cursor: pointer;
   overflow: hidden;
+  font-family: inherit;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: 0.02857em;
+  line-height: 1.75;
+  text-transform: uppercase;
   white-space: nowrap;
+  user-select: none;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-.md-tab:hover { color: var(--md-on-surface); background: color-mix(in srgb, var(--md-on-surface) 5%, transparent); }
-.md-tab--active { color: var(--md-primary); border-bottom-color: var(--md-primary); }
-.md-tab-panel { display: none; padding-top: 18px; }
+.md-tab:hover { color: var(--md-on-surface); background: color-mix(in srgb, var(--md-on-surface) 6%, transparent); }
+.md-tab--active { color: var(--md-primary); }
+.md-tab--active:hover { color: var(--md-primary); background: color-mix(in srgb, var(--md-primary) 8%, transparent); }
+.md-tab--disabled,
+.md-tab:disabled {
+  color: color-mix(in srgb, var(--md-on-surface) 38%, transparent);
+  background: transparent;
+  cursor: default;
+  pointer-events: none;
+}
+.md-tab__icon { font-size: 20px; }
+.md-tab__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--md-error);
+  color: var(--md-on-error);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1;
+}
+/* The slider: a 2px primary line under the active tab (on its trailing edge
+   for a vertical bar), animated in from the middle. */
+.md-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--md-primary);
+  transform: scaleX(0);
+  transition: transform 0.3s cubic-bezier(0.64, 0.09, 0.08, 1);
+  pointer-events: none;
+}
+.md-tab--active::after { transform: scaleX(1); }
+.md-tabs--bottom .md-tab::after { top: 0; bottom: auto; }
+.md-tabs--start .md-tab::after,
+.md-tabs--end .md-tab::after {
+  top: 0;
+  bottom: 0;
+  left: auto;
+  right: 0;
+  width: 2px;
+  height: auto;
+  transform: scaleY(0);
+}
+.md-tabs--start .md-tab--active::after,
+.md-tabs--end .md-tab--active::after { transform: scaleY(1); }
+.md-tabs--end .md-tab::after { left: 0; right: auto; }
+.md-tabs--no-slider .md-tab::after { display: none; }
+.md-tabs--grow .md-tab { flex: 1 1 0; }
+.md-tabs--start .md-tab,
+.md-tabs--end .md-tab { min-width: 0; width: 100%; }
+
+.md-tabs--border > .md-tabs__header { border-bottom: 1px solid var(--md-outline-variant); }
+.md-tabs--border.md-tabs--bottom > .md-tabs__header { border-bottom: 0; border-top: 1px solid var(--md-outline-variant); }
+.md-tabs--border.md-tabs--start > .md-tabs__header { border-bottom: 0; border-right: 1px solid var(--md-outline-variant); }
+.md-tabs--border.md-tabs--end > .md-tabs__header { border-bottom: 0; border-left: 1px solid var(--md-outline-variant); }
+.md-tabs--outlined > .md-tabs__header {
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+}
+.md-tabs--rounded > .md-tabs__header,
+.md-tabs--rounded > .md-tabs__panels { border-radius: var(--md-shape-md); }
+
+.md-tabs__panels {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.md-tab-panel { display: none; padding-top: 16px; }
 .md-tab-panel--active { display: block; }
+.md-tabs--bottom > .md-tabs__panels > .md-tab-panel { padding-top: 0; padding-bottom: 16px; }
+.md-tabs--start > .md-tabs__panels > .md-tab-panel,
+.md-tabs--end > .md-tabs__panels > .md-tab-panel { padding-top: 0; padding-left: 16px; }
 
 /* ---------- Breadcrumbs ---------- */
 
@@ -2053,7 +2192,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   padding: 0 20px;
   border-bottom: 1px solid var(--md-outline-variant);
 }
-.md-specimen__tabs .md-tab { padding: 8px 10px; }
+.md-specimen__tabs .md-tab { min-width: 0; min-height: 0; padding: 8px 10px; font-size: 0.8125rem; letter-spacing: normal; text-transform: none; }
 .md-specimen__stage {
   display: flex;
   flex-wrap: wrap;
@@ -3227,8 +3366,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-size-switcher.md-segmented { padding: 2px; gap: 1px; }
 .md-size-switcher.md-segmented .md-segmented__item { height: 26px; padding: 0 7px; font-size: 0.68rem; }
 
-.md-size--small.md-tabs .md-tab { height: 40px; min-width: 80px; padding: 0 14px; font-size: 0.8rem; }
-.md-size--large.md-tabs .md-tab { height: 56px; min-width: 118px; padding: 0 22px; font-size: 0.95rem; }
+.md-size--small.md-tabs .md-tab { min-height: 40px; padding: 4px 12px; font-size: 0.8rem; }
+.md-size--large.md-tabs .md-tab { min-height: 56px; padding: 8px 20px; font-size: 0.95rem; }
 
 .md-size--small.md-pagination .md-pagination__page { width: 32px; height: 32px; font-size: 0.78rem; }
 .md-size--large.md-pagination .md-pagination__page { width: 46px; height: 46px; font-size: 0.92rem; }
@@ -4502,3 +4641,23 @@ textarea.md-scheduler__input { resize: vertical; }
 .md-vtable__head { position: sticky; top: 0; z-index: 2; display: grid; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--md-outline-variant); background: var(--md-surface-container); color: var(--md-on-surface-variant); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .md-vtable__row { display: grid; align-items: center; gap: 12px; }
 .md-vtable__cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Report viewer: an RDLC report drawn as pages of paper ---------- */
+
+.md-report { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 16px; overflow: auto; border-radius: var(--md-shape-md); background: var(--md-surface-container); color: var(--md-on-surface); }
+.md-report__empty { margin: 0; color: var(--md-on-surface-variant); font: 400 0.875rem/1.4 var(--md-font); }
+.md-report__page { position: relative; flex: none; overflow: hidden; background: #ffffff; color: #000000; font-family: var(--md-font); box-shadow: var(--md-shadow-1); }
+.md-report__content { position: absolute; }
+.md-report__item { position: absolute; }
+.md-report__text { overflow: hidden; }
+.md-report__runs { display: block; }
+.md-report__box { overflow: hidden; }
+.md-report__image { overflow: hidden; }
+.md-report__image img { display: block; }
+.md-report__line { position: absolute; }
+.md-report__row { position: absolute; }
+@media print {
+  .md-report { display: block; padding: 0; overflow: visible; background: none; }
+  .md-report__page { box-shadow: none; break-after: page; }
+  .md-report__page:last-child { break-after: auto; }
+}

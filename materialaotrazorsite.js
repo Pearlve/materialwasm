@@ -3977,6 +3977,11 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element) element.removeAttribute(UTF8ToString(namePtr));
     }
 
+  function _dom_scrollBy(handle, left, top) {
+      var element = domGet(handle);
+      if (element) element.scrollBy({ left: left, top: top, behavior: "smooth" });
+    }
+
   function _dom_scrollHeightOf(handle) {
       var element = domGet(handle);
       return element ? Math.round(element.scrollHeight || 0) : 0;
@@ -4325,7 +4330,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       document.addEventListener("keydown", function (event) {
         var bar = barOf(document.activeElement);
         if (!bar) return;
-        var list = bar.querySelectorAll("[role='tab']");
+        // A disabled tab is skipped: it stays out of the focus order.
+        var list = Array.prototype.filter.call(bar.querySelectorAll("[role='tab']"), function (tab) {
+          return !tab.disabled && tab.getAttribute("aria-disabled") !== "true";
+        });
         if (list.length === 0) return;
         var index = Array.prototype.indexOf.call(list, document.activeElement);
         if (index < 0) return;
@@ -6086,6 +6094,8 @@ var wasmImports = {
   /** @export */
   dom_removeAttr: _dom_removeAttr,
   /** @export */
+  dom_scrollBy: _dom_scrollBy,
+  /** @export */
   dom_scrollHeightOf: _dom_scrollHeightOf,
   /** @export */
   dom_scrollToEnd: _dom_scrollToEnd,
@@ -6145,8 +6155,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1362127;
-var ___stop_em_js = Module['___stop_em_js'] = 1365146;
+var ___start_em_js = Module['___start_em_js'] = 1408255;
+var ___stop_em_js = Module['___stop_em_js'] = 1411274;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

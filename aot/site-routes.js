@@ -295,6 +295,10 @@ window.MATERIAL_ROUTES = {
     "title": "Rating — MaterialWasm",
     "description": "Five stars, with a hover preview, a normal example and an error example."
   },
+  "control-report-viewer": {
+    "title": "Report viewer — MaterialWasm",
+    "description": "An RDLC report drawn as pages in the page, with fields, aggregates, parameters, page headers and footers. No server and no report engine."
+  },
   "control-required-label": {
     "title": "Required label — MaterialWasm",
     "description": "A label with the star that marks a required control."
@@ -389,7 +393,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-tabs": {
     "title": "Tabs — MaterialWasm",
-    "description": "Two or more panels with one shown at a time."
+    "description": "A tab bar with a slider and its panel view, with icons, badges and optional disabled tabs."
   },
   "control-tag-input": {
     "title": "Tag input — MaterialWasm",

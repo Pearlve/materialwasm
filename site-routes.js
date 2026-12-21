@@ -413,7 +413,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-tabs": {
     "title": "Tabs — MaterialWasm",
-    "description": "A row of tabs with one panel shown at a time. Use it to split related content into short views without leaving the page."
+    "description": "A tab bar with a slider and its panel view, with icons, badges and optional disabled tabs."
   },
   "control-tag-input": {
     "title": "Tag input — MaterialWasm",

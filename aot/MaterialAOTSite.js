@@ -4166,6 +4166,11 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (form) form.reset();
     }
 
+  function _dom_scrollBy(handle, left, top) {
+      var element = domGet(handle);
+      if (element) element.scrollBy({ left: left, top: top, behavior: "smooth" });
+    }
+
   function _dom_scrollTop() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -4525,7 +4530,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       document.addEventListener("keydown", function (event) {
         var bar = barOf(document.activeElement);
         if (!bar) return;
-        var list = bar.querySelectorAll("[role='tab']");
+        // A disabled tab is skipped: it stays out of the focus order.
+        var list = Array.prototype.filter.call(bar.querySelectorAll("[role='tab']"), function (tab) {
+          return !tab.disabled && tab.getAttribute("aria-disabled") !== "true";
+        });
         if (list.length === 0) return;
         var index = Array.prototype.indexOf.call(list, document.activeElement);
         if (index < 0) return;
@@ -6378,6 +6386,8 @@ var wasmImports = {
   /** @export */
   dom_reset: _dom_reset,
   /** @export */
+  dom_scrollBy: _dom_scrollBy,
+  /** @export */
   dom_scrollTop: _dom_scrollTop,
   /** @export */
   dom_setAccent: _dom_setAccent,
@@ -6449,8 +6459,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1249575;
-var ___stop_em_js = Module['___stop_em_js'] = 1252594;
+var ___start_em_js = Module['___start_em_js'] = 1296487;
+var ___stop_em_js = Module['___stop_em_js'] = 1299506;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
