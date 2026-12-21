@@ -107,6 +107,9 @@ case "$base" in
   *) echo "MATERIAL_BASE must start and end with /" >&2; exit 1 ;;
 esac
 stamp="$(date +%Y%m%d%H%M%S)"
+# The publish copies index.html with PreserveNewest, so the copy in out/ can
+# be older than the source: write the page fresh from the source each time.
+cp index.html "$outdir/index.html"
 sed -e "s|__MATERIAL_BUILD__|$stamp|g" -e "s|__MATERIAL_BASE__|$base|g" "$outdir/index.html" > "$outdir/index.html.stamp"
 mv "$outdir/index.html.stamp" "$outdir/index.html"
 if grep -q "__MATERIAL_BUILD__\|__MATERIAL_BASE__" "$outdir/index.html"; then
