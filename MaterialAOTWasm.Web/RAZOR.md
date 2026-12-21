@@ -429,6 +429,12 @@ no dead listener behind.
 
 ## More of each control
 
+- `ReportViewer`: `Definition` is the text of an `.rdlc` file, `Columns` and
+  `Rows` are the field names and the data rows, and `Parameters` holds the report
+  parameter values. It draws the report as pages in the page, with no server.
+  `Label` names the viewer and `EmptyText` shows when there is no report to draw.
+  A page header and footer in the report draw on each page they are set for,
+  with `Globals!PageNumber` and `Globals!TotalPages`.
 - `TreeTable`: `Headers` and `Rows` of `TreeTable.TreeRow`. A row holds its
   `Cells`, its `Children` and its `IsExpanded` state; `Add(...)` adds a child
   row, `Expanded(false)` closes one, and `OnSelect` and `OnToggle` report the

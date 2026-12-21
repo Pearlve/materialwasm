@@ -13,7 +13,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultContentItems Condition="'$(Configuration)' == 'Debug'">false</EnableDefaultContentItems>
-    <!-- The 126 .razor files, 122 controls among them, come from
+    <!-- The 127 .razor files, 123 controls among them, come from
          MaterialAOTWasm.Web, not from copies. The real path lists them itself,
          because it references no assembly of this repository's model. -->
     <MaterialRazorLibrary Condition="'$(MaterialRealPath)' != 'true'">true</MaterialRazorLibrary>
@@ -95,6 +95,9 @@
   <ItemGroup>
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
+    <!-- An RDLC report the demo loads at run time with Dom.Fetch. -->
+    <Content Include="wwwroot\Sales.rdlc" Link="Sales.rdlc"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">

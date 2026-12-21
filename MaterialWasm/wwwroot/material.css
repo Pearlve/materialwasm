@@ -4502,3 +4502,23 @@ textarea.md-scheduler__input { resize: vertical; }
 .md-vtable__head { position: sticky; top: 0; z-index: 2; display: grid; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--md-outline-variant); background: var(--md-surface-container); color: var(--md-on-surface-variant); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .md-vtable__row { display: grid; align-items: center; gap: 12px; }
 .md-vtable__cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Report viewer: an RDLC report drawn as pages of paper ---------- */
+
+.md-report { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 16px; overflow: auto; border-radius: var(--md-shape-md); background: var(--md-surface-container); color: var(--md-on-surface); }
+.md-report__empty { margin: 0; color: var(--md-on-surface-variant); font: 400 0.875rem/1.4 var(--md-font); }
+.md-report__page { position: relative; flex: none; overflow: hidden; background: #ffffff; color: #000000; font-family: var(--md-font); box-shadow: var(--md-shadow-1); }
+.md-report__content { position: absolute; }
+.md-report__item { position: absolute; }
+.md-report__text { overflow: hidden; }
+.md-report__runs { display: block; }
+.md-report__box { overflow: hidden; }
+.md-report__image { overflow: hidden; }
+.md-report__image img { display: block; }
+.md-report__line { position: absolute; }
+.md-report__row { position: absolute; }
+@media print {
+  .md-report { display: block; padding: 0; overflow: visible; background: none; }
+  .md-report__page { box-shadow: none; break-after: page; }
+  .md-report__page:last-child { break-after: auto; }
+}

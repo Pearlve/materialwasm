@@ -395,7 +395,9 @@ internal static unsafe class DomBackend
         byte* b = body is null ? null : Utf8(body);
         byte* t = token is null ? null : Utf8(token);
 
-        try { DomFetch(m, u, b, cookie ? 1 : 0, t, buffer, FetchCapacity, id, &FetchDone); }
+        // The callback travels as a plain pointer: the Mono interpreter cannot
+        // build an interop trampoline for a four-argument function pointer.
+        try { DomFetch(m, u, b, cookie ? 1 : 0, t, buffer, FetchCapacity, id, (void*)(delegate* unmanaged<int, int, int, int, void>)&FetchDone); }
         finally
         {
             NativeMemory.Free(m);
@@ -725,7 +727,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_after")] private static extern void DomAfter(int ms, delegate* unmanaged<int, void> callback, int id);
-    [DllImport(Library, EntryPoint = "dom_fetch")] private static extern void DomFetch(byte* method, byte* url, byte* body, int cookie, byte* token, byte* buffer, int capacity, int id, delegate* unmanaged<int, int, int, int, void> callback);
+    [DllImport(Library, EntryPoint = "dom_fetch")] private static extern void DomFetch(byte* method, byte* url, byte* body, int cookie, byte* token, byte* buffer, int capacity, int id, void* callback);
     [DllImport(Library, EntryPoint = "dom_virtualList")] private static extern void DomVirtualList(int items, int count, int hint, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_getValue")] private static extern byte* DomGetValue(int element);
     [DllImport(Library, EntryPoint = "dom_setValue")] private static extern void DomSetValue(int element, byte* value);

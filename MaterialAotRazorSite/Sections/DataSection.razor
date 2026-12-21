@@ -95,6 +95,15 @@
     <Chart Variant="ChartVariant.Line" Height="120" Label="Live requests" Values="@_liveChartValues" />
     <button type="button" class="md-button md-button--text" @onclick="AddChartPoint">Add a live point</button>
 
+    <h3>Report viewer</h3>
+    <p class="md-text">An RDLC report drawn in the page, with no server. The demo loads Sales.rdlc from wwwroot with Dom.Fetch and gives the text to Definition. Columns are the field names, Rows are the data rows and Parameters are the parameter values. A PageHeader and PageFooter in the report XML draw on each page. Globals!PageNumber and Globals!TotalPages give the page number and the page count. PrintOnFirstPage and PrintOnLastPage hide a header or footer on the first or last page.</p>
+    <ReportViewer Definition="@ReportDefinition" Columns="@ReportColumns" Rows="@ReportRows"
+                   Parameters="@ReportParameters" Label="Quarterly sales report"
+                   EmptyText="@ReportEmpty" />
+    <pre class="md-code"><code>@Code("<ReportViewer Definition=\"@ReportDefinition\" Columns=\"@ReportColumns\" Rows=\"@ReportRows\"\n               Parameters=\"@ReportParameters\" Label=\"Quarterly sales report\" />\n\n@code {\n    private string ReportDefinition = string.Empty;\n\n    protected override void OnInitialized()\n    {\n        Dom.Fetch(\"GET\", \"Sales.rdlc\", null, false, null, (status, body) =>\n        {\n            if (status != 200 || body.Length == 0) return;\n            ReportDefinition = body;\n            Dom.After(StateHasChanged);\n        });\n    }\n}")</code></pre>
+    <pre class="md-code"><code>@Code("<!-- wwwroot/Sales.rdlc, copied with the app. -->\n<Content Include=\"wwwroot/Sales.rdlc\" Link=\"Sales.rdlc\"\n         CopyToPublishDirectory=\"PreserveNewest\" />")</code></pre>
+    <pre class="md-code"><code>@Code("<PageHeader>\n  <Height>0.3in</Height>\n  <PrintOnFirstPage>true</PrintOnFirstPage>\n  <PrintOnLastPage>true</PrintOnLastPage>\n  <ReportItems>\n    <Textbox Name=\"HeadPage\">\n      <Value>=\"Page \" &amp; Globals!PageNumber &amp; \" of \" &amp; Globals!TotalPages</Value>\n    </Textbox>\n  </ReportItems>\n</PageHeader>")</code></pre>
+
     <h3>Tool bar</h3>
     <ToolBar Label="Project actions">
         <StartContent>
@@ -258,6 +267,44 @@
     private static readonly double[] ChartBars = new[] { 2d, 5d, 1d, 0d, 4d, 6d };
 
     private static readonly double[] ChartOne = new[] { 7d };
+
+
+    private string ReportDefinition = string.Empty;
+
+    private string ReportEmpty = "Loading the report…";
+
+    protected override void OnInitialized()
+    {
+        Dom.Fetch("GET", "Sales.rdlc", null, false, null, (status, body) =>
+        {
+            if (status != 200 || body.Length == 0)
+            {
+                ReportEmpty = "Could not load Sales.rdlc.";
+                Dom.After(StateHasChanged);
+                return;
+            }
+
+            ReportDefinition = body;
+            ReportEmpty = "No report to show.";
+            Dom.After(StateHasChanged);
+        });
+    }
+
+    private IReadOnlyList<string> ReportColumns { get; } = new[] { "Region", "Amount" };
+
+    private string[][] ReportRows { get; } = new[]
+    {
+        new[] { "North", "1200" },
+        new[] { "South", "800" },
+        new[] { "East", "1450" },
+    };
+
+    private IReadOnlyDictionary<string, string> ReportParameters { get; } = new Dictionary<string, string>
+    {
+        ["Title"] = "Quarterly sales",
+    };
+
+    private static string Code(string text) => text;
 
     private IReadOnlyList<int> Selected { get; set; } = Array.Empty<int>();
 

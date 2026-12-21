@@ -1,0 +1,74 @@
+@* An RDLC report viewer, as markup you own. The report definition and the rows
+   are values of the page; the drawing happens in the page with no server. *@
+@using MaterialWasm
+<div class="@Css" role="region" aria-label="@Label" @attributes="Attributes">
+    @if (_html.Value.Length > 0)
+    {
+        @_html
+    }
+    else
+    {
+        <p class="md-report__empty">@EmptyText</p>
+    }
+</div>
+
+@code {
+    /// <summary>The report definition: the text of an .rdlc file.</summary>
+    [Parameter] public string Definition { get; set; } = string.Empty;
+
+    /// <summary>The field names of the rows. Null or empty uses the fields of the report in their order.</summary>
+    [Parameter] public IReadOnlyList<string>? Columns { get; set; }
+
+    /// <summary>The data rows, each with one text for each field.</summary>
+    [Parameter] public IReadOnlyList<string[]>? Rows { get; set; }
+
+    /// <summary>The values of the report parameters, by name.</summary>
+    [Parameter] public IReadOnlyDictionary<string, string>? Parameters { get; set; }
+
+    /// <summary>A name for the viewer, which a reader hears.</summary>
+    [Parameter] public string Label { get; set; } = "Report";
+
+    /// <summary>The text that shows when there is no report to draw.</summary>
+    [Parameter] public string EmptyText { get; set; } = "No report to show.";
+
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private MarkupString _html = new MarkupString(string.Empty);
+    private bool _built;
+    private string? _definition;
+    private IReadOnlyList<string>? _columns;
+    private IReadOnlyList<string[]>? _rows;
+    private IReadOnlyDictionary<string, string>? _parameters;
+    private string? _label;
+    private string? _empty;
+
+    private string Css => "md-report" + MaterialControl.SizeCss(Size);
+
+    protected override void OnParametersSet()
+    {
+        if (_built &&
+            ReferenceEquals(_columns, Columns) &&
+            ReferenceEquals(_rows, Rows) &&
+            ReferenceEquals(_parameters, Parameters) &&
+            _definition == Definition &&
+            _label == Label &&
+            _empty == EmptyText)
+        {
+            return;
+        }
+
+        _built = true;
+        _definition = Definition;
+        _columns = Columns;
+        _rows = Rows;
+        _parameters = Parameters;
+        _label = Label;
+        _empty = EmptyText;
+        _html = new MarkupString(Rdl.Render(Definition, Parameters, Columns, Rows));
+    }
+}

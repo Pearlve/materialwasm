@@ -66,6 +66,8 @@
     <Compile Include="ToggleEventArgs.cs" />
     <!-- The scheduler event and its text rules, which the scheduler names. -->
     <Compile Include="Scheduler.cs" />
+    <!-- The report drawing call, which the report viewer names. -->
+    <Compile Include="Rdl.cs" />
   </ItemGroup>
 
   <!--

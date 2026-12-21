@@ -49,6 +49,9 @@
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <!-- An RDLC report the demo loads at run time with Dom.Fetch. -->
+    <Content Include="wwwroot\Sales.rdlc" Link="Sales.rdlc"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- A project reference does not carry buildTransitive files, so import the

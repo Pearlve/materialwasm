@@ -802,6 +802,25 @@ var invalid = new Rating(2, 5);
 invalid.Error(""The rating could not be saved."");
 page.Add(invalid.Root);"),
 
+        new Entry("report-viewer", "article", "Report viewer",
+            "An RDLC report drawn as pages in the page, with fields, aggregates, parameters, page headers and footers. No server and no report engine.",
+            () => ReportPreview(),
+            @"// wwwroot/Sales.rdlc, copied with the app in the csproj:
+// <Content Include=""wwwroot\Sales.rdlc"" Link=""Sales.rdlc""
+//          CopyToPublishDirectory=""PreserveNewest"" />
+
+var viewer = new ReportViewer(string.Empty, ""Region"", ""Amount"")
+    .Rows(new[] { ""North"", ""1200"" }, new[] { ""South"", ""800"" })
+    .Parameter(""Title"", ""Quarterly sales"")
+    .EmptyText(""Loading the report…"");
+page.Add(viewer.Root);
+
+Dom.Fetch(""GET"", ""Sales.rdlc"", null, false, null, (status, body) =>
+{
+    if (status == 200 && body.Length > 0) viewer.SetDefinition(body);
+    else viewer.EmptyText(""Could not load Sales.rdlc."");
+});"),
+
         new Entry("required-label", "label", "Required label",
             "A label with the star that marks a required control.",
             () => new RequiredLabel("Team size").Root,
@@ -1500,6 +1519,23 @@ page.Add(note);"),
         holder.Add(target);
         holder.Add(Dom.Span("md-text-xs md-muted", "Right-click the button."));
         return holder;
+    }
+
+    private static DomNode ReportPreview()
+    {
+        var stack = Dom.Div("md-stack");
+        stack.Add(Dom.Paragraph("md-text", "The demo loads Sales.rdlc from wwwroot with Dom.Fetch and gives the text to SetDefinition. Columns are the field names, Rows are the data rows and Parameters are the parameter values. A PageHeader and PageFooter in the report XML draw on each page. Globals!PageNumber and Globals!TotalPages give the page number and the page count. PrintOnFirstPage and PrintOnLastPage hide a header or footer on the first or last page."));
+        var viewer = new ReportViewer(string.Empty, "Region", "Amount")
+            .Rows(new[] { "North", "1200" }, new[] { "South", "800" }, new[] { "East", "1450" })
+            .Parameter("Title", "Quarterly sales")
+            .EmptyText("Loading the report…");
+        stack.Add(viewer.Root);
+        Dom.Fetch("GET", "Sales.rdlc", null, false, null, (status, body) =>
+        {
+            if (status == 200 && body.Length > 0) viewer.SetDefinition(body);
+            else viewer.EmptyText("Could not load Sales.rdlc.");
+        });
+        return stack;
     }
 
     private static DomNode DialogPreview()

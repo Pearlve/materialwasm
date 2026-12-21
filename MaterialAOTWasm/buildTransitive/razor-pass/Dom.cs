@@ -93,6 +93,11 @@ public static class Dom
 
     public static IDisposable After(int ms, Action handler) => null!;
 
+    public static void Fetch(string method, string url, string? body, bool cookie, string? token,
+                             Action<int, string> done)
+    {
+    }
+
     public static bool CopyText(string text) => false;
 
     public static void ScrollToTop()

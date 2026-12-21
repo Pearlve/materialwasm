@@ -1250,6 +1250,54 @@ window of that many values, and `StartLive` calls its function on a timer until
 `StopLive` or `Remove` is called. The `.razor` control has `Push`, `AddValues`,
 `Shift`, `StartLive` and `StopLive` methods too, and stops its timer on dispose.
 
+### ReportViewer
+
+A viewer for an RDLC report. It draws the report definition and the data you
+give it as pages of paper in the page. It needs no server and no report engine.
+
+```csharp
+public ReportViewer(string? definition)
+public ReportViewer(string? definition, params string[] columns)
+```
+
+```csharp
+var viewer = new ReportViewer(definition, "Region", "Amount")
+    .Rows(new[] { "North", "1200" }, new[] { "South", "800" })
+    .Parameter("Title", "Quarterly sales");
+page.Add(viewer.Root);
+```
+
+Members: `SetDefinition(string)`, `Columns(params string[])`, `Rows(params string[][])`,
+`Parameters(IReadOnlyDictionary<string, string>)`, `Parameter(string, string)`,
+`Label(string)`, `EmptyText(string)`, `Draw()`, `Size(ControlSize)`, `Small()`,
+`Large()`, `Remove()`, `Root`.
+
+`Rdl.Render(definition, parameters, columns, rows)` draws the same HTML without
+a control, on either path. The reader takes the common parts of RDL 2005, 2008
+and 2016: page width, height and margins; page headers and footers; text boxes
+with runs, styles, borders and number or date formats; lines; rectangles with
+nested items; images from a URL, base64 data or an embedded image; and `Tablix`
+tables with column widths, detail and group rows, group headers and footers,
+sort expressions, repeated header rows and page breaks. Expressions cover
+`Fields!Name.Value`,
+`Parameters!Name.Value`, `Globals!ReportName`, `Globals!PageNumber` and
+`Globals!TotalPages`, the aggregates `Sum`, `Avg`, `Count`, `CountDistinct`,
+`Min`, `Max`, `First` and `Last`, `CountRows`, `IIF`, string functions,
+`Format`, `FormatNumber`, `FormatPercent` and `FormatDateTime`, arithmetic,
+comparison and `And`/`Or`/`Not`.
+
+The page header and footer draw at the top and the bottom of the usable page
+area, inside the margins. The body takes the space between them. A header or
+footer sees the report-wide rows for aggregates, and `Globals!PageNumber` and
+`Globals!TotalPages` give the number of its page and the count of pages.
+`PrintOnFirstPage` and `PrintOnLastPage` hide a header or footer on the first or
+the last page. When hidden, it still keeps its height on that page. Subreports,
+charts, gauges, maps, dynamic columns and nested tables draw nothing.
+Expressions that name another report item or a custom code function give an
+empty text.
+
+A `.razor` page uses `<ReportViewer Definition="..." Columns="..." Rows="..." Parameters="..." />`.
+
 ### TreeView
 
 A nested list. A row with children opens and closes on a click, and the caret
