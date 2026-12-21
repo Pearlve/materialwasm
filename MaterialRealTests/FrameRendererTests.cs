@@ -529,8 +529,7 @@ public sealed class FrameRendererTests
         var renderer = Mount(page);
         var host = Host(renderer);
 
-        var root = host.Children[0];
-        var bar = root.Children[0];
+        var bar = FindByClass(host, "md-tabs__bar")!;
 
         Assert.Equal("true", bar.Children[0].Attributes["aria-selected"]);
 
@@ -752,6 +751,45 @@ public sealed class FrameRendererTests
         Assert.Equal(bar.Children[0].Attributes["id"], panels.Children[0].Attributes["aria-labelledby"]);
         Assert.Equal(panels.Children[1].Attributes["id"], bar.Children[1].Attributes["aria-controls"]);
         Assert.Equal(bar.Children[1].Attributes["id"], panels.Children[1].Attributes["aria-labelledby"]);
+
+        renderer.Unmount();
+    }
+
+    [Fact]
+    public void RazorTabsShowIconsBadgesAndDisabledTabs()
+    {
+        var page = new TabStyles();
+        var renderer = Mount(page);
+        var host = Host(renderer);
+
+        var root = FindByClass(host, "md-tabs")!;
+        Assert.True(root.HasClass("md-tabs--start"));
+        Assert.True(root.HasClass("md-tabs--scrollable"));
+
+        var bar = FindByClass(host, "md-tabs__bar")!;
+        Assert.Equal("vertical", bar.Attributes["aria-orientation"]);
+        Assert.NotNull(FindByClass(host, "md-tab__icon"));
+        var badge = FindByClass(host, "md-tab__badge")!;
+        Assert.Equal("3", TextOf(badge));
+
+        // The second tab is disabled: a click on it picks nothing.
+        var second = bar.Children[1];
+        Assert.True(second.HasClass("md-tab--disabled"));
+        Assert.Equal("true", second.Attributes["aria-disabled"]);
+        Assert.Equal("-1", second.Attributes["tabindex"]);
+        second.Click();
+        Assert.Equal("true", bar.Children[0].Attributes["aria-selected"]);
+        Assert.False(page.Picked);
+
+        // A click on the third tab picks it and shows its panel only.
+        var panels = FindByClass(host, "md-tabs__panels")!;
+        Assert.Empty(panels.Children[1].Children);
+        bar.Children[2].Click();
+        Assert.True(page.Picked);
+        Assert.Equal("true", bar.Children[2].Attributes["aria-selected"]);
+        Assert.Equal("0", bar.Children[2].Attributes["tabindex"]);
+        Assert.Contains(panels.Children[2].Children, child => child.Tag == "span" && TextOf(child) == "Three");
+        Assert.DoesNotContain(panels.Children[0].Children, child => child.Tag == "span");
 
         renderer.Unmount();
     }
@@ -1486,6 +1524,46 @@ public sealed class FrameRendererTests
             builder.OpenElement(5, "p");
             builder.AddContent(6, "Pings: " + _pings + " Index: " + _index);
             builder.CloseElement();
+        }
+    }
+
+    /// <summary>A page that uses the MudBlazor-like tab options.</summary>
+    private sealed class TabStyles : ComponentBase
+    {
+        public bool Picked;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Tabs>(0);
+            builder.AddComponentParameter(1, "Labels", new string[] { "One", "Two", "Three" });
+            builder.AddComponentParameter(2, "Panels", new RenderFragment[]
+            {
+                inner =>
+                {
+                    inner.OpenElement(0, "span");
+                    inner.AddContent(1, "One");
+                    inner.CloseElement();
+                },
+                inner =>
+                {
+                    inner.OpenElement(0, "span");
+                    inner.AddContent(1, "Two");
+                    inner.CloseElement();
+                },
+                inner =>
+                {
+                    inner.OpenElement(0, "span");
+                    inner.AddContent(1, "Three");
+                    inner.CloseElement();
+                },
+            });
+            builder.AddComponentParameter(3, "Icons", new MarkupString?[] { new MarkupString("<svg viewBox=\"0 0 24 24\"></svg>"), null, null });
+            builder.AddComponentParameter(4, "Badges", new string?[] { "3", null, null });
+            builder.AddComponentParameter(5, "DisabledTabs", new bool[] { false, true, false });
+            builder.AddComponentParameter(6, "Position", TabPosition.Start);
+            builder.AddComponentParameter(7, "Scrollable", true);
+            builder.AddComponentParameter(8, "SelectedIndexChanged", EventCallback.Factory.Create<int>(this, index => Picked = true));
+            builder.CloseComponent();
         }
     }
 

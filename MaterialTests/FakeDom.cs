@@ -413,6 +413,8 @@ internal static class DomBackend
 
     internal static void ScrollToEnd(object element) { }
 
+    internal static void ScrollBy(object element, int left, int top) { }
+
     internal static int[] ChildHeights(object element) => Array.Empty<int>();
 
     internal static void SetDialog(object dialog, bool open) { }

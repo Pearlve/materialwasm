@@ -407,14 +407,100 @@ public sealed class ControlParityTests
     {
         var tabs = new Tabs(new[] { "One", "Two" }, new[] { Dom.Div("md-text"), Dom.Div("md-text") });
         var root = Element(tabs.Root);
-        var bar = root.Children[0];
+        var header = root.Children[0];
+        var bar = header.Children[1];
         var panels = root.Children[1];
+
+        Assert.True(root.HasClass("md-tabs"));
+        Assert.True(header.HasClass("md-tabs__header"));
+        Assert.Equal("tablist", bar.Attributes["role"]);
 
         // Each tab points at its panel, and each panel names its tab.
         Assert.Equal(panels.Children[0].Attributes["id"], bar.Children[0].Attributes["aria-controls"]);
         Assert.Equal(bar.Children[0].Attributes["id"], panels.Children[0].Attributes["aria-labelledby"]);
         Assert.Equal(panels.Children[1].Attributes["id"], bar.Children[1].Attributes["aria-controls"]);
         Assert.Equal(bar.Children[1].Attributes["id"], panels.Children[1].Attributes["aria-labelledby"]);
+    }
+
+    [Fact]
+    public void TabsLookAndActAsMudBlazorTabs()
+    {
+        var picks = new List<int>();
+        var first = Dom.Paragraph("md-text-sm", "First panel.");
+        var second = Dom.Paragraph("md-text-sm", "Second panel.");
+        var third = Dom.Div("md-text");
+        var tabs = new Tabs(new[] { "One", "Two", "Three" }, new DomNode[] { first, second, third },
+                             icons: new string?[] { "home", null, null },
+                             badges: new string?[] { "3", null, null },
+                             disabled: new bool[] { false, true, false })
+            .OnSelect(picks.Add)
+            .Position(TabPosition.Bottom)
+            .Centered()
+            .Grow()
+            .Scrollable()
+            .Border()
+            .Outlined()
+            .Rounded()
+            .HideSlider();
+        var root = Element(tabs.Root);
+        var header = root.Children[0];
+        var bar = header.Children[1];
+        var panels = root.Children[1];
+
+        // The bar sits in a header with two scroll arrows, and the root names the layout.
+        Assert.True(root.HasClass("md-tabs--bottom"));
+        Assert.True(root.HasClass("md-tabs--centered"));
+        Assert.True(root.HasClass("md-tabs--grow"));
+        Assert.True(root.HasClass("md-tabs--scrollable"));
+        Assert.True(root.HasClass("md-tabs--border"));
+        Assert.True(root.HasClass("md-tabs--outlined"));
+        Assert.True(root.HasClass("md-tabs--rounded"));
+        Assert.True(root.HasClass("md-tabs--no-slider"));
+        Assert.Equal("horizontal", bar.Attributes["aria-orientation"]);
+        Assert.True(header.Children[0].HasClass("md-tabs__nav"));
+        Assert.Equal("Scroll tabs backward", header.Children[0].Attributes["aria-label"]);
+        Assert.True(header.Children[2].HasClass("md-tabs__nav"));
+
+        // A tab holds its icon, its label, and its badge.
+        var tab = bar.Children[0];
+        Assert.True(tab.Children[0].HasClass("md-tab__icon"));
+        var label = tab.Children[1];
+        Assert.True(label.HasClass("md-tab__label"));
+        Assert.Equal("One", label.Text);
+        var badge = tab.Children[2];
+        Assert.True(badge.HasClass("md-tab__badge"));
+        Assert.Equal("3", badge.Text);
+
+        // Only the active tab sits in the focus order, and only its panel holds content.
+        Assert.Equal("0", tab.Attributes["tabindex"]);
+        Assert.Equal("-1", bar.Children[2].Attributes["tabindex"]);
+        Assert.True(panels.Children[0].HasClass("md-tab-panel--active"));
+        Assert.Same(Element(first), panels.Children[0].Children[0]);
+        Assert.Empty(panels.Children[1].Children);
+
+        // A click on the disabled tab does nothing; a click on the third tab picks it.
+        bar.Children[1].Click();
+        Assert.Equal(0, tabs.SelectedIndex);
+        Assert.Empty(picks);
+
+        bar.Children[2].Click();
+        Assert.Equal(new[] { 2 }, picks);
+        Assert.Equal(2, tabs.SelectedIndex);
+        Assert.True(panels.Children[2].HasClass("md-tab-panel--active"));
+        Assert.False(panels.Children[0].HasClass("md-tab-panel--active"));
+        Assert.Empty(panels.Children[0].Children);
+
+        // With KeepPanelsAlive, every panel holds its content again.
+        tabs.KeepPanelsAlive();
+        Assert.Same(Element(first), panels.Children[0].Children[0]);
+        Assert.Same(Element(second), panels.Children[1].Children[0]);
+        Assert.Same(Element(third), panels.Children[2].Children[0]);
+
+        // A vertical position turns the bar and removes the bottom layout.
+        tabs.Position(TabPosition.Start);
+        Assert.True(root.HasClass("md-tabs--start"));
+        Assert.False(root.HasClass("md-tabs--bottom"));
+        Assert.Equal("vertical", bar.Attributes["aria-orientation"]);
     }
 
     [Fact]

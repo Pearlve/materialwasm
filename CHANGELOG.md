@@ -7,9 +7,13 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
-## 0.5.0
+## 0.5.1
 
 - New `ReportViewer` control and `Rdl.Render` on the C# and `.razor` paths draw an RDLC report definition as pages in the page, with no server and no report engine. The reader covers text boxes with runs and styles, lines, rectangles, images and `Tablix` tables with detail and group rows, headers, footers, aggregates, parameters and page breaks. A page header and footer draw on each page with `PrintOnFirstPage` and `PrintOnLastPage`, report aggregates and the page number and count of pages. Both demo sites show a report.
+- `Tabs` is redesigned after MudBlazor's [`MudTabs`](https://mudblazor.com/components/tabs): a header of uppercase tabs with a 2px primary slider, icons and badges, disabled tabs, `TabPosition` (`Top`, `Bottom`, `Start`, `End`), `Grow`, `Centered`, `Scrollable`, `Border`, `Outlined`, `Rounded`, `HideSlider` and `KeepPanelsAlive`. The C# and `.razor` controls, the stylesheet and both demo sites take the new options. `Dom.ScrollBy` scrolls an element by a pixel offset, and the scrollable tab bar uses it for its arrows.
+
+## 0.5.0
+
 - `MaterialTheme` adds control density (`ThemeDensity`), shape scale (`ThemeShape`), page direction (`TextDirection`), seed colors (`ApplySeed`, `ClearSeed`, `SeedColor`, `HasSeed`) and a copyable CSS token block (`CssTokens`). Both demo sites add a theme playground, and `check-theme.mjs` checks the new controls.
 - `MaterialLocale` formats numbers and short dates for seven locales (`en-US`, `en-GB`, `de-DE`, `fr-FR`, `es-ES`, `ja-JP` and `ar-EG`) without runtime culture data. The Arabic locale also sets right-to-left direction and Arabic digits. The stylesheet adds density, shape and right-to-left rules.
 - `DataGrid` adds saved views (`SaveView`, `ApplyView`, `DeleteView`, `SavedViews`) and draggable column widths (`ResizableColumns`, `ColumnWidth`). New `TreeTable` and `VirtualTable` controls show nested rows and many rows with only the visible rows in the page. The `.razor` `VirtualList` and `VirtualTable` build only the rows near the viewport, measure rows taller than `RowHeight`, and `check-data.mjs` checks the row count and the scroll to the last row of both sites. Both demo sites show the new data features.

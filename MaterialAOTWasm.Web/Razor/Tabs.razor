@@ -1,19 +1,39 @@
-@* A Material 3 tab bar with its panels, as markup you own. The behavior stays in the package. *@
-<div class="md-tabs@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
-    <div class="md-tabs__bar" role="tablist">
-        @for (var i = 0; i < Labels.Count; i++)
-        {
-            var index = i;
-            <button class="@(IsActive(index) ? "md-tab md-tab--active" : "md-tab")"
-                    type="button"
-                    role="tab"
-                    id="@TabId(index)"
-                    aria-controls="@PanelId(index)"
-                    aria-selected="@(IsActive(index) ? "true" : "false")"
-                    @onclick="e => Select(index)">
-                <span class="md-tab__label">@Labels[index]</span>
-            </button>
-        }
+@* A tab bar and its panel view, laid out as MudBlazor lays out its tabs, as
+   markup you own. The behavior stays in the package. *@
+<div class="@Css" @attributes="Attributes">
+    <div class="md-tabs__header">
+        <button type="button" class="md-tabs__nav" aria-label="Scroll tabs backward" @onclick="e => Scroll(-1)">
+            <span class="md-icon">@(PreviousIcon ?? ChevronLeft)</span>
+        </button>
+        <div class="md-tabs__bar" role="tablist" aria-orientation="@Orientation" @ref="_bar">
+            @for (var i = 0; i < Labels.Count; i++)
+            {
+                var index = i;
+                <button class="@TabCss(index)"
+                        type="button"
+                        role="tab"
+                        id="@TabId(index)"
+                        aria-controls="@PanelId(index)"
+                        aria-selected="@(IsActive(index) ? "true" : "false")"
+                        aria-disabled="@(IsDisabled(index) ? "true" : null)"
+                        tabindex="@(IsActive(index) ? "0" : "-1")"
+                        disabled="@IsDisabled(index)"
+                        @onclick="e => Pick(index)">
+                    @if (IconOf(index) is not null)
+                    {
+                        <span class="md-icon md-tab__icon">@IconOf(index)</span>
+                    }
+                    <span class="md-tab__label">@Labels[index]</span>
+                    @if (BadgeOf(index) is not null)
+                    {
+                        <span class="md-tab__badge">@BadgeOf(index)</span>
+                    }
+                </button>
+            }
+        </div>
+        <button type="button" class="md-tabs__nav" aria-label="Scroll tabs forward" @onclick="e => Scroll(1)">
+            <span class="md-icon">@(NextIcon ?? ChevronRight)</span>
+        </button>
     </div>
     <div class="md-tabs__panels">
         @for (var i = 0; i < Panels.Count; i++)
@@ -21,13 +41,23 @@
             var index = i;
             <div class="@(IsActive(index) ? "md-tab-panel md-tab-panel--active" : "md-tab-panel")"
                  role="tabpanel" id="@PanelId(index)" aria-labelledby="@TabId(index)">
-                @Panels[index]
+                @if (KeepPanelsAlive || IsActive(index))
+                {
+                    @Panels[index]
+                }
             </div>
         }
     </div>
 </div>
 
 @code {
+    // The scroll arrows a scrollable bar shows when the page passes none.
+    private static readonly MarkupString ChevronLeft = new(
+        "<svg viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z\"/></svg>");
+
+    private static readonly MarkupString ChevronRight = new(
+        "<svg viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z\"/></svg>");
+
     /// <summary>The text of each tab.</summary>
     [Parameter] public IReadOnlyList<string> Labels { get; set; } = new List<string>();
 
@@ -43,9 +73,56 @@
     /// <summary>Runs after a tab is chosen, with its index.</summary>
     [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
 
+    /// <summary>One icon for each tab, or null for no icon: <c>Icons="@_icons"</c> with MarkupString markup.</summary>
+    [Parameter] public IReadOnlyList<MarkupString?>? Icons { get; set; }
+
+    /// <summary>One short badge text for each tab, or null for none.</summary>
+    [Parameter] public IReadOnlyList<string?>? Badges { get; set; }
+
+    /// <summary>One flag for each tab. A true flag stops the user from picking that tab.</summary>
+    [Parameter] public IReadOnlyList<bool>? DisabledTabs { get; set; }
+
+    /// <summary>True stops the user from picking every tab.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Where the tab bar sits: on top, below, at the start or at the end of the panel view.</summary>
+    [Parameter] public TabPosition Position { get; set; } = TabPosition.Top;
+
+    /// <summary>True stretches the tabs to fill the bar.</summary>
+    [Parameter] public bool Grow { get; set; }
+
+    /// <summary>True centers the tabs in the bar.</summary>
+    [Parameter] public bool Centered { get; set; }
+
+    /// <summary>True shows arrow buttons that scroll the bar when the tabs overflow it.</summary>
+    [Parameter] public bool Scrollable { get; set; }
+
+    /// <summary>True draws a border between the tab bar and the panel view.</summary>
+    [Parameter] public bool Border { get; set; }
+
+    /// <summary>True draws an outline around the tab bar.</summary>
+    [Parameter] public bool Outlined { get; set; }
+
+    /// <summary>True rounds the corners of the tab bar and the panel view.</summary>
+    [Parameter] public bool Rounded { get; set; }
+
+    /// <summary>True hides the slider under the active tab.</summary>
+    [Parameter] public bool HideSlider { get; set; }
+
+    /// <summary>True keeps the content of every panel in the page while its tab is not active. False, the MudBlazor default, keeps only the shown panel there.</summary>
+    [Parameter] public bool KeepPanelsAlive { get; set; }
+
+    /// <summary>The icon of the backward scroll arrow: <c>PreviousIcon="Icons.ArrowForward"</c>.</summary>
+    [Parameter] public MarkupString? PreviousIcon { get; set; }
+
+    /// <summary>The icon of the forward scroll arrow.</summary>
+    [Parameter] public MarkupString? NextIcon { get; set; }
+
     /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private ElementReference _bar;
 
     private int? _selected;
     private int? _givenIndex;
@@ -57,6 +134,28 @@
     private string TabId(int index) => _prefix + "tab-" + index;
 
     private string PanelId(int index) => _prefix + "panel-" + index;
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-tabs";
+            if (Position == TabPosition.Bottom) css += " md-tabs--bottom";
+            else if (Position == TabPosition.Start) css += " md-tabs--start";
+            else if (Position == TabPosition.End) css += " md-tabs--end";
+            if (Grow) css += " md-tabs--grow";
+            if (Centered) css += " md-tabs--centered";
+            if (Scrollable) css += " md-tabs--scrollable";
+            if (Border) css += " md-tabs--border";
+            if (Outlined) css += " md-tabs--outlined";
+            if (Rounded) css += " md-tabs--rounded";
+            if (HideSlider) css += " md-tabs--no-slider";
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
+
+    private string Orientation =>
+        Position is TabPosition.Start or TabPosition.End ? "vertical" : "horizontal";
 
     /// <summary>
     /// A SelectedIndex the page changes is news, and the tab follows it. The same
@@ -74,11 +173,44 @@
 
     private bool IsActive(int index) => index == Current;
 
+    private bool IsDisabled(int index) =>
+        Disabled || (DisabledTabs is not null && index < DisabledTabs.Count && DisabledTabs[index]);
+
+    private MarkupString? IconOf(int index) =>
+        Icons is not null && index < Icons.Count ? Icons[index] : null;
+
+    private string? BadgeOf(int index) =>
+        Badges is not null && index < Badges.Count ? Badges[index] : null;
+
+    private string TabCss(int index)
+    {
+        var css = IsActive(index) ? "md-tab md-tab--active" : "md-tab";
+        if (IsDisabled(index)) css += " md-tab--disabled";
+        return css;
+    }
+
+    private void Pick(int index)
+    {
+        if (IsDisabled(index)) return;
+        Select(index);
+    }
+
     private void Select(int index)
     {
         if (index < 0 || index >= Labels.Count) return;
 
         _selected = index;
         SelectedIndexChanged.InvokeAsync(index);
+    }
+
+    // Moves the bar by about one tab in the direction of the arrow.
+    private void Scroll(int direction)
+    {
+        var bar = _bar.Node();
+        if (bar is null) return;
+
+        var step = 160 * direction;
+        if (Orientation == "vertical") Dom.ScrollBy(bar.Handle, 0, step);
+        else Dom.ScrollBy(bar.Handle, step, 0);
     }
 }

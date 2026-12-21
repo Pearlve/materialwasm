@@ -450,6 +450,9 @@ public static class Dom
     /// <summary>The scroll offset of an element, in pixels.</summary>
     public static int ScrollTopOf(object element) => DomBackend.ScrollTopOf(element);
 
+    /// <summary>Scrolls an element by the given number of pixels, such as a tab bar one page of tabs at a time.</summary>
+    public static void ScrollBy(object element, int left, int top) => DomBackend.ScrollBy(element, left, top);
+
     /// <summary>The visible height of an element, in pixels.</summary>
     public static int ClientHeightOf(object element) => DomBackend.ClientHeightOf(element);
 

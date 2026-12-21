@@ -422,7 +422,10 @@ mergeInto(LibraryManager.library, {
     document.addEventListener("keydown", function (event) {
       var bar = barOf(document.activeElement);
       if (!bar) return;
-      var list = bar.querySelectorAll("[role='tab']");
+      // A disabled tab is skipped: it stays out of the focus order.
+      var list = Array.prototype.filter.call(bar.querySelectorAll("[role='tab']"), function (tab) {
+        return !tab.disabled && tab.getAttribute("aria-disabled") !== "true";
+      });
       if (list.length === 0) return;
       var index = Array.prototype.indexOf.call(list, document.activeElement);
       if (index < 0) return;
@@ -1469,6 +1472,14 @@ mergeInto(LibraryManager.library, {
   dom_scrollToEnd: function (handle) {
     var element = domGet(handle);
     if (element) element.scrollTop = element.scrollHeight;
+  },
+
+  // Scrolls an element by a number of pixels, such as a tab bar one page of
+  // tabs at a time.
+  dom_scrollBy__deps: ["$domGet"],
+  dom_scrollBy: function (handle, left, top) {
+    var element = domGet(handle);
+    if (element) element.scrollBy({ left: left, top: top, behavior: "smooth" });
   },
 
   // The height of each child element, rounded up, one per line, so a list or

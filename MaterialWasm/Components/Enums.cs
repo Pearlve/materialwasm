@@ -152,6 +152,14 @@ public enum ButtonType
     Submit,
 }
 
+public enum TabPosition
+{
+    Top,
+    Bottom,
+    Start,
+    End,
+}
+
 public enum TextFieldType
 {
     Text,

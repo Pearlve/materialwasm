@@ -932,19 +932,35 @@ Members: `Size(ControlSize)`.
 ### Tabs
 
 ```csharp
-public Tabs(string[] labels, DomNode[] contents, int selected = 0)
+public Tabs(string[] labels, DomNode[] contents, int selected = 0,
+            string?[]? icons = null, string?[]? badges = null, bool[]? disabled = null)
 ```
 
 ```csharp
-var tabs = new Tabs(new[] { "Overview", "Details" },
+var tabs = new Tabs(new[] { "Overview", "Details", "History" },
                     new[] { Dom.Paragraph("md-text", "One."),
-                            Dom.Paragraph("md-text", "Two.") });
+                            Dom.Paragraph("md-text", "Two."),
+                            Dom.Paragraph("md-text", "Three.") },
+                    icons: new string?[] { "home", "info", "schedule" },
+                    badges: new string?[] { null, "3", null },
+                    disabled: new bool[] { false, false, true })
+    .Border()
+    .Scrollable();
 page.Add(tabs.Root);
 tabs.Select(1);
 ```
 
-Members: `Select(int)`, `Size`. The arrow keys move between the tabs, Home and
-End jump to the ends, and Enter or Space chooses the focused tab.
+The tab bar is laid out as MudBlazor lays out its tabs: uppercase tabs on the
+surface, a 2px primary slider under the active tab, and a panel view below or
+beside the bar. The arrow keys move between the enabled tabs, Home and End jump
+to the ends, and Enter or Space chooses the focused tab. A disabled tab stays
+out of the focus order and a click on it does nothing.
+
+Members: `SelectedIndex`, `Select(int)`, `Position(TabPosition)`, `Centered`,
+`Grow`, `Scrollable`, `Border`, `Outlined`, `Rounded`, `HideSlider`,
+`KeepPanelsAlive`, `Disabled(int, bool)`, `Disabled(bool)`, `OnSelect(Action<int>)`,
+`Size`. `TabPosition` is `Top`, `Bottom`, `Start` or `End`. `KeepPanelsAlive` is
+false by default: only the shown panel holds its content in the page.
 
 ### Pagination
 

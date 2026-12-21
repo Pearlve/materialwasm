@@ -8,7 +8,9 @@
     <Stack Gap="24px">
         <div>
             <h3>Tabs</h3>
-            <Tabs Labels="@TabLabels" Panels="@TabPanels" SelectedIndex="@_tab" SelectedIndexChanged="TabChosen" />
+            <Tabs Labels="@TabLabels" Panels="@TabPanels" Icons="@TabIcons" Badges="@TabBadges"
+                  DisabledTabs="@TabDisabled" Border
+                  SelectedIndex="@_tab" SelectedIndexChanged="TabChosen" />
             <p class="site-note">Tab @(_tab + 1) is shown.</p>
         </div>
 
@@ -90,6 +92,15 @@
         b => b.AddMarkupContent(0, "<p>The details panel.</p>"),
         b => b.AddMarkupContent(0, "<p>The history panel.</p>")
     };
+
+    private static readonly IReadOnlyList<MarkupString?> TabIcons = new MarkupString?[]
+    {
+        Icons.Home, Icons.Settings, Icons.Info
+    };
+
+    private static readonly IReadOnlyList<string?> TabBadges = new string?[] { null, "3", null };
+
+    private static readonly IReadOnlyList<bool> TabDisabled = new bool[] { false, false, true };
 
     private static readonly IReadOnlyList<string> TrailLabels = new List<string> { "Home", "Controls", "Navigation" };
 

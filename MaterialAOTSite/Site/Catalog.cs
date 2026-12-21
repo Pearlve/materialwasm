@@ -1001,11 +1001,14 @@ page.Add(table.Root);"),
 page.Add(contents.Root);"),
 
         new Entry("tabs", "tab", "Tabs",
-            "Two or more panels with one shown at a time.",
+            "A tab bar with a slider and its panel view, with icons, badges and optional disabled tabs.",
             () => TabStrip(),
             @"var tabs = new Tabs(
     new[] { ""Overview"", ""Details"" },
-    new DomNode[] { overview, details });
+    new DomNode[] { overview, details },
+    icons: new string?[] { ""home"", ""info"" },
+    badges: new string?[] { null, ""3"" })
+    .Border();
 page.Add(tabs.Root);"),
 
         new Entry("tag-input", "label", "Tag input",
@@ -1138,7 +1141,11 @@ page.Add(note);"),
     {
         var first = Dom.Paragraph("md-text-sm", "The first panel.");
         var second = Dom.Paragraph("md-text-sm", "The second panel.");
-        return new Tabs(new[] { "Overview", "Details" }, new DomNode[] { first, second }).Root;
+        return new Tabs(new[] { "Overview", "Details" }, new DomNode[] { first, second },
+                         icons: new string?[] { "home", "info" },
+                         badges: new string?[] { null, "3" })
+            .Border()
+            .Root;
     }
 
     private static DomNode List()

@@ -42,7 +42,7 @@ over the general rule and no text is scaled twice.
 
 The controls take the same enums as the C# controls: `ControlSize`,
 `ButtonVariant`, `ButtonType`, `IconButtonVariant`, `CardVariant`, `PaperVariant`,
-`FieldVariant`, `TextFieldType`, `AlertSeverity`, `ChartVariant`,
+`FieldVariant`, `TextFieldType`, `AlertSeverity`, `ChartVariant`, `TabPosition`,
 `StatTone`, `SkeletonShape`, `SheetSide`, `StackDirection`, `Breakpoint`,
 `VisibilityMode`, `ImageFit`, `ImageRadius`, `ImageLoading`, `OverlayPlacement`,
 `Justify`, `TextStyle`, `ThemeMode` and `Accent`.

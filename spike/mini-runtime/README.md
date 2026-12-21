@@ -1,7 +1,7 @@
 # Mini runtime: own heap, own collector, own corelib
 
 The first slice of a runtime we own, written by hand in WebAssembly text. It has
-no .NET runtime, no Mono and no closed compiler. The module is 1,066 bytes.
+no .NET runtime, no Mono and no closed compiler. The module is 1,236 bytes.
 
 ## Run it
 
@@ -20,8 +20,11 @@ node test.mjs        # 15 checks
   collection, then `memory.grow`.
 - **Collector.** Mark and sweep. Roots sit on a small shadow stack. Marking is
   conservative: every payload word is treated as a possible pointer.
-- **Corelib.** Strings: `string_new`, `string_len`, `string_get`, `string_set`
-  and `string_concat`.
+- **Corelib.** Strings: `string_new`, `string_len`, `string_get`, `string_set`,
+  `string_concat` and `string_from`, which copies bytes from memory.
+- **Objects and arrays.** `object_new(size)` returns a zeroed block, because a
+  reused block keeps its old bytes. `array_new(len)` puts the length at offset 0
+  and one four byte element after it.
 
 ## What the test proves
 

@@ -633,7 +633,9 @@
         break;
 
     case "Tabs":
-        <Tabs Labels="@_tabLabels" Panels="@_tabPanels" SelectedIndex="@_tab" SelectedIndexChanged="TabChosen" />
+        <Tabs Labels="@_tabLabels" Panels="@_tabPanels" Icons="@_tabIcons" Badges="@_tabBadges"
+              DisabledTabs="@_tabDisabled" Border
+              SelectedIndex="@_tab" SelectedIndexChanged="TabChosen" />
         <p class="site-note">Tab @(_tab + 1) is shown</p>
         break;
 
@@ -779,6 +781,9 @@
     private static readonly string[] _trailTargets = new[] { "home", "controls", "navigation" };
     private static readonly string[] _headers = new[] { "Name", "Region", "Status" };
     private static readonly string[] _tabLabels = new[] { "Overview", "Details", "History" };
+    private static readonly IReadOnlyList<MarkupString?> _tabIcons = new MarkupString?[] { Icons.Home, Icons.Settings, Icons.Info };
+    private static readonly IReadOnlyList<string?> _tabBadges = new string?[] { null, "3", null };
+    private static readonly IReadOnlyList<bool> _tabDisabled = new bool[] { false, false, true };
     private static readonly IReadOnlyList<string> _wizardTitles = new[] { "Account", "Address", "Pay" };
     private static readonly IReadOnlyList<int> _pageSizes = new[] { 3, 5, 0 };
 

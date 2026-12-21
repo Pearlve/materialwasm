@@ -500,6 +500,8 @@ internal static unsafe class DomBackend
 
     public static void ScrollToEnd(object element) => DomScrollToEnd(H(element));
 
+    public static void ScrollBy(object element, int left, int top) => DomScrollBy(H(element), left, top);
+
     public static int[] ChildHeights(object element)
     {
         var handle = H(element);
@@ -741,6 +743,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_clientHeightOf")] private static extern int DomClientHeightOf(int element);
     [DllImport(Library, EntryPoint = "dom_scrollHeightOf")] private static extern int DomScrollHeightOf(int element);
     [DllImport(Library, EntryPoint = "dom_scrollToEnd")] private static extern void DomScrollToEnd(int element);
+    [DllImport(Library, EntryPoint = "dom_scrollBy")] private static extern void DomScrollBy(int element, int left, int top);
     [DllImport(Library, EntryPoint = "dom_childHeights")] private static extern byte* DomChildHeights(int element);
     [DllImport(Library, EntryPoint = "dom_setTheme")] private static extern void DomSetTheme(byte* theme);
     [DllImport(Library, EntryPoint = "dom_setAccent")] private static extern void DomSetAccent(byte* accent);

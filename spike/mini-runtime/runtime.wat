@@ -210,4 +210,42 @@
         (br $b)))
 
     (local.get $out))
+
+  ;; ---------- objects and arrays ----------
+
+  ;; A zeroed block of the given size. A reused block keeps its old bytes, so
+  ;; every byte is cleared here.
+  (func $object_new (export "object_new") (param $size i32) (result i32)
+    (local $ptr i32) (local $i i32)
+    (local.set $ptr (call $alloc (local.get $size)))
+    (local.set $i (i32.const 0))
+    (block $done
+      (loop $zero
+        (br_if $done (i32.ge_u (local.get $i) (local.get $size)))
+        (i32.store8 (i32.add (local.get $ptr) (local.get $i)) (i32.const 0))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $zero)))
+    (local.get $ptr))
+
+  ;; A string copied from bytes in memory, which is how ldstr makes one.
+  (func $string_from (export "string_from") (param $src i32) (param $len i32) (result i32)
+    (local $out i32) (local $i i32)
+    (local.set $out (call $string_new (local.get $len)))
+    (local.set $i (i32.const 0))
+    (block $done
+      (loop $copy
+        (br_if $done (i32.ge_u (local.get $i) (local.get $len)))
+        (call $string_set (local.get $out) (local.get $i)
+          (i32.load8_u (i32.add (local.get $src) (local.get $i))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $copy)))
+    (local.get $out))
+
+  ;; An int array: the length at offset 0, then one 4 byte element each.
+  (func $array_new (export "array_new") (param $len i32) (result i32)
+    (local $ptr i32)
+    (local.set $ptr (call $object_new
+      (i32.add (i32.const 4) (i32.mul (local.get $len) (i32.const 4)))))
+    (i32.store (local.get $ptr) (local.get $len))
+    (local.get $ptr))
 )

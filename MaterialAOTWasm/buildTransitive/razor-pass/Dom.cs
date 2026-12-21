@@ -114,6 +114,10 @@ public static class Dom
     {
     }
 
+    public static void ScrollBy(object element, int left, int top)
+    {
+    }
+
     public static int[] ChildHeights(object element) => Array.Empty<int>();
 
     public static string CurrentHash() => string.Empty;

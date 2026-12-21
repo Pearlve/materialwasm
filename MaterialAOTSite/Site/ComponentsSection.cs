@@ -1094,14 +1094,26 @@ internal static class ComponentsSection
         var preview = Dom.Div("md-stack");
         preview.Add(Dom.Paragraph("md-text-sm", "A tab panel can hold any component tree, including another card or a form."));
         preview.Add(new Button("Action inside a tab", ButtonVariant.Tonal).Root);
+        var notes = Dom.Paragraph("md-text-sm", "The third panel. Its tab is disabled.");
 
         var code = Ui.CodeBlock(
             "<span class=\"k\">var</span> tabs = <span class=\"k\">new</span> <span class=\"t\">Tabs</span>(\n" +
-            "    <span class=\"k\">new</span>[] { <span class=\"s\">\"Preview\"</span>, <span class=\"s\">\"C#\"</span> },\n" +
-            "    <span class=\"k\">new</span> <span class=\"t\">DomNode</span>[] { preview, code });\n\n" +
+            "    <span class=\"k\">new</span>[] { <span class=\"s\">\"Preview\"</span>, <span class=\"s\">\"C#\"</span>, <span class=\"s\">\"Notes\"</span> },\n" +
+            "    <span class=\"k\">new</span> <span class=\"t\">DomNode</span>[] { preview, code, notes },\n" +
+            "    icons: <span class=\"k\">new</span> <span class=\"k\">string</span>?[] { <span class=\"s\">\"home\"</span>, <span class=\"s\">\"code\"</span>, <span class=\"s\">\"info\"</span> },\n" +
+            "    badges: <span class=\"k\">new</span> <span class=\"k\">string</span>?[] { <span class=\"k\">null</span>, <span class=\"s\">\"3\"</span>, <span class=\"k\">null</span> },\n" +
+            "    disabled: <span class=\"k\">new</span> <span class=\"k\">bool</span>[] { <span class=\"k\">false</span>, <span class=\"k\">false</span>, <span class=\"k\">true</span> })\n" +
+            "    .<span class=\"t\">Border</span>().<span class=\"t\">Scrollable</span>();\n\n" +
             "page.Add(tabs.Root);");
 
-        var tabs = new Tabs(new[] { "Preview", "C#" }, new DomNode[] { preview, code });
+        var tabs = new Tabs(
+            new[] { "Preview", "C#", "Notes" },
+            new DomNode[] { preview, code, notes },
+            icons: new string?[] { "home", "code", "info" },
+            badges: new string?[] { null, "3", null },
+            disabled: new bool[] { false, false, true })
+            .Border()
+            .Scrollable();
         demo.Add(tabs.Root);
 
         demo.Add(new Breadcrumbs(
