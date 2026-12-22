@@ -1,3 +1,4 @@
+@using System.Net.Http
 @using MaterialWasm
 @* The data family: cards, lists, tables and the views that hold them. *@
 <Section Id="data" ClassName="md-doc-page">
@@ -96,11 +97,11 @@
     <button type="button" class="md-button md-button--text" @onclick="AddChartPoint">Add a live point</button>
 
     <h3>Report viewer</h3>
-    <p class="md-text">An RDLC report drawn in the page, with no server. The demo loads Sales.rdlc from wwwroot with Dom.Fetch and gives the text to Definition. Columns are the field names, Rows are the data rows and Parameters are the parameter values. A PageHeader and PageFooter in the report XML draw on each page. Globals!PageNumber and Globals!TotalPages give the page number and the page count. PrintOnFirstPage and PrintOnLastPage hide a header or footer on the first or last page.</p>
+    <p class="md-text">An RDLC report drawn in the page, with no server. The demo loads Sales.rdlc from wwwroot with HttpClient and gives the text to Definition. Columns are the field names, Rows are the data rows and Parameters are the parameter values. A PageHeader and PageFooter in the report XML draw on each page. Globals!PageNumber and Globals!TotalPages give the page number and the page count. PrintOnFirstPage and PrintOnLastPage hide a header or footer on the first or last page.</p>
     <ReportViewer Definition="@ReportDefinition" Columns="@ReportColumns" Rows="@ReportRows"
                    Parameters="@ReportParameters" Label="Quarterly sales report"
                    EmptyText="@ReportEmpty" />
-    <pre class="md-code"><code>@Code("<ReportViewer Definition=\"@ReportDefinition\" Columns=\"@ReportColumns\" Rows=\"@ReportRows\"\n               Parameters=\"@ReportParameters\" Label=\"Quarterly sales report\" />\n\n@code {\n    private string ReportDefinition = string.Empty;\n\n    protected override void OnInitialized()\n    {\n        Dom.Fetch(\"GET\", \"Sales.rdlc\", null, false, null, (status, body) =>\n        {\n            if (status != 200 || body.Length == 0) return;\n            ReportDefinition = body;\n            Dom.After(StateHasChanged);\n        });\n    }\n}")</code></pre>
+    <pre class="md-code"><code>@Code("<ReportViewer Definition=\"@ReportDefinition\" Columns=\"@ReportColumns\" Rows=\"@ReportRows\"\n               Parameters=\"@ReportParameters\" Label=\"Quarterly sales report\" />\n\n@code {\n    private string ReportDefinition = string.Empty;\n    private string ReportEmpty = \"Loading the report…\";\n    private static readonly HttpClient Http = BrowserHttpHandler.CreateClient();\n\n    protected override async Task OnInitializedAsync()\n    {\n        try\n        {\n            var body = await Http.GetStringAsync(\"Sales.rdlc\");\n            if (body.Length == 0) ReportEmpty = \"Could not load Sales.rdlc.\";\n            else\n            {\n                ReportDefinition = body;\n                ReportEmpty = \"No report to show.\";\n            }\n        }\n        catch (HttpRequestException)\n        {\n            ReportEmpty = \"Could not load Sales.rdlc.\";\n        }\n\n        Dom.After(StateHasChanged);\n    }\n}")</code></pre>
     <pre class="md-code"><code>@Code("<!-- wwwroot/Sales.rdlc, copied with the app. -->\n<Content Include=\"wwwroot/Sales.rdlc\" Link=\"Sales.rdlc\"\n         CopyToPublishDirectory=\"PreserveNewest\" />")</code></pre>
     <pre class="md-code"><code>@Code("<PageHeader>\n  <Height>0.3in</Height>\n  <PrintOnFirstPage>true</PrintOnFirstPage>\n  <PrintOnLastPage>true</PrintOnLastPage>\n  <ReportItems>\n    <Textbox Name=\"HeadPage\">\n      <Value>=\"Page \" &amp; Globals!PageNumber &amp; \" of \" &amp; Globals!TotalPages</Value>\n    </Textbox>\n  </ReportItems>\n</PageHeader>")</code></pre>
 
@@ -273,21 +274,29 @@
 
     private string ReportEmpty = "Loading the report…";
 
-    protected override void OnInitialized()
+    private static readonly HttpClient Http = BrowserHttpHandler.CreateClient();
+
+    protected override async Task OnInitializedAsync()
     {
-        Dom.Fetch("GET", "Sales.rdlc", null, false, null, (status, body) =>
+        try
         {
-            if (status != 200 || body.Length == 0)
+            var body = await Http.GetStringAsync("Sales.rdlc");
+            if (body.Length == 0)
             {
                 ReportEmpty = "Could not load Sales.rdlc.";
-                Dom.After(StateHasChanged);
-                return;
             }
+            else
+            {
+                ReportDefinition = body;
+                ReportEmpty = "No report to show.";
+            }
+        }
+        catch (HttpRequestException)
+        {
+            ReportEmpty = "Could not load Sales.rdlc.";
+        }
 
-            ReportDefinition = body;
-            ReportEmpty = "No report to show.";
-            Dom.After(StateHasChanged);
-        });
+        Dom.After(StateHasChanged);
     }
 
     private IReadOnlyList<string> ReportColumns { get; } = new[] { "Region", "Amount" };

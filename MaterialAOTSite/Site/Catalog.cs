@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Net.Http;
+using System.Threading.Tasks;
 using MaterialWasm;
 
 namespace MaterialSite;
@@ -815,11 +817,15 @@ var viewer = new ReportViewer(string.Empty, ""Region"", ""Amount"")
     .EmptyText(""Loading the report…"");
 page.Add(viewer.Root);
 
-Dom.Fetch(""GET"", ""Sales.rdlc"", null, false, null, (status, body) =>
+var http = BrowserHttpHandler.CreateClient();
+try
 {
-    if (status == 200 && body.Length > 0) viewer.SetDefinition(body);
-    else viewer.EmptyText(""Could not load Sales.rdlc."");
-});"),
+    viewer.SetDefinition(await http.GetStringAsync(""Sales.rdlc""));
+}
+catch (HttpRequestException)
+{
+    viewer.EmptyText(""Could not load Sales.rdlc."");
+}"),
 
         new Entry("required-label", "label", "Required label",
             "A label with the star that marks a required control.",
@@ -1531,18 +1537,30 @@ page.Add(note);"),
     private static DomNode ReportPreview()
     {
         var stack = Dom.Div("md-stack");
-        stack.Add(Dom.Paragraph("md-text", "The demo loads Sales.rdlc from wwwroot with Dom.Fetch and gives the text to SetDefinition. Columns are the field names, Rows are the data rows and Parameters are the parameter values. A PageHeader and PageFooter in the report XML draw on each page. Globals!PageNumber and Globals!TotalPages give the page number and the page count. PrintOnFirstPage and PrintOnLastPage hide a header or footer on the first or last page."));
+        stack.Add(Dom.Paragraph("md-text", "The demo loads Sales.rdlc from wwwroot with HttpClient and gives the text to SetDefinition. Columns are the field names, Rows are the data rows and Parameters are the parameter values. A PageHeader and PageFooter in the report XML draw on each page. Globals!PageNumber and Globals!TotalPages give the page number and the page count. PrintOnFirstPage and PrintOnLastPage hide a header or footer on the first or last page."));
         var viewer = new ReportViewer(string.Empty, "Region", "Amount")
             .Rows(new[] { "North", "1200" }, new[] { "South", "800" }, new[] { "East", "1450" })
             .Parameter("Title", "Quarterly sales")
             .EmptyText("Loading the report…");
         stack.Add(viewer.Root);
-        Dom.Fetch("GET", "Sales.rdlc", null, false, null, (status, body) =>
-        {
-            if (status == 200 && body.Length > 0) viewer.SetDefinition(body);
-            else viewer.EmptyText("Could not load Sales.rdlc.");
-        });
+        _ = LoadReport(viewer);
         return stack;
+    }
+
+    private static readonly HttpClient Http = BrowserHttpHandler.CreateClient();
+
+    private static async Task LoadReport(ReportViewer viewer)
+    {
+        try
+        {
+            var body = await Http.GetStringAsync("Sales.rdlc");
+            if (body.Length > 0) viewer.SetDefinition(body);
+            else viewer.EmptyText("Could not load Sales.rdlc.");
+        }
+        catch (HttpRequestException)
+        {
+            viewer.EmptyText("Could not load Sales.rdlc.");
+        }
     }
 
     private static DomNode DialogPreview()
