@@ -90,6 +90,38 @@ jobs:
           dotnet pack MaterialAOTWasm.Web -c Release -o nupkg
           dotnet pack MaterialAOTWasm.Controls -c Release -o nupkg
 
+      # The site builds point dotnet publish at the pinned Emscripten 3.1.56
+      # packs that build.sh restores from NuGet. The file-based check runs its
+      # own dotnet publish, and the runner SDK's packs may have another version,
+      # so give it the same pinned pack paths.
+      - name: Give the file-based check the pinned Emscripten packs
+        run: |
+          packages_root="$(dotnet nuget locals global-packages --list | sed 's/^[^:]*: //' | tr -d '\r')"
+          packages_root="${packages_root%/}"
+          if command -v cygpath > /dev/null; then
+            packages_root="$(cygpath -u "$packages_root")"
+            packages_root="${packages_root%/}"
+          fi
+          sdk="$packages_root/microsoft.net.runtime.emscripten.3.1.56.sdk.win-x64/10.0.16"
+          node_pack="$packages_root/microsoft.net.runtime.emscripten.3.1.56.node.win-x64/10.0.16"
+          cache="$packages_root/microsoft.net.runtime.emscripten.3.1.56.cache.win-x64/10.0.16"
+          test -d "$sdk/tools/bin"
+          test -f "$node_pack/tools/bin/node.exe"
+          test -d "$cache/tools/emscripten/cache"
+          if command -v cygpath > /dev/null; then
+            sdk="$(cygpath -m "$sdk")"
+            node_pack="$(cygpath -m "$node_pack")"
+            cache="$(cygpath -m "$cache")"
+          fi
+          {
+            echo "EmscriptenSdkToolsPath=$sdk/tools/"
+            echo "DOTNET_EMSCRIPTEN_LLVM_ROOT=$sdk/tools/bin"
+            echo "DOTNET_EMSCRIPTEN_BINARYEN_ROOT=$sdk/tools"
+            echo "DOTNET_EMSCRIPTEN_NODE_JS=$node_pack/tools/bin/node.exe"
+            echo "EM_CACHE=$cache/tools/emscripten/cache"
+          } >> "$GITHUB_ENV"
+          echo "file-based check uses Emscripten 3.1.56 from $sdk"
+
       - name: Check the file-based Razor app in a browser
         run: node check-fileapp.mjs --packages nupkg
 
