@@ -27,7 +27,7 @@
   <!-- One package: the .razor controls and the runtime they call. The PWA files
        in this folder add the manifest, the icon and the offline service worker. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Web" Version="0.5.1" />
+    <PackageReference Include="MaterialAOTWasm.Web" Version="0.6.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
   </ItemGroup>
 

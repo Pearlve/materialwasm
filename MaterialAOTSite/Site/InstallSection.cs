@@ -23,8 +23,8 @@ internal static class InstallSection
 
         Step(card,
             "Start a new app",
-            "Install the 0.5.1 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, 5203 for matcontrols, 5204 for mataotstarter, and 5205 for mataotpwa.",
-            "dotnet new install MaterialAOTWasm.Templates::0.5.1\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/");
+            "Install the 0.6.0 templates, create an app, and run it. Debug starts WasmAppHost on the address in Properties/launchSettings.json: http://localhost:5201/ for mataot, 5202 for mataotrazor, 5203 for matcontrols, 5204 for mataotstarter, and 5205 for mataotpwa.",
+            "dotnet new install MaterialAOTWasm.Templates::0.6.0\ndotnet new mataot -n MyApp\ncd MyApp\ndotnet run -c Debug          # Mono, http://localhost:5201/");
 
         Step(card,
             "Debug and release",
@@ -34,7 +34,7 @@ internal static class InstallSection
         Step(card,
             "Choose a template",
             "mataotrazor makes a .razor page with the controls as source. matcontrols makes a .razor page whose controls come from one DLL; install its template package first. mataotstarter adds routing, an API helper and sign-in wiring, and mataotpwa adds a manifest, a service worker and an install button.",
-            "dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.5.1\ndotnet new matcontrols -n MyControlsApp");
+            "dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.6.0\ndotnet new matcontrols -n MyControlsApp");
 
         Step(card,
             "Compiler feed for existing apps",
@@ -43,13 +43,13 @@ internal static class InstallSection
 
         Step(card,
             "Add to an existing C# app",
-            "Add the 0.5.1 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.",
-            "dotnet add package MaterialAOTWasm --version 0.5.1\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"");
+            "Add the 0.6.0 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.",
+            "dotnet add package MaterialAOTWasm --version 0.6.0\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"");
 
         Step(card,
             "Add to an existing .razor app",
-            "MaterialAOTWasm.Web gives you the controls as .razor source at 0.5.1. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.5.1. Add the compiler packages and project settings above too.",
-            "# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.5.1\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.5.1");
+            "MaterialAOTWasm.Web gives you the controls as .razor source at 0.6.0. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.6.0. Add the compiler packages and project settings above too.",
+            "# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.6.0\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.6.0");
 
         Step(card,
             "Add the page shell",

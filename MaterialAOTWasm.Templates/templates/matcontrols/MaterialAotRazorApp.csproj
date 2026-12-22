@@ -27,7 +27,7 @@
        so the Razor pass turns it into C#, and the compiler puts all of it in one
        module. The app holds no control file. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Controls" Version="0.5.1" />
+    <PackageReference Include="MaterialAOTWasm.Controls" Version="0.6.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
   </ItemGroup>
 

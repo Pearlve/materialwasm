@@ -7,6 +7,12 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.6.0
+
+- Controls-only split: the `.razor` controls no longer create an `HttpClient`, load `appsettings.json`, or supply the `AuthApi` transport. Apps supply their own settings, `BrowserHttpHandler`, and `AuthApi.BaseUrl` with a `Send` callback. `AuthApi` has an `Unconfigured` default, and the page shows a clear message when an app has not set them.
+- The templates, demo sites, and new `MaterialSampleApp` show the app-owned settings and HTTP setup. The `.razor` controls packages no longer reference `Microsoft.Extensions.Configuration.Json`.
+- `MaterialAOTWasm.Controls.Template` and `MaterialAOTWasm.Templates` include the updated templates for the split.
+
 ## 0.5.1
 
 - New `ReportViewer` control and `Rdl.Render` on the C# and `.razor` paths draw an RDLC report definition as pages in the page, with no server and no report engine. The reader covers text boxes with runs and styles, lines, rectangles, images and `Tablix` tables with detail and group rows, headers, footers, aggregates, parameters and page breaks. A page header and footer draw on each page with `PrintOnFirstPage` and `PrintOnLastPage`, report aggregates and the page number and count of pages. Both demo sites show a report.
