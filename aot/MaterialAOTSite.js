@@ -3797,64 +3797,144 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
-  function domFetchCopy(entry, bufferPtr, capacity) {
-      var left = entry.bytes.length - entry.offset;
-      var count = left < capacity ? left : capacity;
-      if (count <= 0) return 0;
-      HEAPU8.set(entry.bytes.subarray(entry.offset, entry.offset + count), bufferPtr);
-      entry.offset += count;
-      return count;
-    }
-  
-  function _dom_fetch(methodPtr, urlPtr, bodyPtr, cookie, tokenPtr, bufferPtr, capacity, id, callbackPtr) {
-      var method = UTF8ToString(methodPtr) || "GET";
-      var url = UTF8ToString(urlPtr);
-      var body = bodyPtr ? UTF8ToString(bodyPtr) : null;
-      var token = tokenPtr ? UTF8ToString(tokenPtr) : "";
+  function _dom_fetch(methodPtr, urlPtr, headersPtr, bodyPtr, bodyLength, cookie, id, callbackPtr) {
       var reply = wasmTable.get(callbackPtr);
+      var entry = {
+        status: 0,
+        headers: "",
+        chunks: [],
+        offset: 0,
+        controller: new AbortController(),
+        reader: null,
+        failed: false,
+      };
+      domState.fetches[id] = entry;
   
-      var options = { method: method, mode: "cors" };
-      if (cookie) options.credentials = "include";
+      function fail(error) {
+        var current = domState.fetches[id];
+        if (!current || current.failed) return;
+        current.failed = true;
+        var aborted = error && error.name === "AbortError";
+        reply(id, 3, aborted ? 1 : 0, 0);
+      }
   
-      var headers = {};
-      if (body !== null) headers["Content-Type"] = "application/json";
-      if (token) headers["Authorization"] = token;
-      if (Object.keys(headers).length > 0) options.headers = headers;
-      if (body !== null) options.body = body;
+      try {
+        var method = UTF8ToString(methodPtr) || "GET";
+        var url = UTF8ToString(urlPtr);
+        var headerText = headersPtr ? UTF8ToString(headersPtr) : "";
+        var options = { method: method, mode: "cors", signal: entry.controller.signal };
+        if (cookie) options.credentials = "include";
   
-      fetch(url, options)
-        .then(function (response) {
-          return response.arrayBuffer().then(function (buffer) {
-            return {
-              status: response.status,
-              bytes: new Uint8Array(buffer),
-              type: response.headers.get("content-type") || "",
-            };
+        var headers = new Headers();
+        if (headerText) {
+          var lines = headerText.split("\n");
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i];
+            if (!line) continue;
+            var at = line.indexOf(":");
+            if (at <= 0) continue;
+            try {
+              headers.append(line.substring(0, at).trim(), line.substring(at + 1).trim());
+            } catch (ignored) {
+              // The browser refuses a header name or value it cannot send.
+            }
+          }
+        }
+        options.headers = headers;
+  
+        // The body travels as bytes, so a binary upload is not changed. A length
+        // below zero means there is no body.
+        if (bodyLength >= 0) {
+          options.body = HEAPU8.slice(bodyPtr, bodyPtr + bodyLength);
+        }
+  
+        fetch(url, options).then(function (response) {
+          if (!domState.fetches[id]) return;
+          entry.status = response.status;
+          var out = [];
+          response.headers.forEach(function (value, name) {
+            out.push(name + ": " + String(value).replace(/[\r\n]+/g, " "));
           });
-        })
-        .then(function (result) {
-          var entry = { status: result.status, bytes: result.bytes, offset: 0, type: result.type };
-          domState.fetches[id] = entry;
-          var count = domFetchCopy(entry, bufferPtr, capacity);
-          reply(id, result.status, count, entry.bytes.length);
-        })
-        .catch(function () {
-          delete domState.fetches[id];
-          reply(id, 0, -1, 0);
-        });
+          entry.headers = out.join("\n");
+          reply(id, 0, response.status, 0);
+  
+          if (!response.body || typeof response.body.getReader !== "function") {
+            return response.arrayBuffer().then(function (buffer) {
+              if (!domState.fetches[id]) return;
+              if (buffer.byteLength > 0) {
+                entry.chunks.push(new Uint8Array(buffer));
+                reply(id, 1, buffer.byteLength, 0);
+              }
+              if (domState.fetches[id]) reply(id, 2, 0, 0);
+            });
+          }
+  
+          var reader = response.body.getReader();
+          entry.reader = reader;
+          function pump() {
+            reader.read().then(function (part) {
+              if (!domState.fetches[id]) return;
+              if (part.done) {
+                reply(id, 2, 0, 0);
+                return;
+              }
+              if (part.value && part.value.length > 0) {
+                entry.chunks.push(part.value);
+                reply(id, 1, part.value.length, 0);
+              }
+              pump();
+            }, fail);
+          }
+          pump();
+        }).catch(fail);
+      } catch (error) {
+        fail(error);
+      }
+    }
+
+  function _dom_fetchCancel(id) {
+      var entry = domState.fetches[id];
+      if (!entry) return;
+      try { entry.controller.abort(); } catch (ignored) {}
+      if (entry.reader) {
+        try { entry.reader.cancel().catch(function () {}); } catch (ignored) {}
+      }
     }
 
   function _dom_fetchClose(id) {
-      delete domState.fetches[id];
-    }
-
-  
-  function _dom_fetchHeader(id) {
       var entry = domState.fetches[id];
-      return domWrite(entry ? entry.type || "" : "");
+      if (!entry) return;
+      delete domState.fetches[id];
+      try { entry.controller.abort(); } catch (ignored) {}
+      if (entry.reader) {
+        try { entry.reader.cancel().catch(function () {}); } catch (ignored) {}
+      }
     }
 
   
+  function _dom_fetchHeaders(id) {
+      var entry = domState.fetches[id];
+      return domWrite(entry ? entry.headers || "" : "");
+    }
+
+  
+  function domFetchCopy(entry, bufferPtr, capacity) {
+      var copied = 0;
+      while (copied < capacity && entry.chunks.length > 0) {
+        var chunk = entry.chunks[0];
+        var left = chunk.length - entry.offset;
+        var count = capacity - copied < left ? capacity - copied : left;
+        if (count <= 0) break;
+        HEAPU8.set(chunk.subarray(entry.offset, entry.offset + count), bufferPtr + copied);
+        entry.offset += count;
+        copied += count;
+        if (entry.offset >= chunk.length) {
+          entry.chunks.shift();
+          entry.offset = 0;
+        }
+      }
+      return copied;
+    }
   function _dom_fetchRead(id, bufferPtr, capacity) {
       var entry = domState.fetches[id];
       return entry ? domFetchCopy(entry, bufferPtr, capacity) : 0;
@@ -6369,9 +6449,11 @@ var wasmImports = {
   /** @export */
   dom_fetch: _dom_fetch,
   /** @export */
+  dom_fetchCancel: _dom_fetchCancel,
+  /** @export */
   dom_fetchClose: _dom_fetchClose,
   /** @export */
-  dom_fetchHeader: _dom_fetchHeader,
+  dom_fetchHeaders: _dom_fetchHeaders,
   /** @export */
   dom_fetchRead: _dom_fetchRead,
   /** @export */
@@ -6504,8 +6586,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1401815;
-var ___stop_em_js = Module['___stop_em_js'] = 1404834;
+var ___start_em_js = Module['___start_em_js'] = 1404583;
+var ___stop_em_js = Module['___stop_em_js'] = 1407602;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
