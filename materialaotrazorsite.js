@@ -3666,28 +3666,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domPut(element);
     }
 
-  
-  function domEnvModeText() {
-      var env = globalThis.MaterialEnv || {};
-      var named = env.MODE || env.ENV || globalThis.MaterialMode || globalThis.MATERIAL_ENV;
-      if (named) return String(named).toLowerCase();
-      var host = globalThis.location ? globalThis.location.hostname : "";
-      return host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1"
-        ? "development"
-        : "production";
-    }
-  
-  function _dom_envValue(keyPtr) {
-      var key = UTF8ToString(keyPtr);
-      var env = globalThis.MaterialEnv;
-      var value;
-      if (env && Object.prototype.hasOwnProperty.call(env, key)) value = env[key];
-      if (value === null || value === undefined) {
-        value = key === "MODE" || key === "ENV" ? domEnvModeText() : "";
-      }
-      return domWrite(String(value));
-    }
-
   function _dom_error(textPtr) {
       console.error(UTF8ToString(textPtr));
     }
@@ -6054,8 +6032,6 @@ var wasmImports = {
   /** @export */
   dom_create: _dom_create,
   /** @export */
-  dom_envValue: _dom_envValue,
-  /** @export */
   dom_error: _dom_error,
   /** @export */
   dom_fetch: _dom_fetch,
@@ -6155,8 +6131,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1408255;
-var ___stop_em_js = Module['___stop_em_js'] = 1411274;
+var ___start_em_js = Module['___start_em_js'] = 1407887;
+var ___stop_em_js = Module['___stop_em_js'] = 1410906;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

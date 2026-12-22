@@ -3541,7 +3541,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element) document.body.appendChild(element);
     }
 
-  
   var domState = {
   elements:[null],
   subs:[null],
@@ -3556,6 +3555,24 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   size:0,
   needed:0,
   };
+  function domWrite(text) {
+      domState.needed = 0;
+      if (!domState.scratch) return 0;
+      var value = text == null ? "" : String(text);
+      var length = lengthBytesUTF8(value);
+      var room = domState.size - 1;
+      if (length > room) domState.needed = length + 1;
+      var fit = length < room ? length : room;
+      stringToUTF8(value, domState.scratch, fit + 1);
+      return domState.scratch;
+    }
+  function _dom_baseUrl() {
+      var base = globalThis.document ? globalThis.document.baseURI : "";
+      if (!base && globalThis.location) base = globalThis.location.href || "";
+      return domWrite(base);
+    }
+
+  
   function domAddEntry(entry) {
       var slot = domState.freeSubs.pop();
       if (slot === undefined) {
@@ -3813,17 +3830,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
     }
 
   
-  function domWrite(text) {
-      domState.needed = 0;
-      if (!domState.scratch) return 0;
-      var value = text == null ? "" : String(text);
-      var length = lengthBytesUTF8(value);
-      var room = domState.size - 1;
-      if (length > room) domState.needed = length + 1;
-      var fit = length < room ? length : room;
-      stringToUTF8(value, domState.scratch, fit + 1);
-      return domState.scratch;
-    }
   function _dom_fileInfo(handle) {
       var input = domGet(handle);
       if (!input || !input.files) return domWrite("");
@@ -6312,6 +6318,8 @@ var wasmImports = {
   /** @export */
   dom_appendToBody: _dom_appendToBody,
   /** @export */
+  dom_baseUrl: _dom_baseUrl,
+  /** @export */
   dom_bindContextMenu: _dom_bindContextMenu,
   /** @export */
   dom_bindDialogBackdrop: _dom_bindDialogBackdrop,
@@ -6459,8 +6467,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1296487;
-var ___stop_em_js = Module['___stop_em_js'] = 1299506;
+var ___start_em_js = Module['___start_em_js'] = 1389127;
+var ___stop_em_js = Module['___stop_em_js'] = 1392146;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
