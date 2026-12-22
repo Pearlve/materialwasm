@@ -366,9 +366,15 @@ internal static unsafe class DomBackend
         return new Subscription(() => Callbacks.Remove(id));
     }
 
-    // The requests that wait for an answer, by the id the page calls back with.
-    // The entry holds the chunk buffer, so the memory stays alive while the page waits.
-    private static readonly Dictionary<int, (Action<int, byte[], string> Done, nint Buffer)> Fetches = new();
+    // The streamed requests, by the id the page calls back with. The entry
+    // holds the chunk buffer, so the memory stays alive while the page waits.
+    private sealed class FetchEntry
+    {
+        public Action<int, int>? OnEvent;
+        public nint Buffer;
+    }
+
+    private static readonly Dictionary<int, FetchEntry> Fetches = new();
     private static int _nextFetch;
 
     // One chunk of a body at a time. The body can be larger: C# pulls the rest
@@ -379,11 +385,9 @@ internal static unsafe class DomBackend
     /// Starts a request through dom.js, and gives the status and the body text
     /// to a handler when the answer arrives. The call does not block the page.
     /// </summary>
-    public static void Fetch(string method, string url, string? body, bool cookie, string? token, Action<int, string> done)
-    {
-        FetchBytes(method, url, body, cookie, token, (status, bytes, contentType) =>
+    public static void Fetch(string method, string url, string? body, bool cookie, string? token, Action<int, string> done) =>
+        FetchBytes(method, url, body, cookie, token, (status, bytes, _) =>
             done(status, status == 0 ? string.Empty : Encoding.UTF8.GetString(bytes)));
-    }
 
     /// <summary>
     /// Starts a request through dom.js, and gives the status, the body bytes and
@@ -392,82 +396,104 @@ internal static unsafe class DomBackend
     /// </summary>
     public static void FetchBytes(string method, string url, string? body, bool cookie, string? token, Action<int, byte[], string> done)
     {
+        var headers = new StringBuilder();
+        if (body is not null) headers.Append("Content-Type: application/json\n");
+        if (!string.IsNullOrEmpty(token)) headers.Append("Authorization: ").Append(token).Append('\n');
+
+        var bodyBytes = body is null ? null : Encoding.UTF8.GetBytes(body);
+        DomFetchSession.FetchAll(method, url, bodyBytes, headers.ToString(), cookie, done);
+    }
+
+    /// <summary>
+    /// Starts one streamed request for <see cref="DomFetchSession"/>, and
+    /// returns the id that the page calls back with, or 0 when no buffer was
+    /// free.
+    /// </summary>
+    public static int FetchStart(string method, string url, byte[]? body, string headers, bool cookie, Action<int, int> onEvent)
+    {
         var buffer = (byte*)NativeMemory.AllocZeroed((nuint)FetchCapacity);
-        if (buffer == null)
-        {
-            done(0, Array.Empty<byte>(), string.Empty);
-            return;
-        }
+        if (buffer == null) return 0;
 
         var id = ++_nextFetch;
-        Fetches[id] = (done, (nint)buffer);
+        Fetches[id] = new FetchEntry { OnEvent = onEvent, Buffer = (nint)buffer };
 
         var m = Utf8(method);
         var u = Utf8(url);
-        byte* b = body is null ? null : Utf8(body);
-        byte* t = token is null ? null : Utf8(token);
+        var h = Utf8(headers);
+        byte* b = null;
+        if (body is { Length: > 0 })
+        {
+            b = (byte*)NativeMemory.Alloc((nuint)body.Length);
+            for (var i = 0; i < body.Length; i++) b[i] = body[i];
+        }
 
         // The callback travels as a plain pointer: the Mono interpreter cannot
         // build an interop trampoline for a four-argument function pointer.
-        try { DomFetch(m, u, b, cookie ? 1 : 0, t, buffer, FetchCapacity, id, (void*)(delegate* unmanaged<int, int, int, int, void>)&FetchDone); }
+        try { DomFetch(m, u, h, b, body is null ? -1 : body.Length, cookie ? 1 : 0, id, (void*)(delegate* unmanaged<int, int, int, int, void>)&FetchEvent); }
         finally
         {
             NativeMemory.Free(m);
             NativeMemory.Free(u);
+            NativeMemory.Free(h);
             if (b != null) NativeMemory.Free(b);
-            if (t != null) NativeMemory.Free(t);
 
-            // The buffer stays: the answer arrives later, and FetchDone frees it.
+            // The buffer stays: the answer arrives later, and FetchClose frees it.
         }
+
+        return id;
+    }
+
+    /// <summary>The headers of one streamed answer, as lines of "Name: value".</summary>
+    public static string FetchHeaders(int id)
+    {
+        if (!Fetches.ContainsKey(id)) return string.Empty;
+        var text = Read(DomFetchHeaders(id));
+        return Resolve(text, DomNeeded(), () => Read(DomFetchHeaders(id)));
     }
 
     /// <summary>
-    /// Runs when an answer arrives. dom.js calls it once per request with the
-    /// first chunk in the buffer, and C# pulls the rest in chunks.
+    /// Copies the next bytes of one streamed answer into a managed buffer, and
+    /// returns how many it copied. 0 means no bytes are ready yet.
     /// </summary>
-    [UnmanagedCallersOnly]
-    private static void FetchDone(int id, int status, int length, int total)
+    public static int FetchRead(int id, byte[] buffer, int offset, int count)
+    {
+        if (!Fetches.TryGetValue(id, out var fetch)) return 0;
+        if (offset < 0 || count <= 0 || offset + count > buffer.Length) return 0;
+
+        var native = (byte*)fetch.Buffer;
+        var total = 0;
+        while (total < count)
+        {
+            var want = Math.Min(FetchCapacity, count - total);
+            var got = DomFetchRead(id, native, want);
+            if (got <= 0) break;
+            for (var i = 0; i < got; i++) buffer[offset + total + i] = native[i];
+            total += got;
+        }
+
+        return total;
+    }
+
+    /// <summary>Stops one streamed request in the page.</summary>
+    public static void FetchCancel(int id)
+    {
+        if (Fetches.ContainsKey(id)) DomFetchCancel(id);
+    }
+
+    /// <summary>Lets the page and the native chunk buffer of one request go.</summary>
+    public static void FetchClose(int id)
     {
         if (!Fetches.Remove(id, out var fetch)) return;
+        DomFetchClose(id);
+        NativeMemory.Free((void*)fetch.Buffer);
+    }
 
-        var buffer = (byte*)fetch.Buffer;
-        var body = Array.Empty<byte>();
-        var contentType = string.Empty;
-        var ok = false;
-
-        try
-        {
-            if (status != 0 && length >= 0 && total >= length)
-            {
-                body = total == 0 ? Array.Empty<byte>() : new byte[total];
-                for (var i = 0; i < length; i++) body[i] = buffer[i];
-
-                var offset = length;
-                while (offset < total)
-                {
-                    var count = DomFetchRead(id, buffer, FetchCapacity);
-                    if (count <= 0) break;
-                    if (offset + count > total) count = total - offset;
-                    for (var i = 0; i < count; i++) body[offset + i] = buffer[i];
-                    offset += count;
-                }
-
-                if (offset == total)
-                {
-                    contentType = Read(DomFetchHeader(id));
-                    contentType = Resolve(contentType, DomNeeded(), () => Read(DomFetchHeader(id)));
-                    ok = true;
-                }
-            }
-        }
-        finally
-        {
-            DomFetchClose(id);
-            NativeMemory.Free(buffer);
-        }
-
-        if (ok) fetch.Done(status, body, contentType);
-        else fetch.Done(0, Array.Empty<byte>(), string.Empty);
+    /// <summary>Runs when the page reports a change of one streamed request.</summary>
+    [UnmanagedCallersOnly]
+    private static void FetchEvent(int id, int kind, int value, int unused)
+    {
+        if (!Fetches.TryGetValue(id, out var entry)) return;
+        entry.OnEvent?.Invoke(kind, value);
     }
 
     // The row makers of the long lists, by the id the page calls back with. A row
@@ -750,9 +776,10 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_after")] private static extern void DomAfter(int ms, delegate* unmanaged<int, void> callback, int id);
-    [DllImport(Library, EntryPoint = "dom_fetch")] private static extern void DomFetch(byte* method, byte* url, byte* body, int cookie, byte* token, byte* buffer, int capacity, int id, void* callback);
+    [DllImport(Library, EntryPoint = "dom_fetch")] private static extern void DomFetch(byte* method, byte* url, byte* headers, byte* body, int bodyLength, int cookie, int id, void* callback);
     [DllImport(Library, EntryPoint = "dom_fetchRead")] private static extern int DomFetchRead(int id, byte* buffer, int capacity);
-    [DllImport(Library, EntryPoint = "dom_fetchHeader")] private static extern byte* DomFetchHeader(int id);
+    [DllImport(Library, EntryPoint = "dom_fetchHeaders")] private static extern byte* DomFetchHeaders(int id);
+    [DllImport(Library, EntryPoint = "dom_fetchCancel")] private static extern void DomFetchCancel(int id);
     [DllImport(Library, EntryPoint = "dom_fetchClose")] private static extern void DomFetchClose(int id);
     [DllImport(Library, EntryPoint = "dom_virtualList")] private static extern void DomVirtualList(int items, int count, int hint, delegate* unmanaged<int, int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_getValue")] private static extern byte* DomGetValue(int element);

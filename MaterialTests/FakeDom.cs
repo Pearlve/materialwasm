@@ -313,6 +313,10 @@ internal static class DomBackend
 
         public string? Body { get; init; }
 
+        public byte[]? BodyBytes { get; init; }
+
+        public string Headers { get; init; } = string.Empty;
+
         public bool Cookie { get; init; }
 
         public string? Token { get; init; }
@@ -330,13 +334,26 @@ internal static class DomBackend
     /// </summary>
     internal static Func<FetchCall, (int Status, string Body)>? Answer { get; set; }
 
-    private static FetchCall Record(string method, string url, string? body, bool cookie, string? token)
+    [ThreadStatic]
+    private static string? _responseHeaders;
+
+    /// <summary>The header lines the page gives each answer, as "Name: value".</summary>
+    internal static string ResponseHeaders
+    {
+        get => _responseHeaders ?? string.Empty;
+        set => _responseHeaders = value;
+    }
+
+    private static FetchCall Record(string method, string url, string? body, bool cookie, string? token,
+                                    string headers = "", byte[]? bodyBytes = null)
     {
         var call = new FetchCall
         {
             Method = method,
             Url = url,
             Body = body,
+            BodyBytes = bodyBytes,
+            Headers = headers,
             Cookie = cookie,
             Token = token,
         };
@@ -373,6 +390,103 @@ internal static class DomBackend
 
         var answer = Answer(call);
         done(answer.Status, Encoding.UTF8.GetBytes(answer.Body ?? string.Empty), string.Empty);
+    }
+
+    private sealed class FakeFetch
+    {
+        public Action<int, int>? OnEvent;
+        public string Headers = string.Empty;
+        public byte[] Body = Array.Empty<byte>();
+        public int Offset;
+    }
+
+    private static readonly object StreamLock = new();
+    private static readonly Dictionary<int, FakeFetch> Streams = new();
+    private static int _nextStream;
+
+    private static string? TokenOf(string headers)
+    {
+        foreach (var line in headers.Split('\n'))
+        {
+            var at = line.IndexOf(':');
+            if (at <= 0) continue;
+            if (line.Substring(0, at).Trim().Equals("Authorization", StringComparison.OrdinalIgnoreCase))
+                return line.Substring(at + 1).Trim();
+        }
+
+        return null;
+    }
+
+    internal static int FetchStart(string method, string url, byte[]? body, string headers, bool cookie, Action<int, int> onEvent)
+    {
+        var bodyText = body is null ? null : Encoding.UTF8.GetString(body);
+        var call = Record(method, url, bodyText, cookie, TokenOf(headers), headers, body is null ? null : (byte[])body.Clone());
+        var entry = new FakeFetch { OnEvent = onEvent };
+        int id;
+        lock (StreamLock)
+        {
+            id = ++_nextStream;
+            Streams[id] = entry;
+        }
+
+        if (Answer is null)
+        {
+            onEvent(3, 0);
+            return id;
+        }
+
+        var answer = Answer(call);
+        entry.Headers = ResponseHeaders;
+        entry.Body = Encoding.UTF8.GetBytes(answer.Body ?? string.Empty);
+        onEvent(0, answer.Status);
+        if (entry.Body.Length > 0) onEvent(1, entry.Body.Length);
+        onEvent(2, 0);
+        return id;
+    }
+
+    internal static string FetchHeaders(int id)
+    {
+        lock (StreamLock)
+        {
+            return Streams.TryGetValue(id, out var entry) ? entry.Headers : string.Empty;
+        }
+    }
+
+    internal static int FetchRead(int id, byte[] buffer, int offset, int count)
+    {
+        if (count <= 0 || offset < 0 || offset + count > buffer.Length) return 0;
+        lock (StreamLock)
+        {
+            if (!Streams.TryGetValue(id, out var entry)) return 0;
+            var left = entry.Body.Length - entry.Offset;
+            var take = Math.Min(left, count);
+            if (take <= 0) return 0;
+            Array.Copy(entry.Body, entry.Offset, buffer, offset, take);
+            entry.Offset += take;
+            return take;
+        }
+    }
+
+    internal static void FetchCancel(int id)
+    {
+        FakeFetch? entry;
+        lock (StreamLock)
+        {
+            Streams.TryGetValue(id, out entry);
+        }
+
+        if (entry is null) return;
+        entry.Body = Array.Empty<byte>();
+        entry.Offset = 0;
+        entry.OnEvent?.Invoke(3, 1);
+    }
+
+    internal static void FetchClose(int id)
+    {
+        lock (StreamLock)
+        {
+            Streams.Remove(id);
+        }
     }
 
     internal static Subscription On(object element, string eventName, Action handler) =>

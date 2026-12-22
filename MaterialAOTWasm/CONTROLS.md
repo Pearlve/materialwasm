@@ -2659,9 +2659,10 @@ page.Add(Motion.FadeUp(card, 120));
 
 ## Settings and environment
 
-The controls package has no settings loader and no `HttpClient`. The app owns
-those. A template adds an `AppSettings.cs` helper that reads `appsettings.json`,
-then `appsettings.<Mode>.json`, with `HttpClient` and
+The controls package has no settings loader. The app owns its settings and
+`HttpClient`; the runtime library supplies `BrowserHttpHandler.CreateClient()`.
+A template adds an `AppSettings.cs` helper that reads `appsettings.json`, then
+`appsettings.<Mode>.json`, with `HttpClient` and
 `Microsoft.Extensions.Configuration.Json`. It passes values to the page as
 parameters.
 

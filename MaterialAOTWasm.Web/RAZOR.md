@@ -231,9 +231,10 @@ paint, so read it from a handler or from `OnAfterRender`.
 
 ## Settings
 
-The controls package has no appsettings loader and no `HttpClient`. The app
-owns them. A template adds an `AppSettings.cs` helper that reads
-`appsettings.json`, then `appsettings.<Mode>.json`, with `HttpClient` and
+The controls package has no appsettings loader. The app owns its settings and
+`HttpClient`; the runtime library supplies `BrowserHttpHandler.CreateClient()`.
+A template adds an `AppSettings.cs` helper that reads `appsettings.json`, then
+`appsettings.<Mode>.json`, with `HttpClient` and
 `Microsoft.Extensions.Configuration.Json`, and passes values to the page:
 
 ```razor

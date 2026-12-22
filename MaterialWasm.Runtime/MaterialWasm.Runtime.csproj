@@ -30,6 +30,12 @@
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
     <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
 
+    <!-- The browser HttpClient handler and its streamed fetch session. They
+         call the DOM layer through DomFetchSession, so they live with it and
+         ship in every package that carries this assembly. -->
+    <Compile Include="..\MaterialWasm\Dom\DomFetch.cs" />
+    <Compile Include="..\MaterialWasm\Hosting\BrowserHttpHandler.cs" />
+
     <!-- The signals under the DOM layer: Subscription lives here. The two files
          of Binding stay out: a partial type cannot span two assemblies, so the
          half that binds a control brings both files to its own assembly. -->

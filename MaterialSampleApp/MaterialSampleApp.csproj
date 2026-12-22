@@ -22,7 +22,6 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="AppSettings.cs" />
-    <Compile Include="BrowserHttpHandler.cs" />
   </ItemGroup>
 
   <ItemGroup>

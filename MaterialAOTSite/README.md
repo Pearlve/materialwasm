@@ -69,7 +69,7 @@ The sample card, "Live HTTP call", runs C# that fetches
 `https://pearlve.github.io/materialwasm/` through `HttpClient` and shows the
 result.
 
-`HttpSample.cs` uses the app-owned `BrowserHttpHandler.CreateClient()`, starts
+`HttpSample.cs` uses the library's `BrowserHttpHandler.CreateClient()`, starts
 `GetAsync`, and shows the status, the byte count and the page title when the
 answer arrives.
 The call goes through the browser, so the server must allow CORS. GitHub Pages

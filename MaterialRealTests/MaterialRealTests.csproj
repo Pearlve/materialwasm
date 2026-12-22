@@ -60,8 +60,10 @@
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
     <Compile Include="..\MaterialWasm\Components\Enums.cs" />
     <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
-    <!-- The app-side handler that DataSection.razor uses. -->
+    <!-- The browser handler that DataSection.razor uses, with its streamed session. -->
+    <Compile Include="..\MaterialWasm\Dom\DomFetch.cs" />
     <Compile Include="..\MaterialWasm\Hosting\BrowserHttpHandler.cs" />
+    <Compile Include="BrowserHttpHandlerTests.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
   </ItemGroup>
 

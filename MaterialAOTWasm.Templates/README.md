@@ -125,10 +125,10 @@ Add `-c Release` for the Release AOT configuration. In a Release run,
   only): the install metadata, the app icon, and the offline cache of the shell.
 - `appsettings.json`, `appsettings.Development.json` and
   `appsettings.Production.json`: the values of the page, one file for each mode.
-  The `.razor` templates add an app-owned `AppSettings.cs` and
-  `BrowserHttpHandler.cs` that load them with `HttpClient` and the JSON
-  configuration provider of the .NET hosting extensions before the page starts,
-  and set `AuthApi.BaseUrl` and `AuthApi.Send`. The page receives the mode, the app name and the API address
+  The `.razor` templates add an app-owned `AppSettings.cs` that loads them with
+  the runtime library's `BrowserHttpHandler` and the JSON configuration provider
+  of the .NET hosting extensions before the page starts, and sets
+  `AuthApi.BaseUrl` and `AuthApi.Send`. The page receives the mode, the app name and the API address
   as parameters. A local host (`localhost`, `127.0.0.1` or `::1`) counts as
   development; any other host counts as production.
 - `.vscode` and `Properties/launchSettings.json`: the editor launch and task

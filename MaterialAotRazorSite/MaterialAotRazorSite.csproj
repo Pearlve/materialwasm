@@ -24,8 +24,6 @@
 
   <ItemGroup>
     <Compile Include="Program.cs" />
-    <!-- The app owns its browser HttpClient handler. -->
-    <Compile Include="..\MaterialWasm\Hosting\BrowserHttpHandler.cs" Link="BrowserHttpHandler.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MaterialRealPath)' != 'true'">
