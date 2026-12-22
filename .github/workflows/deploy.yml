@@ -80,6 +80,18 @@ jobs:
           node check-a11y.mjs
           node check-visual.mjs
 
+      # The file-based sample has no project file, so no other build touches
+      # its Razor path. Pack the controls from this tree, then publish and open
+      # the sample in a browser.
+      - name: Pack the packages for the file-based app
+        run: |
+          dotnet build MaterialAOTWasm.Base -c Release
+          dotnet pack MaterialAOTWasm.Web -c Release -o nupkg
+          dotnet pack MaterialAOTWasm.Controls -c Release -o nupkg
+
+      - name: Check the file-based Razor app in a browser
+        run: node check-fileapp.mjs --packages nupkg
+
       - name: Put the ahead-of-time page under /aot/
         run: |
           mkdir -p stage

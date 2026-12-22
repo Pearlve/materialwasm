@@ -1,0 +1,34 @@
+@* The page of this file-based app. The controls come from MaterialAOTWasm.Controls. *@
+<Container style="padding: 48px 20px">
+    <h1 class="md-headline-lg">Hello from a file-based app.</h1>
+    <p class="md-lead">
+        This app has no project file. The C# entry point is MaterialFileApp.cs,
+        and this page is a .razor file in the same folder.
+    </p>
+
+    <Stack Gap="16px">
+        <TextField Label="Your name" Value="@_name" OnInput="NameChanged" />
+        <p class="md-body">@_greeting</p>
+        <div class="md-row">
+            <Button Label="Say hello" OnClick="Hello" />
+            <Button Label="Clear" Variant="ButtonVariant.Outlined" OnClick="Clear" />
+        </div>
+    </Stack>
+</Container>
+
+@code {
+    private string _name = string.Empty;
+
+    private string _greeting = "Type a name, then press Say hello.";
+
+    private void NameChanged(ChangeEventArgs args) => _name = args.Value?.ToString() ?? string.Empty;
+
+    private void Hello(MouseEventArgs args) =>
+        _greeting = "Hello, " + (_name.Length == 0 ? "stranger" : _name) + ".";
+
+    private void Clear(MouseEventArgs args)
+    {
+        _name = string.Empty;
+        _greeting = "Type a name, then press Say hello.";
+    }
+}

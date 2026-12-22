@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    A file-based app adds no content files to its publish output by default.
+    This sample copies its page shell and the material.css file of the package
+    beside the compiled WebAssembly module.
+  -->
+  <ItemGroup>
+    <Content Include="index.html"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             Condition="Exists('$(MSBuildProjectDirectory)/index.html')" />
+    <Content Include="$(MaterialAOTWasmCss)"
+             Link="material.css"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             Condition="'$(MaterialAOTWasmCss)' != ''" />
+  </ItemGroup>
+
+</Project>
