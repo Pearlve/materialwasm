@@ -65,13 +65,14 @@ jobs:
           test -f MaterialAOTSite/out/MaterialAOTSite.wasm
 
       # Checks both built sites in a headless browser before anything goes live.
-      - name: Check routes, pages, theme and layout in a browser
+      - name: Check routes, pages, layout, theme, data and report in a browser
         run: |
           node check-routes.mjs
           node check-pages.mjs
           node check-layout.mjs
           node check-theme.mjs
           node check-data.mjs
+          node check-report.mjs
 
       # Accessibility and visual baselines guard the same built pages. A
       # missing label, broken focus trap or changed theme token stops the deploy.
@@ -104,6 +105,7 @@ jobs:
           mkdir -p stage/aot
           cp MaterialAOTSite/out/index.html stage/aot/index.html
           cp MaterialAOTSite/out/appsettings*.json stage/aot/
+          cp MaterialAOTSite/out/Sales.rdlc stage/aot/
           cp MaterialAOTSite/out/material.css stage/aot/material.css
           cp MaterialAOTSite/out/site-router.js stage/aot/site-router.js
           cp MaterialAOTSite/out/site-routes.js stage/aot/site-routes.js
