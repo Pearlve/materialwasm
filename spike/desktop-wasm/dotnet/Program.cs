@@ -104,6 +104,9 @@ linker.DefineFunction("env", "dom_scrollToEnd", (int el) => host.Count("dom_scro
 linker.DefineFunction("env", "dom_fetch",
     (int method, int url, int body, int cookie, int token, int buffer, int capacity, int id, int cb) =>
         host.Fetch(method, url));
+linker.DefineFunction("env", "dom_fetchRead", (int id, int buffer, int capacity) => 0);
+linker.DefineFunction("env", "dom_fetchHeader", (int id) => 0);
+linker.DefineFunction("env", "dom_fetchClose", (int id) => host.Count("dom_fetchClose"));
 
 // The Emscripten and runtime imports.
 linker.DefineFunction("env", "abort", () => host.Abort());

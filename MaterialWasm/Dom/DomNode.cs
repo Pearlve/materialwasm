@@ -437,6 +437,15 @@ public static class Dom
                              Action<int, string> done) =>
         DomBackend.Fetch(method, url, body, cookie, token, done);
 
+    /// <summary>
+    /// Starts a request through the browser, and gives the status, the body bytes
+    /// and the Content-Type header to a handler when the answer arrives. The body
+    /// can be binary and of any size. The call does not block the page.
+    /// </summary>
+    public static void FetchBytes(string method, string url, string? body, bool cookie, string? token,
+                                  Action<int, byte[], string> done) =>
+        DomBackend.FetchBytes(method, url, body, cookie, token, done);
+
     /// <summary>Appends a node to a parent matched by selector.</summary>
     public static void Mount(string selector, DomNode node) => DomBackend.Mount(selector, node.Handle);
 

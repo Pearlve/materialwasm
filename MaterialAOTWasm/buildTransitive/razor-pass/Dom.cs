@@ -98,6 +98,11 @@ public static class Dom
     {
     }
 
+    public static void FetchBytes(string method, string url, string? body, bool cookie, string? token,
+                                  Action<int, byte[], string> done)
+    {
+    }
+
     public static bool CopyText(string text) => false;
 
     public static void ScrollToTop()

@@ -1,7 +1,6 @@
 using System;
 using System.Net;
 using System.Net.Http;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,7 +10,7 @@ namespace MaterialWasm;
 /// Sends <see cref="HttpClient"/> requests through the page. The browser owns
 /// the network call: dom.js starts the fetch and reports the answer when it
 /// arrives, and this handler turns that answer into an
-/// <see cref="HttpResponseMessage"/>.
+/// <see cref="HttpResponseMessage"/>. The body can be binary and of any size.
 /// </summary>
 public sealed class BrowserHttpHandler : HttpMessageHandler
 {
@@ -52,7 +51,7 @@ public sealed class BrowserHttpHandler : HttpMessageHandler
         var token = request.Headers.Authorization?.ToString();
         var cookie = request.Options.TryGetValue(Credentials, out var sendCookie) && sendCookie;
 
-        Dom.Fetch(request.Method.Method, url, body, cookie, token, (status, text) =>
+        Dom.FetchBytes(request.Method.Method, url, body, cookie, token, (status, bytes, contentType) =>
         {
             if (status == 0)
             {
@@ -60,10 +59,16 @@ public sealed class BrowserHttpHandler : HttpMessageHandler
                 return;
             }
 
+            var content = new ByteArrayContent(bytes);
+            if (!string.IsNullOrEmpty(contentType))
+            {
+                content.Headers.TryAddWithoutValidation("Content-Type", contentType);
+            }
+
             completion.SetResult(new HttpResponseMessage((HttpStatusCode)status)
             {
                 RequestMessage = request,
-                Content = new StringContent(text ?? string.Empty, Encoding.UTF8),
+                Content = content,
             });
         });
 

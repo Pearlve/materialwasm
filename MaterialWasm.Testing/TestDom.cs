@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace MaterialWasm;
 
@@ -379,8 +380,7 @@ internal static class DomBackend
     /// </summary>
     internal static Func<FetchCall, (int Status, string Body)>? Answer { get; set; }
 
-    internal static void Fetch(string method, string url, string? body, bool cookie, string? token,
-                               Action<int, string> done)
+    private static FetchCall Record(string method, string url, string? body, bool cookie, string? token)
     {
         var call = new FetchCall
         {
@@ -392,6 +392,13 @@ internal static class DomBackend
         };
 
         Fetches.Add(call);
+        return call;
+    }
+
+    internal static void Fetch(string method, string url, string? body, bool cookie, string? token,
+                               Action<int, string> done)
+    {
+        var call = Record(method, url, body, cookie, token);
 
         if (Answer is null)
         {
@@ -401,6 +408,21 @@ internal static class DomBackend
 
         var answer = Answer(call);
         done(answer.Status, answer.Body);
+    }
+
+    internal static void FetchBytes(string method, string url, string? body, bool cookie, string? token,
+                                    Action<int, byte[], string> done)
+    {
+        var call = Record(method, url, body, cookie, token);
+
+        if (Answer is null)
+        {
+            done(0, Array.Empty<byte>(), string.Empty);
+            return;
+        }
+
+        var answer = Answer(call);
+        done(answer.Status, Encoding.UTF8.GetBytes(answer.Body ?? string.Empty), string.Empty);
     }
 
     internal static Subscription On(object element, string eventName, Action handler) =>

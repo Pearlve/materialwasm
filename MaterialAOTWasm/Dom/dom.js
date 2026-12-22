@@ -23,6 +23,8 @@ mergeInto(LibraryManager.library, {
     // The bytes the last string needed, when it did not fit. C# reads it with
     // dom_needed, grows the buffer and asks again.
     needed: 0,
+    // The answers whose body C# has not finished reading, by request id.
+    fetches: {},
   },
 
   // The element of a handle, or null. The handle is a serial, so a handle that
@@ -1231,10 +1233,27 @@ mergeInto(LibraryManager.library, {
     }, ms);
   },
 
-  // Starts a request through the browser, and copies the body of the answer
-  // into the buffer C# owns. The callback takes (id, status, length, cut):
-  // status 0 and length -1 when the request failed, and cut 1 when the body
-  // did not fit in the buffer. The request does not block the page.
+  // Copies the next part of a stored answer into the buffer C# owns, and
+  // returns how many bytes it copied. The entry keeps its read position, so a
+  // body of any size travels a chunk at a time.
+  $domFetchCopy__deps: ["$domState"],
+  $domFetchCopy: function (entry, bufferPtr, capacity) {
+    var left = entry.bytes.length - entry.offset;
+    var count = left < capacity ? left : capacity;
+    if (count <= 0) return 0;
+    HEAPU8.set(entry.bytes.subarray(entry.offset, entry.offset + count), bufferPtr);
+    entry.offset += count;
+    return count;
+  },
+
+  // Starts a request through the browser and reads the answer as bytes, so a
+  // binary body is not changed and a body of any size works. The callback
+  // takes (id, status, length, total): length is the bytes copied into the
+  // buffer and total is the whole body in bytes, both 0 for an empty body.
+  // status 0 and length -1 mean the request failed. C# copies the rest with
+  // dom_fetchRead and then lets the body go with dom_fetchClose. The request
+  // does not block the page.
+  dom_fetch__deps: ["$domState", "$domFetchCopy"],
   dom_fetch: function (methodPtr, urlPtr, bodyPtr, cookie, tokenPtr, bufferPtr, capacity, id, callbackPtr) {
     var method = UTF8ToString(methodPtr) || "GET";
     var url = UTF8ToString(urlPtr);
@@ -1253,21 +1272,45 @@ mergeInto(LibraryManager.library, {
 
     fetch(url, options)
       .then(function (response) {
-        return response.text().then(function (text) {
-          return { status: response.status, text: text };
+        return response.arrayBuffer().then(function (buffer) {
+          return {
+            status: response.status,
+            bytes: new Uint8Array(buffer),
+            type: response.headers.get("content-type") || "",
+          };
         });
       })
       .then(function (result) {
-        var text = result.text == null ? "" : String(result.text);
-        var size = lengthBytesUTF8(text) + 1;
-        var cut = size > capacity ? 1 : 0;
-        if (cut) size = capacity;
-        stringToUTF8(text, bufferPtr, size);
-        reply(id, result.status, size - 1, cut);
+        var entry = { status: result.status, bytes: result.bytes, offset: 0, type: result.type };
+        domState.fetches[id] = entry;
+        var count = domFetchCopy(entry, bufferPtr, capacity);
+        reply(id, result.status, count, entry.bytes.length);
       })
       .catch(function () {
+        delete domState.fetches[id];
         reply(id, 0, -1, 0);
       });
+  },
+
+  // Copies the next part of the answer into the buffer, and returns the number
+  // of bytes it copied. 0 means the body was read or is gone.
+  dom_fetchRead__deps: ["$domState", "$domFetchCopy"],
+  dom_fetchRead: function (id, bufferPtr, capacity) {
+    var entry = domState.fetches[id];
+    return entry ? domFetchCopy(entry, bufferPtr, capacity) : 0;
+  },
+
+  // The Content-Type header of the answer, in the shared string buffer.
+  dom_fetchHeader__deps: ["$domState", "$domWrite"],
+  dom_fetchHeader: function (id) {
+    var entry = domState.fetches[id];
+    return domWrite(entry ? entry.type || "" : "");
+  },
+
+  // Lets the stored body go, once C# has copied it.
+  dom_fetchClose__deps: ["$domState"],
+  dom_fetchClose: function (id) {
+    delete domState.fetches[id];
   },
 
   // The fields of an event, as lines of "name=value". A click carries where it
