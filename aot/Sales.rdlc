@@ -1,0 +1,94 @@
+<Report xmlns='http://schemas.microsoft.com/sqlserver/reporting/2008/01/reportdefinition' Name='Sales'>
+  <DataSets>
+    <DataSet Name='Sales'>
+      <Fields>
+        <Field Name='Region'><DataField>Region</DataField></Field>
+        <Field Name='Amount'><DataField>Amount</DataField></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportParameters>
+    <ReportParameter Name='Title'>
+      <DataType>String</DataType>
+      <DefaultValue><Values><Value>Quarterly sales</Value></Values></DefaultValue>
+    </ReportParameter>
+  </ReportParameters>
+  <Body>
+    <ReportItems>
+      <Textbox Name='Title'>
+        <Left>0in</Left><Top>0in</Top><Width>6.5in</Width><Height>0.45in</Height>
+        <Style><FontSize>16pt</FontSize><FontWeight>Bold</FontWeight></Style>
+        <CanGrow>true</CanGrow>
+        <Value>=Parameters!Title.Value</Value>
+      </Textbox>
+      <Tablix Name='SalesTable'>
+        <TablixBody>
+          <TablixColumns>
+            <TablixColumn><Width>3.25in</Width></TablixColumn>
+            <TablixColumn><Width>1.625in</Width></TablixColumn>
+            <TablixColumn><Width>1.625in</Width></TablixColumn>
+          </TablixColumns>
+          <TablixRows>
+            <TablixRow>
+              <Height>0.35in</Height>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox Name='HeadRegion'><Left>0in</Left><Top>0in</Top><Width>3.25in</Width><Height>0.35in</Height><Style><FontWeight>Bold</FontWeight><BackgroundColor>#ede7f6</BackgroundColor><PaddingLeft>4pt</PaddingLeft><Border><Style>Solid</Style><Color>#cac4d0</Color></Border></Style><Value>Region</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name='HeadAmount'><Left>0in</Left><Top>0in</Top><Width>1.625in</Width><Height>0.35in</Height><Style><FontWeight>Bold</FontWeight><TextAlign>Right</TextAlign><BackgroundColor>#ede7f6</BackgroundColor><PaddingRight>4pt</PaddingRight><Border><Style>Solid</Style><Color>#cac4d0</Color></Border></Style><Value>Amount</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name='HeadShare'><Left>0in</Left><Top>0in</Top><Width>1.625in</Width><Height>0.35in</Height><Style><FontWeight>Bold</FontWeight><TextAlign>Right</TextAlign><BackgroundColor>#ede7f6</BackgroundColor><PaddingRight>4pt</PaddingRight><Border><Style>Solid</Style><Color>#cac4d0</Color></Border></Style><Value>Share</Value></Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+            <TablixRow>
+              <Height>0.32in</Height>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox Name='CellRegion'><Left>0in</Left><Top>0in</Top><Width>3.25in</Width><Height>0.32in</Height><Style><PaddingLeft>4pt</PaddingLeft><Border><Style>Solid</Style><Color>#e0e0e0</Color></Border></Style><Value>=Fields!Region.Value</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name='CellAmount'><Left>0in</Left><Top>0in</Top><Width>1.625in</Width><Height>0.32in</Height><Style><TextAlign>Right</TextAlign><Format>N0</Format><PaddingRight>4pt</PaddingRight><Border><Style>Solid</Style><Color>#e0e0e0</Color></Border></Style><Value>=Fields!Amount.Value</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name='CellShare'><Left>0in</Left><Top>0in</Top><Width>1.625in</Width><Height>0.32in</Height><Style><TextAlign>Right</TextAlign><Format>P0</Format><PaddingRight>4pt</PaddingRight><Border><Style>Solid</Style><Color>#e0e0e0</Color></Border></Style><Value>=Fields!Amount.Value / Sum(Fields!Amount.Value)</Value></Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+            <TablixRow>
+              <Height>0.35in</Height>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox Name='TotalLabel'><Left>0in</Left><Top>0in</Top><Width>3.25in</Width><Height>0.35in</Height><Style><FontWeight>Bold</FontWeight><PaddingLeft>4pt</PaddingLeft><Border><Style>Solid</Style><Color>#cac4d0</Color></Border></Style><Value>Total</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name='TotalAmount'><Left>0in</Left><Top>0in</Top><Width>1.625in</Width><Height>0.35in</Height><Style><FontWeight>Bold</FontWeight><TextAlign>Right</TextAlign><Format>N0</Format><PaddingRight>4pt</PaddingRight><Border><Style>Solid</Style><Color>#cac4d0</Color></Border></Style><Value>=Sum(Fields!Amount.Value)</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name='TotalCount'><Left>0in</Left><Top>0in</Top><Width>1.625in</Width><Height>0.35in</Height><Style><FontWeight>Bold</FontWeight><TextAlign>Right</TextAlign><PaddingRight>4pt</PaddingRight><Border><Style>Solid</Style><Color>#cac4d0</Color></Border></Style><Value>=Count(Fields!Region.Value)</Value></Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+          </TablixRows>
+        </TablixBody>
+        <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
+        <TablixRowHierarchy>
+          <TablixMembers>
+            <TablixMember><KeepWithGroup>After</KeepWithGroup><RepeatOnNewPage>true</RepeatOnNewPage></TablixMember>
+            <TablixMember>
+              <Group Name='Details' />
+              <TablixMembers><TablixMember /></TablixMembers>
+            </TablixMember>
+            <TablixMember><KeepWithGroup>Before</KeepWithGroup></TablixMember>
+          </TablixMembers>
+        </TablixRowHierarchy>
+        <Left>0in</Left><Top>0.65in</Top><Width>6.5in</Width><Height>1.02in</Height>
+      </Tablix>
+    </ReportItems>
+    <Height>2in</Height>
+  </Body>
+  <Width>6.5in</Width>
+  <Page><PageWidth>8.5in</PageWidth><PageHeight>11in</PageHeight><LeftMargin>1in</LeftMargin><RightMargin>1in</RightMargin><TopMargin>1in</TopMargin><BottomMargin>1in</BottomMargin>
+    <PageHeader>
+      <Height>0.3in</Height>
+      <PrintOnFirstPage>true</PrintOnFirstPage>
+      <PrintOnLastPage>true</PrintOnLastPage>
+      <ReportItems>
+        <Textbox Name='HeadTitle'><Left>0in</Left><Top>0in</Top><Width>4.5in</Width><Height>0.3in</Height><Style><FontWeight>Bold</FontWeight><Color>#6750a4</Color></Style><Value>=Parameters!Title.Value</Value></Textbox>
+        <Textbox Name='HeadPage'><Left>4.5in</Left><Top>0in</Top><Width>2in</Width><Height>0.3in</Height><Style><TextAlign>Right</TextAlign><Color>#49454f</Color></Style><Value>="Page " &amp; Globals!PageNumber &amp; " of " &amp; Globals!TotalPages</Value></Textbox>
+      </ReportItems>
+    </PageHeader>
+    <PageFooter>
+      <Height>0.3in</Height>
+      <PrintOnFirstPage>true</PrintOnFirstPage>
+      <PrintOnLastPage>true</PrintOnLastPage>
+      <ReportItems>
+        <Textbox Name='FootTotal'><Left>0in</Left><Top>0in</Top><Width>6.5in</Width><Height>0.3in</Height><Style><TextAlign>Center</TextAlign><Color>#49454f</Color></Style><Value>="Report total: " &amp; Sum(Fields!Amount.Value)</Value></Textbox>
+      </ReportItems>
+    </PageFooter>
+  </Page>
+</Report>

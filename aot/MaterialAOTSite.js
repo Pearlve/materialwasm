@@ -3554,6 +3554,8 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   scratch:0,
   size:0,
   needed:0,
+  fetches:{
+  },
   };
   function domWrite(text) {
       domState.needed = 0;
@@ -3794,6 +3796,16 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element && element.parentNode) element.parentNode.removeChild(element);
     }
 
+  
+  function domFetchCopy(entry, bufferPtr, capacity) {
+      var left = entry.bytes.length - entry.offset;
+      var count = left < capacity ? left : capacity;
+      if (count <= 0) return 0;
+      HEAPU8.set(entry.bytes.subarray(entry.offset, entry.offset + count), bufferPtr);
+      entry.offset += count;
+      return count;
+    }
+  
   function _dom_fetch(methodPtr, urlPtr, bodyPtr, cookie, tokenPtr, bufferPtr, capacity, id, callbackPtr) {
       var method = UTF8ToString(methodPtr) || "GET";
       var url = UTF8ToString(urlPtr);
@@ -3812,21 +3824,40 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   
       fetch(url, options)
         .then(function (response) {
-          return response.text().then(function (text) {
-            return { status: response.status, text: text };
+          return response.arrayBuffer().then(function (buffer) {
+            return {
+              status: response.status,
+              bytes: new Uint8Array(buffer),
+              type: response.headers.get("content-type") || "",
+            };
           });
         })
         .then(function (result) {
-          var text = result.text == null ? "" : String(result.text);
-          var size = lengthBytesUTF8(text) + 1;
-          var cut = size > capacity ? 1 : 0;
-          if (cut) size = capacity;
-          stringToUTF8(text, bufferPtr, size);
-          reply(id, result.status, size - 1, cut);
+          var entry = { status: result.status, bytes: result.bytes, offset: 0, type: result.type };
+          domState.fetches[id] = entry;
+          var count = domFetchCopy(entry, bufferPtr, capacity);
+          reply(id, result.status, count, entry.bytes.length);
         })
         .catch(function () {
+          delete domState.fetches[id];
           reply(id, 0, -1, 0);
         });
+    }
+
+  function _dom_fetchClose(id) {
+      delete domState.fetches[id];
+    }
+
+  
+  function _dom_fetchHeader(id) {
+      var entry = domState.fetches[id];
+      return domWrite(entry ? entry.type || "" : "");
+    }
+
+  
+  function _dom_fetchRead(id, bufferPtr, capacity) {
+      var entry = domState.fetches[id];
+      return entry ? domFetchCopy(entry, bufferPtr, capacity) : 0;
     }
 
   
@@ -6338,6 +6369,12 @@ var wasmImports = {
   /** @export */
   dom_fetch: _dom_fetch,
   /** @export */
+  dom_fetchClose: _dom_fetchClose,
+  /** @export */
+  dom_fetchHeader: _dom_fetchHeader,
+  /** @export */
+  dom_fetchRead: _dom_fetchRead,
+  /** @export */
   dom_fileInfo: _dom_fileInfo,
   /** @export */
   dom_focus: _dom_focus,
@@ -6467,8 +6504,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1389127;
-var ___stop_em_js = Module['___stop_em_js'] = 1392146;
+var ___start_em_js = Module['___start_em_js'] = 1401815;
+var ___stop_em_js = Module['___stop_em_js'] = 1404834;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
