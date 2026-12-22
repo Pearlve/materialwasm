@@ -141,9 +141,9 @@ public sealed class SignInCard
             return this;
         }
 
-        if (AuthApi.Base.Length == 0)
+        if (AuthApi.BaseUrl.Length == 0)
         {
-            ShowError("The app does not set the address of the API. Set AuthApi.BaseUrl or API_URL.");
+            ShowError("The app does not set the address of the API. Set AuthApi.BaseUrl in the app.");
             return this;
         }
 

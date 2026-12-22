@@ -41,36 +41,13 @@ dotnet run
 
 ## Development and production
 
-The page tells the app which mode it runs in, so one build serves both. Three
-files hold the values, and the app reads the base file, then the file of the
-mode, then the values of the page:
-
-```text
-appsettings.json
-appsettings.Development.json
-appsettings.Production.json
-```
-
-```json
-{
-  "MODE": "development",
-  "API_URL": "http://localhost:5000/api"
-}
-```
-
-A server page can override one value without a new build:
-
-```html
-<script>
-  window.MaterialEnv = { MODE: "production", API_URL: "https://api.example.com" };
-</script>
-```
-
-In C#, `Env.Mode`, `Env.IsDevelopment` and `Env.IsProduction` read the mode, and
-`Env.Get("API_URL")` reads a value. A local host counts as development. A template
-page sets `window.MaterialMode` in `index.html`, or a server sets
-`window.MaterialEnv`. The demo site's build script also takes the mode from
-`MATERIAL_ENV`. `CONTROLS.md` has the full list of members.
+The controls package has no settings loader and no `HttpClient`. The app owns
+them. The sample app `MaterialSampleApp` and the templates show the pattern: add
+`Microsoft.Extensions.Configuration.Json`, read `appsettings.json` then
+`appsettings.<Mode>.json` with your own `HttpClient`, and pass the values to the
+page. A local host (`localhost`, `127.0.0.1` or `::1`) counts as development;
+any other host counts as production. The app also sets `AuthApi.BaseUrl` and
+`AuthApi.Send` for sign-in.
 
 ## Add the package to an app you have
 

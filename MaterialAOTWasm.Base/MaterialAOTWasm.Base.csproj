@@ -32,7 +32,6 @@
 
     <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
 
 

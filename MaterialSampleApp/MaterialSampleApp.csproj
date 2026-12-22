@@ -1,0 +1,60 @@
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
+
+  <PropertyGroup>
+    <TargetFramework Condition="'$(Configuration)' == 'Debug'">net11.0</TargetFramework>
+    <TargetFramework Condition="'$(Configuration)' != 'Debug'">net10.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MaterialSampleApp</AssemblyName>
+    <RootNamespace>MaterialSampleApp</RootNamespace>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
+    <LangVersion>15.0</LangVersion>
+    <MaterialRazorLibrary>true</MaterialRazorLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="AppSettings.cs" />
+    <Compile Include="BrowserHttpHandler.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The app references the controls and owns its settings/HTTP packages. -->
+    <ProjectReference Include="..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
+    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <MaterialAOTWasmDomJs>..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
+    <MaterialAOTWasmCss>..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
+  </PropertyGroup>
+
+  <Import Project="..\MaterialAOTWasm.Web\buildTransitive\MaterialAOTWasm.Web.props" />
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
+  <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
+
+  <ItemGroup>
+    <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="appsettings*.json" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
+</Project>

@@ -53,8 +53,8 @@ internal static class InstallSection
 
         Step(card,
             "Add the page shell",
-            "An existing app needs the page shell: index.html, settings.js, appsettings*.json and material.css, copied to the publish folder. The package targets stage these Content files for the Debug run and add the rest of the wasm build.",
-            "<Content Include=\"index.html;settings.js;appsettings*.json\"\n         CopyToPublishDirectory=\"PreserveNewest\" />\n<Content Include=\"$(MaterialAOTWasmCss)\" Link=\"material.css\"\n         CopyToOutputDirectory=\"PreserveNewest\"\n         CopyToPublishDirectory=\"PreserveNewest\" />");
+            "An existing app needs the page shell: index.html and material.css, copied to the publish folder. The package targets stage these Content files for the Debug run and add the rest of the wasm build.",
+            "<Content Include=\"index.html\"\n         CopyToPublishDirectory=\"PreserveNewest\" />\n<Content Include=\"$(MaterialAOTWasmCss)\" Link=\"material.css\"\n         CopyToOutputDirectory=\"PreserveNewest\"\n         CopyToPublishDirectory=\"PreserveNewest\" />");
 
         Step(card,
             "Use a control in C#",

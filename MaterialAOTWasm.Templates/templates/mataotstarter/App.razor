@@ -20,7 +20,7 @@
     {
         <h2 class="md-title-lg" style="margin-top: 24px">Dashboard</h2>
         <p class="md-text">The button calls the API address from <code>appsettings.json</code>.</p>
-        <p class="md-text">API: @Env.Get("API_URL", "no value")</p>
+        <p class="md-text">API: @ApiUrl</p>
         <Button Label="Load data" Variant="ButtonVariant.Filled" OnClick="LoadData" />
         <p class="md-text" role="status">@_apiStatus</p>
         @if (_apiBody.Length > 0)
@@ -43,14 +43,20 @@
         <h2 class="md-title-lg" style="margin-top: 24px">Home</h2>
         <p class="md-text">This is the home route. Open the dashboard or the sign-in page from the bar above.</p>
         <Stack Gap="4px">
-            <p class="md-body">Mode: @Env.Mode</p>
-            <p class="md-body">API: @Env.Get("API_URL", "no value")</p>
-            <p class="md-body">App: @Env.Get("APP_NAME", "no name")</p>
+            <p class="md-body">Mode: @Mode</p>
+            <p class="md-body">API: @ApiUrl</p>
+            <p class="md-body">App: @AppName</p>
         </Stack>
     }
 </Container>
 
 @code {
+    [Parameter] public string Mode { get; set; } = string.Empty;
+
+    [Parameter] public string ApiUrl { get; set; } = string.Empty;
+
+    [Parameter] public string AppName { get; set; } = string.Empty;
+
     private string _route = "home";
     private string _apiStatus = "Nothing loaded yet.";
     private string _apiBody = string.Empty;
@@ -78,7 +84,7 @@
 
     private void LoadData(MouseEventArgs args)
     {
-        var address = Env.Get("API_URL", string.Empty).TrimEnd('/');
+        var address = ApiUrl.TrimEnd('/');
         if (address.Length == 0)
         {
             _apiStatus = "Set API_URL in appsettings.json.";

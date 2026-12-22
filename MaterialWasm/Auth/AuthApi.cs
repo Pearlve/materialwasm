@@ -44,12 +44,11 @@ public sealed class AuthRequest
 /// <summary>
 /// The calls that sign a person in and out. The API decides who the person is;
 /// this class only sends the form, reads the answer and fills
-/// <see cref="Session"/>. The address comes from <see cref="BaseUrl"/>, or from
-/// <c>API_URL</c> in the settings of the page.
+/// <see cref="Session"/>. The app sets <see cref="BaseUrl"/> and <see cref="Send"/>.
 /// </summary>
 public static class AuthApi
 {
-    /// <summary>The address of the API. Empty reads <c>API_URL</c> from the page.</summary>
+    /// <summary>The address of the API. The app sets it before the first call.</summary>
     public static string BaseUrl { get; set; } = string.Empty;
 
     /// <summary>How the API keeps the session. A cookie, unless the app says a token.</summary>
@@ -62,17 +61,17 @@ public static class AuthApi
     public static string LogoutPath { get; set; } = "/auth/logout";
 
     /// <summary>
-    /// Sends one call and gives the answer to a handler. A page with its own
-    /// way to reach the API sets this once, and every call goes through it.
+    /// Sends one call and gives the answer to a handler. The app sets it once,
+    /// with its own HttpClient or another client, and every call goes through it.
     /// </summary>
-    public static Action<AuthRequest, Action<AuthAnswer>> Send { get; set; } = Browser;
+    public static Action<AuthRequest, Action<AuthAnswer>> Send { get; set; } = Unconfigured;
 
     public static void UseCookie() => Mode = AuthMode.Cookie;
 
     public static void UseToken() => Mode = AuthMode.Token;
 
-    /// <summary>The address the calls go to.</summary>
-    public static string Base => BaseUrl.Length > 0 ? BaseUrl : Env.Get("API_URL", string.Empty);
+    private static void Unconfigured(AuthRequest request, Action<AuthAnswer> done) =>
+        done(new AuthAnswer { Status = 0, Body = string.Empty });
 
     /// <summary>
     /// Sends the email and the password. A good answer signs the person in and
@@ -178,19 +177,9 @@ public static class AuthApi
         return true;
     }
 
-    /// <summary>Sends the call through the browser, with the cookie or the token.</summary>
-    private static void Browser(AuthRequest request, Action<AuthAnswer> done) =>
-        Dom.Fetch(
-            request.Method,
-            request.Url,
-            request.Body,
-            request.Cookie,
-            request.Token,
-            (status, body) => done(new AuthAnswer { Status = status, Body = body }));
-
     private static string Join(string path)
     {
-        var address = Base;
+        var address = BaseUrl;
         if (address.Length == 0) return path;
 
         var end = address[address.Length - 1] == '/';

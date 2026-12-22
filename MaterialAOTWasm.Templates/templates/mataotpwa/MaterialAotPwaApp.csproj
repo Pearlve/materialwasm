@@ -28,6 +28,7 @@
        in this folder add the manifest, the icon and the offline service worker. -->
   <ItemGroup>
     <PackageReference Include="MaterialAOTWasm.Web" Version="0.5.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
   </ItemGroup>
 
   <!-- NativeAOT-LLVM needs two packages of its own: the compiler, and the
@@ -41,7 +42,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="index.html;settings.js;appsettings*.json;manifest.webmanifest;service-worker.js;icon.svg"
+    <Content Include="index.html;appsettings*.json;manifest.webmanifest;service-worker.js;icon.svg"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
              CopyToOutputDirectory="PreserveNewest"

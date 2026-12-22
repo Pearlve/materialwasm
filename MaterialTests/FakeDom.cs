@@ -462,6 +462,8 @@ internal static class DomBackend
 
     internal static string Path() => string.Empty;
 
+    internal static string BaseUrl() => "http://localhost/";
+
     internal static void SetTheme(string theme) { }
 
     internal static void SetAccent(string accent) { }
@@ -496,7 +498,4 @@ internal static class DomBackend
 
     internal static bool CopyText(string text) => true;
 
-    internal static string EnvMode() => "test";
-
-    internal static string EnvValue(string key) => string.Empty;
 }

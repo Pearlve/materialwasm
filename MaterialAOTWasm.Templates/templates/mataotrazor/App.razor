@@ -16,17 +16,21 @@
         </div>
     </Stack>
 
-    @* The values below come from appsettings.json, then from
-       appsettings.<Mode>.json, then from the page. Change them in those files,
-       not in this one. *@
+    @* The app passes these values from appsettings.json. *@
     <Stack Gap="4px">
-        <p class="md-body">Mode: @Env.Mode</p>
-        <p class="md-body">API: @Env.Get("API_URL", "no value")</p>
-        <p class="md-body">App: @Env.Get("APP_NAME", "no name")</p>
+        <p class="md-body">Mode: @Mode</p>
+        <p class="md-body">API: @ApiUrl</p>
+        <p class="md-body">App: @AppName</p>
     </Stack>
 </Container>
 
 @code {
+    [Parameter] public string Mode { get; set; } = string.Empty;
+
+    [Parameter] public string ApiUrl { get; set; } = string.Empty;
+
+    [Parameter] public string AppName { get; set; } = string.Empty;
+
     private string _name = string.Empty;
 
     private string _greeting = "Type a name, then press Say hello.";

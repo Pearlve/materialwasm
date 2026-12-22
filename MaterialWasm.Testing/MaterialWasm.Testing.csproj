@@ -18,7 +18,6 @@
     <Compile Include="TestDom.cs" />
     <Compile Include="..\MaterialWasm\Auth\**\*.cs" LinkBase="Auth" />
     <Compile Include="..\MaterialWasm\Components\**\*.cs" LinkBase="Components" />
-    <Compile Include="..\MaterialWasm\Config\**\*.cs" LinkBase="Config" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" LinkBase="Core" />
     <Compile Include="..\MaterialWasm\Reactive\**\*.cs" LinkBase="Reactive" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" LinkBase="Theme" />

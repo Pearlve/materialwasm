@@ -463,6 +463,8 @@ internal static class DomBackend
 
     internal static void ScrollToEnd(object element) { }
 
+    internal static void ScrollBy(object element, int left, int top) { }
+
     internal static int[] ChildHeights(object element) => Array.Empty<int>();
 
     internal static void SetDialog(object dialog, bool open) { }
@@ -510,6 +512,8 @@ internal static class DomBackend
 
     internal static string Path() => string.Empty;
 
+    internal static string BaseUrl() => "http://localhost/";
+
     internal static string Theme { get; private set; } = "";
 
     internal static void SetTheme(string theme) => Theme = theme;
@@ -548,16 +552,6 @@ internal static class DomBackend
 
     internal static bool CopyText(string text) => true;
 
-    internal static string EnvMode() => _envMode;
-
-    internal static string EnvValue(string key) => _envValue?.Invoke(key) ?? string.Empty;
-
-    [ThreadStatic]
-    private static string _envMode = "test";
-
-    [ThreadStatic]
-    private static Func<string, string>? _envValue;
-
     /// <summary>Clears the page, the requests, the storage and the console for a new test.</summary>
     internal static void Reset()
     {
@@ -571,14 +565,6 @@ internal static class DomBackend
         Theme = "";
         Accent = "";
         ThemeOptions.Clear();
-        _envMode = "test";
-        _envValue = null;
-    }
-
-    internal static void SetEnv(string mode, Func<string, string>? value)
-    {
-        _envMode = mode;
-        _envValue = value;
     }
 }
 
@@ -637,9 +623,6 @@ public static class TestDom
 
     /// <summary>Lines the app wrote to its console since the last reset.</summary>
     public static IReadOnlyList<string> Messages => DomBackend.Messages;
-
-    /// <summary>Sets the mode and values that <see cref="Env"/> reads.</summary>
-    public static void SetEnv(string mode, Func<string, string>? value = null) => DomBackend.SetEnv(mode, value);
 
     /// <summary>The last control size written to the page, or null.</summary>
     public static string? LastControlSize => DomBackend.LastControlSize;

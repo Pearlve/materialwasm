@@ -851,7 +851,7 @@ internal static class ComponentsSection
         var card = Ui.Specimen(
             "public",
             "Environment",
-            "appsettings.json holds the values, appsettings.Development.json or appsettings.Production.json overrides them for one mode, and a value the page sets wins over both. Set window.MaterialEnv before the module starts, or build with MATERIAL_ENV=production.",
+            "The demo's app-owned Env helper reads appsettings.json with HttpClient and the .NET JSON configuration provider, then appsettings.Development.json or appsettings.Production.json overrides it for one mode. A local host counts as development; any other host counts as production. The controls package does not include Env.",
             wide: true);
         var demo = Ui.Demo(card, stack: true);
 

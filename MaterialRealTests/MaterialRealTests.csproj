@@ -56,11 +56,12 @@
   <ItemGroup>
     <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
     <Compile Include="..\MaterialWasm\Components\Enums.cs" />
     <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
+    <!-- The app-side handler that DataSection.razor uses. -->
+    <Compile Include="..\MaterialWasm\Hosting\BrowserHttpHandler.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
   </ItemGroup>
 

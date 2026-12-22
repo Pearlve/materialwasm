@@ -43,7 +43,7 @@ else
 
         // A page that keeps a cookie asks the API who the person is, because a
         // reload keeps the cookie and no other call may happen.
-        if (AuthApi.Base.Length > 0) AuthApi.Me();
+        if (AuthApi.BaseUrl.Length > 0) AuthApi.Me();
 
         _open = Session.IsAuthenticated;
     }

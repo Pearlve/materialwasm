@@ -231,30 +231,26 @@ paint, so read it from a handler or from `OnAfterRender`.
 
 ## Settings
 
-A `.razor` page reads the values of its deployment with `Env`, as a C# page does.
-The templates ship three files beside `index.html`:
-
-```text
-appsettings.json             the values for every mode
-appsettings.Development.json the values for development
-appsettings.Production.json  the values for production
-```
-
-`settings.js` loads `appsettings.json`, then the file of the mode, and puts the
-result in `window.MaterialEnv`. The page starts after the files load, so every
-value is there at the first render. A value the page sets itself wins over both
-files.
+The controls package has no appsettings loader and no `HttpClient`. The app
+owns them. A template adds an `AppSettings.cs` helper that reads
+`appsettings.json`, then `appsettings.<Mode>.json`, with `HttpClient` and
+`Microsoft.Extensions.Configuration.Json`, and passes values to the page:
 
 ```razor
-<p class="md-body">Mode: @Env.Mode</p>
-<p class="md-body">API: @Env.Get("API_URL", "http://localhost:5000")</p>
+<p class="md-body">Mode: @Mode</p>
+<p class="md-body">API: @ApiUrl</p>
 ```
 
-`_Imports.razor` gives the page `@using MaterialWasm`, so the page names `Env`
-alone. The Razor pass reads the calls from a stub, and the app compiles them
-against the real `Env`, so the page reads the files at run time. `CONTROLS.md`
-lists every member: `Mode`, `IsDevelopment`, `IsProduction`, `Get`, `GetBool`,
-`GetInt`, `Require` and `Choose`.
+```razor
+@code {
+    [Parameter] public string Mode { get; set; } = string.Empty;
+    [Parameter] public string ApiUrl { get; set; } = string.Empty;
+}
+```
+
+The app sets those parameters when it creates the page. A local host counts as
+development; any other host counts as production. The app's `Program.cs` loads
+the files before it mounts the page.
 
 ## Events
 
@@ -371,9 +367,10 @@ every rule here keeps the page tidy, and does not guard the API.
 </AuthorizeView>
 ```
 
-- The address of the API comes from `AuthApi.BaseUrl`, or from `API_URL` in the
-  settings of the page. `AuthApi.UseCookie()` keeps the session in the cookie of
-  the API, and `AuthApi.UseToken()` keeps a token in the page and sends it in the
+- The app sets the address of the API in `AuthApi.BaseUrl`, and sets
+  `AuthApi.Send` to its own HTTP transport. The controls package has no default
+  transport. `AuthApi.UseCookie()` keeps the session in the cookie of the API,
+  and `AuthApi.UseToken()` keeps a token in the page and sends it in the
   `Authorization` header.
 - `Session` holds the person: `Current`, `IsAuthenticated`, `Roles`, `InRole`,
   `Fits`, `SignOut`, and the `Changed` event. `AuthorizeView` listens to it, so a

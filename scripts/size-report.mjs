@@ -39,7 +39,7 @@ const SITES = [
       { role: 'js', file: 'MaterialAOTSite.js' },
       { role: 'css', file: 'material.css' },
     ],
-    extras: ['index.html', 'site-router.js', 'site-routes.js', 'settings.js'],
+    extras: ['index.html', 'site-router.js', 'site-routes.js'],
   },
 ];
 

@@ -60,26 +60,20 @@ NativeAOT-LLVM has no `JSObject` bridge, so its back end works like this:
 4. Strings that come back from the page (input values, file names) are written
    into a 64 KB buffer that C# gives to `dom.js` at startup.
 
-`dom.js` is `material.dom.mjs` with pointer signatures and a handle table. The
-package passes it to the linker, so this project adds only `fetchlib.js`.
+The package passes `dom.js` to the linker, so this project adds no JavaScript
+library of its own.
 
 ## Sample HTTP call
 
-The page has a card, "Live HTTP call". The button runs C#, which fetches
-`https://pearlve.github.io/materialwasm/` through the browser and shows the
+The sample card, "Live HTTP call", runs C# that fetches
+`https://pearlve.github.io/materialwasm/` through `HttpClient` and shows the
 result.
 
-1. `fetchlib.js` adds one C function, `net_fetch`, that starts a GET with the
-   browser `fetch` API. It returns at once, so the page keeps working: the card
-   says "Waiting for the answer…" and the button is disabled.
-2. When the answer arrives, `fetchlib.js` copies the body into a buffer that C#
-   owns and calls the C# callback with the id, the status, the size and a flag
-   that says if the body was cut.
-3. `HttpSample.cs` shows the status, the size and the page title.
-
-So C# starts a request across a turn of the event loop. Nothing blocks, and
-there is no timer. The call goes through the browser, so the server must allow
-CORS. GitHub Pages does.
+`HttpSample.cs` uses the app-owned `BrowserHttpHandler.CreateClient()`, starts
+`GetAsync`, and shows the status, the byte count and the page title when the
+answer arrives.
+The call goes through the browser, so the server must allow CORS. GitHub Pages
+does.
 
 ## Strings that come back from the page
 
@@ -147,7 +141,6 @@ demo route pages and page stamp still need `build.sh`.
 - `Program.cs`: `Main` and `Start`.
 - `ConsoleShim.cs`: `Console`, which writes to the browser console.
 - `HttpSample.cs`: the HTTP card.
-- `fetchlib.js`: the `fetch` call and the callback for its answer.
 - `build.sh`: the demo publish, with the emscripten values, page stamp and routes.
 - `serve.py`: an optional static server for `out/`.
 - `index.html`: the page shell.

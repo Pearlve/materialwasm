@@ -9,7 +9,7 @@ Four templates in this package, one module each:
   [MaterialAOTWasm.Web](https://www.nuget.org/packages/MaterialAOTWasm.Web)
   control library, so the controls are `.razor` files you own.
 - `dotnet new mataotstarter` makes a `.razor` starter app. It has hash routing
-  between Home, Dashboard and Sign in, an API call helper through `Dom.Fetch`,
+  between Home, Dashboard and Sign in, an API call helper through `HttpClient`,
   and a `SignInCard` wired to `AuthApi`.
 - `dotnet new mataotpwa` makes an installable `.razor` app. It adds
   `manifest.webmanifest`, `icon.svg` and `service-worker.js`, registers the
@@ -125,12 +125,12 @@ Add `-c Release` for the Release AOT configuration. In a Release run,
   only): the install metadata, the app icon, and the offline cache of the shell.
 - `appsettings.json`, `appsettings.Development.json` and
   `appsettings.Production.json`: the values of the page, one file for each mode.
-  `settings.js` loads them before the page starts, and the page reads them with
-  `Env.Get("API_URL")`. The page of the `.razor` templates shows the mode, the
-  app name and the API address, so a new app starts with them. A local host
-  counts as development. To make the page production, set `window.MaterialMode`
-  to `"production"` in `index.html`, or set `window.MaterialEnv` before
-  `settings.js` runs.
+  The `.razor` templates add an app-owned `AppSettings.cs` and
+  `BrowserHttpHandler.cs` that load them with `HttpClient` and the JSON
+  configuration provider of the .NET hosting extensions before the page starts,
+  and set `AuthApi.BaseUrl` and `AuthApi.Send`. The page receives the mode, the app name and the API address
+  as parameters. A local host (`localhost`, `127.0.0.1` or `::1`) counts as
+  development; any other host counts as production.
 - `.vscode` and `Properties/launchSettings.json`: the editor launch and task
   files for the Debug Mono run.
 - `nuget.config`: adds the feed that holds the NativeAOT-LLVM release

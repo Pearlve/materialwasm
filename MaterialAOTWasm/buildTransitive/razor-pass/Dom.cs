@@ -124,9 +124,22 @@ public static class Dom
 
     public static string CurrentPath() => string.Empty;
 
+    public static string BaseUrl() => "http://localhost/";
+
     public static string GetStorage(string key) => string.Empty;
 
     public static void SetStorage(string key, string value)
     {
     }
+}
+
+/// <summary>A stub of the app's own browser HttpClient handler, so a page that loads a file compiles in the pass.</summary>
+public sealed class BrowserHttpHandler : System.Net.Http.HttpMessageHandler
+{
+    public static System.Net.Http.HttpClient CreateClient() => new System.Net.Http.HttpClient();
+
+    protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(
+        System.Net.Http.HttpRequestMessage request,
+        System.Threading.CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }

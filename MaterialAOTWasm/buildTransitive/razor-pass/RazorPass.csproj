@@ -59,9 +59,8 @@
     <Compile Include="Enums.cs" />
     <!-- The timer a page may set, so a page can wait for a job. -->
     <Compile Include="Dom.cs" />
-    <!-- The settings calls a page may make, so a page can read the values of
-         its mode from appsettings.json. -->
-    <Compile Include="Env.cs" />
+    <!-- The session and API calls a page may make. -->
+    <Compile Include="Auth.cs" />
     <!-- The arguments of a details toggle, which the .razor rows name. -->
     <Compile Include="ToggleEventArgs.cs" />
     <!-- The scheduler event and its text rules, which the scheduler names. -->

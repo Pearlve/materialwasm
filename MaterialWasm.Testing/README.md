@@ -64,12 +64,11 @@ dotnet test MaterialWasm.Testing/Example/Example.csproj
   `FocusCount`. It has `Find(tag)`, `FindByClass(name)` and `Descendants()`.
 - `testElement.Click()`, `Input(value)`, `Change(value)`, `Check(value)` and
   `Toggle(open)` fire the handlers a real browser event would fire.
-- `TestDom.Fetches` lists requests made through `Dom.Fetch`, and
+- `TestDom.Fetches` lists requests made through `HttpClient`, and
   `TestDom.Answer` supplies the status and body for each request.
 - `TestDom.Messages` holds lines written through `Dom.Error`.
 - `TestDom.Storage(key)` and `TestDom.SetStorage(key, value)` read and write the
   in-memory local storage.
-- `TestDom.SetEnv(mode, value)` sets what `Env.Mode` and `Env.Get` return.
 - `TestDom.Theme`, `TestDom.Accent` and `TestDom.ThemeOptions` show what
   `MaterialTheme` wrote to the page. `TestDom.LastControlSize` shows the last
   global size.

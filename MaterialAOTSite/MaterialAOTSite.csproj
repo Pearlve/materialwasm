@@ -21,6 +21,7 @@
        trimmed, no globalization, no debug info, and emcc exports main. -->
   <ItemGroup>
     <ProjectReference Include="..\MaterialAOTWasm\MaterialAOTWasm.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
     <!-- The DOM layer is its own assembly, and the package keeps that reference
          to itself, so the page names it here: it uses DomNode in its sections. -->
     <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
@@ -30,26 +31,21 @@
     <Compile Include="ConsoleShim.cs" />
     <Compile Include="HttpSample.cs" />
     <Compile Include="Program.cs" />
+    <!-- The app owns its browser HttpClient handler and settings loader. -->
+    <Compile Include="..\MaterialWasm\Hosting\*.cs" Link="Hosting\%(Filename)%(Extension)" />
     <!-- The page sections: one source tree, no copy. -->
     <Compile Include="Site\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <LinkerArg Include="--js-library=fetchlib.js" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
-    <!-- The settings files and the loader that reads them. -->
+    <!-- The settings files that Env reads with HttpClient. -->
     <Content Include="appsettings*.json" CopyToOutputDirectory="PreserveNewest"
-             CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\MaterialWasm\wwwroot\settings.js" Link="settings.js"
-             CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
-    <!-- An RDLC report the demo loads at run time with Dom.Fetch. -->
+    <!-- An RDLC report the demo loads at run time with HttpClient. -->
     <Content Include="wwwroot\Sales.rdlc" Link="Sales.rdlc"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

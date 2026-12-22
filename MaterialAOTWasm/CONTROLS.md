@@ -2657,72 +2657,17 @@ var card = new Card().Title("Hello").Root;
 page.Add(Motion.FadeUp(card, 120));
 ```
 
-## Environment
+## Settings and environment
 
-`Env` tells the app where it runs and gives it the values of that page. The
-values come from three files next to `index.html`, and the page can override
-them, so the same build runs in development and in production.
+The controls package has no settings loader and no `HttpClient`. The app owns
+those. A template adds an `AppSettings.cs` helper that reads `appsettings.json`,
+then `appsettings.<Mode>.json`, with `HttpClient` and
+`Microsoft.Extensions.Configuration.Json`. It passes values to the page as
+parameters.
 
-```text
-appsettings.json             the values for every mode
-appsettings.Development.json the values for development
-appsettings.Production.json  the values for production
-```
-
-`settings.js` reads `appsettings.json`, then the file of the mode, then
-`window.MaterialEnv`, and puts the merge in `window.MaterialEnv`. A later file
-wins over an earlier one. The app starts after the files load.
-
-```json
-{
-  "MODE": "development",
-  "APP_NAME": "MaterialWasm",
-  "API_URL": "http://localhost:5000/api",
-  "SHOW_EXPERIMENTS": "true"
-}
-```
-
-```html
-<!-- Optional: a server page can override one value without a new build. -->
-<script>
-  window.MaterialEnv = { MODE: "production", API_URL: "https://api.example.com" };
-</script>
-```
-
-```csharp
-var api = Env.Get("API_URL", "http://localhost:5000");
-if (Env.IsDevelopment) Aot.Log("development build");
-page.Add(new TextField("Endpoint").SetValue(api).Root);
-```
-
-The build also stamps the mode into the page. Run `MATERIAL_ENV=production bash
-build.sh` and `Env.Mode` says `production`. A page that sets no mode counts as
-`development` on `localhost`, `127.0.0.1` and `::1`, and as `production` on any
-other host.
-
-Members: `Mode`, `IsDevelopment`, `IsProduction`, `Is(string mode)`, `Has(key)`,
-`Get(key)`, `Get(key, fallback)`, `GetBool(key, fallback)`, `GetInt(key, fallback)`,
-`Require(key)`, `Choose<T>(development, production)`, and the constants
-`Development` and `Production`.
-
-Keys are plain text, such as `API_URL`, so one key reads the same from a file
-and from the page. A missing file or a broken file is skipped, and the app
-still starts.
-
-`Get` returns null when the page does not set the key, and `Require` throws a
-message that names the key. `Choose` picks one of two values by the mode, such
-as `Env.Choose("http://localhost:5000", "https://api.example.com")`. Values
-arrive as text: `GetBool` reads `true`, `1`, `yes` and `on`, and `GetInt` parses
-the text.
-
-A `.razor` page reads the same members. Its `_Imports.razor` needs
-`@using MaterialWasm`, which the templates already have, and the Razor pass
-finds the calls through a stub beside it. So a page writes
-`@Env.Get("API_URL", "http://localhost:5000")`.
-
-`window.MaterialEnv` is data from the page, so the app cannot hide a secret in
-it. Keep keys out of the page, and call your server when a value must stay
-private.
+The app also sets `AuthApi.BaseUrl` and `AuthApi.Send` before the first call.
+The settings files are public, so the app cannot hide a secret in them. Keep
+secrets out of the files, and call your server when a value must stay private.
 
 ## Sign-in and roles
 
@@ -2731,8 +2676,9 @@ every rule here keeps the page tidy, and does not guard the API: the API checks
 every call itself.
 
 ```csharp
-AuthApi.BaseUrl = Env.Get("API_URL");   // or leave it empty and set API_URL
+AuthApi.BaseUrl = "https://api.example.com";
 AuthApi.UseCookie();                  // the API keeps the session in a cookie
+AuthApi.Send = SendAsync;             // the app supplies the HTTP transport
 AuthApi.Me(user => Aot.Log("signed in as " + user.Name));
 ```
 
@@ -2749,7 +2695,8 @@ AuthApi.Me(user => Aot.Log("signed in as " + user.Name));
   from the answer: a token in the body, a person in the body, or the cookie and
   then `Me`. `AuthApi.Me(done)` asks who the person is, and
   `AuthApi.SignOut(done)` ends the session. `AuthApi.Send` is the one seam that
-  reaches the API, and the default goes through the browser.
+  reaches the API, and the app supplies it. The controls package has no default
+  transport.
 - `AuthorizeView` shows one part to a person who fits, and another part to the
   rest: `Add(node)`, `NotAuthorized(node)`, `Roles("Admin", "Owner")`,
   `Policy("admin.only")`, `Refresh`, `Allowed`, `Remove`.

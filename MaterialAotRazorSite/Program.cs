@@ -23,7 +23,7 @@ public static unsafe class App
         MaterialSize.SetGlobal(Dom.GetStorage("material-size"));
 
         // The demo has no API, so the page answers the sign-in itself. A real
-        // app removes this and sets AuthApi.BaseUrl, or API_URL in the settings.
+        // app removes this and sets AuthApi.BaseUrl from its own settings.
         AuthApi.BaseUrl = "demo";
         AuthApi.UseCookie();
         AuthApi.Send = (request, done) =>

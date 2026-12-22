@@ -1,0 +1,70 @@
+@* The sample page. The app loads appsettings.json and owns HttpClient; the
+   control package only renders these controls. AppShell gives the page its
+   main layout: top bar, navigation rail and main area. *@
+<AppShell>
+    <TopBar>
+        <TopAppBar Title="@AppName" />
+    </TopBar>
+    <Rail>
+        <NavigationRail Items="@_rail" />
+    </Rail>
+    <ChildContent>
+        <Section Id="overview">
+            <Stack Gap="12px">
+                <h1 class="md-headline-lg">MaterialWasm sample app</h1>
+                <p class="md-lead">
+                    The controls come from MaterialAOTWasm.Web. The app loads appsettings.json
+                    with HttpClient and passes the values into this page.
+                </p>
+                <div class="md-row">
+                    <Button Label="Fetch appsettings.json" Variant="ButtonVariant.Filled" OnClick="FetchSettings" />
+                </div>
+                <p class="md-body" role="status">@_status</p>
+            </Stack>
+        </Section>
+        <Section Id="settings">
+            <div class="md-card md-card--outlined" style="padding: 20px">
+                <h2 class="md-title-lg">@AppName</h2>
+                <p class="md-body">Mode: @Mode</p>
+                <p class="md-body">API: @ApiUrl</p>
+            </div>
+        </Section>
+    </ChildContent>
+</AppShell>
+
+@code {
+    [Parameter] public string Mode { get; set; } = string.Empty;
+
+    [Parameter] public string ApiUrl { get; set; } = string.Empty;
+
+    [Parameter] public string AppName { get; set; } = string.Empty;
+
+    private static readonly IReadOnlyList<NavigationRail.NavigationRailItem> _rail = new[]
+    {
+        new NavigationRail.NavigationRailItem("Overview", "overview", null, true),
+        new NavigationRail.NavigationRailItem("Settings", "settings"),
+    };
+
+    private static readonly HttpClient Http = BrowserHttpHandler.CreateClient();
+
+    private string _status = "Nothing fetched yet.";
+
+    private async Task FetchSettings(MouseEventArgs args)
+    {
+        _status = "Fetching appsettings.json with HttpClient…";
+        StateHasChanged();
+
+        try
+        {
+            using var response = await Http.GetAsync("appsettings.json");
+            var text = await response.Content.ReadAsStringAsync();
+            _status = "HTTP " + (int)response.StatusCode + " · " + text.Length + " characters";
+        }
+        catch (HttpRequestException)
+        {
+            _status = "The request did not complete.";
+        }
+
+        Dom.After(StateHasChanged);
+    }
+}

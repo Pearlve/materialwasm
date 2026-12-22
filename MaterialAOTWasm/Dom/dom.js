@@ -72,18 +72,6 @@ mergeInto(LibraryManager.library, {
     return domState.scratch;
   },
 
-  // The mode of this page. The page sets window.MaterialMode (the build stamps
-  // it) or window.MaterialEnv.MODE. A local host counts as development.
-  $domEnvModeText: function () {
-    var env = globalThis.MaterialEnv || {};
-    var named = env.MODE || env.ENV || globalThis.MaterialMode || globalThis.MATERIAL_ENV;
-    if (named) return String(named).toLowerCase();
-    var host = globalThis.location ? globalThis.location.hostname : "";
-    return host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1"
-      ? "development"
-      : "production";
-  },
-
   // Keeps one listener in the table, in a slot that a stop gave back when there
   // is one, so a page that binds and unbinds does not grow the table. The id it
   // gives back is a serial and not the slot, so an id that an old subscription
@@ -1511,6 +1499,13 @@ mergeInto(LibraryManager.library, {
     return domWrite(globalThis.location ? globalThis.location.pathname || "" : "");
   },
 
+  dom_baseUrl__deps: ["$domWrite"],
+  dom_baseUrl: function () {
+    var base = globalThis.document ? globalThis.document.baseURI : "";
+    if (!base && globalThis.location) base = globalThis.location.href || "";
+    return domWrite(base);
+  },
+
   // Copies text to the clipboard. A hidden textarea works without a secure
   // context, so it is tried first; the async API is the fallback.
   dom_copyText: function (textPtr) {
@@ -1539,25 +1534,6 @@ mergeInto(LibraryManager.library, {
   dom_setTitle: function (titlePtr) {
     var title = UTF8ToString(titlePtr);
     if (title) document.title = title;
-  },
-
-  dom_envMode__deps: ["$domWrite", "$domEnvModeText"],
-  dom_envMode: function () {
-    return domWrite(domEnvModeText());
-  },
-
-  // One value from window.MaterialEnv. The mode names fall back to the mode, so
-  // Env.Mode and Env.Get("MODE") always answer.
-  dom_envValue__deps: ["$domWrite", "$domEnvModeText"],
-  dom_envValue: function (keyPtr) {
-    var key = UTF8ToString(keyPtr);
-    var env = globalThis.MaterialEnv;
-    var value;
-    if (env && Object.prototype.hasOwnProperty.call(env, key)) value = env[key];
-    if (value === null || value === undefined) {
-      value = key === "MODE" || key === "ENV" ? domEnvModeText() : "";
-    }
-    return domWrite(String(value));
   },
 
   dom_setTheme: function (themePtr) {

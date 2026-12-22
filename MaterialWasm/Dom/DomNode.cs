@@ -471,6 +471,9 @@ public static class Dom
     /// <summary>The path part of the page URL, such as "/components/button", or empty.</summary>
     public static string CurrentPath() => DomBackend.Path();
 
+    /// <summary>The base address of the page, for a relative request.</summary>
+    public static string BaseUrl() => DomBackend.BaseUrl();
+
     /// <summary>Reads a value from the browser's local storage, or an empty string.</summary>
     public static string GetStorage(string key) => DomBackend.GetStorage(key);
 

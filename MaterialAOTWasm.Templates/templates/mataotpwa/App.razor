@@ -11,7 +11,7 @@
         <div class="md-card md-card--outlined" style="padding: 20px">
             <h2 class="md-title-lg">Offline shell</h2>
             <p class="md-text">
-                The service worker caches the page, the stylesheet and the settings.
+                The service worker caches the page, the stylesheet and the settings files.
                 It serves the cached shell when the network is away.
             </p>
         </div>
@@ -23,7 +23,15 @@
                 appears at the bottom of the page.
             </p>
         </div>
-        <p class="md-body">Mode: @Env.Mode</p>
-        <p class="md-body">App: @Env.Get("APP_NAME", "no name")</p>
+        <p class="md-body">Mode: @Mode</p>
+        <p class="md-body">App: @AppName</p>
     </Stack>
 </Container>
+
+@code {
+    [Parameter] public string Mode { get; set; } = string.Empty;
+
+    [Parameter] public string ApiUrl { get; set; } = string.Empty;
+
+    [Parameter] public string AppName { get; set; } = string.Empty;
+}

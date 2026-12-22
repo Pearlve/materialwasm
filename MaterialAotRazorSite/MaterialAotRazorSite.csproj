@@ -24,6 +24,8 @@
 
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <!-- The app owns its browser HttpClient handler. -->
+    <Compile Include="..\MaterialWasm\Hosting\BrowserHttpHandler.cs" Link="BrowserHttpHandler.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(MaterialRealPath)' != 'true'">
@@ -63,9 +65,9 @@
     <Compile Include="..\MaterialAOTWasm\Aot\**\*.cs" />
     <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
     <Compile Include="..\MaterialWasm\Core\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Config\**\*.cs" />
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
+    <Compile Include="..\MaterialWasm\Components\Enums.cs" />
     <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
     <!-- The arguments of a details toggle, which the real model does not have
          and the controls listen for. -->
@@ -95,7 +97,7 @@
   <ItemGroup>
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
-    <!-- An RDLC report the demo loads at run time with Dom.Fetch. -->
+    <!-- An RDLC report the demo loads at run time with HttpClient. -->
     <Content Include="wwwroot\Sales.rdlc" Link="Sales.rdlc"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

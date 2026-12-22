@@ -20,9 +20,14 @@ public sealed class AuthTests
         Policies.Clear();
         AuthApi.BaseUrl = "https://api.example";
         AuthApi.UseCookie();
+        AuthApi.Send = SendWithFetch;
         DomBackend.Fetches.Clear();
         DomBackend.Answer = null;
     }
+
+    private static void SendWithFetch(AuthRequest request, Action<AuthAnswer> done) =>
+        Dom.Fetch(request.Method, request.Url, request.Body, request.Cookie, request.Token,
+            (status, body) => done(new AuthAnswer { Status = status, Body = body }));
 
     private static FakeElement Element(DomNode node) => (FakeElement)node.Handle;
 

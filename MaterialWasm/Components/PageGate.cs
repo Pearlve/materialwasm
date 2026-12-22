@@ -79,7 +79,7 @@ public sealed class PageGate : IDisposable
     /// </summary>
     public PageGate Check()
     {
-        if (AuthApi.Base.Length > 0) AuthApi.Me();
+        if (AuthApi.BaseUrl.Length > 0) AuthApi.Me();
         return this;
     }
 
