@@ -1,0 +1,3 @@
+# Built modules: build-emulated.sh and MaterialAotRazorSite/build.sh make them
+# again. They are large, so they stay out of the repository.
+*.wasm

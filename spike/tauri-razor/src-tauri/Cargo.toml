@@ -1,0 +1,16 @@
+[package]
+name = "tauri-razor"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+# The desktop shell only serves the files, so a debug build is enough to try
+# it. A release build is smaller and starts faster.
+opt-level = "s"
+lto = true
