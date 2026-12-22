@@ -7,6 +7,10 @@
     </p>
 
     <Stack Gap="16px">
+        @if (_hostValue.Length > 0)
+        {
+            <Alert Title="From Windows Forms" Message="@_hostValue" />
+        }
         <TextField Label="Your name" Value="@_name" OnInput="NameChanged" />
         <p class="md-body">@_greeting</p>
         <div class="md-row">
@@ -17,9 +21,19 @@
 </Container>
 
 @code {
+    private string _hostValue = string.Empty;
+
     private string _name = string.Empty;
 
     private string _greeting = "Type a name, then press Say hello.";
+
+    protected override void OnInitialized()
+    {
+        // A host puts a value in the URL fragment, so the page reads it when
+        // it mounts.
+        var hash = (Dom.CurrentHash() ?? string.Empty).TrimStart('#');
+        _hostValue = hash.Length == 0 ? string.Empty : System.Uri.UnescapeDataString(hash);
+    }
 
     private void NameChanged(ChangeEventArgs args) => _name = args.Value?.ToString() ?? string.Empty;
 

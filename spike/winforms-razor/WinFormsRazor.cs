@@ -1,4 +1,23 @@
+#:package Microsoft.Web.WebView2@1.0.4314.35
+#:package Microsoft.Extensions.DependencyInjection@10.0.0
+#:property TargetFramework=net10.0-windows
+#:property UseWindowsForms=true
+#:property OutputType=Exe
+#:property PublishAot=false
+
+// A file-based app. The directives above replace a project file: the WinForms
+// desktop target, the WebView2 package and dependency injection. Run it with
+// `dotnet run WinFormsRazor.cs`, and pass `--smoke` after `--` to check the page
+// and exit.
+
+using System;
+using System.Drawing;
+using System.IO;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -8,22 +27,29 @@ namespace WinFormsRazor;
 /// A Windows Forms window that shows the published MaterialFileApp page.
 ///
 /// The controls are WebAssembly and need a browser engine, so WinForms hosts
-/// them in a WebView2 control. The site folder is mapped to a private
-/// https host with SetVirtualHostNameToFolderMapping, so no web server runs.
+/// them in a WebView2 control. The page opens with a file URL, and the browser
+/// flag allows the module to read the files in its folder, so no web server
+/// runs.
 ///
 /// Run without flags to keep the window open; run with --smoke to print what
 /// the page rendered and exit.
 /// </summary>
 internal static class Program
 {
-    private const string Host = "material.local";
-
     [STAThread]
     private static int Main(string[] args)
     {
         var smoke = Array.Exists(args, arg => arg == "--smoke");
         var root = FindSiteRoot();
         Console.WriteLine($"root: {root}");
+
+        // The host value comes from the WinForms dependency injection container.
+        // It travels to the Razor page in the URL fragment, so the page reads it
+        // through Dom.CurrentHash() and shows it in an Alert control.
+        var services = new ServiceCollection();
+        services.AddSingleton(new HostValue("Value from Windows Forms dependency injection."));
+        using var provider = services.BuildServiceProvider();
+        var hostValue = provider.GetRequiredService<HostValue>().Text;
 
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -55,11 +81,9 @@ internal static class Program
             try
             {
                 var dataFolder = Path.Combine(Path.GetTempPath(), "material-winforms-webview2");
-                var environment = await CoreWebView2Environment.CreateAsync(null, dataFolder);
+                var options = new CoreWebView2EnvironmentOptions("--allow-file-access-from-files");
+                var environment = await CoreWebView2Environment.CreateAsync(null, dataFolder, options);
                 await web.EnsureCoreWebView2Async(environment);
-
-                web.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                    Host, root, CoreWebView2HostResourceAccessKind.Allow);
 
                 web.CoreWebView2.NavigationCompleted += async (_, e) =>
                 {
@@ -82,9 +106,11 @@ internal static class Program
                         var heading = doc.RootElement.GetProperty("heading").GetString();
                         var fields = doc.RootElement.GetProperty("fields").GetInt32();
                         var greeting = doc.RootElement.GetProperty("greeting").GetString();
+                        var host = doc.RootElement.GetProperty("host").GetString();
                         var ok = heading == "Hello from a file-based app."
                             && fields >= 1
-                            && greeting == "Hello, stranger.";
+                            && greeting == "Hello, stranger."
+                            && host == hostValue;
                         if (!ok)
                         {
                             Console.WriteLine("smoke: the page did not show the expected controls");
@@ -100,7 +126,8 @@ internal static class Program
                     form.Close();
                 };
 
-                web.CoreWebView2.Navigate($"https://{Host}/index.html");
+                var page = new Uri(Path.Combine(root, "index.html")).AbsoluteUri;
+                web.CoreWebView2.Navigate($"{page}#{Uri.EscapeDataString(hostValue)}");
             }
             catch (Exception ex)
             {
@@ -127,10 +154,10 @@ internal static class Program
               if (say) say.click();
               const messages = [...document.querySelectorAll('#app p')].map(p => p.textContent.trim());
               return {
-                title: document.title,
                 heading: heading.textContent.trim(),
                 fields: document.querySelectorAll('#app .md-field').length,
-                greeting: messages.find(text => text.startsWith('Hello,')) || ''
+                greeting: messages.find(text => text.startsWith('Hello,')) || '',
+                host: (document.querySelector('#app .md-alert__message')?.textContent || '').trim()
               };
             })()
             """;
@@ -146,17 +173,22 @@ internal static class Program
         throw new TimeoutException("the page did not mount");
     }
 
-    /// <summary>Walks up from the binary until the published file-based app is found.</summary>
+    /// <summary>Walks up from the current folder and the binary until the published file-based app is found.</summary>
     private static string FindSiteRoot()
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        for (var i = 0; i < 10 && folder is not null; i++, folder = folder.Parent)
+        foreach (var start in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
         {
-            var candidate = Path.Combine(folder.FullName, "MaterialFileApp", "out");
-            if (File.Exists(Path.Combine(candidate, "index.html"))) return candidate;
+            for (var folder = new DirectoryInfo(start); folder is not null; folder = folder.Parent)
+            {
+                var candidate = Path.Combine(folder.FullName, "MaterialFileApp", "out");
+                if (File.Exists(Path.Combine(candidate, "index.html"))) return candidate;
+            }
         }
 
         throw new DirectoryNotFoundException(
             "MaterialFileApp/out is missing. Publish it first: dotnet publish MaterialFileApp/MaterialFileApp.cs -c Release -o MaterialFileApp/out");
     }
+
+    /// <summary>The value the host registers in its dependency injection container.</summary>
+    private sealed record HostValue(string Text);
 }
