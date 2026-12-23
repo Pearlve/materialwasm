@@ -67,6 +67,8 @@
     <Compile Include="Scheduler.cs" />
     <!-- The report drawing call, which the report viewer names. -->
     <Compile Include="Rdl.cs" />
+    <!-- The route link a page may use to move between hash routes. -->
+    <Compile Include="Router.cs" />
   </ItemGroup>
 
   <!--

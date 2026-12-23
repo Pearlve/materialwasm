@@ -2,13 +2,14 @@
    so the header and the footer stay in view while the sign-in card shows. *@
 @inherits LayoutComponentBase
 @using MaterialWasm
+@using MaterialWasm.Real
 
 <PageLayout>
     <Header>
         <TopAppBar Title="Accounts">
             <Nav>
-                <a class="md-app-bar__link" href="#/accounts">Accounts</a>
-                <a class="md-app-bar__link" href="#/">Docs</a>
+                <RouteLink Href="/accounts" Text="Accounts" />
+                <RouteLink Href="/" Text="Docs" />
             </Nav>
         </TopAppBar>
     </Header>

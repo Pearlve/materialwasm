@@ -1,7 +1,12 @@
 @* The list page of the routed accounts demo. *@
 @page "/accounts"
 @layout AccountsLayout
+@using MaterialWasm.Real
 
 <h2 class="md-title-lg">Accounts</h2>
-<p class="md-text">All accounts.</p>
-<a class="md-text" href="#/accounts/42">Open account 42</a>
+<p class="md-text">All accounts. Sort: @Sort</p>
+<RouteLink Href="/accounts/42" Text="Open account 42" />
+
+@code {
+    [Parameter] public string Sort { get; set; } = string.Empty;
+}

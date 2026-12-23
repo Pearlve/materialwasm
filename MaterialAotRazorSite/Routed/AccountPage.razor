@@ -1,10 +1,11 @@
 @* One account, with its number from the hash path. *@
 @page "/accounts/{id}"
 @layout AccountsLayout
+@using MaterialWasm.Real
 
 <h2 class="md-title-lg">Account @Id</h2>
 <p class="md-text">One account, from the hash path.</p>
-<a class="md-text" href="#/accounts">All accounts</a>
+<RouteLink Href="/accounts" Text="All accounts" />
 
 @code {
     [Parameter] public string Id { get; set; } = string.Empty;

@@ -151,6 +151,21 @@ public sealed class RouterBuildTests
         Assert.Contains("ScratchApp.MainLayout", File.ReadAllText(app.RoutingFile));
     }
 
+    [Fact]
+    public void APageCanUseRouteLink()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Links.razor"), """
+            @page "/links"
+            @using MaterialWasm.Real
+
+            <RouteLink Href="/orders/42" Text="Order 42" />
+            """);
+
+        var good = app.Build();
+        Assert.True(good.Code == 0, "The build failed on a page that uses RouteLink:\n" + good.Output);
+    }
+
     private static void AssertNextBuildWritesOrdersRoute(ScratchApp app)
     {
         var good = app.Build();
@@ -182,6 +197,13 @@ public sealed class RouterBuildTests
                     public RouteEntry(string template, string? layout, Func<IReadOnlyDictionary<string, string>, RenderFragment> render)
                     {
                     }
+                }
+
+                public sealed class RouteLink : ComponentBase
+                {
+                    [Parameter] public string? Href { get; set; }
+
+                    [Parameter] public string? Text { get; set; }
                 }
                 """);
             File.WriteAllText(Project, $"""
