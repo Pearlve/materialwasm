@@ -110,6 +110,25 @@ such as `/files/{*path}` must be last. It matches the rest of the path, with `/`
 between the parts, and it matches an empty path too. The `[Parameter]` property
 of a catch-all is a string.
 
+The route table keys each page by its route template and its route values. So
+a change to a route value makes a new page, and the old page state does not
+stay. The key is set after `OpenComponent`, while the page component is open.
+For `/orders/{id?}`, a missing `id` gives an empty part after the last `|`, so
+`/orders/42` and `/orders` get different pages.
+
+A hand-written `RouteEntry` sets the same key, so a missing optional value
+resets the page:
+
+```csharp
+new RouteEntry("/orders/{id?}", null, values => builder =>
+{
+    builder.OpenComponent<OrderPage>(0);
+    builder.SetKey("/orders/{id?}|" + (values.TryGetValue("id", out var key) ? key : string.Empty));
+    if (values.TryGetValue("id", out var id)) builder.AddComponentParameter(1, "Id", id);
+    builder.CloseComponent();
+})
+```
+
 A layout is a component with `@inherits LayoutComponentBase`. Put `PageGate`
 around `@Body` in `MainLayout`, so every page with that layout shares one gate
 and the header stays in view:
