@@ -37,7 +37,7 @@ public sealed class RouteEntry
     {
         var template = Segments(Template);
         var actual = Segments(path);
-        values = new Dictionary<string, string>(StringComparer.Ordinal);
+        values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         if (template.Length != actual.Length) return false;
 
@@ -77,6 +77,33 @@ public sealed class RouteEntry
         if (text.Length == 0 || text[0] != '/') text = "/" + text;
         while (text.Length > 1 && text.EndsWith("/", StringComparison.Ordinal)) text = text.Substring(0, text.Length - 1);
         return text;
+    }
+
+    /// <summary>
+    /// Adds the query values of a path, such as "?sort=name", as strings. A value
+    /// that is missing, or has no "=", is empty. A repeated key keeps its first
+    /// value, and a name that is already present, such as a route value, wins.
+    /// </summary>
+    internal static void AddQueryValues(string path, Dictionary<string, string> values)
+    {
+        var start = path.IndexOf('?');
+        if (start < 0) return;
+
+        foreach (var pair in path.Substring(start + 1).Split('&'))
+        {
+            if (pair.Length == 0) continue;
+            var equals = pair.IndexOf('=');
+            var key = Decode(equals < 0 ? pair : pair.Substring(0, equals));
+            if (key.Length == 0 || values.ContainsKey(key)) continue;
+            values[key] = Decode(equals < 0 ? string.Empty : pair.Substring(equals + 1));
+        }
+    }
+
+    private static string Decode(string text)
+    {
+        var plus = text.Replace('+', ' ');
+        try { return Uri.UnescapeDataString(plus); }
+        catch (UriFormatException) { return plus; }
     }
 
     /// <summary>The decoded parts of a path, with no leading or trailing slash.</summary>
@@ -138,11 +165,25 @@ public sealed class Router : ComponentBase, IDisposable
     /// <summary>Moves the page to another hash path, such as "/orders/42".</summary>
     public static void Navigate(string path)
     {
+        Dom.SetHash("#" + PathFor(path));
+    }
+
+    internal static string PathFor(string? path)
+    {
         var text = (path ?? string.Empty).Trim();
-        if (text.Length == 0) text = "/";
+        if (text.Length == 0) return "/";
         if (text[0] == '#') text = text.Substring(1);
-        if (text.Length == 0 || text[0] != '/') text = "/" + text;
-        Dom.SetHash("#" + text);
+        if (text.Length == 0) return "/";
+        if (text[0] != '/') text = "/" + text;
+        return text;
+    }
+
+    internal static string? PathFromHash(string? hash)
+    {
+        var text = hash ?? string.Empty;
+        if (text.Length == 0) return "/";
+        if (!text.StartsWith("#/", StringComparison.Ordinal)) return null;
+        return text.Substring(1);
     }
 
     private void Changed()
@@ -156,17 +197,15 @@ public sealed class Router : ComponentBase, IDisposable
 
     private void Show()
     {
-        var hash = Dom.CurrentHash() ?? string.Empty;
+        var path = PathFromHash(Dom.CurrentHash());
 
         // Only a hash path such as "#/orders/42" is a route. A plain anchor
         // such as "#details" keeps the page it belongs to.
-        if (!hash.StartsWith("#/", StringComparison.Ordinal) && hash.Length > 0)
+        if (path is null)
         {
             if (_view is not null) return;
-            hash = "#/";
+            path = "/";
         }
-
-        var path = hash.StartsWith("#/", StringComparison.Ordinal) ? hash.Substring(1) : "/";
 
         RouteEntry? match = null;
         Dictionary<string, string>? matchValues = null;
@@ -182,6 +221,7 @@ public sealed class Router : ComponentBase, IDisposable
 
         if (match is not null)
         {
+            RouteEntry.AddQueryValues(path, matchValues!);
             var page = match.Render(matchValues!);
             _view = Layouts is null ? page : Layouts(match.Layout, page);
             return;
@@ -197,6 +237,86 @@ public sealed class Router : ComponentBase, IDisposable
         builder.AddContent(2, "No page matches this address.");
         builder.CloseElement();
     };
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _subscription = null;
+    }
+}
+
+/// <summary>
+/// A link to a hash route. It sets "#/..." as the href and marks the link as
+/// active while the current route has the same path.
+/// </summary>
+public sealed class RouteLink : ComponentBase, IDisposable
+{
+    private IDisposable? _subscription;
+    private string _path = "/";
+
+    /// <summary>The route path of the link, such as "/orders/42".</summary>
+    [Parameter] public string? Href { get; set; }
+
+    /// <summary>The content of the link.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The text of the link, when the page passes no content.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>The class added while the link is active.</summary>
+    [Parameter] public string ActiveClass { get; set; } = "md-route-link--active";
+
+    protected override void OnInitialized()
+    {
+        _path = Router.PathFromHash(Dom.CurrentHash()) ?? "/";
+        _subscription = Dom.OnHashChange(Changed);
+    }
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+        var active = IsActive();
+        builder.OpenElement(0, "a");
+        builder.AddAttribute(1, "href", "#" + Router.PathFor(Href));
+        builder.AddAttribute(2, "class", Css(active));
+        builder.AddAttribute(3, "aria-current", active ? "page" : null);
+        if (ChildContent is not null) builder.AddContent(4, ChildContent);
+        else if (Text is not null) builder.AddContent(5, Text);
+        builder.CloseElement();
+    }
+
+    private bool IsActive()
+    {
+        var target = RouteEntry.Segments(Router.PathFor(Href));
+        var current = RouteEntry.Segments(_path);
+        if (target.Length != current.Length) return false;
+
+        for (var i = 0; i < target.Length; i++)
+        {
+            if (!string.Equals(target[i], current[i], StringComparison.OrdinalIgnoreCase)) return false;
+        }
+
+        return true;
+    }
+
+    private string Css(bool active)
+    {
+        var css = "md-route-link";
+        if (active && !string.IsNullOrEmpty(ActiveClass)) css += " " + ActiveClass;
+        if (!string.IsNullOrEmpty(ClassName)) css += " " + ClassName;
+        return css;
+    }
+
+    private void Changed()
+    {
+        var path = Router.PathFromHash(Dom.CurrentHash());
+        if (path is null || path == _path) return;
+
+        _path = path;
+        _ = InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose()
     {

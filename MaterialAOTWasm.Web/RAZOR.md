@@ -140,6 +140,38 @@ hash path is used (`#/orders/42`); a plain anchor such as `#details` keeps the
 current page. The tables belong to the real component model with
 `FrameRenderer`; the old `PageRenderer` path has no router.
 
+`RouteLink` makes a link to a route. It sets the `href` to `#/orders/42`, and
+when the current route has the same path, it adds `md-route-link--active` and
+`aria-current="page"`. The active state moves when the hash changes. Pass the
+text as `Text` or as child content, and set `ActiveClass` or `ClassName` to
+change the classes:
+
+```razor
+<RouteLink Href="/orders/42" Text="Order 42" />
+<RouteLink Href="/orders">Orders</RouteLink>
+```
+
+A page also reads query values from the hash path, such as `#/query?sort=name`,
+into its other `[Parameter]` string properties. The query name matches the
+property name without regard to case:
+
+```razor
+@page "/query"
+
+<p class="md-text">Sort @Sort</p>
+
+@code {
+    [Parameter] public string Sort { get; set; } = string.Empty;
+}
+```
+
+- A route value wins over a query value with the same name.
+- A missing key, a key with no `=`, and an empty value all give an empty string.
+  The router sets every such string property, so its default is not kept.
+- A repeated key keeps its first value.
+- Keys and values are URL-decoded, and `+` becomes a space.
+- A query key with no matching `[Parameter]` string property on the page is ignored.
+
 ## Enums
 
 The controls take the same enums as the C# controls: `ControlSize`,

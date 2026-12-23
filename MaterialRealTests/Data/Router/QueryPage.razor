@@ -1,0 +1,10 @@
+@* A page that shows query values as strings. *@
+@page "/query"
+@layout MainLayout
+
+<p class="md-text" data-sort="@Sort" data-filter="@Filter">Query page.</p>
+
+@code {
+    [Parameter] public string Sort { get; set; } = "none";
+    [Parameter] public string Filter { get; set; } = "none";
+}

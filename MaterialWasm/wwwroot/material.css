@@ -4243,6 +4243,22 @@ textarea.md-scheduler__input { resize: vertical; }
 .md-link.md-size--small { font-size: 0.82rem; }
 .md-link.md-size--large { font-size: 1.05rem; }
 
+/* A link to a hash route. The active one shows the page it belongs to. */
+.md-route-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--md-primary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.md-route-link:hover { background: var(--md-surface-container-high); }
+.md-route-link:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.md-route-link--active { background: var(--md-surface-container-high); color: var(--md-on-surface); font-weight: 650; }
+
 /* A picture with a shape, so the layout keeps still while it loads. */
 .md-image {
   display: block;

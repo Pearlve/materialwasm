@@ -75,6 +75,7 @@ foreach (var handle in reader.TypeDefinitions)
 
     if (routeTemplates.Count == 0) continue;
 
+    var stringParameters = StringParameterNames(reader, type, provider);
     foreach (var routeTemplate in routeTemplates)
     {
         if (!ValidTemplate(routeTemplate, out var reason))
@@ -102,7 +103,14 @@ foreach (var handle in reader.TypeDefinitions)
             pageParameters.Add(propertyName);
         }
 
-        routes.Add(new Route(typeName, routeTemplate, layoutName, parameters, pageParameters));
+        var queryParameters = new List<string>();
+        foreach (var property in stringParameters)
+        {
+            if (!pageParameters.Contains(property, StringComparer.OrdinalIgnoreCase))
+                queryParameters.Add(property);
+        }
+
+        routes.Add(new Route(typeName, routeTemplate, layoutName, parameters, pageParameters, queryParameters));
     }
 
     if (layoutName is not null) layouts.Add(layoutName);
@@ -134,11 +142,17 @@ foreach (var route in routes)
     text.AppendLine("            new global::MaterialWasm.Real.RouteEntry(\"" + Escape(route.Template) + "\", " + layout + ", values => builder =>");
     text.AppendLine("            {");
     text.AppendLine("                builder.OpenComponent<global::" + route.TypeName + ">(0);");
+    var sequence = 1;
     for (var i = 0; i < route.Parameters.Count; i++)
     {
         var key = route.Parameters[i];
         var property = route.PageParameters[i];
-        text.AppendLine("                builder.AddComponentParameter(" + (i + 1) + ", \"" + Escape(property) + "\", values[\"" + Escape(key) + "\"]);");
+        text.AppendLine("                builder.AddComponentParameter(" + sequence++ + ", \"" + Escape(property) + "\", values[\"" + Escape(key) + "\"]);");
+    }
+    foreach (var property in route.QueryParameters)
+    {
+        var local = "query" + sequence;
+        text.AppendLine("                builder.AddComponentParameter(" + sequence++ + ", \"" + Escape(property) + "\", values.TryGetValue(\"" + Escape(property) + "\", out var " + local + ") ? " + local + " : string.Empty);");
     }
     text.AppendLine("                builder.CloseComponent();");
     text.AppendLine("            }),");
@@ -279,6 +293,19 @@ static List<string> RouteParameters(string template)
             var name = part.Substring(1, part.Length - 2).Trim();
             if (name.Length > 0) names.Add(name);
         }
+    }
+
+    return names;
+}
+
+static List<string> StringParameterNames(MetadataReader reader, TypeDefinition type, TypeNameProvider provider)
+{
+    var names = new List<string>();
+    foreach (var handle in type.GetProperties())
+    {
+        var name = reader.GetString(reader.GetPropertyDefinition(handle).Name);
+        if (TryParameterName(reader, type, name, provider, out var propertyName, out _))
+            names.Add(propertyName);
     }
 
     return names;
@@ -433,4 +460,5 @@ sealed record Route(
     string Template,
     string? Layout,
     List<string> Parameters,
-    List<string> PageParameters);
+    List<string> PageParameters,
+    List<string> QueryParameters);
