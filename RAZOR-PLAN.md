@@ -356,11 +356,11 @@ Order of the rest:
    a typed address and `12` seats plus a click on "Create account" show
    "Sent for ada@pearlve.dev with 12 seats.".
 2. **Point `MaterialAotRazorSite` at `FrameRenderer`: done.**
-   `Program.cs` mounts `FrameRenderer` with the hash router and the generated
-   layout table. The site pages use `@page` and `@layout`: `SiteLayout` holds
-   the docs chrome, and `AccountsLayout` holds the routed accounts demo behind
-   its gate. `build.sh` publishes this build to `out`, and the deploy workflow
-   serves it at the root.
+   `Program.cs` mounts `FrameRenderer` with `Site`, which holds the docs chrome
+   and the control sections on one page. The site shows only the controls: it
+   has no routed accounts demo, sign-in gate or report demo. `build.sh`
+   publishes this build to `out`, and the deploy workflow serves it at the
+   root.
 3. Remove the model this repository owns, and the Razor pass stub, when the site
    no longer needs them.
 

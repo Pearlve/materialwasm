@@ -1,6 +1,5 @@
-// Checks the Report viewer demo on both built demo sites in a browser.
-// It opens the data page of the Razor site and the report-viewer page of the
-// C# site, and checks that:
+// Checks the Report viewer demo on the built C# demo site in a browser.
+// It opens the report-viewer page of the C# site, and checks that:
 // - the viewer draws the report that Sales.rdlc holds: its title, page header
 //   and footer, rows and totals
 // - the page asks the server for Sales.rdlc and gets 200, through the
@@ -17,10 +16,9 @@
 // protocol, so no package is installed. It serves the repository folder with
 // serve.js and opens the built pages:
 //   MaterialAotRazorSite/out/ and MaterialAOTSite/out/
-// It reads each page's <base href> and serves the page under that path prefix,
+// It reads the page's <base href> and serves the page under that path prefix,
 // so a build with MATERIAL_BASE runs at its real base path.
-// Build both sites first: bash MaterialAotRazorSite/build.sh and
-// bash MaterialAOTSite/build.sh.
+// Build the site first: bash MaterialAOTSite/build.sh.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -31,7 +29,6 @@ import { fileURLToPath } from 'node:url';
 const repo = dirname(fileURLToPath(import.meta.url));
 const serveScript = resolve(repo, 'MaterialAOTWasm', 'buildTransitive', 'serve.js');
 const sites = [
-  { name: 'Razor', page: 'MaterialAotRazorSite/out', port: 8167, path: 'data/', container: '#data' },
   { name: 'C#', page: 'MaterialAOTSite/out', port: 8168, path: 'components/report-viewer/', container: '#control-report-viewer' },
 ];
 

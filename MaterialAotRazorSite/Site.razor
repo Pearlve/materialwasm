@@ -1,19 +1,177 @@
-@* The docs content: one section for each family of controls. The controls
-   come from the MaterialAOTWasm.Web library, and the page compiles them to
-   one wasm module. SiteLayout puts the app bar, the drawer and the footer
-   around this content. *@
-<HeroSection />
-<InstallSection />
-<ControlIndex />
-<ControlCards />
-<FormsSection />
-<DataSection />
-<ThemingSection />
-<SizeSection />
-<IconsSection />
-<ActionsSection />
-<LayoutSection />
-<InputsSection />
-<ChoiceSection />
-<FeedbackSection />
-<NavigationSection />
+@* The site: an app bar, a drawer, the control sections and a footer on one
+   page. The controls come from the MaterialAOTWasm.Web library, and the page
+   compiles them to one wasm module. *@
+<div class="md-site">
+    <TopAppBar Title="MaterialWasm" OnMenu="OpenDrawer" MenuIcon="Icons.Menu">
+        <Leading>
+            <span class="md-logo__mark">@Icons.Grid</span>
+        </Leading>
+        <Nav>
+            <a class="md-app-bar__link" href="./">Overview</a>
+            <a class="md-app-bar__link" href="install">Install</a>
+            <a class="md-app-bar__link" href="components">Components</a>
+            <a class="md-app-bar__link" href="forms">Forms</a>
+            <a class="md-app-bar__link" href="data">Data</a>
+            <a class="md-app-bar__link" href="theming">Theming</a>
+            <a class="md-app-bar__link" href="size">Size</a>
+            <a class="md-app-bar__link" href="icons">Icons</a>
+        </Nav>
+        <Actions>
+            <a class="md-button md-button--outlined md-button--small md-app-bar__github" href="https://github.com/Pearlve/materialwasm"
+               target="_blank" rel="noreferrer">
+                <span class="md-icon md-button__icon">@Icons.Link</span>
+                <span class="md-button__label">GitHub</span>
+            </a>
+            <div class="md-segmented md-size--small md-size-switcher" role="tablist" aria-label="Global control size" title="Global control size">
+                <button class="@SizeItemCss("small")" type="button" role="tab" aria-selected="@SizeAria("small")" title="Small" @onclick="SetSmall">Small</button>
+                <button class="@SizeItemCss("normal")" type="button" role="tab" aria-selected="@SizeAria("normal")" title="Normal" @onclick="SetNormal">Normal</button>
+                <button class="@SizeItemCss("large")" type="button" role="tab" aria-selected="@SizeAria("large")" title="Large" @onclick="SetLarge">Large</button>
+            </div>
+            <ThemeToggle Mode="@_mode" Icon="@(_mode == MaterialWasm.ThemeMode.Dark ? Icons.Sun : Icons.Moon)" OnToggle="ToggleTheme" />
+        </Actions>
+    </TopAppBar>
+
+    <NavigationDrawer Open="@_drawer" OnClose="CloseDrawer">
+        <Header>
+            <a class="md-logo md-logo--drawer" href="./" @onclick="CloseDrawer">
+                <span class="md-logo__mark">@Icons.Grid</span>
+                <span class="md-logo__text">
+                    <span class="md-logo__name">MaterialWasm</span>
+                    <span class="md-logo__tag">C# UI kit</span>
+                </span>
+            </a>
+            <span class="md-pill md-pill--primary">v1.0 · Material 3</span>
+            <SearchBar Placeholder="Search controls" Icon="Icons.Search" ClearIcon="Icons.Close"
+                       Value="@_query" ValueChanged="SearchChanged" />
+        </Header>
+        <Items>
+            <span class="md-drawer__section">Explore</span>
+            <a class="md-nav-item md-nav-item--active" href="./" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Home</span>
+                <span class="md-nav-item__label">Overview</span>
+            </a>
+            <a class="md-nav-item" href="install" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Download</span>
+                <span class="md-nav-item__label">Installation</span>
+            </a>
+            <a class="md-nav-item" href="components" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Grid</span>
+                <span class="md-nav-item__label">Components</span>
+            </a>
+            <a class="md-nav-item" href="forms" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Edit</span>
+                <span class="md-nav-item__label">Forms</span>
+            </a>
+            <a class="md-nav-item" href="data" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.List</span>
+                <span class="md-nav-item__label">Data display</span>
+            </a>
+            <a class="md-nav-item" href="theming" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Star</span>
+                <span class="md-nav-item__label">Theming</span>
+            </a>
+            <a class="md-nav-item" href="size" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.Settings</span>
+                <span class="md-nav-item__label">Global size</span>
+            </a>
+            <a class="md-nav-item" href="icons" @onclick="CloseDrawer">
+                <span class="md-icon md-nav-item__icon">@Icons.AutoAwesome</span>
+                <span class="md-nav-item__label">Icons</span>
+            </a>
+
+            @foreach (var group in SiteInfo.Groups)
+            {
+                if (SiteInfo.GroupMatches(group, _query))
+                {
+                    <span class="md-drawer__section">@group</span>
+                    @foreach (var control in SiteInfo.InGroup(group))
+                    {
+                        if (SiteInfo.Matches(control.Name, control.Id, group, _query))
+                        {
+                            <a class="md-nav-item" href="components/@control.Id" @onclick="CloseDrawer">
+                                <span class="md-icon md-nav-item__icon">@SiteInfo.Icon(control.Icon)</span>
+                                <span class="md-nav-item__label">@control.Name</span>
+                            </a>
+                        }
+                    }
+                }
+            }
+            @if (!SiteInfo.AnyMatches(_query))
+            {
+                <span class="md-drawer__empty">No controls match.</span>
+            }
+
+            <span class="md-drawer__section">Resources</span>
+            <a class="md-nav-item" href="https://github.com/Pearlve/materialwasm" target="_blank" rel="noreferrer">
+                <span class="md-icon md-nav-item__icon">@Icons.Link</span>
+                <span class="md-nav-item__label">MaterialWasm on GitHub</span>
+            </a>
+            <a class="md-nav-item" href="https://www.nuget.org/packages/MaterialAOTWasm" target="_blank" rel="noreferrer">
+                <span class="md-icon md-nav-item__icon">@Icons.Download</span>
+                <span class="md-nav-item__label">MaterialAOTWasm on NuGet</span>
+            </a>
+        </Items>
+        <Footer>
+            <span>Built with NativeAOT-LLVM</span><br />
+            <span>C# → WebAssembly · no JS runtime</span>
+        </Footer>
+    </NavigationDrawer>
+
+    <main class="md-main">
+        <HeroSection />
+        <InstallSection />
+        <ControlIndex />
+        <ControlCards />
+        <FormsSection />
+        <DataSection />
+        <ThemingSection />
+        <SizeSection />
+        <IconsSection />
+        <ActionsSection />
+        <LayoutSection />
+        <InputsSection />
+        <ChoiceSection />
+        <FeedbackSection />
+        <NavigationSection />
+    </main>
+
+    <SiteFooter />
+</div>
+
+@code {
+    private bool _drawer;
+    private MaterialWasm.ThemeMode _mode = MaterialWasm.ThemeMode.Light;
+    private string _query = string.Empty;
+    private string _size = MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global);
+
+    private void OpenDrawer(MouseEventArgs args) => _drawer = true;
+
+    private void CloseDrawer(MouseEventArgs args) => _drawer = false;
+
+    private void SearchChanged(string value) => _query = value;
+
+    /// <summary>The same call the C# page makes, so both pages switch alike.</summary>
+    private void ToggleTheme(MouseEventArgs args)
+    {
+        MaterialWasm.MaterialTheme.ToggleMode();
+        _mode = MaterialWasm.MaterialTheme.Mode;
+    }
+
+    private string SizeItemCss(string size) =>
+        size == _size ? "md-segmented__item md-segmented__item--selected" : "md-segmented__item";
+
+    private string SizeAria(string size) => size == _size ? "true" : "false";
+
+    private void SetSmall(MouseEventArgs args) => SetSize("small");
+
+    private void SetNormal(MouseEventArgs args) => SetSize("normal");
+
+    private void SetLarge(MouseEventArgs args) => SetSize("large");
+
+    private void SetSize(string size)
+    {
+        MaterialWasm.MaterialSize.SetGlobal(size);
+        MaterialWasm.Dom.SetStorage("material-size", MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global));
+        _size = MaterialWasm.MaterialSize.Name(MaterialWasm.MaterialSize.Global);
+    }
+}

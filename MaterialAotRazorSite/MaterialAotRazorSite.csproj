@@ -80,9 +80,6 @@
   <ItemGroup>
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
-    <!-- An RDLC report the demo loads at run time with HttpClient. -->
-    <Content Include="wwwroot\Sales.rdlc" Link="Sales.rdlc"
-             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">

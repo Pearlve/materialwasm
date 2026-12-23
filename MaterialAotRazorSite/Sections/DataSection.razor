@@ -1,4 +1,3 @@
-@using System.Net.Http
 @using MaterialWasm
 @* The data family: cards, lists, tables and the views that hold them. *@
 <Section Id="data" ClassName="md-doc-page">
@@ -96,15 +95,6 @@
     <Chart Variant="ChartVariant.Line" Height="120" Label="Live requests" Values="@_liveChartValues" />
     <button type="button" class="md-button md-button--text" @onclick="AddChartPoint">Add a live point</button>
 
-    <h3>Report viewer</h3>
-    <p class="md-text">An RDLC report drawn in the page, with no server. The demo loads Sales.rdlc from wwwroot with HttpClient and gives the text to Definition. Columns are the field names, Rows are the data rows and Parameters are the parameter values. A PageHeader and PageFooter in the report XML draw on each page. Globals!PageNumber and Globals!TotalPages give the page number and the page count. PrintOnFirstPage and PrintOnLastPage hide a header or footer on the first or last page.</p>
-    <ReportViewer Definition="@ReportDefinition" Columns="@ReportColumns" Rows="@ReportRows"
-                   Parameters="@ReportParameters" Label="Quarterly sales report"
-                   EmptyText="@ReportEmpty" />
-    <pre class="md-code"><code>@Code("<ReportViewer Definition=\"@ReportDefinition\" Columns=\"@ReportColumns\" Rows=\"@ReportRows\"\n               Parameters=\"@ReportParameters\" Label=\"Quarterly sales report\" />\n\n@code {\n    private string ReportDefinition = string.Empty;\n    private string ReportEmpty = \"Loading the report…\";\n    private static readonly HttpClient Http = BrowserHttpHandler.CreateClient();\n\n    protected override async Task OnInitializedAsync()\n    {\n        try\n        {\n            var body = await Http.GetStringAsync(\"Sales.rdlc\");\n            if (body.Length == 0) ReportEmpty = \"Could not load Sales.rdlc.\";\n            else\n            {\n                ReportDefinition = body;\n                ReportEmpty = \"No report to show.\";\n            }\n        }\n        catch (HttpRequestException)\n        {\n            ReportEmpty = \"Could not load Sales.rdlc.\";\n        }\n\n        Dom.After(StateHasChanged);\n    }\n}")</code></pre>
-    <pre class="md-code"><code>@Code("<!-- wwwroot/Sales.rdlc, copied with the app. -->\n<Content Include=\"wwwroot/Sales.rdlc\" Link=\"Sales.rdlc\"\n         CopyToPublishDirectory=\"PreserveNewest\" />")</code></pre>
-    <pre class="md-code"><code>@Code("<PageHeader>\n  <Height>0.3in</Height>\n  <PrintOnFirstPage>true</PrintOnFirstPage>\n  <PrintOnLastPage>true</PrintOnLastPage>\n  <ReportItems>\n    <Textbox Name=\"HeadPage\">\n      <Value>=\"Page \" &amp; Globals!PageNumber &amp; \" of \" &amp; Globals!TotalPages</Value>\n    </Textbox>\n  </ReportItems>\n</PageHeader>")</code></pre>
-
     <h3>Tool bar</h3>
     <ToolBar Label="Project actions">
         <StartContent>
@@ -188,43 +178,6 @@
     <h3>Carousel</h3>
     <Carousel Slides="Slides" ActiveIndex="0" />
 
-    <h3>Sign in</h3>
-    <p class="md-text">Try <strong>ada@example.com</strong> with any password. The demo answers in the page, and a real app sets the address of its API.</p>
-    <SignInCard Title="Sign in" Action="Sign in" Note="ada@example.com, with any password."
-                OnSignIn="SignedIn" OnError="Failed">
-        <Extra>
-            <Button Label="Use a passkey" Variant="ButtonVariant.Outlined" OnClick="Passkey" />
-        </Extra>
-    </SignInCard>
-
-    <AuthorizeView Roles="Admin">
-        <ChildContent>
-            <div class="md-card md-card--filled">
-                <span class="md-text">The admin panel shows here, because Ada is an Admin.</span>
-            </div>
-        </ChildContent>
-        <NotAuthorized>
-            <div class="md-card md-card--outlined">
-                <span class="md-text">A guest sees this card until an Admin signs in.</span>
-            </div>
-        </NotAuthorized>
-    </AuthorizeView>
-
-    <p class="site-note">@_authNote</p>
-    <button type="button" class="md-button md-button--text" @onclick="SignOut">Sign out</button>
-
-    <h3>PageGate</h3>
-    <p class="md-text">Put <code>PageGate</code> inside the main area of a <code>PageLayout</code> to show the sign-in card until the user signs in. The header and the footer stay in view. This demo page stays open, so it does not use the gate.</p>
-    <pre class="md-code"><code>&lt;PageLayout&gt;
-    &lt;Header&gt;
-        &lt;TopAppBar Title="Accounts" /&gt;
-    &lt;/Header&gt;
-    &lt;ChildContent&gt;
-        &lt;PageGate Note="Use your work email."&gt;
-            &lt;YourPage /&gt;
-        &lt;/PageGate&gt;
-    &lt;/ChildContent&gt;
-&lt;/PageLayout&gt;</code></pre>
     </Container>
 </Section>
 
@@ -276,49 +229,6 @@
 
     private static readonly double[] ChartOne = new[] { 7d };
 
-
-    private string ReportDefinition = string.Empty;
-
-    private string ReportEmpty = "Loading the report…";
-
-    private static readonly HttpClient Http = BrowserHttpHandler.CreateClient();
-
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            var body = await Http.GetStringAsync("Sales.rdlc");
-            if (body.Length == 0)
-            {
-                ReportEmpty = "Could not load Sales.rdlc.";
-            }
-            else
-            {
-                ReportDefinition = body;
-                ReportEmpty = "No report to show.";
-            }
-        }
-        catch (HttpRequestException)
-        {
-            ReportEmpty = "Could not load Sales.rdlc.";
-        }
-
-        Dom.After(StateHasChanged);
-    }
-
-    private IReadOnlyList<string> ReportColumns { get; } = new[] { "Region", "Amount" };
-
-    private string[][] ReportRows { get; } = new[]
-    {
-        new[] { "North", "1200" },
-        new[] { "South", "800" },
-        new[] { "East", "1450" },
-    };
-
-    private IReadOnlyDictionary<string, string> ReportParameters { get; } = new Dictionary<string, string>
-    {
-        ["Title"] = "Quarterly sales",
-    };
 
     private static string Code(string text) => text;
 
@@ -478,22 +388,5 @@
     {
         SchedulerDay = day;
         SchedulerNote = "Selected " + day.ToString("d MMMM yyyy") + ".";
-    }
-
-    private string _authNote = "Not signed in.";
-
-    /// <summary>The card reports the person the API let in.</summary>
-    private void SignedIn(MaterialWasm.User user) => _authNote = "Signed in as " + user.Name + ".";
-
-    /// <summary>The card reports what the API said when it said no.</summary>
-    private void Failed(string text) => _authNote = text;
-
-    /// <summary>A control of the page, in the slot under the fields of the card.</summary>
-    private void Passkey(MouseEventArgs args) => _authNote = "A passkey would open the session here.";
-
-    private void SignOut()
-    {
-        MaterialWasm.Session.SignOut();
-        _authNote = "Signed out.";
     }
 }
