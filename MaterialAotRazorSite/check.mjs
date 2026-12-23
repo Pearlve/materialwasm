@@ -421,6 +421,33 @@ async function main() {
       JSON.stringify(shown || note.slice(-60)),
     );
 
+    // Guards and redirects run on real hash events. An old path sends the hash
+    // to the gated page, the guard stops that page, and the open address shows
+    // the page. The last hash change stops it again.
+    await evaluate("location.hash = '#/old-gated'");
+    const redirected = await waitFor("location.hash === '#/gated'", 5000);
+    check('an old path redirects to the gated page', redirected, await evaluate('location.hash'));
+
+    const stopped = await waitFor(
+      "!!document.getElementById('site-gate') && !document.getElementById('site-gated-title')",
+      5000,
+    );
+    check('a guard stops the gated page', stopped, JSON.stringify((await evaluate('document.body.innerText')).slice(0, 80)));
+
+    await evaluate("location.hash = '#/gated?open=1'");
+    const gateShown = await waitFor(
+      "!!document.getElementById('site-gated-title') && !document.getElementById('site-gate')",
+      5000,
+    );
+    check('the open address shows the gated page', gateShown, JSON.stringify(await evaluate("document.getElementById('site-gated-title') ? document.getElementById('site-gated-title').textContent : ''")));
+
+    await evaluate("location.hash = '#/gated'");
+    const stoppedAgain = await waitFor(
+      "!!document.getElementById('site-gate') && !document.getElementById('site-gated-title')",
+      5000,
+    );
+    check('a later hash change stops the page again', stoppedAgain, await evaluate('location.hash'));
+
     // A page that threw writes its fault to the page, and a broken script writes
     // to the console. Either one fails the check.
     check('the console is empty', faults.length === 0, faults.join(' | ').slice(0, 300));

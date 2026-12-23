@@ -1,0 +1,10 @@
+@* A small gated page. The guard in Program.cs stops "/gated", and the address
+   "/gated?open=1" gets past the gate. The browser check uses it to prove that
+   guards and redirects work after AOT, on real hash events. *@
+@page "/gated"
+@layout SiteLayout
+
+<div class="md-container">
+    <h1 id="site-gated-title" class="md-headline">Gated page</h1>
+    <p class="md-text">The gate is open.</p>
+</div>
