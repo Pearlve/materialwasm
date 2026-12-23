@@ -355,12 +355,14 @@ Order of the rest:
    back in the control. The site's model form binds the same way: on port 8139,
    a typed address and `12` seats plus a click on "Create account" show
    "Sent for ada@pearlve.dev with 12 seats.".
-2. **Point `MaterialAotRazorSite` at `FrameRenderer`: done.**
-   `Program.cs` mounts `FrameRenderer` with `Site`, which holds the docs chrome
-   and the control sections on one page. The site shows only the controls: it
-   has no routed accounts demo, sign-in gate or report demo. `build.sh`
-   publishes this build to `out`, and the deploy workflow serves it at the
-   root.
+2. **`MaterialAotRazorSite` stays on `PageRenderer`.**
+   The site ran on `FrameRenderer` for a while, but the real component model
+   and its reflection data raised the module from about 3.6 MB to 6.0 MB. The
+   site now mounts the component model this repository owns with
+   `PageRenderer`. `Site` holds the docs chrome and the control sections on one
+   page. It shows only the controls: no routed accounts demo, sign-in gate or
+   report demo. `build.sh` publishes this build to `out`, and the deploy
+   workflow serves it at the root.
 3. Remove the model this repository owns, and the Razor pass stub, when the site
    no longer needs them.
 

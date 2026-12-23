@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Builds the .razor control site on the real component model, with the router,
-# the layouts and FrameRenderer, into out. Run from the repo root or from this
-# folder:
+# Builds the .razor control site on the PageRenderer of MaterialAOTWasm.Base,
+# into out. Run from the repo root or from this folder:
 #   bash MaterialAotRazorSite/build.sh
 # The publish exits non-zero when it fails, so a caller can trust the code.
 set -euo pipefail

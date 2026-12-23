@@ -20,27 +20,20 @@ public sealed class SiteTests
         var root = Root();
         var project = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "MaterialAotRazorSite.csproj"));
 
-        // The site runs on the real component model, so it references the
-        // renderer and runtime rather than the repository's own model.
+        // The site runs on the component model this repository owns, with the
+        // controls from the control library. It needs no ASP.NET Core package
+        // and no reflection, so the module stays small.
         Assert.Contains(
-            "<ProjectReference Include=\"..\\MaterialAOTWasm.RealRenderer\\MaterialAOTWasm.RealRenderer.csproj\" />",
+            "<ProjectReference Include=\"..\\MaterialAOTWasm.Base\\MaterialAOTWasm.Base.csproj\" />",
             project,
             StringComparison.Ordinal);
         Assert.Contains(
-            "<ProjectReference Include=\"..\\MaterialWasm.Runtime\\MaterialWasm.Runtime.csproj\" />",
-            project,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
             "<ProjectReference Include=\"..\\MaterialAOTWasm.Web\\MaterialAOTWasm.Web.csproj\" />",
             project,
             StringComparison.Ordinal);
-        // The control files come straight from the library folder, not from
-        // a project reference through the Razor pass switch.
-        Assert.Contains(
-            "<MaterialRazorFile Include=\"..\\MaterialAOTWasm.Web\\Razor\\*.razor\">",
-            project,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("<MaterialRazorLibrary", project, StringComparison.Ordinal);
+        Assert.Contains("<MaterialRazorLibrary>true</MaterialRazorLibrary>", project, StringComparison.Ordinal);
+        Assert.DoesNotContain("Microsoft.AspNetCore.Components", project, StringComparison.Ordinal);
+        Assert.DoesNotContain("MaterialAOTWasm.RealRenderer", project, StringComparison.Ordinal);
         Assert.False(
             Directory.Exists(Path.Combine(root, "MaterialAotRazorSite", "Components", "Material")),
             "The site takes the controls from the library, so it holds no copy.");

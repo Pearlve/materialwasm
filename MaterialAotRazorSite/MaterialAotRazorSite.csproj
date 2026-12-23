@@ -13,6 +13,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultContentItems Condition="'$(Configuration)' == 'Debug'">false</EnableDefaultContentItems>
+    <!-- The 128 .razor files, 124 controls among them, come from
+         MaterialAOTWasm.Web, not from copies. -->
+    <MaterialRazorLibrary>true</MaterialRazorLibrary>
     <!-- The .razor project builds with C# 15. The target framework stays
          net10.0, because the AOT compiler is net10.0. -->
     <LangVersion>15.0</LangVersion>
@@ -23,49 +26,22 @@
   </ItemGroup>
 
   <!--
-    The real component model, and the frame renderer that applies the edits of
-    each batch. The .razor files compile against the real types, so the model
-    this repository owns stays out of this build.
+    The component model, the DOM layer and the renderer of this repository
+    (MaterialAOTWasm.Base), with the controls from the MaterialAOTWasm.Web
+    library. The .razor files compile against the model the repository owns,
+    so the build needs no ASP.NET Core package and no reflection.
   -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components" Version="10.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
-
-    <!-- The model finds a control and its parameters by reflection, so the
-         linker keeps the page assembly whole. That root is enough: the C# the
-         Razor pass writes names every attribute and parameter type, so the
-         trimmer keeps what the model reads, and drops the rest of the framework.
-         Rooting the framework assembly as well kept all of it, at 3.2 MB more.
-         A page whose controls live in another assembly roots that one too, or the
-         trimmer drops their parameters. -->
-    <TrimmerRootAssembly Include="$(AssemblyName)" />
-
-    <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
-    <ProjectReference Include="..\MaterialAOTWasm.RealRenderer\MaterialAOTWasm.RealRenderer.csproj" />
-
-    <!-- The behavior that MaterialAOTWasm.Base carries, without its model. -->
-    <Compile Include="..\MaterialAOTWasm\Aot\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Auth\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Core\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
-    <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
-    <Compile Include="..\MaterialWasm\Components\Enums.cs" />
-    <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
-    <!-- The arguments of a details toggle, which the real model does not have
-         and the controls listen for. -->
-    <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
-
-    <!-- The controls, as the Razor pass takes them. -->
-    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\*.razor">
-      <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>
-    </MaterialRazorFile>
+    <!-- The DOM layer, the theme, the start hook, the component model and the
+         renderer. The controls themselves come from the control library. -->
+    <ProjectReference Include="..\MaterialAOTWasm.Base\MaterialAOTWasm.Base.csproj" />
+    <ProjectReference Include="..\MaterialAOTWasm.Web\MaterialAOTWasm.Web.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
     <MaterialAOTWasmDomJs>..\MaterialAOTWasm\Dom\dom.js</MaterialAOTWasmDomJs>
     <MaterialAOTWasmCss>..\MaterialWasm\wwwroot\material.css</MaterialAOTWasmCss>
-    <!-- A Debug run writes the route pages and the router into its page folder. -->
+    <!-- A Debug run writes the route pages into its page folder. -->
     <MaterialAOTWasmDevPagesScript>..\site-pages.mjs</MaterialAOTWasmDevPagesScript>
     <MaterialAOTWasmDevPagesSite>razor</MaterialAOTWasmDevPagesSite>
   </PropertyGroup>

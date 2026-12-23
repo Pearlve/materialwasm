@@ -429,10 +429,10 @@ app by hand, to check the references themselves.
 controls from `MaterialAOTWasm.Web/Razor/`, not from copies: the project adds
 those files to its build under `Components/Material`. The site shows only the
 controls: it has no routed accounts demo, sign-in gate or report demo. It runs
-on the real component model: `Program.cs` mounts `FrameRenderer` with `Site`.
-`bash MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-6.0 MB and no `_framework` folder, and the page shows each control with its
-icon.
+on the component model this repository owns: `Program.cs` mounts `PageRenderer`
+with `Site`. `bash MaterialAotRazorSite/build.sh` publishes `out/` with one
+module of about 3.8 MB and no `_framework` folder, and the page shows each
+control with its icon.
 
 ## Using the library
 
