@@ -12,6 +12,16 @@ namespace MaterialRealTests;
 /// </summary>
 public sealed class RouterBuildTests
 {
+    private const string OrdersPage = """
+        @page "/orders/{id}"
+
+        <p>Order @Id</p>
+
+        @code {
+            [Parameter] public string Id { get; set; } = string.Empty;
+        }
+        """;
+
     [Fact]
     public void ABadRouteParameterStopsTheBuildAndTheNextBuildPasses()
     {
@@ -28,20 +38,80 @@ public sealed class RouterBuildTests
         Assert.False(bad.Code == 0, "The build accepted a bad route parameter:\n" + bad.Output);
         Assert.Contains("MaterialRazorTables: route template \"/orders/{id}\" on ScratchApp.Orders needs a [Parameter] string property for \"id\": the page has no property with that name.", bad.Output);
 
+        File.WriteAllText(page, OrdersPage);
+        AssertNextBuildWritesOrdersRoute(app);
+    }
+
+    [Fact]
+    public void ANonStringRouteParameterStopsTheBuildAndTheNextBuildPasses()
+    {
+        using var app = new ScratchApp();
+        var page = Path.Combine(app.Root, "Orders.razor");
+
         File.WriteAllText(page, """
             @page "/orders/{id}"
 
             <p>Order @Id</p>
 
             @code {
-                [Parameter] public string Id { get; set; } = string.Empty;
+                [Parameter] public int Id { get; set; }
             }
             """);
 
-        var good = app.Build();
-        Assert.True(good.Code == 0, "The next build failed after the page was fixed:\n" + good.Output);
-        Assert.True(File.Exists(app.RoutingFile), "The next build did not write the route table:\n" + good.Output);
-        Assert.Contains("/orders/{id}", File.ReadAllText(app.RoutingFile));
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted a route parameter that is not a string:\n" + bad.Output);
+        Assert.Contains("MaterialRazorTables: route template \"/orders/{id}\" on ScratchApp.Orders needs a [Parameter] string property for \"id\": the property must be a string, not Int32.", bad.Output);
+
+        File.WriteAllText(page, OrdersPage);
+        AssertNextBuildWritesOrdersRoute(app);
+    }
+
+    [Fact]
+    public void AMissingParameterAttributeStopsTheBuildAndTheNextBuildPasses()
+    {
+        using var app = new ScratchApp();
+        var page = Path.Combine(app.Root, "Orders.razor");
+
+        File.WriteAllText(page, """
+            @page "/orders/{id}"
+
+            <p>Order @Id</p>
+
+            @code {
+                public string Id { get; set; } = string.Empty;
+            }
+            """);
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted a route parameter without [Parameter]:\n" + bad.Output);
+        Assert.Contains("MaterialRazorTables: route template \"/orders/{id}\" on ScratchApp.Orders needs a [Parameter] string property for \"id\": the property needs the [Parameter] attribute.", bad.Output);
+
+        File.WriteAllText(page, OrdersPage);
+        AssertNextBuildWritesOrdersRoute(app);
+    }
+
+    [Fact]
+    public void ANonPublicRouteParameterSetterStopsTheBuildAndTheNextBuildPasses()
+    {
+        using var app = new ScratchApp();
+        var page = Path.Combine(app.Root, "Orders.razor");
+
+        File.WriteAllText(page, """
+            @page "/orders/{id}"
+
+            <p>Order @Id</p>
+
+            @code {
+                [Parameter] public string Id { get; private set; } = string.Empty;
+            }
+            """);
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted a route parameter with a private setter:\n" + bad.Output);
+        Assert.Contains("error BL0001: Component parameter 'ScratchApp.Orders.Id' should have a public setter.", bad.Output);
+
+        File.WriteAllText(page, OrdersPage);
+        AssertNextBuildWritesOrdersRoute(app);
     }
 
     [Fact]
@@ -77,6 +147,14 @@ public sealed class RouterBuildTests
         Assert.True(good.Code == 0, "The next build failed after the layout was added:\n" + good.Output);
         Assert.True(File.Exists(app.RoutingFile), "The next build did not write the layout table:\n" + good.Output);
         Assert.Contains("ScratchApp.MainLayout", File.ReadAllText(app.RoutingFile));
+    }
+
+    private static void AssertNextBuildWritesOrdersRoute(ScratchApp app)
+    {
+        var good = app.Build();
+        Assert.True(good.Code == 0, "The next build failed after the page was fixed:\n" + good.Output);
+        Assert.True(File.Exists(app.RoutingFile), "The next build did not write the route table:\n" + good.Output);
+        Assert.Contains("/orders/{id}", File.ReadAllText(app.RoutingFile));
     }
 
     /// <summary>A small app that uses the Razor pass and the table tool.</summary>
