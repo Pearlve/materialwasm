@@ -1,12 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using MaterialWasm;
-#if MATERIAL_REAL_PATH
-using System.Collections.Generic;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using MaterialWasm.Real;
-#endif
 
 namespace MaterialRazorSite;
 
@@ -46,21 +44,14 @@ public static unsafe class App
             done(new AuthAnswer { Status = 401 });
         };
 
-#if MATERIAL_REAL_PATH
         // The real component model, with the renderer that applies the edits of
         // each batch. The router shows the site at "#/" and the accounts demo
         // at "#/accounts".
         new FrameRenderer(new SiteHost(), Dom.Div(), Args).Mount("#app");
 
         Console.WriteLine("[site] mounted the .razor control site on the real model");
-#else
-        new PageRenderer(new Site()).Mount("#app");
-
-        Console.WriteLine("[site] mounted the .razor control site");
-#endif
     }
 
-#if MATERIAL_REAL_PATH
     /// <summary>The host component: the generated tables on the router.</summary>
     private sealed class SiteHost : ComponentBase
     {
@@ -92,5 +83,4 @@ public static unsafe class App
 
         return null;
     }
-#endif
 }

@@ -1,6 +1,6 @@
 # Desktop window for the razor controls (Photino.NET spike)
 
-The razor path publishes a static site: `MaterialAotRazorSite/out-real` holds
+The razor path publishes a static site: `MaterialAotRazorSite/out` holds
 `index.html`, the `.js` glue, the `.wasm` and `material.css`. No server is
 needed. This spike shows that folder in a native window and proves, with a count,
 whether the .NET wasm started inside it.
@@ -24,7 +24,7 @@ whether the .NET wasm started inside it.
 
 ```bash
 # Make the site first (see MaterialAotRazorSite/build.sh for the Emscripten pin)
-bash MaterialAotRazorSite/build.sh --real
+bash MaterialAotRazorSite/build.sh
 
 cd spike/photino-razor
 dotnet build

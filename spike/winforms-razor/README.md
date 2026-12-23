@@ -59,7 +59,7 @@ container, and a button click reached the C# handler.
 - **File-based app.** `WinFormsRazor.cs` has no `.csproj`; the directives at the
   top give the SDK the framework, the WinForms switch and the packages. The app
   sets `PublishAot=false`, because file-based apps turn Native AOT on by default.
-- **Same pattern for the other apps.** `MaterialAotRazorSite/out-real` or a
+- **Same pattern for the other apps.** `MaterialAotRazorSite/out` or a
   site from `dotnet new matcontrols` works the same way: point the file URL at
   that folder and open its `index.html`. `spike/photino-razor` and
   `spike/tauri-razor` show the same site in other desktop shells.

@@ -9,7 +9,7 @@
 // It needs Node 22 or later, for `fetch` and `WebSocket`, and a browser of its
 // own: Chromium, Chrome or Edge. It speaks to that browser over the DevTools
 // protocol, so no package is installed. When nothing answers on the URL, it
-// starts serve.js on the port the URL names, with out-real as the page.
+// starts serve.js on the port the URL names, with out as the page.
 //
 // The checks are the ones a hand pass made: the page paints whole, a click runs
 // its handler, the model form shows the values the page holds, the routed
@@ -33,7 +33,7 @@ const port = Number(new URL(url).port || 80);
 const viewport = { width: 1280, height: 900 };
 
 // The page the site publishes, and the server that sends it.
-const pageRoot = resolve(here, 'out-real');
+const pageRoot = resolve(here, 'out');
 const serveScript = resolve(here, '..', 'MaterialAOTWasm', 'buildTransitive', 'serve.js');
 
 const checks = [];
@@ -81,7 +81,7 @@ async function waitForFile(file, timeout) {
 
 async function main() {
   if (!existsSync(join(pageRoot, 'index.html'))) {
-    console.error('No page in ' + pageRoot + '. Build it first: bash ' + join(here, 'build.sh') + ' --real');
+    console.error('No page in ' + pageRoot + '. Build it first: bash ' + join(here, 'build.sh'));
     process.exit(2);
   }
 

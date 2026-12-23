@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The renderer of the real Microsoft.AspNetCore.Components, behind the model
-    this repository owns. Nothing uses it yet: the .razor site still runs on the
-    model in MaterialAOTWasm/Razor, and this project is not packed.
+    The renderer of the real Microsoft.AspNetCore.Components, with the hash
+    router. The .razor site and the real-model tests run on it. This project is
+    not packed.
   -->
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>

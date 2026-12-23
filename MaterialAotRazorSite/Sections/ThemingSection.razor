@@ -137,14 +137,15 @@
 
     protected override void OnInitialized()
     {
-        MaterialWasm.MaterialTheme.Changed += SyncSeedStatus;
+        MaterialWasm.MaterialTheme.Changed += SyncTheme;
     }
 
-    private void SyncSeedStatus()
+    private void SyncTheme()
     {
         _seedStatus = MaterialWasm.MaterialTheme.HasSeed
             ? "Seed applied: " + MaterialWasm.MaterialTheme.SeedColor
             : "No custom seed. The accent above sets the color.";
+        StateHasChanged();
     }
 
     private void UseLight(MouseEventArgs args) => SetMode(MaterialWasm.ThemeMode.Light);

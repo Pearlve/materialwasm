@@ -1,6 +1,6 @@
 # Desktop window for the razor controls (Tauri 2 spike)
 
-The razor path already publishes a static site: `MaterialAotRazorSite/out-real`
+The razor path already publishes a static site: `MaterialAotRazorSite/out`
 holds `index.html`, the `.js` glue, the `.wasm` and `material.css`. No server is
 needed. Tauri embeds that folder in a native binary and serves it from its own
 scheme, so the same build runs on Windows, macOS and Linux.
@@ -18,7 +18,7 @@ scheme, so the same build runs on Windows, macOS and Linux.
 
 ```bash
 # Make the site first (needs the Emscripten pin, see MaterialAotRazorSite/build.sh)
-bash MaterialAotRazorSite/build.sh --real
+bash MaterialAotRazorSite/build.sh
 
 cd spike/tauri-razor/src-tauri
 cargo build            # ~5 min the first time, then seconds

@@ -1,19 +1,13 @@
 #!/usr/bin/env bash
-# Builds the .razor control site. Run from the repo root or from this folder:
+# Builds the .razor control site on the real component model, with the router,
+# the layouts and FrameRenderer, into out. Run from the repo root or from this
+# folder:
 #   bash MaterialAotRazorSite/build.sh
 # The publish exits non-zero when it fails, so a caller can trust the code.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# `build.sh --real` builds the same page on the real component model, with
-# FrameRenderer, into out-real. The page beside it stays as it is, so the two
-# can be opened together.
-real=""
 outdir="out"
-if [ "${1:-}" = "--real" ]; then
-  real="-p:MaterialRealPath=true"
-  outdir="out-real"
-fi
 
 # The NativeAOT-LLVM packages are built for Emscripten 3.1.56. A newer
 # Emscripten links glue that reads the module memory before it exists, and the
@@ -95,7 +89,7 @@ export EM_CACHE="${EM_CACHE:-$cache_tools}"
 rm -rf obj bin
 
 echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (version $emscripten_major from $sdk_root)"
-dotnet publish -c Release -o "$outdir" $real -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
+dotnet publish -c Release -o "$outdir" -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
   tail -40 build.log
   echo "publish failed" >&2
   exit 1

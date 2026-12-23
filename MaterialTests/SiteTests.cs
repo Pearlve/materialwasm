@@ -20,13 +20,27 @@ public sealed class SiteTests
         var root = Root();
         var project = File.ReadAllText(Path.Combine(root, "MaterialAotRazorSite", "MaterialAotRazorSite.csproj"));
 
+        // The site runs on the real component model, so it references the
+        // renderer and runtime rather than the repository's own model.
         Assert.Contains(
+            "<ProjectReference Include=\"..\\MaterialAOTWasm.RealRenderer\\MaterialAOTWasm.RealRenderer.csproj\" />",
+            project,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<ProjectReference Include=\"..\\MaterialWasm.Runtime\\MaterialWasm.Runtime.csproj\" />",
+            project,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
             "<ProjectReference Include=\"..\\MaterialAOTWasm.Web\\MaterialAOTWasm.Web.csproj\" />",
             project,
             StringComparison.Ordinal);
-        // The switch holds a condition, so the real path leaves it off, and the
-        // page that stays on this repository's model keeps it on.
-        Assert.Matches("<MaterialRazorLibrary[^>]*>true</MaterialRazorLibrary>", project);
+        // The control files come straight from the library folder, not from
+        // a project reference through the Razor pass switch.
+        Assert.Contains(
+            "<MaterialRazorFile Include=\"..\\MaterialAOTWasm.Web\\Razor\\*.razor\">",
+            project,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("<MaterialRazorLibrary", project, StringComparison.Ordinal);
         Assert.False(
             Directory.Exists(Path.Combine(root, "MaterialAotRazorSite", "Components", "Material")),
             "The site takes the controls from the library, so it holds no copy.");

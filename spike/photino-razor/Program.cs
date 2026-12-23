@@ -146,12 +146,12 @@ internal static class Program
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         for (var i = 0; i < 10 && folder is not null; i++, folder = folder.Parent)
         {
-            var candidate = Path.Combine(folder.FullName, "MaterialAotRazorSite", "out-real");
+            var candidate = Path.Combine(folder.FullName, "MaterialAotRazorSite", "out");
             if (File.Exists(Path.Combine(candidate, "index.html"))) return candidate;
         }
 
         throw new DirectoryNotFoundException(
-            "MaterialAotRazorSite/out-real is missing. Build it first: bash MaterialAotRazorSite/build.sh --real");
+            "MaterialAotRazorSite/out is missing. Build it first: bash MaterialAotRazorSite/build.sh");
     }
 
     // The probe page holds the site in a frame of the same origin, waits for the

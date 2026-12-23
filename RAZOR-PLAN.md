@@ -355,12 +355,12 @@ Order of the rest:
    back in the control. The site's model form binds the same way: on port 8139,
    a typed address and `12` seats plus a click on "Create account" show
    "Sent for ada@pearlve.dev with 12 seats.".
-2. **Point `MaterialAotRazorSite` at `FrameRenderer`: done, both paths stay.**
-   `Program.cs` mounts `FrameRenderer` when the build sets
-   `MATERIAL_REAL_PATH`, and `build.sh --real` makes that build. Child content,
-   regions, `@attributes`, every shape of event handler, the arguments of every
-   event and now a bound parameter reach the page already. The default build
-   keeps our own model until every section matches in the browser.
+2. **Point `MaterialAotRazorSite` at `FrameRenderer`: done.**
+   `Program.cs` mounts `FrameRenderer` with the hash router and the generated
+   layout table. The site pages use `@page` and `@layout`: `SiteLayout` holds
+   the docs chrome, and `AccountsLayout` holds the routed accounts demo behind
+   its gate. `build.sh` publishes this build to `out`, and the deploy workflow
+   serves it at the root.
 3. Remove the model this repository owns, and the Razor pass stub, when the site
    no longer needs them.
 

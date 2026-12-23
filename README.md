@@ -349,7 +349,7 @@ carries the DOM layer, the theme, the icons, the sizes and the signals. Its
 `MaterialRazorLibrary`, so nothing is declared twice. Do not add
 `MaterialAOTWasm` next to it: the two carry the same types, and the build stops.
 
-Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 123
+Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 124
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
@@ -425,13 +425,15 @@ scratch feed and builds a scratch app from it with plain `dotnet build`. The
 test `DllPathTests.APageNamesAControlFromADll` makes a small control DLL and an
 app by hand, to check the references themselves.
 
-`MaterialAotRazorSite/` is a site built only from those files. It takes all 123
-controls from the `MaterialAOTWasm.Web` library, not from copies: the project
-sets `<MaterialRazorLibrary>true</MaterialRazorLibrary>`, and
-`MaterialAOTWasm.Web.props` adds the files to the Razor pass under
-`Components/Material`. The section files use every one of them. `dotnet
-publish -c Release -o out` makes one module of about 3.1 MB with no `_framework`
-folder, and the page shows each control with its icon.
+`MaterialAotRazorSite/` is a site built only from those files. It takes all 124
+controls from `MaterialAOTWasm.Web/Razor/`, not from copies: the project adds
+those files to its build under `Components/Material`. The section files use
+every one of them. The site runs on the real component model: `Program.cs`
+mounts `FrameRenderer` with a `Router`, and the pages use `@page` and `@layout`.
+`SiteLayout` holds the docs chrome, and `AccountsLayout` holds the routed
+accounts demo behind its sign-in gate. `bash MaterialAotRazorSite/build.sh`
+publishes `out/` with one module of about 6.3 MB and no `_framework` folder,
+and the page shows each control with its icon.
 
 ## Using the library
 
