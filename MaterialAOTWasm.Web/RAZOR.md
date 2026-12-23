@@ -133,7 +133,9 @@ that name on the page itself. A missing property, a property without
 A `@layout` type that is not compiled in the app's own Razor files also stops
 the build with an error.
 
-A hash change shows the new page. Call `Router.Navigate("/orders/42")` or
+On a hash change that picks another route, the router moves focus to the first
+heading on the new page and scrolls to the top. A query change keeps the page, so
+it does not move focus or scroll. Call `Router.Navigate("/orders/42")` or
 `Dom.SetHash("#/orders/42")` to move to another page. A path that matches no
 route shows `NotFound`, or a short message when the app gives none. Only the
 hash path is used (`#/orders/42`); a plain anchor such as `#details` keeps the
@@ -141,15 +143,49 @@ current page. The tables belong to the real component model with
 `FrameRenderer`; the old `PageRenderer` path has no router.
 
 `RouteLink` makes a link to a route. It sets the `href` to `#/orders/42`, and
-when the current route has the same path, it adds `md-route-link--active` and
-`aria-current="page"`. The active state moves when the hash changes. Pass the
-text as `Text` or as child content, and set `ActiveClass` or `ClassName` to
+when the current route matches the link path, it adds `md-route-link--active`
+and `aria-current="page"`. The active state moves when the hash changes. Pass
+the text as `Text` or as child content, and set `ActiveClass` or `ClassName` to
 change the classes:
 
 ```razor
 <RouteLink Href="/orders/42" Text="Order 42" />
 <RouteLink Href="/orders">Orders</RouteLink>
+<RouteLink Href="/accounts" Text="Accounts" Match="RouteLinkMatch.Prefix" />
 ```
+
+`Match` sets which paths make the link active:
+
+- `RouteLinkMatch.Exact` (the default) marks the link active on its own path
+  only.
+- `RouteLinkMatch.Prefix` also marks the link active on pages below its path,
+  so `/accounts` stays active on `/accounts/42`. A part of a segment does not
+  count: `/ord` does not match `/orders/42`. The path `/` matches every page.
+- A query does not change the match: `/accounts?sort=name` has the path `/accounts`.
+- Route parts are compared without regard to case.
+
+Set `KeepQuery` to keep the query values of the current address on the link. On
+`#/accounts?sort=name`, a link to `/accounts/42` with `KeepQuery` gets the href
+`#/accounts/42?sort=name`. A query written in `Href` wins over the current one:
+
+```razor
+<RouteLink Href="/accounts/42" Text="Open account 42" KeepQuery />
+```
+
+`Router.SetQuery` moves to the current path with one query value set, or removed
+when the value is null. The other query values stay in their order, and the key
+matches without regard to case. `Router.QueryPath` gives that path as a string,
+so a link can carry it as its `href`:
+
+```razor
+<a class="md-route-link" href="@("#" + Router.QueryPath("sort", "name"))"
+   @onclick='() => Router.SetQuery("sort", "name")'>Sort by name</a>
+<a class="md-route-link" href="@("#" + Router.QueryPath("sort", null))"
+   @onclick='() => Router.SetQuery("sort", null)'>No sort</a>
+```
+
+- An empty value gives `key=`, and null removes the key.
+- Keys and values are URL-encoded, so a space becomes `%20` and `+` becomes `%2B`.
 
 A page also reads query values from the hash path, such as `#/query?sort=name`,
 into its other `[Parameter]` string properties. The query name matches the

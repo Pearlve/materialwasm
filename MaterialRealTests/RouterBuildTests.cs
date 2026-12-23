@@ -159,7 +159,7 @@ public sealed class RouterBuildTests
             @page "/links"
             @using MaterialWasm.Real
 
-            <RouteLink Href="/orders/42" Text="Order 42" />
+            <RouteLink Href="/orders/42" Text="Order 42" Match="RouteLinkMatch.Prefix" />
             """);
 
         var good = app.Build();
@@ -199,11 +199,19 @@ public sealed class RouterBuildTests
                     }
                 }
 
+                public enum RouteLinkMatch
+                {
+                    Exact,
+                    Prefix,
+                }
+
                 public sealed class RouteLink : ComponentBase
                 {
                     [Parameter] public string? Href { get; set; }
 
                     [Parameter] public string? Text { get; set; }
+
+                    [Parameter] public RouteLinkMatch Match { get; set; }
                 }
                 """);
             File.WriteAllText(Project, $"""

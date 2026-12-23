@@ -546,6 +546,8 @@ internal static unsafe class DomBackend
 
     public static void Focus(object element) => DomFocus(H(element));
 
+    public static void FocusHeading() => DomFocusHeading();
+
     public static void ScrollTo(string id)
     {
         var a = Utf8(id);
@@ -806,6 +808,7 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_setChecked")] private static extern void DomSetChecked(int element, int value);
     [DllImport(Library, EntryPoint = "dom_setDisabled")] private static extern void DomSetDisabled(int element, int value);
     [DllImport(Library, EntryPoint = "dom_focus")] private static extern void DomFocus(int element);
+    [DllImport(Library, EntryPoint = "dom_focusHeading")] private static extern void DomFocusHeading();
     [DllImport(Library, EntryPoint = "dom_scrollToId")] private static extern void DomScrollToId(byte* id);
     [DllImport(Library, EntryPoint = "dom_scrollIntoView")] private static extern void DomScrollIntoView(int element);
     [DllImport(Library, EntryPoint = "dom_scrollTopOf")] private static extern int DomScrollTopOf(int element);

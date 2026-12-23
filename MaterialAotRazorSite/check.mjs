@@ -449,6 +449,25 @@ async function main() {
     const opened = await waitFor("document.querySelector('#app').innerText.includes('All accounts.')", 5000);
     check('the gate opens after sign-in', opened, opened ? 'All accounts.' : 'still closed');
 
+    // A route link sets a hash href, and only the link of the current route is
+    // active.
+    const routeLinks = () => evaluate(`Array.from(document.querySelectorAll('#app a.md-route-link')).map(a => ({
+      text: a.textContent.trim(),
+      href: a.getAttribute('href'),
+      active: a.classList.contains('md-route-link--active'),
+      current: a.getAttribute('aria-current'),
+    }))`);
+
+    const listLinks = await routeLinks();
+    const listAccounts = listLinks.find((link) => link.text === 'Accounts');
+    const listDocs = listLinks.find((link) => link.text === 'Docs');
+    check(
+      'route links set hash hrefs and mark the active route',
+      !!listAccounts && listAccounts.href === '#/accounts' && listAccounts.active && listAccounts.current === 'page'
+        && !!listDocs && listDocs.href === '#/' && !listDocs.active && !listDocs.current,
+      JSON.stringify(listLinks),
+    );
+
     const open42 = "Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.includes('Open account 42'))";
     await click(open42);
     const at42 = await waitFor(
@@ -457,12 +476,134 @@ async function main() {
     );
     check('a hash link moves to the parameter page', at42, at42 ? 'Account 42' : 'no move');
 
+    const accountLinks = await routeLinks();
+    const accountNav = accountLinks.find((link) => link.text === 'Accounts');
+    const accountBack = accountLinks.find((link) => link.text === 'All accounts');
+    check(
+      'the active route link follows the route change',
+      !!accountNav && !accountNav.active && !accountNav.current
+        && !!accountBack && accountBack.href === '#/accounts' && !accountBack.active,
+      JSON.stringify(accountLinks),
+    );
+
     await evaluate('history.back()');
     const backAtList = await waitFor(
       "location.hash === '#/accounts' && document.querySelector('#app').innerText.includes('All accounts.')",
       5000,
     );
     check('back returns to the list page', backAtList, backAtList ? 'All accounts.' : 'no return');
+
+    await click("Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.trim() === 'Sort by name')");
+    const sorted = await waitFor(
+      "location.hash === '#/accounts?sort=name' && document.querySelector('#app').innerText.includes('Sort: name')",
+      5000,
+    );
+    const sortLinks = await routeLinks();
+    const sortNav = sortLinks.find((link) => link.text === 'Accounts');
+    check(
+      'a query value reaches the page and keeps the route link active',
+      sorted && !!sortNav && sortNav.active && sortNav.current === 'page',
+      sorted ? 'Sort: name' : 'no query value',
+    );
+
+    await click("Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.includes('Open account 42'))");
+    const at42Sorted = await waitFor(
+      "location.hash === '#/accounts/42?sort=name' && document.querySelector('#app').innerText.includes('Account 42')",
+      5000,
+    );
+    const keptLinks = await routeLinks();
+    const keptNav = keptLinks.find((link) => link.text === 'Accounts');
+    const keptBack = keptLinks.find((link) => link.text === 'All accounts');
+    check(
+      'a route link with KeepQuery keeps the query value and clears the active nav link',
+      at42Sorted && !!keptNav && !keptNav.active && !keptNav.current
+        && !!keptBack && keptBack.href === '#/accounts?sort=name' && !keptBack.active,
+      JSON.stringify(keptLinks),
+    );
+
+    await click("Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.trim() === 'All accounts')");
+    const backSorted = await waitFor(
+      "location.hash === '#/accounts?sort=name' && document.querySelector('#app').innerText.includes('Sort: name')",
+      5000,
+    );
+    const backLinks = await routeLinks();
+    const backNav = backLinks.find((link) => link.text === 'Accounts');
+    check(
+      'the route link back keeps the query value and marks its route active',
+      backSorted && !!backNav && backNav.active && backNav.current === 'page',
+      backSorted ? 'Sort: name' : 'no return with query',
+    );
+
+    await evaluate("location.hash = '#/accounts?sort'");
+    const bareSort = await waitFor(
+      "location.hash === '#/accounts?sort' && document.querySelector('#app').innerText.includes('Sort:') && !document.querySelector('#app').innerText.includes('Sort: name')",
+      5000,
+    );
+    check('a query key with no value gives an empty string', bareSort, bareSort ? 'Sort:' : 'value kept');
+
+    // The demo pages fit in one screen, so a tall spacer lets the window scroll.
+    // A new route moves focus to the page heading and scrolls to the top. A
+    // query change keeps the page, so focus and scroll stay where they are.
+    const scrollTo = (top) => evaluate(`(() => {
+      window.scrollTo({ top: ${top}, behavior: 'instant' });
+      return Math.round(window.scrollY);
+    })()`);
+    const scrollState = () => evaluate(`(() => {
+      const el = document.activeElement;
+      return {
+        scrollY: Math.round(window.scrollY),
+        tag: el ? el.tagName : null,
+        text: el ? el.textContent.trim().slice(0, 40) : '',
+        tabindex: el ? el.getAttribute('tabindex') : null,
+      };
+    })()`);
+
+    await evaluate(`(() => {
+      const spacer = document.createElement('div');
+      spacer.id = 'check-spacer';
+      spacer.style.height = '1600px';
+      document.body.appendChild(spacer);
+    })()`);
+
+    const listScrolled = await scrollTo(1400);
+    await evaluate("location.hash = '#/accounts/42'");
+    const movedToAccount = await waitFor(
+      "location.hash === '#/accounts/42' && document.querySelector('#app').innerText.includes('Account 42')",
+      5000,
+    );
+    const atTop = await waitFor('Math.round(window.scrollY) === 0', 5000);
+    const focused = await scrollState();
+    check(
+      'a new route focuses the page heading and scrolls to the top',
+      listScrolled > 0 && movedToAccount && atTop
+        && focused.scrollY === 0 && focused.tag === 'H2'
+        && focused.text === 'Account 42' && focused.tabindex === '-1',
+      JSON.stringify({ listScrolled, movedToAccount, atTop, focused }),
+    );
+
+    const pageScrolled = await scrollTo(1400);
+    await evaluate(`(() => {
+      const link = Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.trim() === 'All accounts');
+      if (link) link.focus({ preventScroll: true });
+    })()`);
+    const beforeQuery = await scrollState();
+    await evaluate("location.hash = '#/accounts/42?sort=name'");
+    const queryHash = await waitFor(
+      "location.hash === '#/accounts/42?sort=name' && document.querySelector('#app').innerText.includes('Account 42')",
+      5000,
+    );
+    await pause(500);
+    const afterQuery = await scrollState();
+    check(
+      'a query change keeps focus and scroll',
+      pageScrolled > 0 && queryHash
+        && beforeQuery.tag === 'A' && beforeQuery.text === 'All accounts'
+        && afterQuery.scrollY === beforeQuery.scrollY && afterQuery.scrollY > 0
+        && afterQuery.tag === 'A' && afterQuery.text === 'All accounts',
+      JSON.stringify({ pageScrolled, beforeQuery, afterQuery }),
+    );
+
+    await evaluate("document.getElementById('check-spacer')?.remove()");
 
     const docsLink = "Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.trim() === 'Docs')";
     await click(docsLink);

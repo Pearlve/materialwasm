@@ -475,6 +475,33 @@ internal static class DomBackend
 
     internal static void Focus(object element) => Live(element).FocusCount++;
 
+    internal static void FocusHeading()
+    {
+        foreach (var root in Mounted)
+        {
+            if (root.Removed) continue;
+            var heading = Heading(root);
+            if (heading is null) continue;
+            if (!heading.Attributes.ContainsKey("tabindex")) SetAttribute(heading, "tabindex", "-1");
+            heading.FocusCount++;
+            return;
+        }
+    }
+
+    private static TestElement? Heading(TestElement element)
+    {
+        if (element.Removed) return null;
+        if (element.Tag == "h1" || element.Tag == "h2" || element.Tag == "h3"
+            || element.Tag == "h4" || element.Tag == "h5" || element.Tag == "h6") return element;
+        foreach (var child in element.Children)
+        {
+            var heading = Heading(child);
+            if (heading is not null) return heading;
+        }
+
+        return null;
+    }
+
     internal static void ScrollIntoView(object element) { }
 
     internal static int ScrollTopOf(object element) => 0;
@@ -515,7 +542,16 @@ internal static class DomBackend
 
     internal static Subscription BindDialogBackdrop(object dialog, Action onBackdrop) => None();
 
-    internal static void Mount(string selector, object element) { }
+    [ThreadStatic]
+    private static List<TestElement>? _mounted;
+
+    internal static List<TestElement> Mounted => _mounted ??= new List<TestElement>();
+
+    internal static void Mount(string selector, object element)
+    {
+        var live = Live(element);
+        if (!Mounted.Contains(live)) Mounted.Add(live);
+    }
 
     internal static void AppendToBody(object element) { }
 
@@ -528,7 +564,16 @@ internal static class DomBackend
         return new Subscription(() => Rows.Forget(id));
     }
 
-    internal static void ScrollTop() { }
+    [ThreadStatic]
+    private static int _scrollTops;
+
+    internal static int ScrollTops
+    {
+        get => _scrollTops;
+        set => _scrollTops = value;
+    }
+
+    internal static void ScrollTop() => _scrollTops++;
 
     [ThreadStatic]
     private static string? _hash;

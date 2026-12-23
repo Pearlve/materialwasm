@@ -99,7 +99,7 @@ public sealed class RouteEntry
         }
     }
 
-    private static string Decode(string text)
+    internal static string Decode(string text)
     {
         var plus = text.Replace('+', ' ');
         try { return Uri.UnescapeDataString(plus); }
@@ -137,6 +137,7 @@ public sealed class Router : ComponentBase, IDisposable
 {
     private IDisposable? _subscription;
     private RenderFragment? _view;
+    private string? _route;
 
     /// <summary>The generated route table of the app.</summary>
     [Parameter] public IReadOnlyList<RouteEntry> Routes { get; set; } = Array.Empty<RouteEntry>();
@@ -168,6 +169,50 @@ public sealed class Router : ComponentBase, IDisposable
         Dom.SetHash("#" + PathFor(path));
     }
 
+    /// <summary>
+    /// Moves the page to the current path with one query value set, or removed
+    /// when the value is null. The other query values stay as they are.
+    /// </summary>
+    public static void SetQuery(string key, string? value)
+    {
+        if (string.IsNullOrEmpty(key)) return;
+
+        var next = "#" + QueryPath(key, value);
+        if (Dom.CurrentHash() != next) Dom.SetHash(next);
+    }
+
+    /// <summary>
+    /// The current path with one query value set, or removed when the value is
+    /// null. The key matches without regard to case, the key and value are
+    /// URL-encoded, and the other query values stay as they are.
+    /// </summary>
+    public static string QueryPath(string key, string? value)
+    {
+        var path = PathFromHash(Dom.CurrentHash()) ?? "/";
+        if (string.IsNullOrEmpty(key)) return path;
+
+        var start = path.IndexOf('?');
+        var route = start < 0 ? path : path.Substring(0, start);
+        var pairs = new List<string>();
+
+        if (start >= 0)
+        {
+            foreach (var pair in path.Substring(start + 1).Split('&'))
+            {
+                if (pair.Length == 0) continue;
+                var equals = pair.IndexOf('=');
+                var name = RouteEntry.Decode(equals < 0 ? pair : pair.Substring(0, equals));
+                if (string.Equals(name, key, StringComparison.OrdinalIgnoreCase)) continue;
+                pairs.Add(pair);
+            }
+        }
+
+        if (value is not null)
+            pairs.Add(Uri.EscapeDataString(key) + "=" + Uri.EscapeDataString(value));
+
+        return pairs.Count == 0 ? route : route + "?" + string.Join("&", pairs);
+    }
+
     internal static string PathFor(string? path)
     {
         var text = (path ?? string.Empty).Trim();
@@ -190,8 +235,17 @@ public sealed class Router : ComponentBase, IDisposable
     {
         _ = InvokeAsync(() =>
         {
+            var previous = _route;
             Show();
             StateHasChanged();
+
+            // A new route starts at its heading, at the top of the page. A
+            // query change keeps the page, so focus and scroll stay as they are.
+            if (_route is not null && !string.Equals(_route, previous, StringComparison.OrdinalIgnoreCase))
+            {
+                Dom.FocusHeading();
+                Dom.ScrollToTop();
+            }
         });
     }
 
@@ -206,6 +260,9 @@ public sealed class Router : ComponentBase, IDisposable
             if (_view is not null) return;
             path = "/";
         }
+
+        var query = path.IndexOf('?');
+        _route = query < 0 ? path : path.Substring(0, query);
 
         RouteEntry? match = null;
         Dictionary<string, string>? matchValues = null;
@@ -245,9 +302,18 @@ public sealed class Router : ComponentBase, IDisposable
     }
 }
 
+/// <summary>How a route link finds its active state.</summary>
+public enum RouteLinkMatch
+{
+    /// <summary>The current path is the same as the link path.</summary>
+    Exact,
+    /// <summary>The current path is the link path or a page below it.</summary>
+    Prefix,
+}
+
 /// <summary>
 /// A link to a hash route. It sets "#/..." as the href and marks the link as
-/// active while the current route has the same path.
+/// active while the current route matches the link path.
 /// </summary>
 public sealed class RouteLink : ComponentBase, IDisposable
 {
@@ -269,6 +335,18 @@ public sealed class RouteLink : ComponentBase, IDisposable
     /// <summary>The class added while the link is active.</summary>
     [Parameter] public string ActiveClass { get; set; } = "md-route-link--active";
 
+    /// <summary>
+    /// Exact marks the link active on its own path only. Prefix marks it active
+    /// on its path and on every page below it, such as /accounts/42 for /accounts.
+    /// </summary>
+    [Parameter] public RouteLinkMatch Match { get; set; } = RouteLinkMatch.Exact;
+
+    /// <summary>
+    /// True keeps the query values of the current address on the link, when the
+    /// link path has no query of its own.
+    /// </summary>
+    [Parameter] public bool KeepQuery { get; set; }
+
     protected override void OnInitialized()
     {
         _path = Router.PathFromHash(Dom.CurrentHash()) ?? "/";
@@ -279,7 +357,7 @@ public sealed class RouteLink : ComponentBase, IDisposable
     {
         var active = IsActive();
         builder.OpenElement(0, "a");
-        builder.AddAttribute(1, "href", "#" + Router.PathFor(Href));
+        builder.AddAttribute(1, "href", "#" + HrefPath());
         builder.AddAttribute(2, "class", Css(active));
         builder.AddAttribute(3, "aria-current", active ? "page" : null);
         if (ChildContent is not null) builder.AddContent(4, ChildContent);
@@ -287,11 +365,21 @@ public sealed class RouteLink : ComponentBase, IDisposable
         builder.CloseElement();
     }
 
+    private string HrefPath()
+    {
+        var path = Router.PathFor(Href);
+        if (!KeepQuery || path.IndexOf('?') >= 0) return path;
+
+        var current = Router.PathFromHash(Dom.CurrentHash());
+        var start = current?.IndexOf('?') ?? -1;
+        return start < 0 ? path : path + current!.Substring(start);
+    }
+
     private bool IsActive()
     {
         var target = RouteEntry.Segments(Router.PathFor(Href));
         var current = RouteEntry.Segments(_path);
-        if (target.Length != current.Length) return false;
+        if (Match == RouteLinkMatch.Exact ? target.Length != current.Length : target.Length > current.Length) return false;
 
         for (var i = 0; i < target.Length; i++)
         {

@@ -378,6 +378,9 @@ public static class Dom
 
     public static void Focus(object element) => DomBackend.Focus(element);
 
+    /// <summary>Moves focus to the first heading on the page that the reader can see.</summary>
+    public static void FocusHeading() => DomBackend.FocusHeading();
+
     public static void ScrollIntoView(object element) => DomBackend.ScrollIntoView(element);
 
     public static void SetDialog(object dialog, bool open) => DomBackend.SetDialog(dialog, open);

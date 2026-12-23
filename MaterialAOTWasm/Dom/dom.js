@@ -1554,6 +1554,20 @@ mergeInto(LibraryManager.library, {
     if (element) element.focus({ preventScroll: true });
   },
 
+  // Moves focus to the first heading the reader can see, so a new page starts
+  // at its name. A heading has no tab stop, and the page does not scroll, so
+  // the caller can scroll to the top on its own.
+  dom_focusHeading: function () {
+    var list = document.querySelectorAll("h1, h2, h3, h4, h5, h6");
+    for (var i = 0; i < list.length; i++) {
+      var heading = list[i];
+      if (!heading.getClientRects().length) continue;
+      if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+      return;
+    }
+  },
+
   dom_scrollToId: function (idPtr) {
     var target = document.getElementById(UTF8ToString(idPtr));
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });

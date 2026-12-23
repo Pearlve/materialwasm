@@ -5,7 +5,7 @@
 
 <h2 class="md-title-lg">Account @Id</h2>
 <p class="md-text">One account, from the hash path.</p>
-<RouteLink Href="/accounts" Text="All accounts" />
+<RouteLink Href="/accounts" Text="All accounts" KeepQuery />
 
 @code {
     [Parameter] public string Id { get; set; } = string.Empty;
