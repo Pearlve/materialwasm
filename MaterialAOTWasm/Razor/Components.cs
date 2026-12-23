@@ -578,6 +578,9 @@ namespace Microsoft.AspNetCore.Components.Rendering
 
         public int Sequence { get; }
 
+        /// <summary>A key that gives a component a new instance when the key changes.</summary>
+        public string? Key { get; set; }
+
         public Type Type { get; }
 
         /// <summary>Makes the instance, so the renderer needs no reflection for that.</summary>
@@ -628,6 +631,9 @@ namespace Microsoft.AspNetCore.Components.Rendering
         // What is open: an element, or a child component waiting for its parameters.
         private readonly Stack<object> _open = new();
 
+        // The key for the next root component, set before the component opens.
+        private string? _nextKey;
+
         public IReadOnlyList<RenderNode> Root => _root;
 
         public void OpenElement(int sequence, string elementName)
@@ -643,6 +649,12 @@ namespace Microsoft.AspNetCore.Components.Rendering
             where TComponent : ComponentBase, new()
         {
             var component = new ComponentNode(sequence, typeof(TComponent), () => new TComponent(), SetParameter<TComponent>);
+            if (_open.Count == 0 && _nextKey is not null)
+            {
+                component.Key = _nextKey;
+                _nextKey = null;
+            }
+
             Add(component);
             _open.Push(component);
         }
@@ -729,14 +741,22 @@ namespace Microsoft.AspNetCore.Components.Rendering
 
         public void SetKey(object? value)
         {
-            if (_open.Count == 0) return;
-            if (_open.Peek() is ElementNode element) element.Key = Convert.ToString(value, CultureInfo.InvariantCulture);
+            var key = Convert.ToString(value, CultureInfo.InvariantCulture);
+            if (_open.Count == 0)
+            {
+                _nextKey = key;
+                return;
+            }
+
+            if (_open.Peek() is ElementNode element) element.Key = key;
+            else if (_open.Peek() is ComponentNode component) component.Key = key;
         }
 
         private void Add(RenderNode node)
         {
             if (_open.Count == 0)
             {
+                if (node is not ComponentNode) _nextKey = null;
                 _root.Add(node);
                 return;
             }

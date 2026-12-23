@@ -271,6 +271,13 @@ foreach (var route in routes)
     text.AppendLine("            new global::MaterialWasm.RouteEntry(\"" + Escape(route.Template) + "\", " + layout + ", values => builder =>");
     text.AppendLine("            {");
     text.AppendLine("                builder.OpenComponent<global::" + route.TypeName + ">(0);");
+    var keyText = new StringBuilder("\"" + Escape(route.Template) + "\"");
+    for (var i = 0; i < route.Parameters.Count; i++)
+    {
+        var local = "key" + (i + 1);
+        keyText.Append(" + \"|\" + (values.TryGetValue(\"" + Escape(route.Parameters[i].Name) + "\", out var " + local + ") ? " + local + " : string.Empty)");
+    }
+    text.AppendLine("                builder.SetKey(" + keyText + ");");
     var sequence = 1;
     for (var i = 0; i < route.Parameters.Count; i++)
     {

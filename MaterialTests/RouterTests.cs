@@ -61,12 +61,7 @@ public sealed class RouterTests
     [Fact]
     public void AnOptionalSegmentMayBeLeftOut()
     {
-        var route = new RouteEntry("/orders/{id?}", null, values => builder =>
-        {
-            builder.OpenComponent<OptionalOrderPage>(0);
-            if (values.TryGetValue("id", out var id)) builder.AddComponentParameter(1, "Id", id);
-            builder.CloseComponent();
-        });
+        var route = OptionalOrderRoute();
 
         using (var page = new Mounted(new RouterHost { Routes = new[] { route } }, "#/orders"))
         {
@@ -79,6 +74,24 @@ public sealed class RouterTests
 
         using (var trailing = new Mounted(new RouterHost { Routes = new[] { route } }, "#/orders/"))
             Assert.Equal("All orders", TextOf(trailing.Heading()));
+    }
+
+    [Fact]
+    public void OptionalValuesClearWhenTheyGoMissing()
+    {
+        var route = OptionalOrderRoute();
+
+        using var page = new Mounted(new RouterHost { Routes = new[] { route } }, "#/orders/42");
+
+        Assert.Equal("Order 42", TextOf(page.Heading()));
+
+        Dom.SetHash("#/orders/");
+
+        Assert.Equal("All orders", TextOf(page.Heading()));
+
+        Dom.SetHash("#/orders/7");
+
+        Assert.Equal("Order 7", TextOf(page.Heading()));
     }
 
     [Fact]
@@ -449,6 +462,14 @@ public sealed class RouterTests
         builder.OpenComponent<OrderPage>(0);
         builder.AddComponentParameter(1, "Id", values["id"]);
         builder.AddComponentParameter(2, "Sort", values.TryGetValue("sort", out var sort) ? sort : string.Empty);
+        builder.CloseComponent();
+    });
+
+    private static RouteEntry OptionalOrderRoute() => new("/orders/{id?}", null, values => builder =>
+    {
+        builder.OpenComponent<OptionalOrderPage>(0);
+        builder.SetKey("/orders/{id?}|" + (values.TryGetValue("id", out var key) ? key : string.Empty));
+        if (values.TryGetValue("id", out var id)) builder.AddComponentParameter(1, "Id", id);
         builder.CloseComponent();
     });
 

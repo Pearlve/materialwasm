@@ -244,8 +244,10 @@ public sealed class ComponentTree
                 case ComponentNode component:
                 {
                     // Only a control needs its place in the tree, so a plain node
-                    // of the page costs no string.
+                    // of the page costs no string. A key makes a new control when
+                    // the key changes, and the controls under it share that key.
                     var here = path + "/" + i;
+                    if (component.Key is not null) here += "#" + component.Key;
                     Flatten(Rendered(component, here), into, here);
                     break;
                 }
