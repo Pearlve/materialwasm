@@ -218,8 +218,16 @@ public sealed class MaterialRazorEncodeTargetPath : Task
     <Exec Command="dotnet build &quot;$(MaterialRazorWorkDir)\pass\RazorPass.csproj&quot; -c Release --nologo -v:q -p:MaterialRazorWork=&quot;$(MaterialRazorWorkDir)&quot; -p:MaterialRazorOutput=&quot;$(MaterialRazorOutDir)&quot; -p:MaterialRazorRootNamespace=&quot;$(_MaterialRazorRootNamespace)&quot;" />
 
     <!-- The route and layout tables, from the compiled pass. The tool runs on
-         the desktop, and its output uses direct factories for the browser. -->
-    <Exec Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\tables\RazorTables.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\bin\Release\net10.0\MaterialRazorPass.dll&quot; &quot;$(MaterialRazorOutDir)\MaterialRouting.g.cs&quot; &quot;$(_MaterialRazorRootNamespace)&quot;" />
+         the desktop, and its output uses direct factories for the browser. A
+         project on the PageRenderer model also gets the typed parameter
+         setters. -->
+    <PropertyGroup>
+      <_MaterialRazorModel Condition="'$(MaterialRazorModel)' != ''">$(MaterialRazorModel)</_MaterialRazorModel>
+      <_MaterialRazorModel Condition="'$(_MaterialRazorModel)' == '' and '@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm.Base'))' == 'true'">own</_MaterialRazorModel>
+      <_MaterialRazorSetters Condition="'$(_MaterialRazorModel)' == 'own'">own</_MaterialRazorSetters>
+      <_MaterialRazorSetters Condition="'$(_MaterialRazorSetters)' == ''">none</_MaterialRazorSetters>
+    </PropertyGroup>
+    <Exec Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\tables\RazorTables.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\bin\Release\net10.0\MaterialRazorPass.dll&quot; &quot;$(MaterialRazorOutDir)\MaterialRouting.g.cs&quot; &quot;$(_MaterialRazorRootNamespace)&quot; $(_MaterialRazorSetters)" />
 
     <Touch Files="$(MaterialRazorStamp)" AlwaysCreate="true" />
   </Target>

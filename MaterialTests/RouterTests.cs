@@ -31,6 +31,168 @@ public sealed class RouterTests
     }
 
     [Fact]
+    public void AnIntConstraintMatchesWholeNumbers()
+    {
+        object? seen = null;
+        var routes = new[]
+        {
+            new RouteEntry("/tickets/{id:int}", null, values => builder =>
+            {
+                seen = values["id"];
+                builder.OpenComponent<TicketPage>(0);
+                builder.AddComponentParameter(1, "Id", values["id"]);
+                builder.CloseComponent();
+            }),
+            HomeRoute(),
+        };
+
+        using var page = new Mounted(new RouterHost { Routes = routes }, "#/tickets/42");
+
+        Assert.Equal("Ticket 42", TextOf(page.Heading()));
+        Assert.IsType<int>(seen);
+
+        using (var bad = new Mounted(new RouterHost { Routes = routes }, "#/tickets/none"))
+            Assert.Equal("No page matches this address.", TextOf(bad.Find("p")));
+
+        using (var big = new Mounted(new RouterHost { Routes = routes }, "#/tickets/2147483648"))
+            Assert.Equal("No page matches this address.", TextOf(big.Find("p")));
+    }
+
+    [Fact]
+    public void AnOptionalSegmentMayBeLeftOut()
+    {
+        var route = new RouteEntry("/orders/{id?}", null, values => builder =>
+        {
+            builder.OpenComponent<OptionalOrderPage>(0);
+            if (values.TryGetValue("id", out var id)) builder.AddComponentParameter(1, "Id", id);
+            builder.CloseComponent();
+        });
+
+        using (var page = new Mounted(new RouterHost { Routes = new[] { route } }, "#/orders"))
+        {
+            Assert.Equal("All orders", TextOf(page.Heading()));
+
+            Dom.SetHash("#/orders/42");
+
+            Assert.Equal("Order 42", TextOf(page.Heading()));
+        }
+
+        using (var trailing = new Mounted(new RouterHost { Routes = new[] { route } }, "#/orders/"))
+            Assert.Equal("All orders", TextOf(trailing.Heading()));
+    }
+
+    [Fact]
+    public void ACatchAllSegmentTakesTheRestOfThePath()
+    {
+        var route = new RouteEntry("/files/{*path}", null, values => builder =>
+        {
+            builder.OpenComponent<FilePage>(0);
+            builder.AddComponentParameter(1, "Path", values["path"]);
+            builder.CloseComponent();
+        });
+
+        using var page = new Mounted(new RouterHost { Routes = new[] { route } }, "#/files/docs/readme.md");
+
+        Assert.Equal("File docs/readme.md", TextOf(page.Heading()));
+
+        Dom.SetHash("#/files/a/b/c.txt");
+
+        Assert.Equal("File a/b/c.txt", TextOf(page.Heading()));
+
+        Dom.SetHash("#/files");
+
+        Assert.Equal("File ", TextOf(page.Heading()));
+
+        using (var other = new Mounted(new RouterHost { Routes = new[] { route } }, "#/other/docs/readme.md"))
+            Assert.Equal("No page matches this address.", TextOf(other.Find("p")));
+    }
+
+    [Fact]
+    public void AGuardStopsAPageBeforeItRenders()
+    {
+        SecretPage.Made = 0;
+        var allowed = false;
+        var routes = new[] { HomeRoute(), SecretRoute() };
+        var guards = new NavigationGuard[]
+        {
+            (path, _) => path == "/secret" && !allowed ? NavigationResult.Stop : NavigationResult.Allow,
+        };
+
+        using var page = new Mounted(new RouterHost
+        {
+            Routes = routes,
+            Guards = guards,
+            Stopped = builder =>
+            {
+                builder.OpenElement(0, "p");
+                builder.AddContent(1, "Sign in first");
+                builder.CloseElement();
+            },
+        }, "#/secret");
+
+        Assert.Equal("Sign in first", TextOf(page.Find("p")));
+        Assert.Equal(0, SecretPage.Made);
+        Assert.Equal("#/secret", Dom.CurrentHash());
+
+        allowed = true;
+        Dom.SetHash("#/secret");
+
+        Assert.Equal(1, SecretPage.Made);
+    }
+
+    [Fact]
+    public void AGuardCanRedirectASignInGate()
+    {
+        AccountPage.Made = 0;
+        var allowed = false;
+        var routes = new[] { HomeRoute(), AccountRoute(), SignInRoute() };
+        var guards = new NavigationGuard[]
+        {
+            (path, _) => path == "/account" && !allowed
+                ? NavigationResult.Redirect("/sign-in")
+                : NavigationResult.Allow,
+        };
+
+        using (var page = new Mounted(new RouterHost { Routes = routes, Guards = guards }, "#/account"))
+        {
+            Assert.Equal("Sign in", TextOf(page.Heading()));
+            Assert.Equal("#/sign-in", Dom.CurrentHash());
+            Assert.Equal(0, AccountPage.Made);
+        }
+
+        allowed = true;
+
+        using (var page = new Mounted(new RouterHost { Routes = routes, Guards = guards }, "#/account"))
+        {
+            Assert.Equal("Account", TextOf(page.Heading()));
+            Assert.Equal(1, AccountPage.Made);
+        }
+    }
+
+    [Fact]
+    public void ARedirectSendsAnOldPathToANewOne()
+    {
+        var routes = new[] { HomeRoute(), OrderRoute() };
+        var redirects = new Dictionary<string, string> { ["/old-orders"] = "/orders/42" };
+
+        using var page = new Mounted(new RouterHost { Routes = routes, Redirects = redirects }, "#/old-orders");
+
+        Assert.Equal("#/orders/42", Dom.CurrentHash());
+        Assert.Equal("Order 42", TextOf(page.Heading()));
+    }
+
+    [Fact]
+    public void ARedirectLoopStopsBeforeItHangs()
+    {
+        var routes = new[] { HomeRoute() };
+        var redirects = new Dictionary<string, string> { ["/a"] = "/b", ["/b"] = "/a" };
+
+        using var page = new Mounted(new RouterHost { Routes = routes, Redirects = redirects }, "#/a");
+
+        Assert.Equal("No page matches this address.", TextOf(page.Find("p")));
+    }
+
+    [Fact]
     public void ALiteralRouteWinsOverAParameterRoute()
     {
         var routes = new[]
@@ -296,6 +458,24 @@ public sealed class RouterTests
         builder.CloseComponent();
     });
 
+    private static RouteEntry SecretRoute() => new("/secret", null, _ => builder =>
+    {
+        builder.OpenComponent<SecretPage>(0);
+        builder.CloseComponent();
+    });
+
+    private static RouteEntry AccountRoute() => new("/account", null, _ => builder =>
+    {
+        builder.OpenComponent<AccountPage>(0);
+        builder.CloseComponent();
+    });
+
+    private static RouteEntry SignInRoute() => new("/sign-in", null, _ => builder =>
+    {
+        builder.OpenComponent<SignInPage>(0);
+        builder.CloseComponent();
+    });
+
     private static string TextOf(FakeElement element)
     {
         var text = new StringBuilder();
@@ -364,12 +544,21 @@ public sealed class RouterTests
 
         public RenderFragment? NotFound { get; set; }
 
+        public RenderFragment? Stopped { get; set; }
+
+        public IReadOnlyDictionary<string, string>? Redirects { get; set; }
+
+        public IReadOnlyList<NavigationGuard>? Guards { get; set; }
+
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenComponent<Router>(0);
             builder.AddComponentParameter(1, "Routes", Routes);
             if (Layouts is not null) builder.AddComponentParameter(2, "Layouts", Layouts);
             if (NotFound is not null) builder.AddComponentParameter(3, "NotFound", NotFound);
+            if (Stopped is not null) builder.AddComponentParameter(4, "Stopped", Stopped);
+            if (Redirects is not null) builder.AddComponentParameter(5, "Redirects", Redirects);
+            if (Guards is not null) builder.AddComponentParameter(6, "Guards", Guards);
             builder.CloseComponent();
         }
     }
@@ -431,6 +620,15 @@ public sealed class RouterTests
     /// <summary>A layout that shows its chrome around its body.</summary>
     private sealed class TestLayout : LayoutComponentBase
     {
+        static TestLayout()
+        {
+            Typed.Setter<TestLayout>((layout, name, value) =>
+            {
+                if (name == "Body") { layout.Body = (RenderFragment?)value; return; }
+                ComponentParameters.Missing(layout, name);
+            });
+        }
+
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenElement(0, "header");
@@ -466,6 +664,16 @@ public sealed class RouterTests
 
     private sealed class OrderPage : ComponentBase
     {
+        static OrderPage()
+        {
+            Typed.Setter<OrderPage>((page, name, value) =>
+            {
+                if (name == "Id") { page.Id = (string)value!; return; }
+                if (name == "Sort") { page.Sort = (string)value!; return; }
+                ComponentParameters.Missing(page, name);
+            });
+        }
+
         [Parameter]
         public string Id { get; set; } = string.Empty;
 
@@ -478,6 +686,111 @@ public sealed class RouterTests
 
             builder.OpenElement(0, "h1");
             builder.AddContent(1, text);
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class TicketPage : ComponentBase
+    {
+        static TicketPage()
+        {
+            Typed.Setter<TicketPage>((page, name, value) =>
+            {
+                if (name == "Id") { page.Id = (int)value!; return; }
+                ComponentParameters.Missing(page, name);
+            });
+        }
+
+        [Parameter]
+        public int Id { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "h1");
+            builder.AddContent(1, "Ticket " + Id);
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class OptionalOrderPage : ComponentBase
+    {
+        static OptionalOrderPage()
+        {
+            Typed.Setter<OptionalOrderPage>((page, name, value) =>
+            {
+                if (name == "Id") { page.Id = (string)value!; return; }
+                ComponentParameters.Missing(page, name);
+            });
+        }
+
+        [Parameter]
+        public string Id { get; set; } = string.Empty;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            var text = Id.Length == 0 ? "All orders" : "Order " + Id;
+            builder.OpenElement(0, "h1");
+            builder.AddContent(1, text);
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class FilePage : ComponentBase
+    {
+        static FilePage()
+        {
+            Typed.Setter<FilePage>((page, name, value) =>
+            {
+                if (name == "Path") { page.Path = (string)value!; return; }
+                ComponentParameters.Missing(page, name);
+            });
+        }
+
+        [Parameter]
+        public string Path { get; set; } = string.Empty;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "h1");
+            builder.AddContent(1, "File " + Path);
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class SecretPage : ComponentBase
+    {
+        public static int Made;
+
+        protected override void OnInitialized() => Made++;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "h1");
+            builder.AddContent(1, "Secret");
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class AccountPage : ComponentBase
+    {
+        public static int Made;
+
+        protected override void OnInitialized() => Made++;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "h1");
+            builder.AddContent(1, "Account");
+            builder.CloseElement();
+        }
+    }
+
+    private sealed class SignInPage : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "h1");
+            builder.AddContent(1, "Sign in");
             builder.CloseElement();
         }
     }

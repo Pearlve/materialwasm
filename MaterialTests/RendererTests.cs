@@ -506,6 +506,15 @@ public sealed class RendererTests
 
     private sealed class Wrapper : ComponentBase
     {
+        static Wrapper()
+        {
+            Typed.Setter<Wrapper>((wrapper, name, value) =>
+            {
+                if (name == "Child") { wrapper.Child = (RenderFragment?)value; return; }
+                ComponentParameters.Missing(wrapper, name);
+            });
+        }
+
         public static int Made { get; set; }
 
         [Parameter]
@@ -602,6 +611,15 @@ public sealed class RendererTests
     /// <summary>A control that notes the order of its two steps.</summary>
     private sealed class Ordered : ComponentBase
     {
+        static Ordered()
+        {
+            Typed.Setter<Ordered>((ordered, name, value) =>
+            {
+                if (name == "Text") { ordered.Text = (string)value!; return; }
+                ComponentParameters.Missing(ordered, name);
+            });
+        }
+
         public static readonly List<string> Steps = new();
 
         [Parameter]
@@ -657,6 +675,15 @@ public sealed class RendererTests
     /// <summary>A control that takes an icon as markup, as the copied ones do.</summary>
     private sealed class Icon : ComponentBase
     {
+        static Icon()
+        {
+            Typed.Setter<Icon>((icon, name, value) =>
+            {
+                if (name == "Markup") { icon.Markup = (MarkupString?)value; return; }
+                ComponentParameters.Missing(icon, name);
+            });
+        }
+
         [Parameter]
         public MarkupString? Markup { get; set; }
 
@@ -683,6 +710,15 @@ public sealed class RendererTests
     /// <summary>A control with one parameter, and a count of the paints it did.</summary>
     private sealed class Label : ComponentBase
     {
+        static Label()
+        {
+            Typed.Setter<Label>((label, name, value) =>
+            {
+                if (name == "Text") { label.Text = (string)value!; return; }
+                ComponentParameters.Missing(label, name);
+            });
+        }
+
         public static int Made;
 
         public static Label? Last;
@@ -723,6 +759,15 @@ public sealed class RendererTests
     /// <summary>A control that takes any other name as an attribute, as the copied ones do.</summary>
     private sealed class Tagged : ComponentBase
     {
+        static Tagged()
+        {
+            Typed.Setter<Tagged>((tagged, name, value) =>
+            {
+                if (name == "Text") { tagged.Text = (string)value!; return; }
+                ComponentParameters.Capture(tagged, tagged.Attributes, name, value, static (c, v) => c.Attributes = v);
+            });
+        }
+
         [Parameter]
         public string Text { get; set; } = string.Empty;
 

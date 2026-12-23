@@ -3,9 +3,7 @@
 // and one event handler. The builder now makes a tree, not a text log.
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Microsoft.AspNetCore.Components
@@ -468,6 +466,53 @@ namespace Microsoft.AspNetCore.Components
         }
     }
 
+    /// <summary>Sets one parameter of a component through the typed code the build generated.</summary>
+    public delegate void ComponentSetter(ComponentBase instance, string name, object? value);
+
+    /// <summary>
+    /// The typed setter a component registers in its static constructor. A component
+    /// without a generated setter leaves it null, and a parameter it does not take
+    /// fails with the same message as before.
+    /// </summary>
+    public static class ComponentSetter<T> where T : ComponentBase
+    {
+        public static ComponentSetter? Set;
+    }
+
+    /// <summary>Shared helpers for the generated parameter setters.</summary>
+    public static class ComponentParameters
+    {
+        /// <summary>Stops the build of a page with the control and the name it does not take.</summary>
+        public static void Missing(ComponentBase instance, string name) =>
+            throw new InvalidOperationException(
+                "The component " + instance.GetType().Name + " has no parameter named \"" + name + "\".");
+
+        /// <summary>
+        /// Adds a name the control does not know to its Attributes dictionary, as the
+        /// copied controls do with [Parameter(CaptureUnmatchedValues = true)].
+        /// </summary>
+        public static void Capture<TComponent, TValue>(
+            TComponent component, TValue? current, string name, object? value, Action<TComponent, TValue?> set)
+            where TComponent : ComponentBase
+            where TValue : class, IReadOnlyDictionary<string, object>
+        {
+            if (current is Dictionary<string, object> live)
+            {
+                live[name] = value!;
+                return;
+            }
+
+            var attributes = new Dictionary<string, object>(StringComparer.Ordinal);
+            if (current is not null)
+            {
+                foreach (var pair in current) attributes[pair.Key] = pair.Value;
+            }
+
+            attributes[name] = value!;
+            set(component, (TValue)(object)attributes);
+        }
+    }
+
     /// <summary>A layout component: it wraps the page it shows as Body.</summary>
     public abstract class LayoutComponentBase : ComponentBase
     {
@@ -522,12 +567,12 @@ namespace Microsoft.AspNetCore.Components.Rendering
     /// <summary>A child component the markup names, with the parameters it was given.</summary>
     public sealed class ComponentNode : RenderNode
     {
-        public ComponentNode(int sequence, Type type, Func<ComponentBase> create, Func<PropertyInfo[]> properties)
+        public ComponentNode(int sequence, Type type, Func<ComponentBase> create, ComponentSetter setParameter)
         {
             Sequence = sequence;
             Type = type;
             Create = create;
-            Properties = properties;
+            SetParameter = setParameter;
             Parameters = new List<KeyValuePair<string, object?>>();
         }
 
@@ -538,11 +583,8 @@ namespace Microsoft.AspNetCore.Components.Rendering
         /// <summary>Makes the instance, so the renderer needs no reflection for that.</summary>
         public Func<ComponentBase> Create { get; }
 
-        /// <summary>
-        /// The properties the control takes parameters in. The type is named where
-        /// the compiler can see it, so an ahead-of-time build keeps its setters.
-        /// </summary>
-        public Func<PropertyInfo[]> Properties { get; }
+        /// <summary>The typed setter the build generated for this component.</summary>
+        public ComponentSetter SetParameter { get; }
 
         public List<KeyValuePair<string, object?>> Parameters { get; }
 
@@ -597,16 +639,26 @@ namespace Microsoft.AspNetCore.Components.Rendering
 
         public void CloseElement() => _open.Pop();
 
-        public void OpenComponent<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TComponent>(int sequence)
+        public void OpenComponent<TComponent>(int sequence)
             where TComponent : ComponentBase, new()
         {
-            var component = new ComponentNode(sequence, typeof(TComponent), () => new TComponent(), PropertiesOf<TComponent>);
+            var component = new ComponentNode(sequence, typeof(TComponent), () => new TComponent(), SetParameter<TComponent>);
             Add(component);
             _open.Push(component);
         }
 
-        private static PropertyInfo[] PropertiesOf<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TComponent>()
-            where TComponent : ComponentBase => typeof(TComponent).GetProperties();
+        private static void SetParameter<TComponent>(ComponentBase instance, string name, object? value)
+            where TComponent : ComponentBase
+        {
+            var set = ComponentSetter<TComponent>.Set;
+            if (set is null)
+            {
+                ComponentParameters.Missing(instance, name);
+                return;
+            }
+
+            set(instance, name, value);
+        }
 
         public void CloseComponent() => _open.Pop();
 

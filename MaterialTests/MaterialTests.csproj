@@ -7,6 +7,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- The test project compiles the PageRenderer model as source, so the
+         tables generator writes its typed parameter setters too. -->
+    <MaterialRazorModel>own</MaterialRazorModel>
   </PropertyGroup>
 
   <!-- The razor pass, so a test covers the .razor view of the package itself and
@@ -60,6 +63,7 @@
     <Compile Include="..\MaterialAOTWasm\Razor\MarkupParser.cs" Link="Razor\MarkupParser.cs" />
     <Compile Include="..\MaterialAOTWasm\Razor\PageRenderer.cs" Link="Razor\PageRenderer.cs" />
     <Compile Include="..\MaterialAOTWasm\Razor\Router.cs" Link="Razor\Router.cs" />
+    <Compile Include="..\MaterialAOTWasm\Razor\RouterSetters.cs" Link="Razor\RouterSetters.cs" />
   </ItemGroup>
 
   <ItemGroup>

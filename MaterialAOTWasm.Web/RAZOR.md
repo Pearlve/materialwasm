@@ -87,19 +87,28 @@ the main area until the person signs in:
 A page names its route with `@page` and its layout with `@layout`. The build
 reads both attributes from the compiled page, and writes `MaterialRouteTable`
 and `MaterialLayoutTable` into the root namespace. `Router` (in `MaterialWasm`)
-matches the hash path, wraps the page in its layout, and shows the page. Route values are text, and a page takes them as
-`[Parameter]` properties of the same name:
+matches the hash path, wraps the page in its layout, and shows the page. A page
+takes each route value as a `[Parameter]` property of the same name:
 
 ```razor
-@page "/orders/{id}"
+@page "/orders/{id:int}"
 @layout MainLayout
 
 <p class="md-text">Order @Id</p>
 
 @code {
-    [Parameter] public string Id { get; set; } = string.Empty;
+    [Parameter] public int Id { get; set; }
 }
 ```
+
+A route value is a string unless the segment has a constraint. A constraint such
+as `{id:int}` matches one value of that type and gives the page a value of that
+type. The constraints are `int`, `long`, `bool`, `double`, `decimal` and `guid`.
+An optional segment such as `/orders/{id?}` or `/orders/{id:int?}` may be left
+out, and then the page keeps the default of its property. A catch-all segment
+such as `/files/{*path}` must be last. It matches the rest of the path, with `/`
+between the parts, and it matches an empty path too. The `[Parameter]` property
+of a catch-all is a string.
 
 A layout is a component with `@inherits LayoutComponentBase`. Put `PageGate`
 around `@Body` in `MainLayout`, so every page with that layout shares one gate
@@ -126,11 +135,38 @@ An app mounts a host component with the two tables:
 <Router Routes="MaterialRouteTable.All" Layouts="MaterialLayoutTable.Wrap" />
 ```
 
-The build checks that each route value has a `[Parameter]` string property with
-that name on the page itself. A missing property, a property without
-`[Parameter]`, or a property that is not a string stops the build with an error.
-A `@layout` type that is not compiled in the app's own Razor files also stops
-the build with an error.
+A router can stop a page before it renders, or send an old path to a new path.
+`Redirects` maps an old path to a new path. `Guards` holds delegates that run
+before the page renders, after the redirect table. A guard gets the path and the
+route and query values, and returns `NavigationResult.Allow`,
+`NavigationResult.Stop`, or `NavigationResult.Redirect("/sign-in")`. A guard or a
+redirect changes the hash to the new path. A stopped page does not render; the
+router shows `Stopped`, or `NotFound`, or the short message when both are null:
+
+```csharp
+IReadOnlyDictionary<string, string> redirects = new Dictionary<string, string>
+{
+    ["/old-orders"] = "/orders",
+};
+
+NavigationGuard[] guards = new NavigationGuard[]
+{
+    (path, values) => path == "/orders" && !signedIn
+        ? NavigationResult.Redirect("/sign-in")
+        : NavigationResult.Allow,
+};
+```
+
+```razor
+<Router Routes="MaterialRouteTable.All" Layouts="MaterialLayoutTable.Wrap"
+        Guards="guards" Redirects="redirects" Stopped="@Stopped" />
+```
+
+The build checks that each route value has a `[Parameter]` property with that
+name on the page itself, of type string or of the type of its constraint. A
+missing property, a property without `[Parameter]`, or a property of another type
+stops the build with an error. A `@layout` type that is not compiled in the app's
+own Razor files also stops the build with an error.
 
 On a hash change that picks another route, the router moves focus to the first
 heading on the new page and scrolls to the top. A query change keeps the page, so

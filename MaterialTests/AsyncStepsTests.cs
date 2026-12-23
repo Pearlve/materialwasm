@@ -182,6 +182,15 @@ public sealed class AsyncStepsTests
     /// <summary>A control that notes every step it takes.</summary>
     private sealed class Steps : ComponentBase, IAsyncDisposable
     {
+        static Steps()
+        {
+            Typed.Setter<Steps>((steps, name, value) =>
+            {
+                if (name == "Text") { steps.Text = (string)value!; return; }
+                ComponentParameters.Missing(steps, name);
+            });
+        }
+
         public static readonly List<string> Seen = new();
 
         public static TaskCompletionSource Later = new();

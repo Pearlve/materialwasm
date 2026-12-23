@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -30,10 +29,6 @@ public sealed class ComponentTree
     // The async work that has not ended yet: a step or a clean-up. The tree keeps
     // each task, so one that ends later is checked, and its failure is reported.
     private readonly List<Pending> _pending = new();
-
-    // The parameters of each type, found once. The lookup walks the list because
-    // an ahead-of-time build has no name index for GetProperty(name).
-    private static readonly Dictionary<Type, Parameters> Writable = new();
 
     // The nodes of each block of markup, read once. The markup of a page does not
     // change between paints, so a paint reads no markup again. A control that
@@ -304,8 +299,7 @@ public sealed class ComponentTree
 
         var instance = child.Instance;
 
-        var properties = Properties(node);
-        foreach (var parameter in node.Parameters) Set(instance, properties, parameter.Key, parameter.Value);
+        foreach (var parameter in node.Parameters) node.SetParameter(instance, parameter.Key, parameter.Value);
 
         // A control sets up once, here: a listener for the session, a timer, a
         // call to the API. The step runs one time for each instance.
@@ -341,89 +335,6 @@ public sealed class ComponentTree
 
         /// <summary>The nodes of the last paint, so a paint it refuses still shows them.</summary>
         public IReadOnlyList<RenderNode>? Nodes { get; set; }
-    }
-
-    /// <summary>The parameters of a component's type, found once.</summary>
-    private static Parameters Properties(ComponentNode node)
-    {
-        if (Writable.TryGetValue(node.Type, out var found)) return found;
-
-        found = new Parameters();
-        foreach (var item in node.Properties())
-        {
-            if (!item.CanWrite) continue;
-
-            // The property that takes every name the control does not know, as
-            // [Parameter(CaptureUnmatchedValues = true)] marks it.
-            var attribute = item.GetCustomAttribute<ParameterAttribute>();
-            if (attribute is not null && attribute.CaptureUnmatchedValues)
-            {
-                found.Capture = item;
-                continue;
-            }
-
-            found.Named[item.Name] = item;
-        }
-
-        Writable[node.Type] = found;
-        return found;
-    }
-
-    /// <summary>
-    /// Writes one parameter into the property the control marks for it. A name
-    /// that no property takes goes to the property that captures the rest, as an
-    /// attribute on the control. A control with no such property stops the build,
-    /// because the value would otherwise vanish.
-    /// </summary>
-    private static void Set(ComponentBase instance, Parameters parameters, string name, object? value)
-    {
-        if (parameters.Named.TryGetValue(name, out var property))
-        {
-            if (value is null && property.PropertyType.IsValueType) return;
-            property.SetValue(instance, value);
-            return;
-        }
-
-        if (parameters.Capture is null)
-        {
-            throw new InvalidOperationException(
-                "The component " + instance.GetType().Name + " has no parameter named \"" + name + "\".");
-        }
-
-        Capture(instance, parameters.Capture, name, value);
-    }
-
-    /// <summary>Adds one name to the attributes the control captures, and keeps the rest.</summary>
-    private static void Capture(ComponentBase instance, PropertyInfo property, string name, object? value)
-    {
-        // A control keeps its captured attributes in one dictionary it already
-        // holds, so a paint that only sets a value writes into it instead of
-        // making a new dictionary and copying every pair into it. The control
-        // reads the dictionary itself, so writing into it is the same as giving
-        // it a new one with the same contents.
-        if (property.GetValue(instance) is Dictionary<string, object> current)
-        {
-            current[name] = value!;
-            return;
-        }
-
-        var attributes = new Dictionary<string, object>(StringComparer.Ordinal);
-
-        if (property.GetValue(instance) is IReadOnlyDictionary<string, object> existing)
-        {
-            foreach (var pair in existing) attributes[pair.Key] = pair.Value;
-        }
-
-        attributes[name] = value!;
-        property.SetValue(instance, attributes);
-    }
-
-    /// <summary>What a component's type takes: the named parameters and the one that captures the rest.</summary>
-    private sealed class Parameters
-    {
-        public Dictionary<string, PropertyInfo> Named { get; } = new(StringComparer.Ordinal);
-
-        public PropertyInfo? Capture { get; set; }
     }
 
     private static bool Blank(string text)

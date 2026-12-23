@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 
@@ -12,15 +13,19 @@ namespace MaterialWasm;
 /// </summary>
 public sealed class RouteEntry
 {
-    public RouteEntry(string template, string? layout, Func<IReadOnlyDictionary<string, string>, RenderFragment> render)
+    private readonly RoutePart[] _parts;
+    private readonly bool _valid;
+
+    public RouteEntry(string template, string? layout, Func<IReadOnlyDictionary<string, object>, RenderFragment> render)
     {
         Template = NormalizeTemplate(template);
         Layout = layout;
         Render = render ?? throw new ArgumentNullException(nameof(render));
-        Specificity = CountLiteral(Template);
+        _valid = TryParse(Template, out _parts);
+        Specificity = CountLiteral(_parts);
     }
 
-    /// <summary>The route template, such as "/orders/{id}".</summary>
+    /// <summary>The route template, such as "/orders/{id:int}" or "/files/{*path}".</summary>
     public string Template { get; }
 
     /// <summary>The number of literal segments, so a literal route wins over a parameter route.</summary>
@@ -30,42 +35,182 @@ public sealed class RouteEntry
     public string? Layout { get; }
 
     /// <summary>Makes the page fragment from the route values.</summary>
-    public Func<IReadOnlyDictionary<string, string>, RenderFragment> Render { get; }
+    public Func<IReadOnlyDictionary<string, object>, RenderFragment> Render { get; }
 
     /// <summary>True when the path fits this template, with the values it holds.</summary>
-    public bool TryMatch(string path, out Dictionary<string, string> values)
+    public bool TryMatch(string path, out Dictionary<string, object> values)
     {
-        var template = Segments(Template);
+        values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        if (!_valid) return false;
+
         var actual = Segments(path);
-        values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        if (template.Length != actual.Length) return false;
-
-        for (var i = 0; i < template.Length; i++)
+        var catchAll = -1;
+        for (var i = 0; i < _parts.Length; i++)
         {
-            var part = template[i];
+            if (!_parts[i].CatchAll) continue;
+            if (i != _parts.Length - 1) return false;
+            catchAll = i;
+        }
 
-            if (part.Length > 1 && part[0] == '{' && part[^1] == '}')
+        if (catchAll >= 0)
+        {
+            if (actual.Length < catchAll) return false;
+
+            for (var i = 0; i < catchAll; i++)
             {
-                var name = part.Substring(1, part.Length - 2).Trim();
-                if (name.Length == 0 || name.IndexOf(':') >= 0 || name.IndexOf('?') >= 0 || name.IndexOf('*') >= 0) return false;
-                values[name] = actual[i];
-                continue;
+                if (!Match(_parts[i], actual[i], values)) return false;
             }
 
-            if (!string.Equals(part, actual[i], StringComparison.OrdinalIgnoreCase)) return false;
+            values[_parts[catchAll].Name!] = catchAll == actual.Length
+                ? string.Empty
+                : string.Join("/", actual, catchAll, actual.Length - catchAll);
+            return true;
+        }
+
+        var required = _parts.Length;
+        while (required > 0 && _parts[required - 1].Optional) required--;
+        if (actual.Length < required || actual.Length > _parts.Length) return false;
+
+        for (var i = 0; i < actual.Length; i++)
+        {
+            if (!Match(_parts[i], actual[i], values)) return false;
         }
 
         return true;
     }
 
-    private static int CountLiteral(string template)
+    private static bool Match(RoutePart part, string text, Dictionary<string, object> values)
+    {
+        if (part.Name is null)
+            return string.Equals(part.Literal, text, StringComparison.OrdinalIgnoreCase);
+
+        if (!TryValue(part.Constraint, text, out var value)) return false;
+        values[part.Name] = value!;
+        return true;
+    }
+
+    private static bool TryValue(string constraint, string text, out object? value)
+    {
+        value = text;
+        switch (constraint)
+        {
+            case "":
+                return true;
+            case "int":
+                if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) return false;
+                value = number;
+                return true;
+            case "long":
+                if (!long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var big)) return false;
+                value = big;
+                return true;
+            case "bool":
+                if (!bool.TryParse(text, out var flag)) return false;
+                value = flag;
+                return true;
+            case "double":
+                if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var real)) return false;
+                value = real;
+                return true;
+            case "decimal":
+                if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var money)) return false;
+                value = money;
+                return true;
+            case "guid":
+                if (!Guid.TryParse(text, out var id)) return false;
+                value = id;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool IsConstraint(string constraint) =>
+        constraint.Length == 0 || constraint == "int" || constraint == "long" || constraint == "bool" ||
+        constraint == "double" || constraint == "decimal" || constraint == "guid";
+
+    private static string[] TemplateSegments(string template)
+    {
+        var text = template;
+        if (text.StartsWith("/", StringComparison.Ordinal)) text = text.Substring(1);
+        if (text.EndsWith("/", StringComparison.Ordinal)) text = text.Substring(0, text.Length - 1);
+        return text.Length == 0 ? Array.Empty<string>() : text.Split('/');
+    }
+
+    private static bool TryParse(string template, out RoutePart[] parts)
+    {
+        var segments = TemplateSegments(template);
+        var list = new List<RoutePart>(segments.Length);
+        var optionalSeen = false;
+
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var segment = segments[i];
+            if (segment.Length == 0) return Invalid(out parts);
+
+            if (segment[0] != '{' && segment[^1] != '}')
+            {
+                if (segment.IndexOf('{') >= 0 || segment.IndexOf('}') >= 0) return Invalid(out parts);
+                if (optionalSeen) return Invalid(out parts);
+                list.Add(new RoutePart(segment, null, string.Empty, false, false));
+                continue;
+            }
+
+            if (segment[0] != '{' || segment[^1] != '}' || segment.Length < 3) return Invalid(out parts);
+
+            var body = segment.Substring(1, segment.Length - 2).Trim();
+            if (body.Length == 0 || body.IndexOf('{') >= 0 || body.IndexOf('}') >= 0) return Invalid(out parts);
+
+            var catchAll = body[0] == '*';
+            if (catchAll) body = body.Substring(1).Trim();
+
+            var optional = body.EndsWith("?", StringComparison.Ordinal);
+            if (optional) body = body.Substring(0, body.Length - 1).Trim();
+            if (catchAll && optional) return Invalid(out parts);
+
+            var colon = body.IndexOf(':');
+            var name = colon < 0 ? body : body.Substring(0, colon).Trim();
+            var constraint = colon < 0 ? string.Empty : body.Substring(colon + 1).Trim();
+            if (constraint.IndexOf(':') >= 0) return Invalid(out parts);
+            if (name.Length == 0) return Invalid(out parts);
+
+            foreach (var c in name)
+            {
+                if (!char.IsLetterOrDigit(c) && c != '_') return Invalid(out parts);
+            }
+
+            if (!IsConstraint(constraint)) return Invalid(out parts);
+
+            if (catchAll)
+            {
+                if (optionalSeen || constraint.Length > 0 || i != segments.Length - 1) return Invalid(out parts);
+                list.Add(new RoutePart(string.Empty, name, string.Empty, false, true));
+                continue;
+            }
+
+            if (optional) optionalSeen = true;
+            else if (optionalSeen) return Invalid(out parts);
+
+            list.Add(new RoutePart(string.Empty, name, constraint, optional, false));
+        }
+
+        parts = list.ToArray();
+        return true;
+    }
+
+    private static bool Invalid(out RoutePart[] parts)
+    {
+        parts = Array.Empty<RoutePart>();
+        return false;
+    }
+
+    private static int CountLiteral(RoutePart[] parts)
     {
         var count = 0;
-        foreach (var part in Segments(template))
+        foreach (var part in parts)
         {
-            if (part.Length > 1 && part[0] == '{' && part[^1] == '}') continue;
-            count++;
+            if (part.Name is null) count++;
         }
 
         return count;
@@ -79,12 +224,30 @@ public sealed class RouteEntry
         return text;
     }
 
+    private readonly struct RoutePart
+    {
+        public RoutePart(string literal, string? name, string constraint, bool optional, bool catchAll)
+        {
+            Literal = literal;
+            Name = name;
+            Constraint = constraint;
+            Optional = optional;
+            CatchAll = catchAll;
+        }
+
+        public string Literal { get; }
+        public string? Name { get; }
+        public string Constraint { get; }
+        public bool Optional { get; }
+        public bool CatchAll { get; }
+    }
+
     /// <summary>
     /// Adds the query values of a path, such as "?sort=name", as strings. A value
     /// that is missing, or has no "=", is empty. A repeated key keeps its first
     /// value, and a name that is already present, such as a route value, wins.
     /// </summary>
-    internal static void AddQueryValues(string path, Dictionary<string, string> values)
+    internal static void AddQueryValues(string path, Dictionary<string, object> values)
     {
         var start = path.IndexOf('?');
         if (start < 0) return;
@@ -128,17 +291,64 @@ public sealed class RouteEntry
     }
 }
 
+/// <summary>What a guard decides for one page request.</summary>
+public enum NavigationStep
+{
+    /// <summary>Shows the page.</summary>
+    Allow,
+    /// <summary>Stops the page before it renders.</summary>
+    Stop,
+    /// <summary>Sends the page to another path.</summary>
+    Redirect,
+}
+
+/// <summary>The result of a navigation guard: allow, stop, or redirect.</summary>
+public readonly struct NavigationResult
+{
+    private NavigationResult(NavigationStep step, string? path)
+    {
+        Step = step;
+        Path = path;
+    }
+
+    /// <summary>The decision of the guard.</summary>
+    public NavigationStep Step { get; }
+
+    /// <summary>The new path for <see cref="NavigationStep.Redirect"/>.</summary>
+    public string? Path { get; }
+
+    /// <summary>Lets the page render.</summary>
+    public static NavigationResult Allow => new(NavigationStep.Allow, null);
+
+    /// <summary>Stops the page before it renders.</summary>
+    public static NavigationResult Stop => new(NavigationStep.Stop, null);
+
+    /// <summary>Sends the browser to another path, such as "/sign-in".</summary>
+    public static NavigationResult Redirect(string path) =>
+        new(NavigationStep.Redirect, Router.PathFor(path));
+}
+
+/// <summary>
+/// Decides what happens to a page before it renders. The path has its query,
+/// and the values hold the route values and the query values.
+/// </summary>
+public delegate NavigationResult NavigationGuard(string path, IReadOnlyDictionary<string, object> values);
+
 /// <summary>
 /// The hash router of the component model this repository owns. It reads the
 /// current hash, matches a route, wraps the page in its layout, and shows the
 /// result. A change of the hash moves to the new page, and the renderer
 /// disposes the old one. The same source also compiles on the real model.
 /// </summary>
-public sealed class Router : ComponentBase, IDisposable
+public sealed partial class Router : ComponentBase, IDisposable
 {
+    private const int MaxRedirects = 10;
     private IDisposable? _subscription;
     private RenderFragment? _view;
     private string? _route;
+    private string? _shownPath;
+    private bool _suppressHash;
+    private bool _stopped;
 
     /// <summary>The generated route table of the app.</summary>
     [Parameter] public IReadOnlyList<RouteEntry> Routes { get; set; } = Array.Empty<RouteEntry>();
@@ -148,6 +358,18 @@ public sealed class Router : ComponentBase, IDisposable
 
     /// <summary>The content of a path that no route matches.</summary>
     [Parameter] public RenderFragment? NotFound { get; set; }
+
+    /// <summary>The content shown when a guard stops a page.</summary>
+    [Parameter] public RenderFragment? Stopped { get; set; }
+
+    /// <summary>Old paths and the paths they send the browser to.</summary>
+    [Parameter] public IReadOnlyDictionary<string, string>? Redirects { get; set; }
+
+    /// <summary>
+    /// Guards that run before a page renders. A guard returns Allow, Stop or
+    /// Redirect. The first guard that is not Allow decides the result.
+    /// </summary>
+    [Parameter] public IReadOnlyList<NavigationGuard>? Guards { get; set; }
 
     protected override void OnInitialized()
     {
@@ -234,6 +456,11 @@ public sealed class Router : ComponentBase, IDisposable
 
     private void Changed()
     {
+        if (_suppressHash) return;
+
+        var path = PathFromHash(Dom.CurrentHash());
+        if (!_stopped && path is not null && string.Equals(path, _shownPath, StringComparison.Ordinal)) return;
+
         _ = InvokeAsync(() =>
         {
             var previous = _route;
@@ -250,6 +477,53 @@ public sealed class Router : ComponentBase, IDisposable
         });
     }
 
+    private static string PathKey(string path)
+    {
+        var query = path.IndexOf('?');
+        var route = query < 0 ? path : path.Substring(0, query);
+        while (route.Length > 1 && route.EndsWith("/", StringComparison.Ordinal)) route = route.Substring(0, route.Length - 1);
+        return route.Length == 0 ? "/" : route;
+    }
+
+    private static string RedirectPath(string target, string from)
+    {
+        var next = PathFor(target);
+        if (next.IndexOf('?') >= 0) return next;
+        var query = from.IndexOf('?');
+        return query < 0 ? next : next + from.Substring(query);
+    }
+
+    private string? RedirectTarget(string path)
+    {
+        if (Redirects is null || Redirects.Count == 0) return null;
+        var key = PathKey(path);
+        foreach (var pair in Redirects)
+        {
+            if (string.IsNullOrEmpty(pair.Value)) continue;
+            if (string.Equals(PathKey(PathFor(pair.Key)), key, StringComparison.OrdinalIgnoreCase))
+                return pair.Value;
+        }
+
+        return null;
+    }
+
+    private RouteEntry? Match(string path, out Dictionary<string, object> values)
+    {
+        RouteEntry? match = null;
+        values = new Dictionary<string, object>();
+        var best = -1;
+        foreach (var route in Routes)
+        {
+            if (!route.TryMatch(path, out var candidate)) continue;
+            if (route.Specificity <= best) continue;
+            match = route;
+            values = candidate;
+            best = route.Specificity;
+        }
+
+        return match;
+    }
+
     private void Show()
     {
         var path = PathFromHash(Dom.CurrentHash());
@@ -262,30 +536,87 @@ public sealed class Router : ComponentBase, IDisposable
             path = "/";
         }
 
+        var redirected = false;
+        var steps = 0;
+        _stopped = false;
+
+        while (true)
+        {
+            var target = RedirectTarget(path);
+            if (target is not null)
+            {
+                if (++steps > MaxRedirects)
+                {
+                    _view = NotFound ?? Missing();
+                    break;
+                }
+
+                path = RedirectPath(target, path);
+                redirected = true;
+                continue;
+            }
+
+            var match = Match(path, out var matchValues);
+            if (match is null)
+            {
+                _view = NotFound ?? Missing();
+                break;
+            }
+
+            var stop = false;
+            var go = false;
+            if (Guards is not null)
+            {
+                foreach (var guard in Guards)
+                {
+                    var result = guard(path, matchValues);
+                    if (result.Step == NavigationStep.Allow) continue;
+
+                    if (result.Step == NavigationStep.Redirect && result.Path is not null)
+                    {
+                        if (++steps > MaxRedirects)
+                        {
+                            _view = NotFound ?? Missing();
+                            stop = true;
+                            break;
+                        }
+
+                        path = RedirectPath(result.Path, path);
+                        redirected = true;
+                        go = true;
+                        break;
+                    }
+
+                    _view = Stopped ?? NotFound ?? Missing();
+                    _stopped = true;
+                    stop = true;
+                    break;
+                }
+            }
+
+            if (stop) break;
+            if (go) continue;
+
+            RouteEntry.AddQueryValues(path, matchValues);
+            var page = match.Render(matchValues);
+            _view = Layouts is null ? page : Layouts(match.Layout, page);
+            break;
+        }
+
         var query = path.IndexOf('?');
         _route = query < 0 ? path : path.Substring(0, query);
+        _shownPath = path;
 
-        RouteEntry? match = null;
-        Dictionary<string, string>? matchValues = null;
-        var best = -1;
-        foreach (var route in Routes)
+        if (redirected)
         {
-            if (!route.TryMatch(path, out var values)) continue;
-            if (route.Specificity <= best) continue;
-            match = route;
-            matchValues = values;
-            best = route.Specificity;
+            var hash = "#" + path;
+            if (!string.Equals(Dom.CurrentHash(), hash, StringComparison.Ordinal))
+            {
+                _suppressHash = true;
+                try { Dom.SetHash(hash); }
+                finally { _suppressHash = false; }
+            }
         }
-
-        if (match is not null)
-        {
-            RouteEntry.AddQueryValues(path, matchValues!);
-            var page = match.Render(matchValues!);
-            _view = Layouts is null ? page : Layouts(match.Layout, page);
-            return;
-        }
-
-        _view = NotFound ?? Missing();
     }
 
     private static RenderFragment Missing() => builder =>
@@ -316,7 +647,7 @@ public enum RouteLinkMatch
 /// A link to a hash route. It sets "#/..." as the href and marks the link as
 /// active while the current route matches the link path.
 /// </summary>
-public sealed class RouteLink : ComponentBase, IDisposable
+public sealed partial class RouteLink : ComponentBase, IDisposable
 {
     private IDisposable? _subscription;
     private string _path = "/";

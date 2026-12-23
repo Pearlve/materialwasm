@@ -433,7 +433,7 @@ on the component model this repository owns: the build reads `@page` and
 `@layout` into the route and layout tables, `Program.cs` mounts `PageRenderer`
 on a host with `Router`, and `SiteLayout` wraps the `Site` page. `bash
 MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-3.6 MB and no `_framework` folder, and the page shows each control with its
+3.1 MB and no `_framework` folder, and the page shows each control with its
 icon.
 
 ## Using the library
