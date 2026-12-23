@@ -3560,10 +3560,26 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       abort('');
     };
 
+  function domGet(handle) {
+      var slot = domState.elementSlots[handle];
+      return slot === undefined ? null : (domState.elements[slot] || null);
+    }
+  
+  function _dom_addClass(handle, namePtr) {
+      var element = domGet(handle);
+      if (element) element.classList.add(UTF8ToString(namePtr));
+    }
+
   function _dom_after(ms, callback, id) {
       setTimeout(function () {
         wasmTable.get(callback)(id);
       }, ms);
+    }
+
+  function _dom_append(parentHandle, childHandle) {
+      var parent = domGet(parentHandle);
+      var child = domGet(childHandle);
+      if (parent && child) parent.appendChild(child);
     }
 
   var domState = {
@@ -3599,10 +3615,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domWrite(base);
     }
 
-  function domGet(handle) {
-      var slot = domState.elementSlots[handle];
-      return slot === undefined ? null : (domState.elements[slot] || null);
-    }
   
   function _dom_childHeights(handle) {
       var element = domGet(handle);
@@ -3827,6 +3839,17 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (element) element.focus({ preventScroll: true });
     }
 
+  function _dom_focusHeading() {
+      var list = document.querySelectorAll("h1, h2, h3, h4, h5, h6");
+      for (var i = 0; i < list.length; i++) {
+        var heading = list[i];
+        if (!heading.getClientRects().length) continue;
+        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+        return;
+      }
+    }
+
   
   function _dom_getStorage(keyPtr) {
       var key = UTF8ToString(keyPtr);
@@ -3837,6 +3860,10 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         value = "";
       }
       return domWrite(value);
+    }
+
+  function _dom_hash() {
+      return domWrite(globalThis.location ? globalThis.location.hash || "" : "");
     }
 
   
@@ -3871,12 +3898,11 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       domRipple();
     }
 
-  function _dom_insertAfter(parentHandle, childHandle, refHandle) {
+  function _dom_insertBefore(parentHandle, childHandle, refHandle) {
       var parent = domGet(parentHandle);
       var child = domGet(childHandle);
-      if (!parent || !child) return;
       var reference = domGet(refHandle);
-      parent.insertBefore(child, reference ? reference.nextSibling : null);
+      if (parent && child && reference) parent.insertBefore(child, reference);
     }
 
   function _dom_log(textPtr) {
@@ -3962,62 +3988,53 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return serial;
     }
   
-  function _dom_on(handle, namePtr, callback, id) {
+  
+  function domEventText(event) {
+      var target = event.target || {};
+      function text(value) {
+        var out = value === undefined || value === null ? "" : String(value);
+        return out.replace(/[\r\n]+/g, " ");
+      }
+      return [
+        "type=" + text(event.type),
+        "clientX=" + text(event.clientX || 0),
+        "clientY=" + text(event.clientY || 0),
+        "deltaX=" + text(event.deltaX || 0),
+        "deltaY=" + text(event.deltaY || 0),
+        "key=" + text(event.key),
+        "code=" + text(event.code),
+        "repeat=" + (event.repeat ? 1 : 0),
+        "ctrlKey=" + (event.ctrlKey ? 1 : 0),
+        "shiftKey=" + (event.shiftKey ? 1 : 0),
+        "altKey=" + (event.altKey ? 1 : 0),
+        "metaKey=" + (event.metaKey ? 1 : 0),
+        // A check reports its state, as Blazor's change event does for a box:
+        // "true" or "false", not the value attribute, which is "on". The kind of
+        // box goes along, so the page reads a bool from a check and a text from
+        // every other box.
+        "value=" + (target.type === "checkbox" ? (target.checked ? "true" : "false") : text(target.value)),
+        "field=" + text(target.type),
+        "open=" + (target.open ? 1 : 0),
+      ].join("\n");
+    }
+  
+  function _dom_onData(handle, namePtr, callback, id) {
       var element = domGet(handle);
       if (!element) return 0;
-      return domAddSub(element, UTF8ToString(namePtr), function () {
+      return domAddSub(element, UTF8ToString(namePtr), function (event) {
+        // A submit that the page handles must not also send the page to the server,
+        // which would throw away the page and everything it holds.
+        if (event.type === "submit") event.preventDefault();
+  
+        wasmTable.get(callback)(id, domWrite(domEventText(event)));
+      }, id);
+    }
+
+  function _dom_onHashChange(callback, id) {
+      if (!globalThis.addEventListener) return 0;
+      return domAddSub(globalThis, "hashchange", function () {
         wasmTable.get(callback)(id);
       }, id);
-    }
-
-  
-  
-  function _dom_onKey(handle, callback, id) {
-      var element = domGet(handle);
-      if (!element) return 0;
-      return domAddSub(element, "keydown", function (event) {
-        wasmTable.get(callback)(id, domWrite(event.key ?? ""));
-      }, id);
-    }
-
-  
-  
-  function _dom_onOpen(handle, namePtr, callback, id) {
-      var element = domGet(handle);
-      if (!element) return 0;
-      return domAddSub(element, UTF8ToString(namePtr), function () {
-        wasmTable.get(callback)(id, element.open ? 1 : 0);
-      }, id);
-    }
-
-  
-  function _dom_onSubmit(handle, callback, id) {
-      var element = domGet(handle);
-      if (!element) return 0;
-      return domAddSub(element, "submit", function (event) {
-        event.preventDefault();
-        wasmTable.get(callback)(id);
-      }, id);
-    }
-
-  
-  
-  
-  function _dom_onValue(handle, namePtr, callback, id) {
-      var element = domGet(handle);
-      if (!element) return 0;
-      return domAddSub(element, UTF8ToString(namePtr), function () {
-        // A box reports its state, as Blazor's change event does for a box:
-        // "true" or "false", not the value attribute, which is "on" by default.
-        var text = element.type === "checkbox" ? (element.checked ? "true" : "false") : element.value ?? "";
-        wasmTable.get(callback)(id, domWrite(text));
-      }, id);
-    }
-
-  function _dom_prepend(parentHandle, childHandle) {
-      var parent = domGet(parentHandle);
-      var child = domGet(childHandle);
-      if (parent && child) parent.prepend(child);
     }
 
   
@@ -4070,6 +4087,12 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   function _dom_removeAttr(handle, namePtr) {
       var element = domGet(handle);
       if (element) element.removeAttribute(UTF8ToString(namePtr));
+    }
+
+  
+  function _dom_removeClass(handle, namePtr) {
+      var element = domGet(handle);
+      if (element) element.classList.remove(UTF8ToString(namePtr));
     }
 
   function _dom_scrollBy(handle, left, top) {
@@ -4125,6 +4148,17 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
         else if (size === "large") node.classList.add("md-size--large");
         else node.classList.add("md-size--normal");
       }
+    }
+
+  function _dom_setHash(hashPtr) {
+      var hash = UTF8ToString(hashPtr);
+      if (globalThis.location) globalThis.location.hash = hash;
+    }
+
+  
+  function _dom_setHtml(handle, htmlPtr) {
+      var element = domGet(handle);
+      if (element) element.innerHTML = UTF8ToString(htmlPtr);
     }
 
   function _dom_setStorage(keyPtr, valuePtr) {
@@ -4963,6 +4997,18 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       } else {
         console.error("[dom] the page did not set Module.onMaterialStart");
       }
+    }
+
+  
+  function _dom_style(handle, propertyPtr, valuePtr) {
+      var element = domGet(handle);
+      if (element) element.style.setProperty(UTF8ToString(propertyPtr), UTF8ToString(valuePtr));
+    }
+
+  
+  function _dom_toggleClass(handle, namePtr, on) {
+      var element = domGet(handle);
+      if (element) element.classList.toggle(UTF8ToString(namePtr), !!on);
     }
 
   var handleException = (e) => {
@@ -6111,6 +6157,8 @@ var wasmImports = {
   /** @export */
   RhpGetCurrentBrowserThreadStackTrace: RhpGetCurrentBrowserThreadStackTrace,
   /** @export */
+  RhpInitializeStackTraceIpMap: RhpInitializeStackTraceIpMap,
+  /** @export */
   SystemJS_RandomBytes: _SystemJS_RandomBytes,
   /** @export */
   __syscall_fadvise64: ___syscall_fadvise64,
@@ -6139,7 +6187,11 @@ var wasmImports = {
   /** @export */
   abort: _abort,
   /** @export */
+  dom_addClass: _dom_addClass,
+  /** @export */
   dom_after: _dom_after,
+  /** @export */
+  dom_append: _dom_append,
   /** @export */
   dom_baseUrl: _dom_baseUrl,
   /** @export */
@@ -6165,11 +6217,15 @@ var wasmImports = {
   /** @export */
   dom_focus: _dom_focus,
   /** @export */
+  dom_focusHeading: _dom_focusHeading,
+  /** @export */
   dom_getStorage: _dom_getStorage,
+  /** @export */
+  dom_hash: _dom_hash,
   /** @export */
   dom_init: _dom_init,
   /** @export */
-  dom_insertAfter: _dom_insertAfter,
+  dom_insertBefore: _dom_insertBefore,
   /** @export */
   dom_log: _dom_log,
   /** @export */
@@ -6179,23 +6235,17 @@ var wasmImports = {
   /** @export */
   dom_off: _dom_off,
   /** @export */
-  dom_on: _dom_on,
+  dom_onData: _dom_onData,
   /** @export */
-  dom_onKey: _dom_onKey,
-  /** @export */
-  dom_onOpen: _dom_onOpen,
-  /** @export */
-  dom_onSubmit: _dom_onSubmit,
-  /** @export */
-  dom_onValue: _dom_onValue,
-  /** @export */
-  dom_prepend: _dom_prepend,
+  dom_onHashChange: _dom_onHashChange,
   /** @export */
   dom_release: _dom_release,
   /** @export */
   dom_remove: _dom_remove,
   /** @export */
   dom_removeAttr: _dom_removeAttr,
+  /** @export */
+  dom_removeClass: _dom_removeClass,
   /** @export */
   dom_scrollBy: _dom_scrollBy,
   /** @export */
@@ -6213,6 +6263,10 @@ var wasmImports = {
   /** @export */
   dom_setControlSize: _dom_setControlSize,
   /** @export */
+  dom_setHash: _dom_setHash,
+  /** @export */
+  dom_setHtml: _dom_setHtml,
+  /** @export */
   dom_setStorage: _dom_setStorage,
   /** @export */
   dom_setText: _dom_setText,
@@ -6224,6 +6278,10 @@ var wasmImports = {
   dom_setValue: _dom_setValue,
   /** @export */
   dom_set_start: _dom_set_start,
+  /** @export */
+  dom_style: _dom_style,
+  /** @export */
+  dom_toggleClass: _dom_toggleClass,
   /** @export */
   emscripten_async_call: _emscripten_async_call,
   /** @export */
@@ -6258,8 +6316,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1475679;
-var ___stop_em_js = Module['___stop_em_js'] = 1478698;
+var ___start_em_js = Module['___start_em_js'] = 2235975;
+var ___stop_em_js = Module['___stop_em_js'] = 2238994;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

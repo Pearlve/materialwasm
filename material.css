@@ -178,6 +178,33 @@ button, input, select, textarea { font: inherit; color: inherit; }
   margin-inline: auto;
 }
 
+/* Page layout: a header, an optional start side, the main area and a footer. */
+.md-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "header" "main" "footer";
+  min-height: 100vh;
+}
+.md-layout--start {
+  grid-template-columns: var(--md-layout-start, 240px) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "header header" "start main" "footer footer";
+}
+.md-layout__header { grid-area: header; min-width: 0; }
+.md-layout__start { grid-area: start; min-width: 0; }
+.md-layout__main { grid-area: main; min-width: 0; padding: 24px; }
+.md-layout__footer { grid-area: footer; min-width: 0; }
+.md-layout--flush .md-layout__main { padding: 0; }
+.md-layout.md-layout--demo { min-height: 0; height: 280px; overflow: auto; }
+
+@media (max-width: 900px) {
+  .md-layout--start {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "start" "main" "footer";
+  }
+}
+
 .md-section {
   padding: 72px 0;
   scroll-margin-top: calc(var(--md-header-height) + 16px);
@@ -4197,6 +4224,10 @@ textarea.md-scheduler__input { resize: vertical; }
 }
 .md-pagegate__login .md-signin { width: min(420px, 100%); }
 
+/* A gate in the main area of a layout takes that area, not the whole screen. */
+.md-layout .md-pagegate { min-height: 0; }
+.md-layout .md-pagegate__login { min-height: 0; padding: 0; background: transparent; }
+
 /* A text link, with the colour and the underline of Material 3. */
 .md-link {
   color: var(--md-primary);
@@ -4211,6 +4242,22 @@ textarea.md-scheduler__input { resize: vertical; }
 .md-link--disabled { color: var(--md-on-surface-variant); text-decoration: none; opacity: 0.6; pointer-events: none; }
 .md-link.md-size--small { font-size: 0.82rem; }
 .md-link.md-size--large { font-size: 1.05rem; }
+
+/* A link to a hash route. The active one shows the page it belongs to. */
+.md-route-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--md-primary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.md-route-link:hover { background: var(--md-surface-container-high); }
+.md-route-link:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.md-route-link--active { background: var(--md-surface-container-high); color: var(--md-on-surface); font-weight: 650; }
 
 /* A picture with a shape, so the layout keeps still while it loads. */
 .md-image {
