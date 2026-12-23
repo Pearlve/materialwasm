@@ -16,6 +16,24 @@ namespace Microsoft.AspNetCore.Components
         public bool CaptureUnmatchedValues { get; set; }
     }
 
+    /// <summary>The route template of a page, which the Razor compiler writes.</summary>
+    [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = true)]
+    public sealed class RouteAttribute : Attribute
+    {
+        public RouteAttribute(string template) => Template = template;
+
+        public string Template { get; }
+    }
+
+    /// <summary>The layout type of a page, which the Razor compiler writes.</summary>
+    [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = true)]
+    public sealed class LayoutAttribute : Attribute
+    {
+        public LayoutAttribute(Type layoutType) => Layout = layoutType;
+
+        public Type Layout { get; }
+    }
+
     [AttributeUsage(AttributeTargets.Property, AllowMultiple = false)]
     public sealed class CascadingParameterAttribute : Attribute
     {
@@ -332,6 +350,19 @@ namespace Microsoft.AspNetCore.Components
         public void Render(Rendering.RenderTreeBuilder builder) => BuildRenderTree(builder);
 
         /// <summary>
+        /// Runs work the page asks to run. This page has no task loop, so the work
+        /// runs now and the caller gets its task.
+        /// </summary>
+        protected Task InvokeAsync(Action work)
+        {
+            work();
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Runs the async work now and gives back its task.</summary>
+        protected Task InvokeAsync(Func<Task> work) => work();
+
+        /// <summary>
         /// Paints the page again with the values the control now holds. A handler
         /// of an event paints by itself, so this call is for a change that comes
         /// from elsewhere, such as a timer or the after-render step.
@@ -434,6 +465,18 @@ namespace Microsoft.AspNetCore.Components
         {
             OnParametersSet();
             return OnParametersSetAsync();
+        }
+    }
+
+    /// <summary>A layout component: it wraps the page it shows as Body.</summary>
+    public abstract class LayoutComponentBase : ComponentBase
+    {
+        [Parameter]
+        public RenderFragment? Body { get; set; }
+
+        protected override void BuildRenderTree(Rendering.RenderTreeBuilder builder)
+        {
+            Body?.Invoke(builder);
         }
     }
 }

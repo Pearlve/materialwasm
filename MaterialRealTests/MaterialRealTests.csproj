@@ -39,7 +39,7 @@
     <Compile Include="SchedulerRealTests.cs" />
     <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\FrameRenderer.cs" Link="Renderer\FrameRenderer.cs" />
     <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\ElementReferenceNodeExtensions.cs" Link="Renderer\ElementReferenceNodeExtensions.cs" />
-    <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\Router.cs" Link="Renderer\Router.cs" />
+    <Compile Include="..\MaterialAOTWasm\Razor\Router.cs" Link="Razor\Router.cs" />
     <Compile Include="RouterRealTests.cs" />
     <Compile Include="RouterBuildTests.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
@@ -75,6 +75,9 @@
          own _Imports.razor names. -->
     <MaterialRazorFile Include="..\MaterialAotRazorSite\Site.razor">
       <TargetPath>Site.razor</TargetPath>
+    </MaterialRazorFile>
+    <MaterialRazorFile Include="..\MaterialAotRazorSite\SiteLayout.razor">
+      <TargetPath>SiteLayout.razor</TargetPath>
     </MaterialRazorFile>
     <MaterialRazorFile Include="..\MaterialAotRazorSite\_Imports.razor">
       <TargetPath>_Imports.razor</TargetPath>

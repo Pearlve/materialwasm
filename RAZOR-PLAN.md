@@ -359,10 +359,12 @@ Order of the rest:
    The site ran on `FrameRenderer` for a while, but the real component model
    and its reflection data raised the module from about 3.6 MB to 6.0 MB. The
    site now mounts the component model this repository owns with
-   `PageRenderer`. `Site` holds the docs chrome and the control sections on one
-   page. It shows only the controls: no routed accounts demo, sign-in gate or
-   report demo. `build.sh` publishes this build to `out`, and the deploy
-   workflow serves it at the root.
+   `PageRenderer`. The router and the layout base live in `MaterialWasm` too,
+   and the build reads `@page` and `@layout` into the route and layout tables.
+   `SiteLayout` holds the docs chrome and wraps the `Site` page at `/`. It
+   shows only the controls: no routed accounts demo, sign-in gate or report
+   demo. `build.sh` publishes this build to `out`, and the deploy workflow
+   serves it at the root.
 3. Remove the model this repository owns, and the Razor pass stub, when the site
    no longer needs them.
 

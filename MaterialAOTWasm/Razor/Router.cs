@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 
-namespace MaterialWasm.Real;
+namespace MaterialWasm;
 
 /// <summary>
 /// One entry of the generated route table: a template, the name of the layout,
@@ -129,9 +129,10 @@ public sealed class RouteEntry
 }
 
 /// <summary>
-/// The hash router of the real component model. It reads the current hash,
-/// matches a route, wraps the page in its layout, and shows the result. A change
-/// of the hash moves to the new page, and the renderer disposes the old one.
+/// The hash router of the component model this repository owns. It reads the
+/// current hash, matches a route, wraps the page in its layout, and shows the
+/// result. A change of the hash moves to the new page, and the renderer
+/// disposes the old one. The same source also compiles on the real model.
 /// </summary>
 public sealed class Router : ComponentBase, IDisposable
 {

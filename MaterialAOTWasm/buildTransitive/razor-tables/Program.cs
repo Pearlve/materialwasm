@@ -133,13 +133,13 @@ text.AppendLine("{");
 text.AppendLine("    /// <summary>The generated route table of the app.</summary>");
 text.AppendLine("    internal static class MaterialRouteTable");
 text.AppendLine("    {");
-text.AppendLine("        public static readonly global::MaterialWasm.Real.RouteEntry[] All = new global::MaterialWasm.Real.RouteEntry[]");
+text.AppendLine("        public static readonly global::MaterialWasm.RouteEntry[] All = new global::MaterialWasm.RouteEntry[]");
 text.AppendLine("        {");
 
 foreach (var route in routes)
 {
     var layout = route.Layout is null ? "null" : "\"" + Escape(route.Layout) + "\"";
-    text.AppendLine("            new global::MaterialWasm.Real.RouteEntry(\"" + Escape(route.Template) + "\", " + layout + ", values => builder =>");
+    text.AppendLine("            new global::MaterialWasm.RouteEntry(\"" + Escape(route.Template) + "\", " + layout + ", values => builder =>");
     text.AppendLine("            {");
     text.AppendLine("                builder.OpenComponent<global::" + route.TypeName + ">(0);");
     var sequence = 1;

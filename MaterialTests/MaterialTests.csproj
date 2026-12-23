@@ -59,6 +59,7 @@
     <Compile Include="..\MaterialAOTWasm\Razor\EventHandlers.cs" Link="Razor\EventHandlers.cs" />
     <Compile Include="..\MaterialAOTWasm\Razor\MarkupParser.cs" Link="Razor\MarkupParser.cs" />
     <Compile Include="..\MaterialAOTWasm\Razor\PageRenderer.cs" Link="Razor\PageRenderer.cs" />
+    <Compile Include="..\MaterialAOTWasm\Razor\Router.cs" Link="Razor\Router.cs" />
   </ItemGroup>
 
   <ItemGroup>

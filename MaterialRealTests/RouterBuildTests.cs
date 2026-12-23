@@ -157,7 +157,7 @@ public sealed class RouterBuildTests
         using var app = new ScratchApp();
         File.WriteAllText(Path.Combine(app.Root, "Links.razor"), """
             @page "/links"
-            @using MaterialWasm.Real
+            @using MaterialWasm
 
             <RouteLink Href="/orders/42" Text="Order 42" Match="RouteLinkMatch.Prefix" />
             """);
@@ -190,7 +190,7 @@ public sealed class RouterBuildTests
                 using System.Collections.Generic;
                 using Microsoft.AspNetCore.Components;
 
-                namespace MaterialWasm.Real;
+                namespace MaterialWasm;
 
                 public sealed class RouteEntry
                 {

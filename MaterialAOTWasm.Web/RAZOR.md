@@ -84,11 +84,10 @@ the main area until the person signs in:
 
 ### Routing
 
-On the real component model, a page names its route with `@page` and its layout
-with `@layout`. The build reads both attributes from the compiled page, and
-writes `MaterialRouteTable` and `MaterialLayoutTable` into the root namespace.
-`Router` (in `MaterialWasm.Real`) matches the hash path, wraps the page in its
-layout, and shows the page. Route values are text, and a page takes them as
+A page names its route with `@page` and its layout with `@layout`. The build
+reads both attributes from the compiled page, and writes `MaterialRouteTable`
+and `MaterialLayoutTable` into the root namespace. `Router` (in `MaterialWasm`)
+matches the hash path, wraps the page in its layout, and shows the page. Route values are text, and a page takes them as
 `[Parameter]` properties of the same name:
 
 ```razor
@@ -139,8 +138,9 @@ it does not move focus or scroll. Call `Router.Navigate("/orders/42")` or
 `Dom.SetHash("#/orders/42")` to move to another page. A path that matches no
 route shows `NotFound`, or a short message when the app gives none. Only the
 hash path is used (`#/orders/42`); a plain anchor such as `#details` keeps the
-current page. The tables belong to the real component model with
-`FrameRenderer`; the old `PageRenderer` path has no router.
+current page. `Router` and `LayoutComponentBase` live in `MaterialWasm` with the
+component model this repository owns, so the tables work with `PageRenderer`.
+The same router source also compiles on the real model with `FrameRenderer`.
 
 `RouteLink` makes a link to a route. It sets the `href` to `#/orders/42`, and
 when the current route matches the link path, it adds `md-route-link--active`

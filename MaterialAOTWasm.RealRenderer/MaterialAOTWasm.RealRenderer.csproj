@@ -27,7 +27,6 @@
   <ItemGroup>
     <Compile Include="Renderer\FrameRenderer.cs" />
     <Compile Include="Renderer\ElementReferenceNodeExtensions.cs" />
-    <Compile Include="Renderer\Router.cs" />
     <!-- The DOM layer, shared with the model this repository owns. -->
     <ProjectReference Include="..\MaterialWasm.Runtime\MaterialWasm.Runtime.csproj" />
   </ItemGroup>
