@@ -28,7 +28,7 @@
        turns the controls and the page into C#, and the compiler puts all of it
        in one module. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Web" Version="0.6.0" />
+    <PackageReference Include="MaterialAOTWasm.Web" Version="0.7.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
   </ItemGroup>
 

@@ -7,6 +7,16 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.0
+
+- Hash routing for `.razor` pages: `@page` route templates with typed constraints (`int`, `long`, `bool`, `double`, `decimal`, `guid`), optional segments and catch-all segments, and `@layout` with `LayoutComponentBase`, `PageGate` and the new `PageLayout`. The build writes `MaterialRouteTable` and `MaterialLayoutTable`, and stops with an error when a route value has no matching `[Parameter]` property or a layout type is not compiled in the app. `Router` matches the hash path, wraps the page in its layout, moves focus to the first heading and scrolls to the top on a route change, and sets the route and query values on the page. A route change gives a new page, and a query change keeps the page state.
+- `Router` adds `Redirects`, `Guards` and `Stopped`: a guard or a redirect sends the page to another path before it renders. `NavigationResult` and `NavigationGuard` name the guard results. `Router.Navigate` moves to a path.
+- New `RouteLink` component with `Match` (`Exact` or `Prefix`), `ActiveClass`, `aria-current` and `KeepQuery`. `Router.SetQuery` and `Router.QueryPath` set and read query values.
+- The router and layouts run on the repository's `PageRenderer` model and also compile on the real ASP.NET `RenderTreeBuilder`.
+- `Router` sets a page key by its route template and route values, so a missing optional value gives a new page. `RenderTreeBuilder.SetKey` sets a key only on an open component or element.
+- `BrowserHttpHandler` streams response bodies as bytes in chunks, and the templates drop their own handler copies.
+- Both demo sites run on the router and layouts. Their browser checks cover routing, links, guards and redirects after AOT.
+
 ## 0.6.0
 
 - Controls-only split: the `.razor` controls no longer create an `HttpClient`, load `appsettings.json`, or supply the `AuthApi` transport. Apps supply their own settings, `BrowserHttpHandler`, and `AuthApi.BaseUrl` with a `Send` callback. `AuthApi` has an `Unconfigured` default, and the page shows a clear message when an app has not set them.

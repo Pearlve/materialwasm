@@ -27,7 +27,7 @@
   <!-- One package: the .razor controls and the runtime they call. The starter
        keeps its three pages in App.razor and uses the hash to switch them. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm.Web" Version="0.6.0" />
+    <PackageReference Include="MaterialAOTWasm.Web" Version="0.7.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
   </ItemGroup>
 
