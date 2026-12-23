@@ -477,6 +477,12 @@ public static class Dom
     /// <summary>The hash part of the page URL, such as "#control-table", or empty.</summary>
     public static string CurrentHash() => DomBackend.Hash();
 
+    /// <summary>Runs the handler when the hash part of the page URL changes.</summary>
+    public static Subscription OnHashChange(Action handler) => DomBackend.OnHashChange(handler);
+
+    /// <summary>Sets the hash part of the page URL, such as "#/orders/42".</summary>
+    public static void SetHash(string hash) => DomBackend.SetHash(hash);
+
     /// <summary>The path part of the page URL, such as "/components/button", or empty.</summary>
     public static string CurrentPath() => DomBackend.Path();
 

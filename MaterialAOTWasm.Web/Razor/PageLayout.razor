@@ -1,0 +1,58 @@
+@* The frame of a page: a header, an optional start side, the main area and a footer, as markup you own. The behavior stays in the package. *@
+<div class="@Css" style="--md-layout-start:@StartWidth" @attributes="Attributes">
+    @if (Header is not null)
+    {
+        <header class="md-layout__header">@Header</header>
+    }
+    @if (Start is not null)
+    {
+        <aside class="md-layout__start">@Start</aside>
+    }
+    <main class="md-layout__main">@ChildContent</main>
+    @if (Footer is not null)
+    {
+        <footer class="md-layout__footer">@Footer</footer>
+    }
+</div>
+
+@code {
+    /// <summary>The bar across the top of the page, such as a top app bar.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    /// <summary>The side area on the start side, such as a navigation rail. Below 900px it sits above the main area.</summary>
+    [Parameter] public RenderFragment? Start { get; set; }
+
+    /// <summary>The main content of the page.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The bar across the bottom of the page.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    /// <summary>The width of the start side, as a CSS length.</summary>
+    [Parameter] public string StartWidth { get; set; } = "240px";
+
+    /// <summary>Removes the padding of the main area.</summary>
+    [Parameter] public bool Flush { get; set; }
+
+    /// <summary>Fixes the height, for a layout that sits inside a card.</summary>
+    [Parameter] public bool Demo { get; set; }
+
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = "md-layout";
+            if (Start is not null) css += " md-layout--start";
+            if (Flush) css += " md-layout--flush";
+            if (Demo) css += " md-layout--demo";
+            return string.IsNullOrEmpty(ClassName) ? css : css + " " + ClassName;
+        }
+    }
+}

@@ -152,6 +152,26 @@
         </div>
 
         <div>
+            <h3>PageLayout</h3>
+            <div style="border: 1px solid var(--md-outline-variant); border-radius: 12px; overflow: hidden">
+                <PageLayout Demo="true" StartWidth="160px">
+                    <Header>
+                        <TopAppBar Title="Page layout" />
+                    </Header>
+                    <Start>
+                        <div style="padding: 12px" class="md-text-sm">Side area</div>
+                    </Start>
+                    <ChildContent>
+                        <div style="padding: 16px" class="md-text">The main area of the layout.</div>
+                    </ChildContent>
+                    <Footer>
+                        <div style="padding: 12px" class="md-text-sm">Footer</div>
+                    </Footer>
+                </PageLayout>
+            </div>
+        </div>
+
+        <div>
             <h3>AppShell</h3>
             @* The shell fills the height it is given, so the demo gives it one. *@
             <div style="height: 260px">

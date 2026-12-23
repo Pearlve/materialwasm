@@ -1,0 +1,9 @@
+@* One order, with its number from the route. *@
+@page "/orders/{id}"
+@layout MainLayout
+
+<h2 class="md-title-lg">Order @Id</h2>
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+}

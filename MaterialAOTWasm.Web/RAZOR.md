@@ -38,6 +38,108 @@ A control with a size rule of its own, such as the field, the table or the list,
 keeps it. Those rules name the control and the size class together, so they win
 over the general rule and no text is scaled twice.
 
+## Layout
+
+`PageLayout` is the frame of a whole page. It takes four slots: `Header` across the
+top, `Start` on the start side, `ChildContent` for the main area, and `Footer`
+across the bottom.
+
+```razor
+<PageLayout StartWidth="240px">
+    <Header>
+        <TopAppBar Title="Accounts" />
+    </Header>
+    <Start>
+        <p class="md-text">Side area</p>
+    </Start>
+    <ChildContent>
+        <p class="md-text">The main area of the page.</p>
+    </ChildContent>
+    <Footer>
+        <p class="md-text-sm">Footer</p>
+    </Footer>
+</PageLayout>
+```
+
+A layout is plain composition. The layout fills the height of the page, and `Flush` removes the padding of the
+main area. Below 900px, the start side sits above the main area. `Demo` fixes
+the height for a layout inside a card.
+
+Put `PageGate` inside the main area, so the sign-in card and the page share the
+same frame. The header and the footer stay in view, and the sign-in card takes
+the main area until the person signs in:
+
+```razor
+<PageLayout>
+    <Header>
+        <TopAppBar Title="Accounts" />
+    </Header>
+    <ChildContent>
+        <PageGate Note="Use your work email.">
+            <YourPage />
+        </PageGate>
+    </ChildContent>
+</PageLayout>
+```
+
+### Routing
+
+On the real component model, a page names its route with `@page` and its layout
+with `@layout`. The build reads both attributes from the compiled page, and
+writes `MaterialRouteTable` and `MaterialLayoutTable` into the root namespace.
+`Router` (in `MaterialWasm.Real`) matches the hash path, wraps the page in its
+layout, and shows the page. Route values are text, and a page takes them as
+`[Parameter]` properties of the same name:
+
+```razor
+@page "/orders/{id}"
+@layout MainLayout
+
+<p class="md-text">Order @Id</p>
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+}
+```
+
+A layout is a component with `@inherits LayoutComponentBase`. Put `PageGate`
+around `@Body` in `MainLayout`, so every page with that layout shares one gate
+and the header stays in view:
+
+```razor
+@inherits LayoutComponentBase
+
+<PageLayout>
+    <Header>
+        <TopAppBar Title="Accounts" />
+    </Header>
+    <ChildContent>
+        <PageGate Note="Use your work email.">
+            @Body
+        </PageGate>
+    </ChildContent>
+</PageLayout>
+```
+
+An app mounts a host component with the two tables:
+
+```razor
+<Router Routes="MaterialRouteTable.All" Layouts="MaterialLayoutTable.Wrap" />
+```
+
+The build checks that each route value has a `[Parameter]` string property with
+that name on the page itself. A missing property, a property without
+`[Parameter]`, or a property that is not a string stops the build with an error.
+A `@layout` type that is not compiled in the app's own Razor files also stops
+the build with an error.
+
+A hash change shows the new page. Call `Router.Navigate("/orders/42")` or
+`Dom.SetHash("#/orders/42")` to move to another page. A path that matches no
+route shows `NotFound`, or a short message when the app gives none. Only the
+hash path is used (`#/orders/42`); a plain anchor such as `#details` keeps the
+current page. The tables belong to the real component model with
+`FrameRenderer`; the old `PageRenderer` path has no router.
+
 ## Enums
 
 The controls take the same enums as the C# controls: `ControlSize`,
@@ -385,7 +487,9 @@ every rule here keeps the page tidy, and does not guard the API.
   card and nothing else. Its `ChildContent` is the page, `Note` is a hint on the
   card, and `Login` is a sign-in screen of your own. The gate asks `AuthApi.Me`
   when it appears, so a cookie that is still live opens it after a reload, and a
-  401 or a 403 brings the card back.
+  401 or a 403 brings the card back. Put the gate inside the `ChildContent` of a
+  `PageLayout` to keep the page frame while the card shows, or put the gate in
+  `MainLayout` around `@Body` so every page with that layout shares one gate.
 - The sign-in card takes controls of the page: `<SignInCard Extra="…">` puts
   them under the two fields and above the button. A gate shows that card as it
   is, so a page puts its extra controls on the card. A second way in, such as a

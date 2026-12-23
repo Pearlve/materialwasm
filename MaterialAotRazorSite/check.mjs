@@ -12,8 +12,8 @@
 // starts serve.js on the port the URL names, with out-real as the page.
 //
 // The checks are the ones a hand pass made: the page paints whole, a click runs
-// its handler, the model form shows the values the page holds, and the console
-// stays empty.
+// its handler, the model form shows the values the page holds, the routed
+// accounts demo gates, signs in and moves by hash, and the console stays empty.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -175,12 +175,15 @@ async function main() {
         return;
       }
 
-      // A page needs no icon, and a browser asks for one anyway.
+      // A page needs no icon, and a browser asks for one anyway. An ahead-of-time
+      // build also probes for _framework/dotnet.js to choose the runtime, and a
+      // 404 there is expected.
       if (data.method === 'Log.entryAdded' && data.params.entry.level === 'error') {
         const entry = data.params.entry;
-        if (!String(entry.url || '').endsWith('/favicon.ico')) {
-          faults.push('page error: ' + entry.text + ' ' + (entry.url || ''));
-        }
+        const url = String(entry.url || '');
+        const expected = url.endsWith('/favicon.ico')
+          || (url.endsWith('/_framework/dotnet.js') && String(entry.text || '').includes('404'));
+        if (!expected) faults.push('page error: ' + entry.text + ' ' + url);
       }
     };
 
@@ -280,6 +283,25 @@ async function main() {
       await pause(200);
     };
 
+    // Waits for a condition in the page, and says whether it came true.
+    const waitFor = async (expression, timeout) => {
+      const limit = Date.now() + timeout;
+      while (Date.now() < limit) {
+        if (await evaluate(expression)) return true;
+        await pause(200);
+      }
+      return false;
+    };
+
+    const base = new URL(url);
+    const pageAt = (path) => new URL(path, base).href;
+
+    // Opens one page of the site and waits until its view is ready.
+    const open = async (path, ready, timeout = 30000) => {
+      await send('Page.navigate', { url: pageAt(path) });
+      if (!(await waitFor(ready, timeout))) throw new Error('The page did not open: ' + path);
+    };
+
     await send('Page.enable');
     await send('Runtime.enable');
     await send('Log.enable');
@@ -289,7 +311,7 @@ async function main() {
     await send('Page.navigate', { url });
 
     // The page builds its tree from one module, so the count of buttons says
-    // when it is whole. The site shows 521 of them.
+    // when it is whole. The site shows over 500 of them.
     const until = Date.now() + 30000;
     let buttons = 0;
     while (Date.now() < until) {
@@ -357,18 +379,25 @@ async function main() {
       layout ? JSON.stringify({ steps: layout.steps, outside: layout.outside }) : 'no number field',
     );
 
-    // A click runs the handler the page wrote, and the page paints again.
-    await click("Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Click me')");
+    // A click runs the handler the page wrote, and the page paints again. The
+    // Button card sits in its own doc page, so open that page first.
+    await open(
+      'components/button',
+      "document.querySelector('#control-button.md-doc-page--active') !== null && Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Click me' && b.getBoundingClientRect().width > 0)",
+    );
+    const clickMe = "Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Click me' && b.getBoundingClientRect().width > 0)";
+    await click(clickMe);
     const clicked = await evaluate(`(() => {
-      const b = Array.from(document.querySelectorAll('button')).find(el => el.textContent.trim() === 'Click me');
+      const b = ${clickMe};
       return b ? b.parentElement.textContent.replace(/\\s+/g, ' ').trim() : '';
     })()`);
     check('a click runs its handler', clicked.includes('The button ran.'), JSON.stringify(clicked.slice(0, 60)));
 
     // The model form holds a field bound with @bind-Value and a number field
     // bound with @bind-Value. Both must reach the page, and the form must show
-    // what the page holds.
-    const form = "(Array.from(document.querySelectorAll('form')).find(f => f.textContent.includes('Account email')))";
+    // what the page holds. The form sits on its own doc page.
+    const form = "(Array.from(document.querySelectorAll('form')).find(f => f.textContent.includes('Account email') && f.getBoundingClientRect().width > 0))";
+    await open('forms', "document.querySelector('#forms.md-doc-page--active') !== null && !!" + form);
 
     await type(form + ".querySelector('input[type=email]')", 'ada@pearlve.dev');
     await type(form + ".querySelector('input[type=number]')", '25');
@@ -382,7 +411,7 @@ async function main() {
     const beforeSubmit = await evaluate(form + '.parentElement.textContent.replace(/\\s+/g, " ").trim()');
     check('the form starts unsent', beforeSubmit.includes('Nothing sent'), JSON.stringify(beforeSubmit.slice(-40)));
 
-    await click("(Array.from(document.querySelectorAll('form')).find(f => f.textContent.includes('Account email'))).querySelector('button[type=submit]')");
+    await click(form + ".querySelector('button[type=submit]')");
 
     const note = await evaluate(form + '.parentElement.textContent.replace(/\\s+/g, " ").trim()');
     const shown = note.slice(note.indexOf('Sent for'));
@@ -390,6 +419,79 @@ async function main() {
       'the model form shows the bound email and seats',
       note.includes('Sent for ada@pearlve.dev with 25 seats.'),
       JSON.stringify(shown || note.slice(-60)),
+    );
+
+    // The routed accounts demo: the layout and its gate hold the page back, a
+    // sign-in opens it, and the hash moves between pages without a reload.
+    await open('#/accounts', "document.querySelector('#app') !== null && document.querySelector('#app').innerText.includes('Sign in')");
+
+    const gate = await evaluate(`(() => {
+      const text = document.querySelector('#app').innerText;
+      const header = document.querySelector('#app .md-layout__header');
+      const footer = document.querySelector('#app .md-layout__footer');
+      return {
+        hash: location.hash,
+        header: !!header && header.textContent.includes('Accounts'),
+        footer: !!footer && footer.textContent.includes('Accounts layout'),
+        card: text.includes('Sign in') && text.includes('ada@example.com'),
+        hidden: !text.includes('All accounts.'),
+      };
+    })()`);
+    check(
+      'the gate shows the sign-in card inside the layout',
+      gate.hash === '#/accounts' && gate.header && gate.footer && gate.card && gate.hidden,
+      JSON.stringify(gate),
+    );
+
+    await type("document.querySelector('#app input[type=email]')", 'ada@example.com');
+    await type("document.querySelector('#app input[type=password]')", 'secret');
+    await click("document.querySelector('#app .md-signin__submit')");
+    const opened = await waitFor("document.querySelector('#app').innerText.includes('All accounts.')", 5000);
+    check('the gate opens after sign-in', opened, opened ? 'All accounts.' : 'still closed');
+
+    const open42 = "Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.includes('Open account 42'))";
+    await click(open42);
+    const at42 = await waitFor(
+      "location.hash === '#/accounts/42' && document.querySelector('#app').innerText.includes('Account 42')",
+      5000,
+    );
+    check('a hash link moves to the parameter page', at42, at42 ? 'Account 42' : 'no move');
+
+    await evaluate('history.back()');
+    const backAtList = await waitFor(
+      "location.hash === '#/accounts' && document.querySelector('#app').innerText.includes('All accounts.')",
+      5000,
+    );
+    check('back returns to the list page', backAtList, backAtList ? 'All accounts.' : 'no return');
+
+    const docsLink = "Array.from(document.querySelectorAll('#app a')).find(a => a.textContent.trim() === 'Docs')";
+    await click(docsLink);
+    const atDocs = await waitFor(
+      "location.hash === '#/' && document.querySelectorAll('#app button').length >= 500",
+      10000,
+    );
+    check('the docs page shows at the root hash', atDocs, atDocs ? '#/' : 'no docs page');
+
+    await evaluate("location.hash = '#/nowhere'");
+    const missing = await waitFor(
+      "document.querySelector('#app').innerText.includes('No page matches this address.')",
+      5000,
+    );
+    check('an unknown hash path shows the fallback', missing, missing ? 'fallback shown' : 'no fallback');
+
+    await evaluate("location.hash = '#/'");
+    await waitFor("location.hash === '#/' && document.querySelectorAll('#app button').length >= 500", 5000);
+    await evaluate("location.hash = '#layout-section'");
+    await pause(500);
+    const anchor = await evaluate(`(() => ({
+      hash: location.hash,
+      site: document.querySelectorAll('#app button').length >= 500,
+      missing: document.querySelector('#app').innerText.includes('No page matches this address.'),
+    }))()`);
+    check(
+      'a plain anchor hash keeps the page',
+      anchor.hash === '#layout-section' && anchor.site && !anchor.missing,
+      JSON.stringify(anchor),
     );
 
     // A page that threw writes its fault to the page, and a broken script writes

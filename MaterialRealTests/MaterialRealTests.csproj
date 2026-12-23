@@ -39,6 +39,9 @@
     <Compile Include="SchedulerRealTests.cs" />
     <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\FrameRenderer.cs" Link="Renderer\FrameRenderer.cs" />
     <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\ElementReferenceNodeExtensions.cs" Link="Renderer\ElementReferenceNodeExtensions.cs" />
+    <Compile Include="..\MaterialAOTWasm.RealRenderer\Renderer\Router.cs" Link="Renderer\Router.cs" />
+    <Compile Include="RouterRealTests.cs" />
+    <Compile Include="RouterBuildTests.cs" />
     <Compile Include="..\MaterialWasm\Dom\DomNode.cs" />
     <Compile Include="..\MaterialWasm\Dom\MaterialIcons.cs" />
     <Compile Include="..\MaterialWasm\Dom\RowTable.cs" />
@@ -82,6 +85,8 @@
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\*.razor">
       <TargetPath>Components\Material\%(Filename)%(Extension)</TargetPath>
     </MaterialRazorFile>
+    <!-- Data\Router holds the routing sample .razor files; the default glob
+         picks them up with their folder path. -->
   </ItemGroup>
 
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" />

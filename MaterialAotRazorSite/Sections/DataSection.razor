@@ -214,10 +214,17 @@
     <button type="button" class="md-button md-button--text" @onclick="SignOut">Sign out</button>
 
     <h3>PageGate</h3>
-    <p class="md-text">Put <code>PageGate</code> around a whole page to show the sign-in card until the user signs in. This demo page stays open, so it does not use the gate.</p>
-    <pre class="md-code"><code>&lt;PageGate Note="Use your work email."&gt;
-    &lt;YourPage /&gt;
-&lt;/PageGate&gt;</code></pre>
+    <p class="md-text">Put <code>PageGate</code> inside the main area of a <code>PageLayout</code> to show the sign-in card until the user signs in. The header and the footer stay in view. This demo page stays open, so it does not use the gate.</p>
+    <pre class="md-code"><code>&lt;PageLayout&gt;
+    &lt;Header&gt;
+        &lt;TopAppBar Title="Accounts" /&gt;
+    &lt;/Header&gt;
+    &lt;ChildContent&gt;
+        &lt;PageGate Note="Use your work email."&gt;
+            &lt;YourPage /&gt;
+        &lt;/PageGate&gt;
+    &lt;/ChildContent&gt;
+&lt;/PageLayout&gt;</code></pre>
     </Container>
 </Section>
 

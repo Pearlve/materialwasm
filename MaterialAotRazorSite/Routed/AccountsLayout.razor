@@ -1,0 +1,23 @@
+@* The layout of the routed accounts demo. The gate sits once around @Body,
+   so the header and the footer stay in view while the sign-in card shows. *@
+@inherits LayoutComponentBase
+@using MaterialWasm
+
+<PageLayout>
+    <Header>
+        <TopAppBar Title="Accounts">
+            <Nav>
+                <a class="md-app-bar__link" href="#/accounts">Accounts</a>
+                <a class="md-app-bar__link" href="#/">Docs</a>
+            </Nav>
+        </TopAppBar>
+    </Header>
+    <ChildContent>
+        <PageGate Note="Use ada@example.com with any password.">
+            @Body
+        </PageGate>
+    </ChildContent>
+    <Footer>
+        <p class="md-text-sm">Accounts layout</p>
+    </Footer>
+</PageLayout>

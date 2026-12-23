@@ -1,0 +1,17 @@
+@* The main layout of the routing sample. The gate sits once around @Body, so
+   every page with this layout needs no sign-in check of its own. *@
+@inherits LayoutComponentBase
+
+<PageLayout>
+    <Header>
+        <TopAppBar Title="Accounts" />
+    </Header>
+    <ChildContent>
+        <PageGate Note="Use your work email.">
+            @Body
+        </PageGate>
+    </ChildContent>
+    <Footer>
+        <p class="md-text-sm">Accounts</p>
+    </Footer>
+</PageLayout>

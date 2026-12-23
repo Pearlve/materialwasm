@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Reads the compiled Razor pass and writes the route and layout tables for the
+    app. It runs on the desktop during the build, so reflection over the pass
+    assembly is safe. The generated C# uses direct factories, so the browser
+    needs no reflection at run time.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>MaterialRazorTables</AssemblyName>
+  </PropertyGroup>
+
+</Project>

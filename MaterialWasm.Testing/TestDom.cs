@@ -530,7 +530,27 @@ internal static class DomBackend
 
     internal static void ScrollTop() { }
 
-    internal static string Hash() => string.Empty;
+    [ThreadStatic]
+    private static string? _hash;
+
+    [ThreadStatic]
+    private static System.Collections.Generic.List<System.Action>? _hashListeners;
+
+    internal static string Hash() => _hash ?? string.Empty;
+
+    internal static Subscription OnHashChange(System.Action handler)
+    {
+        var listeners = _hashListeners ??= new System.Collections.Generic.List<System.Action>();
+        listeners.Add(handler);
+        return new Subscription(() => listeners.Remove(handler));
+    }
+
+    internal static void SetHash(string hash)
+    {
+        _hash = hash;
+        if (_hashListeners is null) return;
+        foreach (var handler in _hashListeners.ToArray()) handler();
+    }
 
     internal static string Path() => string.Empty;
 

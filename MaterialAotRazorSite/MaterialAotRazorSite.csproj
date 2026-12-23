@@ -13,7 +13,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultContentItems Condition="'$(Configuration)' == 'Debug'">false</EnableDefaultContentItems>
-    <!-- The 127 .razor files, 123 controls among them, come from
+    <!-- The 128 .razor files, 124 controls among them, come from
          MaterialAOTWasm.Web, not from copies. The real path lists them itself,
          because it references no assembly of this repository's model. -->
     <MaterialRazorLibrary Condition="'$(MaterialRealPath)' != 'true'">true</MaterialRazorLibrary>
@@ -89,6 +89,14 @@
   <Import Project="..\MaterialAOTWasm.Web\buildTransitive\MaterialAOTWasm.Web.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" />
   <Import Project="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" />
+  <!-- The routed accounts demo belongs to the real component model. The old
+       path has no router, so its build does not see these files. -->
+  <ItemGroup>
+    <MaterialRazorFile Remove="$(MSBuildProjectDirectory)\Routed\*.razor" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MaterialRealPath)' == 'true'">
+    <MaterialRazorFile Include="$(MSBuildProjectDirectory)\Routed\*.razor" />
+  </ItemGroup>
   <!-- The API table of each card, read from the .razor controls of the library. -->
   <Import Project="ControlApi.targets" />
 

@@ -38,6 +38,7 @@
 
   <PropertyGroup Condition="'$(MaterialRazorPass)' != 'false'">
     <MaterialRazorPassDir Condition="'$(MaterialRazorPassDir)' == ''">$(MSBuildThisFileDirectory)razor-pass\</MaterialRazorPassDir>
+    <MaterialRazorTablesDir Condition="'$(MaterialRazorTablesDir)' == ''">$(MSBuildThisFileDirectory)razor-tables\</MaterialRazorTablesDir>
     <!-- Absolute, and with no trailing separator: the value goes on a command line. -->
     <MaterialRazorWorkDir Condition="'$(MaterialRazorWorkDir)' == ''">$(MSBuildProjectDirectory)\obj\material-razor</MaterialRazorWorkDir>
     <MaterialRazorOutDir Condition="'$(MaterialRazorOutDir)' == ''">$(MaterialRazorWorkDir)\gen</MaterialRazorOutDir>
@@ -53,6 +54,8 @@
          another build writes to it fails. -->
     <_MaterialPassFile Include="$(MaterialRazorPassDir)**\*"
                        Exclude="$(MaterialRazorPassDir)obj\**;$(MaterialRazorPassDir)bin\**;$(MaterialRazorPassDir)work\**" />
+    <_MaterialTablesFile Include="$(MaterialRazorTablesDir)**\*"
+                         Exclude="$(MaterialRazorTablesDir)obj\**;$(MaterialRazorTablesDir)bin\**" />
   </ItemGroup>
 
   <!--
@@ -144,18 +147,26 @@ public sealed class MaterialRazorEncodeTargetPath : Task
   <Target Name="MaterialRazorCompile"
           BeforeTargets="CoreCompile"
           Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'"
-          Inputs="@(MaterialRazorFile);@(_MaterialPassFile);$(MaterialRazorRefs)"
+          Inputs="@(MaterialRazorFile);@(_MaterialPassFile);@(_MaterialTablesFile);$(MaterialRazorRefs)"
           Outputs="$(MaterialRazorStamp)">
+
+    <!--
+      The stamp goes first, so a failed pass or table run leaves no stamp. Without
+      this, the next build thinks the tables are current while the output is gone.
+    -->
+    <Delete Files="$(MaterialRazorStamp)" />
 
     <!--
       The pass folder is made again on each run: a .razor file that left the app
       must not stay in the pass. It is made under obj, because a package folder may
       not be writable.
     -->
-    <RemoveDir Directories="$(MaterialRazorWorkDir)\pass" />
+    <RemoveDir Directories="$(MaterialRazorWorkDir)\pass;$(MaterialRazorWorkDir)\tables" />
 
     <Copy SourceFiles="@(_MaterialPassFile)"
           DestinationFolder="$(MaterialRazorWorkDir)\pass\%(RecursiveDir)" />
+    <Copy SourceFiles="@(_MaterialTablesFile)"
+          DestinationFolder="$(MaterialRazorWorkDir)\tables\%(RecursiveDir)" />
 
     <!--
       The app's .razor files are not copied. The pass reads them where they are,
@@ -205,6 +216,10 @@ public sealed class MaterialRazorEncodeTargetPath : Task
                       Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorRefLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
 
     <Exec Command="dotnet build &quot;$(MaterialRazorWorkDir)\pass\RazorPass.csproj&quot; -c Release --nologo -v:q -p:MaterialRazorWork=&quot;$(MaterialRazorWorkDir)&quot; -p:MaterialRazorOutput=&quot;$(MaterialRazorOutDir)&quot; -p:MaterialRazorRootNamespace=&quot;$(_MaterialRazorRootNamespace)&quot;" />
+
+    <!-- The route and layout tables, from the compiled pass. The tool runs on
+         the desktop, and its output uses direct factories for the browser. -->
+    <Exec Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\tables\RazorTables.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\bin\Release\net10.0\MaterialRazorPass.dll&quot; &quot;$(MaterialRazorOutDir)\MaterialRouting.g.cs&quot; &quot;$(_MaterialRazorRootNamespace)&quot;" />
 
     <Touch Files="$(MaterialRazorStamp)" AlwaysCreate="true" />
   </Target>

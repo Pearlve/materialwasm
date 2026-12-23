@@ -705,6 +705,24 @@ internal static unsafe class DomBackend
         return Resolve(text, DomNeeded(), () => Read(DomHash()));
     }
 
+    public static Subscription OnHashChange(Action handler)
+    {
+        var id = Callbacks.Add(handler);
+        var listener = DomOnHashChange(&InvokeAction, id);
+        return new Subscription(() =>
+        {
+            DomOff(listener);
+            Callbacks.Remove(id);
+        });
+    }
+
+    public static void SetHash(string hash)
+    {
+        var a = Utf8(hash);
+        try { DomSetHash(a); }
+        finally { NativeMemory.Free(a); }
+    }
+
     public static string Path()
     {
         var text = Read(DomPath());
@@ -816,6 +834,8 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);
     [DllImport(Library, EntryPoint = "dom_scrollTop")] private static extern void DomScrollTop();
     [DllImport(Library, EntryPoint = "dom_hash")] private static extern byte* DomHash();
+    [DllImport(Library, EntryPoint = "dom_onHashChange")] private static extern int DomOnHashChange(delegate* unmanaged<int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_setHash")] private static extern void DomSetHash(byte* hash);
     [DllImport(Library, EntryPoint = "dom_path")] private static extern byte* DomPath();
     [DllImport(Library, EntryPoint = "dom_baseUrl")] private static extern byte* DomBaseUrl();
     [DllImport(Library, EntryPoint = "dom_setTitle")] private static extern void DomSetTitle(byte* title);

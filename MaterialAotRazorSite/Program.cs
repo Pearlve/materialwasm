@@ -4,6 +4,7 @@ using MaterialWasm;
 #if MATERIAL_REAL_PATH
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using MaterialWasm.Real;
 #endif
 
@@ -47,8 +48,9 @@ public static unsafe class App
 
 #if MATERIAL_REAL_PATH
         // The real component model, with the renderer that applies the edits of
-        // each batch. The page is the same .razor file as the other path.
-        new FrameRenderer(new Site(), Dom.Div(), Args).Mount("#app");
+        // each batch. The router shows the site at "#/" and the accounts demo
+        // at "#/accounts".
+        new FrameRenderer(new SiteHost(), Dom.Div(), Args).Mount("#app");
 
         Console.WriteLine("[site] mounted the .razor control site on the real model");
 #else
@@ -59,6 +61,18 @@ public static unsafe class App
     }
 
 #if MATERIAL_REAL_PATH
+    /// <summary>The host component: the generated tables on the router.</summary>
+    private sealed class SiteHost : ComponentBase
+    {
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<Router>(0);
+            builder.AddComponentParameter(1, nameof(Router.Routes), MaterialRouteTable.All);
+            builder.AddComponentParameter(2, nameof(Router.Layouts), (Func<string?, RenderFragment, RenderFragment>)MaterialLayoutTable.Wrap);
+            builder.CloseComponent();
+        }
+    }
+
     /// <summary>
     /// The arguments of an event whose type this repository owns. The renderer
     /// cannot name the type, so the app makes it from the fields of the event: a

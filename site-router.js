@@ -129,6 +129,9 @@
     var href = node.getAttribute("href");
     if (!href) return;
     if (href.charAt(0) === "#") {
+      // A hash path such as #/accounts belongs to the app router, not to a
+      // doc anchor, so the browser changes the hash itself.
+      if (href.charAt(1) === "/") return;
       event.preventDefault();
       var hashId = pageIdFromHash(href.slice(1));
       if (hashId) {

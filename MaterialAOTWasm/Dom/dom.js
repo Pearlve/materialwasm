@@ -1626,6 +1626,19 @@ mergeInto(LibraryManager.library, {
     return domWrite(globalThis.location ? globalThis.location.hash || "" : "");
   },
 
+  dom_onHashChange__deps: ["$domAddSub"],
+  dom_onHashChange: function (callback, id) {
+    if (!globalThis.addEventListener) return 0;
+    return domAddSub(globalThis, "hashchange", function () {
+      wasmTable.get(callback)(id);
+    }, id);
+  },
+
+  dom_setHash: function (hashPtr) {
+    var hash = UTF8ToString(hashPtr);
+    if (globalThis.location) globalThis.location.hash = hash;
+  },
+
   dom_path__deps: ["$domWrite"],
   dom_path: function () {
     return domWrite(globalThis.location ? globalThis.location.pathname || "" : "");

@@ -579,7 +579,7 @@ MaterialWasm/               Component sources, shared by both packages
   wwwroot/material.css      Material 3 tokens and component styles
 MaterialAOTWasm.Web/        The .razor path: the controls as source, with the
                             runtime they call
-  Razor/                    the 123 .razor controls `material add` copies
+  Razor/                    the 124 .razor controls `material add` copies
   buildTransitive/          the Razor pass, dom.js and material.css
 MaterialAOTWasm/            Ahead-of-time package (net10.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error
