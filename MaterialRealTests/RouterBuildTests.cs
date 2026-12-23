@@ -12,6 +12,8 @@ namespace MaterialRealTests;
 /// </summary>
 public sealed class RouterBuildTests
 {
+    private const int BuildTimeoutSeconds = 120;
+
     private const string OrdersPage = """
         @page "/orders/{id}"
 
@@ -228,8 +230,16 @@ public sealed class RouterBuildTests
         info.Environment["MSBUILDDISABLENODEREUSE"] = "1";
 
         using var process = Process.Start(info)!;
-        var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
-        process.WaitForExit();
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+
+        if (!process.WaitForExit(BuildTimeoutSeconds * 1000))
+        {
+            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            throw new TimeoutException("The build did not finish within " + BuildTimeoutSeconds + " seconds.");
+        }
+
+        var output = stdout.GetAwaiter().GetResult() + stderr.GetAwaiter().GetResult();
         return (process.ExitCode, output);
     }
 
