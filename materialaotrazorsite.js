@@ -3560,28 +3560,17 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       abort('');
     };
 
-  function domGet(handle) {
-      var slot = domState.elementSlots[handle];
-      return slot === undefined ? null : (domState.elements[slot] || null);
-    }
-  
-  function _dom_addClass(handle, namePtr) {
-      var element = domGet(handle);
-      if (element) element.classList.add(UTF8ToString(namePtr));
-    }
-
   function _dom_after(ms, callback, id) {
       setTimeout(function () {
         wasmTable.get(callback)(id);
       }, ms);
     }
 
-  function _dom_append(parentHandle, childHandle) {
-      var parent = domGet(parentHandle);
-      var child = domGet(childHandle);
-      if (parent && child) parent.appendChild(child);
+  function domGet(handle) {
+      var slot = domState.elementSlots[handle];
+      return slot === undefined ? null : (domState.elements[slot] || null);
     }
-
+  
   var domState = {
   elements:[null],
   subs:[null],
@@ -3609,13 +3598,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       stringToUTF8(value, domState.scratch, fit + 1);
       return domState.scratch;
     }
-  function _dom_baseUrl() {
-      var base = globalThis.document ? globalThis.document.baseURI : "";
-      if (!base && globalThis.location) base = globalThis.location.href || "";
-      return domWrite(base);
-    }
-
-  
   function _dom_childHeights(handle) {
       var element = domGet(handle);
       if (!element || !element.children) return domWrite("");
@@ -3690,150 +3672,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       console.error(UTF8ToString(textPtr));
     }
 
-  
-  function _dom_fetch(methodPtr, urlPtr, headersPtr, bodyPtr, bodyLength, cookie, id, callbackPtr) {
-      var reply = wasmTable.get(callbackPtr);
-      var entry = {
-        status: 0,
-        headers: "",
-        chunks: [],
-        offset: 0,
-        controller: new AbortController(),
-        reader: null,
-        failed: false,
-      };
-      domState.fetches[id] = entry;
-  
-      function fail(error) {
-        var current = domState.fetches[id];
-        if (!current || current.failed) return;
-        current.failed = true;
-        var aborted = error && error.name === "AbortError";
-        reply(id, 3, aborted ? 1 : 0, 0);
-      }
-  
-      try {
-        var method = UTF8ToString(methodPtr) || "GET";
-        var url = UTF8ToString(urlPtr);
-        var headerText = headersPtr ? UTF8ToString(headersPtr) : "";
-        var options = { method: method, mode: "cors", signal: entry.controller.signal };
-        if (cookie) options.credentials = "include";
-  
-        var headers = new Headers();
-        if (headerText) {
-          var lines = headerText.split("\n");
-          for (var i = 0; i < lines.length; i++) {
-            var line = lines[i];
-            if (!line) continue;
-            var at = line.indexOf(":");
-            if (at <= 0) continue;
-            try {
-              headers.append(line.substring(0, at).trim(), line.substring(at + 1).trim());
-            } catch (ignored) {
-              // The browser refuses a header name or value it cannot send.
-            }
-          }
-        }
-        options.headers = headers;
-  
-        // The body travels as bytes, so a binary upload is not changed. A length
-        // below zero means there is no body.
-        if (bodyLength >= 0) {
-          options.body = HEAPU8.slice(bodyPtr, bodyPtr + bodyLength);
-        }
-  
-        fetch(url, options).then(function (response) {
-          if (!domState.fetches[id]) return;
-          entry.status = response.status;
-          var out = [];
-          response.headers.forEach(function (value, name) {
-            out.push(name + ": " + String(value).replace(/[\r\n]+/g, " "));
-          });
-          entry.headers = out.join("\n");
-          reply(id, 0, response.status, 0);
-  
-          if (!response.body || typeof response.body.getReader !== "function") {
-            return response.arrayBuffer().then(function (buffer) {
-              if (!domState.fetches[id]) return;
-              if (buffer.byteLength > 0) {
-                entry.chunks.push(new Uint8Array(buffer));
-                reply(id, 1, buffer.byteLength, 0);
-              }
-              if (domState.fetches[id]) reply(id, 2, 0, 0);
-            });
-          }
-  
-          var reader = response.body.getReader();
-          entry.reader = reader;
-          function pump() {
-            reader.read().then(function (part) {
-              if (!domState.fetches[id]) return;
-              if (part.done) {
-                reply(id, 2, 0, 0);
-                return;
-              }
-              if (part.value && part.value.length > 0) {
-                entry.chunks.push(part.value);
-                reply(id, 1, part.value.length, 0);
-              }
-              pump();
-            }, fail);
-          }
-          pump();
-        }).catch(fail);
-      } catch (error) {
-        fail(error);
-      }
-    }
-
-  function _dom_fetchCancel(id) {
-      var entry = domState.fetches[id];
-      if (!entry) return;
-      try { entry.controller.abort(); } catch (ignored) {}
-      if (entry.reader) {
-        try { entry.reader.cancel().catch(function () {}); } catch (ignored) {}
-      }
-    }
-
-  function _dom_fetchClose(id) {
-      var entry = domState.fetches[id];
-      if (!entry) return;
-      delete domState.fetches[id];
-      try { entry.controller.abort(); } catch (ignored) {}
-      if (entry.reader) {
-        try { entry.reader.cancel().catch(function () {}); } catch (ignored) {}
-      }
-    }
-
-  
-  function _dom_fetchHeaders(id) {
-      var entry = domState.fetches[id];
-      return domWrite(entry ? entry.headers || "" : "");
-    }
-
-  
-  function domFetchCopy(entry, bufferPtr, capacity) {
-      var copied = 0;
-      while (copied < capacity && entry.chunks.length > 0) {
-        var chunk = entry.chunks[0];
-        var left = chunk.length - entry.offset;
-        var count = capacity - copied < left ? capacity - copied : left;
-        if (count <= 0) break;
-        HEAPU8.set(chunk.subarray(entry.offset, entry.offset + count), bufferPtr + copied);
-        entry.offset += count;
-        copied += count;
-        if (entry.offset >= chunk.length) {
-          entry.chunks.shift();
-          entry.offset = 0;
-        }
-      }
-      return copied;
-    }
-  function _dom_fetchRead(id, bufferPtr, capacity) {
-      var entry = domState.fetches[id];
-      return entry ? domFetchCopy(entry, bufferPtr, capacity) : 0;
-    }
-
   function _dom_focus(handle) {
       var element = domGet(handle);
       if (element) element.focus({ preventScroll: true });
@@ -3898,11 +3736,12 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       domRipple();
     }
 
-  function _dom_insertBefore(parentHandle, childHandle, refHandle) {
+  function _dom_insertAfter(parentHandle, childHandle, refHandle) {
       var parent = domGet(parentHandle);
       var child = domGet(childHandle);
+      if (!parent || !child) return;
       var reference = domGet(refHandle);
-      if (parent && child && reference) parent.insertBefore(child, reference);
+      parent.insertBefore(child, reference ? reference.nextSibling : null);
     }
 
   function _dom_log(textPtr) {
@@ -3988,45 +3827,11 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return serial;
     }
   
-  
-  function domEventText(event) {
-      var target = event.target || {};
-      function text(value) {
-        var out = value === undefined || value === null ? "" : String(value);
-        return out.replace(/[\r\n]+/g, " ");
-      }
-      return [
-        "type=" + text(event.type),
-        "clientX=" + text(event.clientX || 0),
-        "clientY=" + text(event.clientY || 0),
-        "deltaX=" + text(event.deltaX || 0),
-        "deltaY=" + text(event.deltaY || 0),
-        "key=" + text(event.key),
-        "code=" + text(event.code),
-        "repeat=" + (event.repeat ? 1 : 0),
-        "ctrlKey=" + (event.ctrlKey ? 1 : 0),
-        "shiftKey=" + (event.shiftKey ? 1 : 0),
-        "altKey=" + (event.altKey ? 1 : 0),
-        "metaKey=" + (event.metaKey ? 1 : 0),
-        // A check reports its state, as Blazor's change event does for a box:
-        // "true" or "false", not the value attribute, which is "on". The kind of
-        // box goes along, so the page reads a bool from a check and a text from
-        // every other box.
-        "value=" + (target.type === "checkbox" ? (target.checked ? "true" : "false") : text(target.value)),
-        "field=" + text(target.type),
-        "open=" + (target.open ? 1 : 0),
-      ].join("\n");
-    }
-  
-  function _dom_onData(handle, namePtr, callback, id) {
+  function _dom_on(handle, namePtr, callback, id) {
       var element = domGet(handle);
       if (!element) return 0;
-      return domAddSub(element, UTF8ToString(namePtr), function (event) {
-        // A submit that the page handles must not also send the page to the server,
-        // which would throw away the page and everything it holds.
-        if (event.type === "submit") event.preventDefault();
-  
-        wasmTable.get(callback)(id, domWrite(domEventText(event)));
+      return domAddSub(element, UTF8ToString(namePtr), function () {
+        wasmTable.get(callback)(id);
       }, id);
     }
 
@@ -4035,6 +3840,56 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       return domAddSub(globalThis, "hashchange", function () {
         wasmTable.get(callback)(id);
       }, id);
+    }
+
+  
+  
+  function _dom_onKey(handle, callback, id) {
+      var element = domGet(handle);
+      if (!element) return 0;
+      return domAddSub(element, "keydown", function (event) {
+        wasmTable.get(callback)(id, domWrite(event.key ?? ""));
+      }, id);
+    }
+
+  
+  
+  function _dom_onOpen(handle, namePtr, callback, id) {
+      var element = domGet(handle);
+      if (!element) return 0;
+      return domAddSub(element, UTF8ToString(namePtr), function () {
+        wasmTable.get(callback)(id, element.open ? 1 : 0);
+      }, id);
+    }
+
+  
+  function _dom_onSubmit(handle, callback, id) {
+      var element = domGet(handle);
+      if (!element) return 0;
+      return domAddSub(element, "submit", function (event) {
+        event.preventDefault();
+        wasmTable.get(callback)(id);
+      }, id);
+    }
+
+  
+  
+  
+  function _dom_onValue(handle, namePtr, callback, id) {
+      var element = domGet(handle);
+      if (!element) return 0;
+      return domAddSub(element, UTF8ToString(namePtr), function () {
+        // A box reports its state, as Blazor's change event does for a box:
+        // "true" or "false", not the value attribute, which is "on" by default.
+        var text = element.type === "checkbox" ? (element.checked ? "true" : "false") : element.value ?? "";
+        wasmTable.get(callback)(id, domWrite(text));
+      }, id);
+    }
+
+  function _dom_prepend(parentHandle, childHandle) {
+      var parent = domGet(parentHandle);
+      var child = domGet(childHandle);
+      if (parent && child) parent.prepend(child);
     }
 
   
@@ -4087,12 +3942,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   function _dom_removeAttr(handle, namePtr) {
       var element = domGet(handle);
       if (element) element.removeAttribute(UTF8ToString(namePtr));
-    }
-
-  
-  function _dom_removeClass(handle, namePtr) {
-      var element = domGet(handle);
-      if (element) element.classList.remove(UTF8ToString(namePtr));
     }
 
   function _dom_scrollBy(handle, left, top) {
@@ -4153,12 +4002,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
   function _dom_setHash(hashPtr) {
       var hash = UTF8ToString(hashPtr);
       if (globalThis.location) globalThis.location.hash = hash;
-    }
-
-  
-  function _dom_setHtml(handle, htmlPtr) {
-      var element = domGet(handle);
-      if (element) element.innerHTML = UTF8ToString(htmlPtr);
     }
 
   function _dom_setStorage(keyPtr, valuePtr) {
@@ -4997,18 +4840,6 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       } else {
         console.error("[dom] the page did not set Module.onMaterialStart");
       }
-    }
-
-  
-  function _dom_style(handle, propertyPtr, valuePtr) {
-      var element = domGet(handle);
-      if (element) element.style.setProperty(UTF8ToString(propertyPtr), UTF8ToString(valuePtr));
-    }
-
-  
-  function _dom_toggleClass(handle, namePtr, on) {
-      var element = domGet(handle);
-      if (element) element.classList.toggle(UTF8ToString(namePtr), !!on);
     }
 
   var handleException = (e) => {
@@ -6157,8 +5988,6 @@ var wasmImports = {
   /** @export */
   RhpGetCurrentBrowserThreadStackTrace: RhpGetCurrentBrowserThreadStackTrace,
   /** @export */
-  RhpInitializeStackTraceIpMap: RhpInitializeStackTraceIpMap,
-  /** @export */
   SystemJS_RandomBytes: _SystemJS_RandomBytes,
   /** @export */
   __syscall_fadvise64: ___syscall_fadvise64,
@@ -6187,13 +6016,7 @@ var wasmImports = {
   /** @export */
   abort: _abort,
   /** @export */
-  dom_addClass: _dom_addClass,
-  /** @export */
   dom_after: _dom_after,
-  /** @export */
-  dom_append: _dom_append,
-  /** @export */
-  dom_baseUrl: _dom_baseUrl,
   /** @export */
   dom_childHeights: _dom_childHeights,
   /** @export */
@@ -6205,16 +6028,6 @@ var wasmImports = {
   /** @export */
   dom_error: _dom_error,
   /** @export */
-  dom_fetch: _dom_fetch,
-  /** @export */
-  dom_fetchCancel: _dom_fetchCancel,
-  /** @export */
-  dom_fetchClose: _dom_fetchClose,
-  /** @export */
-  dom_fetchHeaders: _dom_fetchHeaders,
-  /** @export */
-  dom_fetchRead: _dom_fetchRead,
-  /** @export */
   dom_focus: _dom_focus,
   /** @export */
   dom_focusHeading: _dom_focusHeading,
@@ -6225,7 +6038,7 @@ var wasmImports = {
   /** @export */
   dom_init: _dom_init,
   /** @export */
-  dom_insertBefore: _dom_insertBefore,
+  dom_insertAfter: _dom_insertAfter,
   /** @export */
   dom_log: _dom_log,
   /** @export */
@@ -6235,17 +6048,25 @@ var wasmImports = {
   /** @export */
   dom_off: _dom_off,
   /** @export */
-  dom_onData: _dom_onData,
+  dom_on: _dom_on,
   /** @export */
   dom_onHashChange: _dom_onHashChange,
+  /** @export */
+  dom_onKey: _dom_onKey,
+  /** @export */
+  dom_onOpen: _dom_onOpen,
+  /** @export */
+  dom_onSubmit: _dom_onSubmit,
+  /** @export */
+  dom_onValue: _dom_onValue,
+  /** @export */
+  dom_prepend: _dom_prepend,
   /** @export */
   dom_release: _dom_release,
   /** @export */
   dom_remove: _dom_remove,
   /** @export */
   dom_removeAttr: _dom_removeAttr,
-  /** @export */
-  dom_removeClass: _dom_removeClass,
   /** @export */
   dom_scrollBy: _dom_scrollBy,
   /** @export */
@@ -6265,8 +6086,6 @@ var wasmImports = {
   /** @export */
   dom_setHash: _dom_setHash,
   /** @export */
-  dom_setHtml: _dom_setHtml,
-  /** @export */
   dom_setStorage: _dom_setStorage,
   /** @export */
   dom_setText: _dom_setText,
@@ -6278,10 +6097,6 @@ var wasmImports = {
   dom_setValue: _dom_setValue,
   /** @export */
   dom_set_start: _dom_set_start,
-  /** @export */
-  dom_style: _dom_style,
-  /** @export */
-  dom_toggleClass: _dom_toggleClass,
   /** @export */
   emscripten_async_call: _emscripten_async_call,
   /** @export */
@@ -6316,8 +6131,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 2235975;
-var ___stop_em_js = Module['___stop_em_js'] = 2238994;
+var ___start_em_js = Module['___start_em_js'] = 1186535;
+var ___stop_em_js = Module['___stop_em_js'] = 1189554;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
