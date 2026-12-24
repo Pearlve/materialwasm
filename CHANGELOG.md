@@ -7,6 +7,10 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.1
+
+- `Router` guards now get the query values in the `values` map together with the route values, so a guard can read a query value such as `?open=1` in the open gate case. `RAZOR.md` and the `NavigationGuard` comment already said so.
+
 ## 0.7.0
 
 - Hash routing for `.razor` pages: `@page` route templates with typed constraints (`int`, `long`, `bool`, `double`, `decimal`, `guid`), optional segments and catch-all segments, and `@layout` with `LayoutComponentBase`, `PageGate` and the new `PageLayout`. The build writes `MaterialRouteTable` and `MaterialLayoutTable`, and stops with an error when a route value has no matching `[Parameter]` property or a layout type is not compiled in the app. `Router` matches the hash path, wraps the page in its layout, moves focus to the first heading and scrolls to the top on a route change, and sets the route and query values on the page. A route change gives a new page, and a query change keeps the page state.
