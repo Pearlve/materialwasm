@@ -33,6 +33,9 @@
 
     The pass compiles these files only. The app compiles its own real types, so
     the stubs are left out of the app compile.
+
+    The generated C# uses RootNamespace. Set MaterialRazorRootNamespace to use
+    another namespace.
   -->
 
   <!--
@@ -55,6 +58,10 @@
     <MaterialRazorOutDir Condition="'$(MaterialRazorOutDir)' == ''">$(MaterialRazorWorkDir)\gen</MaterialRazorOutDir>
     <!-- Written when the pass has run, so the next build can tell it is up to date. -->
     <MaterialRazorStamp>$(MaterialRazorWorkDir)\razor.stamp</MaterialRazorStamp>
+    <!-- The values and file lists that change the pass output. -->
+    <MaterialRazorSettingsFile>$(MaterialRazorWorkDir)\razor-settings.txt</MaterialRazorSettingsFile>
+    <!-- Every file the last pass wrote, so a missing file runs the pass again. -->
+    <MaterialRazorOutputsFile>$(MaterialRazorWorkDir)\razor-outputs.txt</MaterialRazorOutputsFile>
   </PropertyGroup>
 
   <!-- The app's .razor files. obj and bin are left out: they hold no source. -->
@@ -71,9 +78,15 @@
 
   <!--
     The app's model and stub .cs files are for the pass only. The app compiles
-    its own real types, so a stub must not join the app compile.
+    its own real types, so a stub must not join the app compile. Keep a copy of
+    the app compile list first, so the validation step can tell when the app
+    project includes an extra file as a Compile item itself.
   -->
   <ItemGroup Condition="'$(MaterialRazorPass)' != 'false'">
+    <Compile Update="@(Compile)" Condition="'@(MaterialRazorPassExtra)' != ''">
+      <AppProjectFile>%(DefiningProjectFullPath)</AppProjectFile>
+    </Compile>
+    <_MaterialRazorAppCompile Include="@(Compile)" Condition="'@(MaterialRazorPassExtra)' != ''" />
     <Compile Remove="@(MaterialRazorPassExtra)" />
   </ItemGroup>
 
@@ -159,15 +172,432 @@ public sealed class MaterialRazorEncodeTargetPath : Task
     </ItemGroup>
   </Target>
 
+  <UsingTask TaskName="MaterialRazorValidatePassInput" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <BuiltinFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ExtraFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <AppCompileFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <RefFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <ProjectFile ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public sealed class MaterialRazorValidatePassInput : Task
+{
+    [Required] public ITaskItem[] BuiltinFiles { get; set; } = new ITaskItem[0];
+    [Required] public ITaskItem[] ExtraFiles { get; set; } = new ITaskItem[0];
+    public ITaskItem[] AppCompileFiles { get; set; } = new ITaskItem[0];
+    public ITaskItem[] RefFiles { get; set; } = new ITaskItem[0];
+    [Required] public string ProjectFile { get; set; } = string.Empty;
+
+    public override bool Execute()
+    {
+        foreach (var item in RefFiles)
+        {
+            var path = FullPath(item);
+            if (!File.Exists(path))
+                Log.LogError("MaterialRazorRefs: the file \"" + path + "\" does not exist. Fix the path or remove it from MaterialRazorRefs.");
+        }
+
+        var extraPaths = new List<string>();
+        var extraSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in ExtraFiles)
+        {
+            var path = FullPath(item);
+            if (!File.Exists(path))
+            {
+                Log.LogError("MaterialRazorPassExtra: the file \"" + path + "\" does not exist. Fix the path or remove it from MaterialRazorPassExtra.");
+                continue;
+            }
+
+            if (extraSet.Add(path)) extraPaths.Add(path);
+        }
+
+        foreach (var item in AppCompileFiles)
+        {
+            var path = FullPath(item);
+            if (!extraSet.Contains(path)) continue;
+
+            var defining = item.GetMetadata("AppProjectFile");
+            if (!string.IsNullOrEmpty(defining) && SamePath(defining, ProjectFile))
+            {
+                Log.LogError("MaterialRazorPassExtra: the file \"" + path + "\" is also compiled as an app source. Keep the stub in a pass-only file, and let the app compile the real type in its own file.");
+            }
+        }
+
+        if (extraPaths.Count == 0) return !Log.HasLoggedErrors;
+
+        var builtinTypes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in BuiltinFiles)
+        {
+            var path = FullPath(item);
+            if (!File.Exists(path)) continue;
+            foreach (var type in ReadTypes(path)) builtinTypes.Add(type);
+        }
+
+        var extraTypes = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var path in extraPaths)
+        {
+            foreach (var type in ReadTypes(path))
+            {
+                if (builtinTypes.Contains(type))
+                {
+                    Log.LogError("MaterialRazorPassExtra: the file \"" + path + "\" declares " + type + ", which already exists in the Razor pass stubs. Remove that declaration from the extra file or rename it.");
+                    continue;
+                }
+
+                if (extraTypes.ContainsKey(type))
+                {
+                    Log.LogError("MaterialRazorPassExtra: the file \"" + path + "\" declares " + type + ", which another MaterialRazorPassExtra file also declares. Keep one declaration.");
+                    continue;
+                }
+
+                extraTypes[type] = path;
+            }
+        }
+
+        return !Log.HasLoggedErrors;
+    }
+
+    private static string FullPath(ITaskItem item)
+    {
+        try { return Path.GetFullPath(item.GetMetadata("FullPath")); }
+        catch (Exception) { return item.ItemSpec; }
+    }
+
+    private static bool SamePath(string left, string right)
+    {
+        try
+        {
+            return string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            return string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private static HashSet<string> ReadTypes(string path)
+    {
+        var types = new HashSet<string>(StringComparer.Ordinal);
+        if (!File.Exists(path)) return types;
+
+        var tokens = Tokenize(File.ReadAllText(path));
+        var fileNamespace = string.Empty;
+        var namespaces = new List<string>();
+        var scopes = new Stack<bool>();
+
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+
+            if (token == "namespace")
+            {
+                var name = ReadQualifiedName(tokens, ref i);
+                if (i + 1 < tokens.Count && tokens[i + 1] == ";")
+                {
+                    fileNamespace = Join(fileNamespace, name);
+                    i++;
+                }
+                else if (i + 1 < tokens.Count && tokens[i + 1] == "{")
+                {
+                    namespaces.Add(name);
+                    scopes.Push(true);
+                    i++;
+                }
+                continue;
+            }
+
+            if (token == "{")
+            {
+                scopes.Push(false);
+                continue;
+            }
+
+            if (token == "}")
+            {
+                if (scopes.Count > 0 && scopes.Pop()) namespaces.RemoveAt(namespaces.Count - 1);
+                continue;
+            }
+
+            if (token != "class" && token != "struct" && token != "interface" && token != "enum" && token != "record") continue;
+            if (!CanStartType(i, tokens)) continue;
+
+            var next = i + 1;
+            if (token == "record" && next < tokens.Count && (tokens[next] == "class" || tokens[next] == "struct")) next++;
+            if (next >= tokens.Count || !IsName(tokens[next])) continue;
+
+            var typeName = Name(tokens[next]);
+            var nameSpace = fileNamespace;
+            foreach (var part in namespaces) nameSpace = Join(nameSpace, part);
+            types.Add(nameSpace.Length == 0 ? typeName : nameSpace + "." + typeName);
+            i = next;
+        }
+
+        return types;
+    }
+
+    private static string ReadQualifiedName(List<string> tokens, ref int index)
+    {
+        var name = string.Empty;
+        var i = index + 1;
+        while (i < tokens.Count)
+        {
+            if (tokens[i] == ".")
+            {
+                name += ".";
+                i++;
+                continue;
+            }
+            if (!IsName(tokens[i])) break;
+            name += Name(tokens[i]);
+            i++;
+        }
+        index = i - 1;
+        return name;
+    }
+
+    private static bool CanStartType(int index, List<string> tokens)
+    {
+        if (index == 0) return true;
+        var previous = tokens[index - 1];
+        if (previous == "{" || previous == "}" || previous == ";" || previous == "]") return true;
+        switch (previous)
+        {
+            case "new":
+            case "public":
+            case "protected":
+            case "internal":
+            case "private":
+            case "static":
+            case "abstract":
+            case "sealed":
+            case "partial":
+            case "readonly":
+            case "ref":
+            case "unsafe":
+            case "file":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool IsName(string token)
+    {
+        if (token.Length == 0) return false;
+        var start = token[0] == '@' ? 1 : 0;
+        return start < token.Length && (char.IsLetter(token[start]) || token[start] == '_');
+    }
+
+    private static string Name(string token) =>
+        token.Length > 0 && token[0] == '@' ? token.Substring(1) : token;
+
+    private static string Join(string left, string right) =>
+        left.Length == 0 ? right : right.Length == 0 ? left : left + "." + right;
+
+    private static List<string> Tokenize(string text)
+    {
+        var tokens = new List<string>();
+        var i = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+
+            if (char.IsWhiteSpace(c)) { i++; continue; }
+
+            if (c == '/' && i + 1 < text.Length && text[i + 1] == '/')
+            {
+                i += 2;
+                while (i < text.Length && text[i] != '\r' && text[i] != '\n') i++;
+                continue;
+            }
+
+            if (c == '/' && i + 1 < text.Length && text[i + 1] == '*')
+            {
+                var end = text.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                i = end < 0 ? text.Length : end + 2;
+                continue;
+            }
+
+            if (c == '"' || c == '\'')
+            {
+                i = SkipString(text, i, c == '\'');
+                continue;
+            }
+
+            if ((c == '@' || c == '$') && IsStringStart(text, i))
+            {
+                i = SkipString(text, i, false);
+                continue;
+            }
+
+            if (c == '#' && (i == 0 || text[i - 1] == '\n' || text[i - 1] == '\r'))
+            {
+                while (i < text.Length && text[i] != '\r' && text[i] != '\n') i++;
+                continue;
+            }
+
+            if (char.IsLetter(c) || c == '_' || (c == '@' && i + 1 < text.Length && (char.IsLetter(text[i + 1]) || text[i + 1] == '_')))
+            {
+                var start = i;
+                if (c == '@') i++;
+                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_')) i++;
+                tokens.Add(text.Substring(start, i - start));
+                continue;
+            }
+
+            if (c == '{' || c == '}' || c == ';' || c == '.' || c == ']') tokens.Add(c.ToString());
+            i++;
+        }
+        return tokens;
+    }
+
+    private static bool IsStringStart(string text, int start)
+    {
+        var i = start;
+        while (i < text.Length && (text[i] == '@' || text[i] == '$')) i++;
+        return i < text.Length && text[i] == '"';
+    }
+
+    private static int SkipString(string text, int start, bool isChar)
+    {
+        var i = start;
+        if (!isChar)
+        {
+            var verbatim = false;
+            while (i < text.Length && (text[i] == '@' || text[i] == '$'))
+            {
+                if (text[i] == '@') verbatim = true;
+                i++;
+            }
+
+            var quotes = 0;
+            while (i + quotes < text.Length && text[i + quotes] == '"') quotes++;
+            if (quotes >= 3)
+            {
+                var close = new string('"', quotes);
+                var end = text.IndexOf(close, i + quotes, StringComparison.Ordinal);
+                return end < 0 ? text.Length : end + quotes;
+            }
+
+            if (verbatim)
+            {
+                i++;
+                while (i < text.Length)
+                {
+                    if (text[i] == '"')
+                    {
+                        if (i + 1 < text.Length && text[i + 1] == '"') { i += 2; continue; }
+                        return i + 1;
+                    }
+                    i++;
+                }
+                return text.Length;
+            }
+        }
+
+        i++;
+        while (i < text.Length)
+        {
+            if (text[i] == '\\') { i += 2; continue; }
+            if (text[i] == (isChar ? '\'' : '"')) return i + 1;
+            i++;
+        }
+        return text.Length;
+    }
+}
+]]></Code>
+    </Task>
+  </UsingTask>
+
   <!--
-    The Razor pass. It runs only when a .razor file or the pass project changed,
-    which the Inputs and Outputs attributes decide with the stamp.
+    Bad hook entries stop the build before the pass starts, with a message
+    that names the file and the fix.
+  -->
+  <Target Name="MaterialRazorValidateInputs"
+          BeforeTargets="MaterialRazorCompile;CoreCompile"
+          Condition="'$(MaterialRazorPass)' != 'false' and '$(DesignTimeBuild)' != 'true' and ('@(MaterialRazorPassExtra)' != '' or '$(MaterialRazorRefs)' != '')">
+    <ItemGroup>
+      <_MaterialRazorBuiltinStub Include="$(MaterialRazorPassDir)*.cs" />
+      <_MaterialRazorRefInput Include="$(MaterialRazorRefs)" />
+    </ItemGroup>
+    <MaterialRazorValidatePassInput
+        BuiltinFiles="@(_MaterialRazorBuiltinStub)"
+        ExtraFiles="@(MaterialRazorPassExtra)"
+        AppCompileFiles="@(_MaterialRazorAppCompile)"
+        RefFiles="@(_MaterialRazorRefInput)"
+        ProjectFile="$(MSBuildProjectFullPath)" />
+  </Target>
+
+  <!--
+    The values and file lists that change the pass output go in a settings
+    file. It is written only when the content changes, and its timestamp joins
+    the pass inputs below, so a property change runs the pass again.
+  -->
+  <Target Name="MaterialRazorSettings"
+          BeforeTargets="MaterialRazorCompile"
+          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_MaterialRazorRootNamespace Condition="'$(MaterialRazorRootNamespace)' != ''">$(MaterialRazorRootNamespace)</_MaterialRazorRootNamespace>
+      <_MaterialRazorRootNamespace Condition="'$(_MaterialRazorRootNamespace)' == '' and '$(RootNamespace)' != ''">$(RootNamespace)</_MaterialRazorRootNamespace>
+      <_MaterialRazorRootNamespace Condition="'$(_MaterialRazorRootNamespace)' == ''">$(AssemblyName)</_MaterialRazorRootNamespace>
+      <_MaterialRazorModel Condition="'$(MaterialRazorModel)' != ''">$(MaterialRazorModel)</_MaterialRazorModel>
+      <_MaterialRazorModel Condition="'$(_MaterialRazorModel)' == '' and '@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm.Base'))' == 'true'">own</_MaterialRazorModel>
+      <_MaterialRazorSetters Condition="'$(_MaterialRazorModel)' == 'own'">own</_MaterialRazorSetters>
+      <_MaterialRazorSetters Condition="'$(_MaterialRazorSetters)' == ''">none</_MaterialRazorSetters>
+    </PropertyGroup>
+    <MakeDir Directories="$(MaterialRazorWorkDir)" />
+    <ItemGroup>
+      <_MaterialRazorSettingsLine Include="rootNamespace=$(_MaterialRazorRootNamespace)" />
+      <_MaterialRazorSettingsLine Include="model=$(_MaterialRazorModel)" />
+      <_MaterialRazorSettingsLine Include="setters=$(_MaterialRazorSetters)" />
+      <_MaterialRazorSettingsLine Include="outDir=$(MaterialRazorOutDir)" />
+      <_MaterialRazorSettingsLine Include="refs=$(MaterialRazorRefs)" />
+      <_MaterialRazorSettingsLine Include="source=%(_MaterialRazorFile.FullPath)|%(_MaterialRazorFile.TargetPath)" />
+      <_MaterialRazorSettingsLine Include="extra=%(MaterialRazorPassExtra.FullPath)" />
+      <_MaterialRazorSettingsLine Include="pass=%(_MaterialPassFile.FullPath)" />
+      <_MaterialRazorSettingsLine Include="tables=%(_MaterialTablesFile.FullPath)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(MaterialRazorSettingsFile)"
+                      Lines="@(_MaterialRazorSettingsLine)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <!--
+    The stamp says the pass is current, so every file it wrote must still be
+    there. A missing page file or routing file drops the stamp and runs the pass.
+  -->
+  <Target Name="MaterialRazorCheckOutput"
+          BeforeTargets="MaterialRazorCompile"
+          Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ReadLinesFromFile File="$(MaterialRazorOutputsFile)" Condition="Exists('$(MaterialRazorOutputsFile)')">
+      <Output TaskParameter="Lines" ItemName="_MaterialRazorExpectedOutput" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_MaterialRazorMissingOutput Include="@(_MaterialRazorExpectedOutput)" Condition="!Exists('%(Identity)')" />
+    </ItemGroup>
+    <Delete Files="$(MaterialRazorStamp)" Condition="'@(_MaterialRazorMissingOutput)' != ''" />
+  </Target>
+
+  <!--
+    The Razor pass. It runs only when a .razor file, a pass file, or a value
+    that changes the output changed, which the Inputs and Outputs attributes
+    decide with the stamp and the output list.
   -->
   <Target Name="MaterialRazorCompile"
           BeforeTargets="CoreCompile"
           Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'"
-          Inputs="@(MaterialRazorFile);@(MaterialRazorPassExtra);@(_MaterialPassFile);@(_MaterialTablesFile);$(MaterialRazorRefs)"
-          Outputs="$(MaterialRazorStamp)">
+          Inputs="@(MaterialRazorFile);@(MaterialRazorPassExtra);@(_MaterialPassFile);@(_MaterialTablesFile);$(MaterialRazorRefs);$(MaterialRazorSettingsFile)"
+          Outputs="$(MaterialRazorStamp);$(MaterialRazorOutputsFile)">
 
     <!--
       The stamp goes first, so a failed pass or table run leaves no stamp. Without
@@ -216,11 +646,6 @@ public sealed class MaterialRazorEncodeTargetPath : Task
          left the project must not stay in the compile list with its old name. -->
     <RemoveDir Directories="$(MaterialRazorOutDir)" />
 
-    <PropertyGroup>
-      <_MaterialRazorRootNamespace Condition="'$(RootNamespace)' != ''">$(RootNamespace)</_MaterialRazorRootNamespace>
-      <_MaterialRazorRootNamespace Condition="'$(_MaterialRazorRootNamespace)' == ''">$(AssemblyName)</_MaterialRazorRootNamespace>
-    </PropertyGroup>
-
     <!--
       The DLLs a page names. A command line splits a semicolon into two values,
       so the paths go in a file beside the pass project instead. The pass project
@@ -252,13 +677,15 @@ public sealed class MaterialRazorEncodeTargetPath : Task
          the desktop, and its output uses direct factories for the browser. A
          project on the PageRenderer model also gets the typed parameter
          setters. -->
-    <PropertyGroup>
-      <_MaterialRazorModel Condition="'$(MaterialRazorModel)' != ''">$(MaterialRazorModel)</_MaterialRazorModel>
-      <_MaterialRazorModel Condition="'$(_MaterialRazorModel)' == '' and '@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm.Base'))' == 'true'">own</_MaterialRazorModel>
-      <_MaterialRazorSetters Condition="'$(_MaterialRazorModel)' == 'own'">own</_MaterialRazorSetters>
-      <_MaterialRazorSetters Condition="'$(_MaterialRazorSetters)' == ''">none</_MaterialRazorSetters>
-    </PropertyGroup>
     <Exec Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\tables\RazorTables.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\bin\Release\net10.0\MaterialRazorPass.dll&quot; &quot;$(MaterialRazorOutDir)\MaterialRouting.g.cs&quot; &quot;$(_MaterialRazorRootNamespace)&quot; $(_MaterialRazorSetters)" />
+
+    <!-- Record every file the pass wrote, so the next build can check them all. -->
+    <ItemGroup>
+      <_MaterialRazorGeneratedOutput Include="$(MaterialRazorOutDir)\**\*" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(MaterialRazorOutputsFile)"
+                      Lines="@(_MaterialRazorGeneratedOutput->'%(FullPath)')"
+                      Overwrite="true" />
 
     <Touch Files="$(MaterialRazorStamp)" AlwaysCreate="true" />
   </Target>

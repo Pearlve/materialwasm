@@ -55,12 +55,6 @@ public sealed class RazorPassStubTests
                         failures.Add(name + "." + value.Key + ": the stub value " + value.Value + " does not match the real value " + realValue);
                 }
 
-                foreach (var value in actual.EnumValues)
-                {
-                    if (!stub.EnumValues.ContainsKey(value.Key))
-                        failures.Add(name + "." + value.Key + ": the real enum has this value and the stub does not");
-                }
-
                 continue;
             }
 
@@ -75,6 +69,325 @@ public sealed class RazorPassStubTests
             failures.Count == 0,
             "The Razor pass stubs do not match the real MaterialWasm types:\n" + string.Join("\n", failures));
     }
+
+    /// <summary>
+    /// The other direction: every public type and member of MaterialWasm must be
+    /// in the stubs, unless the allowlists below name it as an intentional
+    /// omission. Without this, a new real API passes the test above and a page
+    /// that uses it fails in the Razor pass.
+    /// </summary>
+    [Fact]
+    public void EveryRealMaterialWasmTypeAndMemberIsInTheStubsOrAllowlist()
+    {
+        var root = Root();
+        var stubs = ReadTypes(StubFiles(root));
+        var real = ReadTypes(RealFiles(root));
+
+        var failures = new List<string>();
+        var omittedMembersUsed = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var pair in real.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            var name = pair.Key;
+            var actual = pair.Value;
+
+            // The pass runs with the real ASP.NET Core types. Only the real
+            // MaterialWasm API needs a stub.
+            if (!name.StartsWith("MaterialWasm.", StringComparison.Ordinal)) continue;
+
+            if (OmittedTypes.Contains(name)) continue;
+
+            if (!stubs.TryGetValue(name, out var stub))
+            {
+                failures.Add(name + ": the real type has no stub in the Razor pass");
+                continue;
+            }
+
+            if (actual.Kind == "enum")
+            {
+                foreach (var value in actual.EnumValues.OrderBy(value => value.Key, StringComparer.Ordinal))
+                {
+                    if (stub.EnumValues.ContainsKey(value.Key)) continue;
+
+                    failures.Add(name + "." + value.Key + ": the real enum value has no stub in the Razor pass");
+                }
+
+                continue;
+            }
+
+            foreach (var member in actual.Members.OrderBy(member => member, StringComparer.Ordinal))
+            {
+                if (stub.Members.Contains(member)) continue;
+
+                var key = name + ": " + member;
+                if (OmittedMembers.Contains(key))
+                {
+                    omittedMembersUsed.Add(key);
+                    continue;
+                }
+
+                failures.Add(name + ": the real member '" + member + "' has no stub in the Razor pass");
+            }
+        }
+
+        // Keep the allowlists honest: stale entries must not hide a real gap later.
+        foreach (var omitted in OmittedTypes.OrderBy(name => name, StringComparer.Ordinal))
+        {
+            if (!real.ContainsKey(omitted))
+                failures.Add(omitted + ": OmittedTypes names a type that is not a real MaterialWasm type");
+            else if (stubs.ContainsKey(omitted))
+                failures.Add(omitted + ": the allowlist omits this type, but the Razor pass now has a stub; remove it from OmittedTypes");
+        }
+
+        foreach (var omitted in OmittedMembers.OrderBy(key => key, StringComparer.Ordinal))
+        {
+            if (!omittedMembersUsed.Contains(omitted))
+                failures.Add(omitted + ": the allowlist omits this member, but it is not a missing real member; remove it");
+        }
+
+        Assert.True(
+            failures.Count == 0,
+            "The real MaterialWasm types have members that the Razor pass stubs are missing:\n" + string.Join("\n", failures));
+    }
+
+    // Real types that the pass does not need. Add a type here only when no page
+    // or control may name it; otherwise add it to the stub files instead.
+    // Most of these are the imperative C# control builders. A .razor page uses
+    // the Razor controls instead; the pass gets them from .razor files or from
+    // MaterialRazorRefs, not from the MaterialWasm classes.
+    private static readonly HashSet<string> OmittedTypes = OmittedNames(
+        "Accordion",
+        "Alert",
+        "AnchorBar",
+        "AppShell",
+        "AuthorizeView",
+        "Autocomplete",
+        "Avatar",
+        "AvatarGroup",
+        "Badge",
+        "Banner",
+        "Binding",
+        "BottomAppBar",
+        "BottomSheet",
+        "Breadcrumbs",
+        "Button",
+        "ButtonGroup",
+        "Calendar",
+        "CalendarMath",
+        "CalendarScheduler",
+        "Card",
+        "Carousel",
+        "Chart",
+        "Checkbox",
+        "Chip",
+        "ChipSet",
+        "CircularProgress",
+        "Cluster",
+        "Collapse",
+        "ColorField",
+        "ColorPicker",
+        "Columns",
+        "CommandPalette",
+        "Computed",
+        "Confirm",
+        "Container",
+        "ContextMenu",
+        "ControlSizeCss",
+        "CopyButton",
+        "DataGrid",
+        "DatePicker",
+        "DateRangePicker+Range",
+        "DateRangePicker",
+        "DescriptionList",
+        "Dialog",
+        "DialogAction",
+        "Divider",
+        "Element",
+        "EmptyState",
+        "Env",
+        "ErrorProvider",
+        "ExpansionCard",
+        "Fab",
+        "Field",
+        "FileField",
+        "ForEach",
+        "FormModel",
+        "Grid",
+        "GridItem",
+        "Hide",
+        "Highlighter",
+        "IReadSignal",
+        "IconButton",
+        "Icons",
+        "Image",
+        "LinearProgress",
+        "Link",
+        "ListItem",
+        "MaskedField",
+        "MaterialForm",
+        "MaterialList",
+        "Menu",
+        "Motion",
+        "NavMenu",
+        "NavMenuGroup",
+        "NavigationBar",
+        "NavigationDrawer",
+        "NavigationRail",
+        "NavigationResult",
+        "NavigationStep",
+        "NumberField",
+        "Numbers",
+        "OtpField",
+        "Overlay",
+        "PageGate",
+        "Pagination",
+        "Paging",
+        "Paper",
+        "PickedFile",
+        "Popover",
+        "ProgressButton",
+        "RadioGroup",
+        "RangeSlider",
+        "Rating",
+        "ReactiveNode",
+        "ReportViewer",
+        "RequiredLabel",
+        "RequiredMark",
+        "ResponsiveNav",
+        "RouteEntry",
+        "RowDetails",
+        "ScrollToTop",
+        "SearchBar",
+        "Section",
+        "Segmented",
+        "SelectField",
+        "Show",
+        "SideSheet",
+        "SignInCard",
+        "Signal",
+        "Skeleton",
+        "Slider",
+        "Snackbar",
+        "Spacer",
+        "SpeedDial",
+        "SplitButton",
+        "SplitPane",
+        "Stack",
+        "Stat",
+        "Stepper",
+        "Switch",
+        "Table",
+        "TableOfContents",
+        "Tabs",
+        "TagInput",
+        "TextArea",
+        "TextField",
+        "TextRules",
+        "ThemeToggle",
+        "TimePicker",
+        "Timeline",
+        "ToastQueue",
+        "ToolBar",
+        "Tooltip",
+        "TopAppBar",
+        "TreeItem",
+        "TreeRow",
+        "TreeTable",
+        "TreeView",
+        "Typography",
+        "ValidationProvider",
+        "VirtualList",
+        "VirtualTable",
+        "Wizard");
+
+    // Real members of a stubbed type that the pass does not need, as
+    // "Full.Type: member signature". Exact, so a new overload still fails.
+    // The Dom methods here take a raw object element; pages use the DomNode
+    // methods that the stub already has. The Router properties are set by the
+    // app markup, not read by a page.
+    private static readonly HashSet<string> OmittedMembers = new(StringComparer.Ordinal)
+    {
+        "MaterialWasm.BrowserHttpHandler: static field HttpRequestOptionsKey<Boolean> Credentials",
+        "MaterialWasm.Dom: static method Boolean GetChecked(Object)",
+        "MaterialWasm.Dom: static method Boolean HasClass(Object, String)",
+        "MaterialWasm.Dom: static method Boolean Validate(Object)",
+        "MaterialWasm.Dom: static method DomNode Create(String, String = \"\", String? = null)",
+        "MaterialWasm.Dom: static method DomNode Div(String = \"\")",
+        "MaterialWasm.Dom: static method DomNode Icon(String, String = \"md-icon\")",
+        "MaterialWasm.Dom: static method DomNode Link(String, String, String)",
+        "MaterialWasm.Dom: static method DomNode Paragraph(String, String)",
+        "MaterialWasm.Dom: static method DomNode Span(String = \"\", String? = null)",
+        "MaterialWasm.Dom: static method String GetValue(Object)",
+        "MaterialWasm.Dom: static method String[] FileInfo(Object)",
+        "MaterialWasm.Dom: static method String[] FileNames(Object)",
+        "MaterialWasm.Dom: static method Subscription BindContextMenu(Object, Object)",
+        "MaterialWasm.Dom: static method Subscription BindDialogBackdrop(Object)",
+        "MaterialWasm.Dom: static method Subscription BindDialogBackdrop(Object, Action)",
+        "MaterialWasm.Dom: static method Subscription BindMenu(Object, Object)",
+        "MaterialWasm.Dom: static method Subscription BindOutside(Object, Object)",
+        "MaterialWasm.Dom: static method Subscription OnChecked(Object, String, Action<Boolean>)",
+        "MaterialWasm.Dom: static method Subscription OnEnter(Object, Action)",
+        "MaterialWasm.Dom: static method Subscription OnEvent(Object, String, Action)",
+        "MaterialWasm.Dom: static method Subscription OnEventData(Object, String, Action<String>)",
+        "MaterialWasm.Dom: static method Subscription OnHashChange(Action)",
+        "MaterialWasm.Dom: static method Subscription OnKey(Object, Action<String>)",
+        "MaterialWasm.Dom: static method Subscription OnOpen(Object, String, Action<Boolean>)",
+        "MaterialWasm.Dom: static method Subscription OnSubmit(Object, Action)",
+        "MaterialWasm.Dom: static method Subscription OnValue(Object, String, Action<String>)",
+        "MaterialWasm.Dom: static method Subscription VirtualList(Object, Int32, Int32, Func<Int32, Object>)",
+        "MaterialWasm.Dom: static method Void AddClass(Object, String)",
+        "MaterialWasm.Dom: static method Void Append(Object, Object)",
+        "MaterialWasm.Dom: static method Void AppendToBody(DomNode)",
+        "MaterialWasm.Dom: static method Void CloseMenu(Object)",
+        "MaterialWasm.Dom: static method Void Detach(Object)",
+        "MaterialWasm.Dom: static method Void Error(String)",
+        "MaterialWasm.Dom: static method Void Focus(Object)",
+        "MaterialWasm.Dom: static method Void FocusHeading()",
+        "MaterialWasm.Dom: static method Void HideSnackbar(Object)",
+        "MaterialWasm.Dom: static method Void InsertAfter(Object, Object, Object)",
+        "MaterialWasm.Dom: static method Void InsertBefore(Object, Object, Object)",
+        "MaterialWasm.Dom: static method Void Mount(String, DomNode)",
+        "MaterialWasm.Dom: static method Void Prepend(Object, Object)",
+        "MaterialWasm.Dom: static method Void Remove(Object)",
+        "MaterialWasm.Dom: static method Void RemoveAttribute(Object, String)",
+        "MaterialWasm.Dom: static method Void RemoveClass(Object, String)",
+        "MaterialWasm.Dom: static method Void Reset(Object)",
+        "MaterialWasm.Dom: static method Void ScrollIntoView(Object)",
+        "MaterialWasm.Dom: static method Void ScrollTo(String)",
+        "MaterialWasm.Dom: static method Void SetAccent(String)",
+        "MaterialWasm.Dom: static method Void SetAttribute(Object, String, String)",
+        "MaterialWasm.Dom: static method Void SetChecked(Object, Boolean)",
+        "MaterialWasm.Dom: static method Void SetControlSize(String)",
+        "MaterialWasm.Dom: static method Void SetDialog(Object, Boolean)",
+        "MaterialWasm.Dom: static method Void SetDisabled(Object, Boolean)",
+        "MaterialWasm.Dom: static method Void SetHash(String)",
+        "MaterialWasm.Dom: static method Void SetHtml(Object, String)",
+        "MaterialWasm.Dom: static method Void SetStyle(Object, String, String)",
+        "MaterialWasm.Dom: static method Void SetText(Object, String)",
+        "MaterialWasm.Dom: static method Void SetTheme(String)",
+        "MaterialWasm.Dom: static method Void SetThemeOption(String, String)",
+        "MaterialWasm.Dom: static method Void SetTitle(String)",
+        "MaterialWasm.Dom: static method Void SetValue(Object, String)",
+        "MaterialWasm.Dom: static method Void ShowSnackbar(Object, Int32)",
+        "MaterialWasm.Dom: static method Void SortTable(Object, Int32, Boolean)",
+        "MaterialWasm.Dom: static method Void ToggleClass(Object, String, Boolean)",
+        "MaterialWasm.MaterialLocale: static event Action? Changed",
+        "MaterialWasm.MaterialLocale: static field String[] Names",
+        "MaterialWasm.RouteLink: method Void Dispose()",
+        "MaterialWasm.Router: method Void Dispose()",
+        "MaterialWasm.Router: property Func<String?, RenderFragment, RenderFragment>? Layouts { get; set; }",
+        "MaterialWasm.Router: property IReadOnlyDictionary<String, String>? Redirects { get; set; }",
+        "MaterialWasm.Router: property IReadOnlyList<NavigationGuard>? Guards { get; set; }",
+        "MaterialWasm.Router: property IReadOnlyList<RouteEntry> Routes { get; set; }",
+        "MaterialWasm.Router: property RenderFragment? NotFound { get; set; }",
+        "MaterialWasm.Router: property RenderFragment? Stopped { get; set; }",
+        "MaterialWasm.User: method String ToString()",
+        "MaterialWasm.User: method User WithClaim(String, String)",
+        "MaterialWasm.User: method User WithRole(String)"
+    };
+
+    private static HashSet<string> OmittedNames(params string[] names) =>
+        new(names.Select(name => "MaterialWasm." + name), StringComparer.Ordinal);
 
     private static IEnumerable<string> StubFiles(string root) =>
         Directory.GetFiles(

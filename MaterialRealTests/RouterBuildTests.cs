@@ -218,6 +218,199 @@ public sealed class RouterBuildTests
         Assert.Contains("Order Model", File.ReadAllText(declaration[0]));
     }
 
+    [Fact]
+    public void AMissingPassExtraStopsTheBuildEarly()
+    {
+        using var app = new ScratchApp(new[] { @"PassStubs\Missing.cs" });
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted a missing MaterialRazorPassExtra file:\n" + bad.Output);
+        Assert.Contains("MaterialRazorPassExtra: the file", bad.Output);
+        Assert.Contains("does not exist. Fix the path or remove it from MaterialRazorPassExtra.", bad.Output);
+        Assert.False(File.Exists(Path.Combine(app.Root, "obj", "material-razor", "pass", "Extras.props")),
+            "The pass ran after a bad MaterialRazorPassExtra entry.");
+    }
+
+    [Fact]
+    public void AMissingRazorRefStopsTheBuildEarly()
+    {
+        using var app = new ScratchApp(razorRefs: @"lib\MissingControls.dll");
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted a missing MaterialRazorRefs file:\n" + bad.Output);
+        Assert.Contains("MaterialRazorRefs: the file", bad.Output);
+        Assert.Contains("does not exist. Fix the path or remove it from MaterialRazorRefs.", bad.Output);
+        Assert.False(File.Exists(Path.Combine(app.Root, "obj", "material-razor", "pass", "Refs.props")),
+            "The pass ran after a bad MaterialRazorRefs entry.");
+    }
+
+    [Fact]
+    public void APassExtraThatIsAlsoAnExplicitAppCompileStopsTheBuildEarly()
+    {
+        using var app = new ScratchApp(new[] { @"PassStubs\Order.cs" });
+        Directory.CreateDirectory(Path.Combine(app.Root, "PassStubs"));
+        File.WriteAllText(Path.Combine(app.Root, "PassStubs", "Order.cs"), """
+            namespace ScratchApp;
+
+            public sealed class Order
+            {
+                public string Name { get; set; } = string.Empty;
+            }
+            """);
+
+        var project = File.ReadAllText(app.Project);
+        project = project.Replace(
+            "<LangVersion>15.0</LangVersion>",
+            "<LangVersion>15.0</LangVersion>\n    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>");
+        project = project.Insert(project.IndexOf("<Import Project=", StringComparison.Ordinal), """
+            <ItemGroup>
+              <Compile Include="RouteEntryStub.cs" />
+              <Compile Include="PassStubs\Order.cs" />
+            </ItemGroup>
+            """);
+        File.WriteAllText(app.Project, project);
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted a pass extra that is also an explicit app Compile item:\n" + bad.Output);
+        Assert.Contains("MaterialRazorPassExtra: the file", bad.Output);
+        Assert.Contains("is also compiled as an app source", bad.Output);
+        Assert.False(File.Exists(Path.Combine(app.Root, "obj", "material-razor", "pass", "Extras.props")),
+            "The pass ran after an explicit Compile conflict.");
+    }
+
+    [Fact]
+    public void APassExtraThatRepeatsABuiltInTypeStopsTheBuildEarly()
+    {
+        using var app = new ScratchApp(new[] { @"PassStubs\Dom.cs" });
+        Directory.CreateDirectory(Path.Combine(app.Root, "PassStubs"));
+        File.WriteAllText(Path.Combine(app.Root, "PassStubs", "Dom.cs"), """
+            namespace MaterialWasm;
+
+            public static class Dom
+            {
+                public static bool CopyText(string text) => false;
+            }
+            """);
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted a pass extra that repeats a built-in stub type:\n" + bad.Output);
+        Assert.Contains("MaterialRazorPassExtra: the file", bad.Output);
+        Assert.Contains("declares MaterialWasm.Dom, which already exists in the Razor pass stubs", bad.Output);
+        Assert.False(File.Exists(Path.Combine(app.Root, "obj", "material-razor", "pass", "Extras.props")),
+            "The pass ran after a duplicate built-in type.");
+    }
+
+    [Fact]
+    public void APassRunsAgainWhenMaterialRazorRootNamespaceChanges()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Page.razor"), """
+            @page "/page"
+
+            <p>Page.</p>
+            """);
+
+        var first = app.Build();
+        Assert.True(first.Code == 0, "The first build failed:\n" + first.Output);
+
+        var generated = Directory.GetFiles(app.Root, "Page_razor.g.cs", SearchOption.AllDirectories).Single();
+        Assert.Contains("namespace ScratchApp", File.ReadAllText(generated));
+
+        var project = File.ReadAllText(app.Project);
+        File.WriteAllText(app.Project, project.Replace(
+            "<LangVersion>15.0</LangVersion>",
+            "<LangVersion>15.0</LangVersion>\n    <MaterialRazorRootNamespace>OtherNs</MaterialRazorRootNamespace>"));
+
+        var second = app.Build();
+        Assert.True(second.Code == 0, "The pass did not rerun after MaterialRazorRootNamespace changed:\n" + second.Output);
+
+        var settings = Path.Combine(app.Root, "obj", "material-razor", "razor-settings.txt");
+        Assert.True(File.Exists(settings), "The pass did not write razor-settings.txt.");
+        Assert.Contains("rootNamespace=OtherNs", File.ReadAllText(settings));
+        Assert.Contains("namespace OtherNs", File.ReadAllText(generated));
+    }
+
+    [Fact]
+    public void APassRunsAgainWhenMaterialRazorModelChanges()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Orders.razor"), OrdersPage);
+
+        var first = app.Build();
+        Assert.True(first.Code == 0, "The first build failed:\n" + first.Output);
+
+        var settings = Path.Combine(app.Root, "obj", "material-razor", "razor-settings.txt");
+        var parameters = Path.Combine(app.Root, "obj", "material-razor", "gen", "MaterialParameters.g.cs");
+        Assert.Contains("setters=none", File.ReadAllText(settings));
+        Assert.False(File.Exists(parameters), "The parameter setters were generated when setters are none.");
+
+        var project = File.ReadAllText(app.Project);
+        File.WriteAllText(app.Project, project.Replace(
+            "<LangVersion>15.0</LangVersion>",
+            "<LangVersion>15.0</LangVersion>\n    <MaterialRazorModel>own</MaterialRazorModel>"));
+
+        var second = app.BuildRazorPass();
+        Assert.True(second.Code == 0, "The pass did not rerun after MaterialRazorModel changed:\n" + second.Output);
+
+        var text = File.ReadAllText(settings);
+        Assert.Contains("model=own", text);
+        Assert.Contains("setters=own", text);
+        Assert.True(File.Exists(parameters), "The pass did not write MaterialParameters.g.cs after MaterialRazorModel changed to own.");
+    }
+
+    [Fact]
+    public void APassRunsAgainWhenOneGeneratedPageFileIsGone()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Home.razor"), """
+            @page "/home"
+
+            <p>Home.</p>
+            """);
+
+        var first = app.Build();
+        Assert.True(first.Code == 0, "The first build failed:\n" + first.Output);
+
+        var page = Directory.GetFiles(app.Root, "Home_razor.g.cs", SearchOption.AllDirectories).Single();
+        Assert.True(File.Exists(app.RoutingFile), "The first build did not write the routing file.");
+
+        var outputs = Path.Combine(app.Root, "obj", "material-razor", "razor-outputs.txt");
+        Assert.True(File.Exists(outputs), "The pass did not write razor-outputs.txt.");
+        Assert.Contains("Home_razor.g.cs", File.ReadAllText(outputs));
+        Assert.Contains("MaterialRouting.g.cs", File.ReadAllText(outputs));
+
+        File.Delete(page);
+        Assert.True(File.Exists(app.RoutingFile), "The test must keep the routing file.");
+
+        var second = app.Build();
+        Assert.True(second.Code == 0, "The build did not rerun the pass after one generated file was removed:\n" + second.Output);
+        Assert.True(File.Exists(page), "The build skipped the pass and did not recreate Home_razor.g.cs.");
+    }
+
+    [Fact]
+    public void APassRunsAgainWhenTheGeneratedOutputIsGone()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Home.razor"), """
+            @page "/home"
+
+            <p>Home.</p>
+            """);
+
+        var first = app.Build();
+        Assert.True(first.Code == 0, "The first build failed:\n" + first.Output);
+        Assert.True(File.Exists(app.RoutingFile), "The first build did not write the routing file.");
+
+        var gen = Path.GetDirectoryName(app.RoutingFile)!;
+        Directory.Delete(gen, true);
+        Assert.False(File.Exists(app.RoutingFile));
+
+        var second = app.Build();
+        Assert.True(second.Code == 0, "The build did not rerun the pass after the generated output was removed:\n" + second.Output);
+        Assert.True(File.Exists(app.RoutingFile), "The build skipped the pass and did not recreate MaterialRouting.g.cs.");
+        Assert.NotEmpty(Directory.GetFiles(app.Root, "Home_razor.g.cs", SearchOption.AllDirectories));
+    }
+
     private static void AssertNextBuildWritesOrdersRoute(ScratchApp app)
     {
         var good = app.Build();
@@ -230,10 +423,12 @@ public sealed class RouterBuildTests
     private sealed class ScratchApp : IDisposable
     {
         private readonly string[] _passExtra;
+        private readonly string? _razorRefs;
 
-        public ScratchApp(string[]? passExtra = null)
+        public ScratchApp(string[]? passExtra = null, string? razorRefs = null)
         {
             _passExtra = passExtra ?? Array.Empty<string>();
+            _razorRefs = razorRefs;
             Root = Path.Combine(Path.GetTempPath(), "material-router-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Root);
             Project = Path.Combine(Root, "ScratchApp.csproj");
@@ -282,6 +477,7 @@ public sealed class RouterBuildTests
                   <ItemGroup>
                     <FrameworkReference Include="Microsoft.AspNetCore.App" />
                   </ItemGroup>
+                  {(string.IsNullOrEmpty(_razorRefs) ? string.Empty : $"<PropertyGroup><MaterialRazorRefs>{_razorRefs}</MaterialRazorRefs></PropertyGroup>")}
                   <ItemGroup>
                     {string.Concat(_passExtra.Select(file => $"<MaterialRazorPassExtra Include=\"{file}\" />"))}
                   </ItemGroup>
@@ -295,6 +491,9 @@ public sealed class RouterBuildTests
         public string RoutingFile { get; }
 
         public (int Code, string Output) Build() => Run(Root, "build", Project, "-c", "Release", "-nologo");
+
+        public (int Code, string Output) BuildRazorPass() =>
+            Run(Root, "msbuild", Project, "-t:MaterialRazorCompile", "-p:Configuration=Release", "-nologo", "-v:q");
 
         public void Dispose()
         {
