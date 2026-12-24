@@ -22,6 +22,17 @@
       </PropertyGroup>
 
     Several DLLs go in one value, separated by a semicolon.
+
+    A page may use a model or helper type of the app. The pass needs the shape
+    of that type to make the page C#, so the app lists the stub .cs files in the
+    app project:
+
+      <ItemGroup>
+        <MaterialRazorPassExtra Include="PassStubs\\Order.cs" />
+      </ItemGroup>
+
+    The pass compiles these files only. The app compiles its own real types, so
+    the stubs are left out of the app compile.
   -->
 
   <!--
@@ -56,6 +67,14 @@
                        Exclude="$(MaterialRazorPassDir)obj\**;$(MaterialRazorPassDir)bin\**;$(MaterialRazorPassDir)work\**" />
     <_MaterialTablesFile Include="$(MaterialRazorTablesDir)**\*"
                          Exclude="$(MaterialRazorTablesDir)obj\**;$(MaterialRazorTablesDir)bin\**" />
+  </ItemGroup>
+
+  <!--
+    The app's model and stub .cs files are for the pass only. The app compiles
+    its own real types, so a stub must not join the app compile.
+  -->
+  <ItemGroup Condition="'$(MaterialRazorPass)' != 'false'">
+    <Compile Remove="@(MaterialRazorPassExtra)" />
   </ItemGroup>
 
   <!--
@@ -147,7 +166,7 @@ public sealed class MaterialRazorEncodeTargetPath : Task
   <Target Name="MaterialRazorCompile"
           BeforeTargets="CoreCompile"
           Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'"
-          Inputs="@(MaterialRazorFile);@(_MaterialPassFile);@(_MaterialTablesFile);$(MaterialRazorRefs)"
+          Inputs="@(MaterialRazorFile);@(MaterialRazorPassExtra);@(_MaterialPassFile);@(_MaterialTablesFile);$(MaterialRazorRefs)"
           Outputs="$(MaterialRazorStamp)">
 
     <!--
@@ -214,6 +233,18 @@ public sealed class MaterialRazorEncodeTargetPath : Task
     <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Refs.props"
                       Overwrite="true"
                       Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorRefLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
+
+    <!--
+      The app's model and stub .cs files. They stay where the app keeps them, so
+      the pass reads the same file the user edits. The pass project imports the
+      list as it is.
+    -->
+    <ItemGroup Condition="'@(MaterialRazorPassExtra)' != ''">
+      <_MaterialRazorExtraLine Include="    &lt;Compile Include=&quot;%(MaterialRazorPassExtra.FullPath)&quot; /&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Extras.props"
+                      Overwrite="true"
+                      Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorExtraLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
 
     <Exec Command="dotnet build &quot;$(MaterialRazorWorkDir)\pass\RazorPass.csproj&quot; -c Release --nologo -v:q -p:MaterialRazorWork=&quot;$(MaterialRazorWorkDir)&quot; -p:MaterialRazorOutput=&quot;$(MaterialRazorOutDir)&quot; -p:MaterialRazorRootNamespace=&quot;$(_MaterialRazorRootNamespace)&quot;" />
 

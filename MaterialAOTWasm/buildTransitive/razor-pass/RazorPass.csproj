@@ -13,6 +13,9 @@
 
     A fourth value, the DLLs a page names, comes in Refs.props beside this file.
 
+    The app's own model and stub .cs files come in Extras.props beside this file,
+    when the app lists them in MaterialRazorPassExtra.
+
     The app's .razor files come in Sources.props beside this file, with their
     real paths and a Link that gives their place in the app. The pass reads the
     real files, so the #line directives name the user's source file.
@@ -50,6 +53,12 @@
     app reads at run time. The file is made by MaterialAOTWasm.Razor.targets.
   -->
   <Import Project="Refs.props" Condition="Exists('Refs.props')" />
+
+  <!--
+    The app's own model and stub .cs files, which a page names. The package
+    targets write their full paths in Extras.props beside this file.
+  -->
+  <Import Project="Extras.props" Condition="Exists('Extras.props')" />
 
   <ItemGroup>
     <Compile Include="Empty.cs" />

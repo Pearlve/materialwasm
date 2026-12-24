@@ -166,6 +166,58 @@ public sealed class RouterBuildTests
         Assert.True(good.Code == 0, "The build failed on a page that uses RouteLink:\n" + good.Output);
     }
 
+    [Fact]
+    public void APageCanUseAnAppModelThroughPassExtra()
+    {
+        // The app names a stub of its model in MaterialRazorPassExtra. The pass
+        // compiles the stub, and the app compiles its own real model and the C#
+        // the pass writes. No local copy of the pass project is needed.
+        using var app = new ScratchApp(new[] { @"PassStubs\Order.cs" });
+        Directory.CreateDirectory(Path.Combine(app.Root, "PassStubs"));
+        File.WriteAllText(Path.Combine(app.Root, "PassStubs", "Order.cs"), """
+            namespace ScratchApp;
+
+            public sealed class Order
+            {
+                public string Name { get; set; } = string.Empty;
+            }
+            """);
+        File.WriteAllText(Path.Combine(app.Root, "Order.cs"), """
+            namespace ScratchApp;
+
+            public sealed class Order
+            {
+                public string Name { get; set; } = string.Empty;
+
+                public int Count { get; set; }
+            }
+            """);
+        File.WriteAllText(Path.Combine(app.Root, "OrderPage.razor"), """
+            @page "/order"
+
+            <p>@Model.Name</p>
+
+            @code {
+                [Parameter] public Order Model { get; set; } = new();
+            }
+            """);
+
+        var built = app.Build();
+        Assert.True(built.Code == 0, "A page that uses an app model listed in MaterialRazorPassExtra must build:\n" + built.Output);
+
+        var extras = Path.Combine(app.Root, "obj", "material-razor", "pass", "Extras.props");
+        Assert.True(File.Exists(extras), "The pass did not get Extras.props.");
+        Assert.Contains("Order.cs", File.ReadAllText(extras));
+
+        var generated = Directory.GetFiles(app.Root, "OrderPage_razor.g.cs", SearchOption.AllDirectories);
+        Assert.NotEmpty(generated);
+        Assert.Contains("Model.Name", File.ReadAllText(generated[0]));
+
+        var declaration = Directory.GetFiles(app.Root, "OrderPage_razor.decl.g.cs", SearchOption.AllDirectories);
+        Assert.NotEmpty(declaration);
+        Assert.Contains("Order Model", File.ReadAllText(declaration[0]));
+    }
+
     private static void AssertNextBuildWritesOrdersRoute(ScratchApp app)
     {
         var good = app.Build();
@@ -177,8 +229,11 @@ public sealed class RouterBuildTests
     /// <summary>A small app that uses the Razor pass and the table tool.</summary>
     private sealed class ScratchApp : IDisposable
     {
-        public ScratchApp()
+        private readonly string[] _passExtra;
+
+        public ScratchApp(string[]? passExtra = null)
         {
+            _passExtra = passExtra ?? Array.Empty<string>();
             Root = Path.Combine(Path.GetTempPath(), "material-router-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Root);
             Project = Path.Combine(Root, "ScratchApp.csproj");
@@ -226,6 +281,9 @@ public sealed class RouterBuildTests
                   </PropertyGroup>
                   <ItemGroup>
                     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+                  </ItemGroup>
+                  <ItemGroup>
+                    {string.Concat(_passExtra.Select(file => $"<MaterialRazorPassExtra Include=\"{file}\" />"))}
                   </ItemGroup>
                   <Import Project="{RepoFile("MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets")}" />
                 </Project>

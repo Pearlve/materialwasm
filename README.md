@@ -389,6 +389,22 @@ same controls:
   file of the package puts that path in `MaterialRazorRefs`, so the app's own
   pass reads the page together with the control types.
 
+A page that uses the app's own model or helper types lists stub `.cs` files in
+`MaterialRazorPassExtra`. The pass compiles the stubs, and the app compiles its
+own real types. The stubs are left out of the app compile, and the app needs no
+local copy of the pass project:
+
+```xml
+<ItemGroup>
+  <MaterialRazorPassExtra Include="PassStubs\Order.cs" />
+  <MaterialRazorPassExtra Include="PassStubs\Customer.cs" />
+</ItemGroup>
+```
+
+A stub gives the pass only the shape the page names, such as the properties of
+`Order`. The app keeps the real `Order` type in its own file, where its build
+finds it.
+
 A plain app adds one package and uses a control: `MaterialAOTWasm.Controls`. It
 leaves out `MaterialAOTWasm.Web`: the controls come from the DLL, not from
 source files.
