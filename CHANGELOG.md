@@ -7,6 +7,10 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.2
+
+- The Razor pass has a new `MaterialRazorPassExtra` hook. An app lists its own model and stub `.cs` files in the app project, the pass compiles them, and the app compiles its real types. The user needs no local copy of the pass project. `README.md` shows an example.
+
 ## 0.7.1
 
 - `Router` guards now get the query values in the `values` map together with the route values, so a guard can read a query value such as `?open=1` in the open gate case. `RAZOR.md` and the `NavigationGuard` comment already said so.
