@@ -563,6 +563,9 @@ public sealed partial class Router : ComponentBase, IDisposable
                 break;
             }
 
+            // The guard sees the route values and the query values.
+            RouteEntry.AddQueryValues(path, matchValues);
+
             var stop = false;
             var go = false;
             if (Guards is not null)
@@ -597,7 +600,6 @@ public sealed partial class Router : ComponentBase, IDisposable
             if (stop) break;
             if (go) continue;
 
-            RouteEntry.AddQueryValues(path, matchValues);
             var page = match.Render(matchValues);
             _view = Layouts is null ? page : Layouts(match.Layout, page);
             break;

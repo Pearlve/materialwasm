@@ -154,6 +154,26 @@ public sealed class RouterTests
     }
 
     [Fact]
+    public void AGuardGetsTheRouteAndQueryValues()
+    {
+        string? seen = null;
+        var routes = new[] { HomeRoute(), OrderRoute() };
+        var guards = new NavigationGuard[]
+        {
+            (_, values) =>
+            {
+                seen = values["id"] + ":" + (values.TryGetValue("open", out var open) ? open : "none");
+                return NavigationResult.Allow;
+            },
+        };
+
+        using var page = new Mounted(new RouterHost { Routes = routes, Guards = guards }, "#/orders/42?open=1");
+
+        Assert.Equal("Order 42", TextOf(page.Heading()));
+        Assert.Equal("42:1", seen);
+    }
+
+    [Fact]
     public void AGuardCanRedirectASignInGate()
     {
         AccountPage.Made = 0;
