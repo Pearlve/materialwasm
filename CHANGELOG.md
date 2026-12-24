@@ -7,6 +7,10 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.3
+
+- The Razor pass `Dom.After` stub now returns `Subscription`, as the real `Dom.After` does, and the stub files add `Subscription`. A new test compares every public member of the Razor pass stubs with the real `MaterialWasm` types, so a stub that falls behind the real API fails the test.
+
 ## 0.7.2
 
 - The Razor pass has a new `MaterialRazorPassExtra` hook. An app lists its own model and stub `.cs` files in the app project, the pass compiles them, and the app compiles its real types. The user needs no local copy of the pass project. `README.md` shows an example.
