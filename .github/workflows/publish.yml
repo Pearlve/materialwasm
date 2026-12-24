@@ -19,6 +19,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A tag release must name the version in Directory.Build.props. Manual
+      # runs from a branch have no tag to match. The changelog needs the
+      # version section and must not keep the "- " placeholder that
+      # bump-version.sh adds.
+      - name: Check the release tag and changelog
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's|^[[:space:]]*<Version>\([^<]*\)</Version>.*|\1|p' Directory.Build.props | head -n 1)"
+          if [ -z "$version" ]; then
+            echo "No <Version> value in Directory.Build.props."
+            exit 1
+          fi
+          if [ "$REF_TYPE" = "tag" ] && [ "$REF_NAME" != "v$version" ]; then
+            echo "The release tag $REF_NAME does not match the project version v$version in Directory.Build.props."
+            exit 1
+          fi
+          if ! tr -d '\r' < CHANGELOG.md | grep -Fxq "## $version"; then
+            echo "CHANGELOG.md has no section for $version."
+            exit 1
+          fi
+          if tr -d '\r' < CHANGELOG.md | grep -Eq '^[[:space:]]*-[[:space:]]*$'; then
+            echo "CHANGELOG.md still has a placeholder line. Write the release notes before publishing."
+            exit 1
+          fi
+
       - uses: actions/setup-dotnet@v4
         with:
           # The tests and the RuntimeIdentifier apps target net10.0, and the
