@@ -87,11 +87,23 @@ public static class ElementReferenceNodeExtensions
     public static DomNode Node(this ElementReference element) => null!;
 }
 
+/// <summary>A stub of a subscription, so a page that names the type compiles in the pass.</summary>
+public sealed class Subscription : IDisposable
+{
+    public Subscription(Action stop)
+    {
+    }
+
+    public void Dispose()
+    {
+    }
+}
+
 public static class Dom
 {
-    public static IDisposable After(Action handler) => null!;
+    public static Subscription After(Action handler) => null!;
 
-    public static IDisposable After(int ms, Action handler) => null!;
+    public static Subscription After(int ms, Action handler) => null!;
 
     public static void Fetch(string method, string url, string? body, bool cookie, string? token,
                              Action<int, string> done)
