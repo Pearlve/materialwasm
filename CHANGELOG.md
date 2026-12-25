@@ -7,6 +7,10 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## Unreleased
+
+- The Razor pass `razor-tables` now stops the build with a clear error when two `@page` files use the same route template. Templates that differ only by parameter name or letter case count as the same route, and constraints, optional parts and catch-all parts are compared as the runtime `Router` compares them.
+
 ## 0.7.3
 
 - The Razor pass `Dom.After` stub now returns `Subscription`, as the real `Dom.After` does, and the stub files add `Subscription`. A new test compares every public member of the Razor pass stubs with the real `MaterialWasm` types, so a stub that falls behind the real API fails the test.
