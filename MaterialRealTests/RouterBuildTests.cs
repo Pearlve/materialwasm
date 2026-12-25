@@ -152,6 +152,110 @@ public sealed class RouterBuildTests
     }
 
     [Fact]
+    public void ADuplicateRouteTemplateStopsTheBuildAndTheNextBuildPasses()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Orders.razor"), OrdersPage);
+        File.WriteAllText(Path.Combine(app.Root, "ZHome.razor"), """
+            @page "/orders/{id}"
+
+            <p>Another order page.</p>
+
+            @code {
+                [Parameter] public string Id { get; set; } = string.Empty;
+            }
+            """);
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted two pages with the same route template:\n" + bad.Output);
+        Assert.Contains("MaterialRazorTables: route template \"/orders/{id}\" is used by both ScratchApp.Orders and ScratchApp.ZHome. Keep one page for each route template.", bad.Output);
+
+        File.Delete(Path.Combine(app.Root, "ZHome.razor"));
+        AssertNextBuildWritesOrdersRoute(app);
+    }
+
+    [Fact]
+    public void RouteTemplatesThatDifferOnlyByParameterNameOrCaseStopTheBuild()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Orders.razor"), """
+            @page "/orders/{id:int?}"
+
+            <p>Order @Id</p>
+
+            @code {
+                [Parameter] public int? Id { get; set; }
+            }
+            """);
+        File.WriteAllText(Path.Combine(app.Root, "ZOrders.razor"), """
+            @page "/Orders/{OrderId:int?}"
+
+            <p>Order @OrderId</p>
+
+            @code {
+                [Parameter] public int? OrderId { get; set; }
+            }
+            """);
+
+        var bad = app.Build();
+        Assert.False(bad.Code == 0, "The build accepted two pages whose templates the Router matches the same way:\n" + bad.Output);
+        Assert.Contains("MaterialRazorTables: route template \"/orders/{id:int?}\" on ScratchApp.Orders and \"/Orders/{OrderId:int?}\" on ScratchApp.ZOrders are the same route. Keep one page for each route template.", bad.Output);
+    }
+
+    [Fact]
+    public void RouteTemplatesWithDifferentConstraintsOptionalOrCatchAllPartsBuild()
+    {
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Orders.razor"), OrdersPage);
+        File.WriteAllText(Path.Combine(app.Root, "NumberOrders.razor"), """
+            @page "/orders/{id:int}"
+
+            <p>Order @Id</p>
+
+            @code {
+                [Parameter] public int Id { get; set; }
+            }
+            """);
+        File.WriteAllText(Path.Combine(app.Root, "OptionalOrders.razor"), """
+            @page "/orders/{id?}"
+
+            <p>Order @Id</p>
+
+            @code {
+                [Parameter] public string Id { get; set; } = string.Empty;
+            }
+            """);
+        File.WriteAllText(Path.Combine(app.Root, "Files.razor"), """
+            @page "/files/{*path}"
+
+            <p>File @Path</p>
+
+            @code {
+                [Parameter] public string Path { get; set; } = string.Empty;
+            }
+            """);
+        File.WriteAllText(Path.Combine(app.Root, "FilePath.razor"), """
+            @page "/files/{path}"
+
+            <p>File @Path</p>
+
+            @code {
+                [Parameter] public string Path { get; set; } = string.Empty;
+            }
+            """);
+
+        var good = app.Build();
+        Assert.True(good.Code == 0, "The build stopped on route templates that match different paths:\n" + good.Output);
+
+        var table = File.ReadAllText(app.RoutingFile);
+        Assert.Contains("/orders/{id}", table);
+        Assert.Contains("/orders/{id:int}", table);
+        Assert.Contains("/orders/{id?}", table);
+        Assert.Contains("/files/{*path}", table);
+        Assert.Contains("/files/{path}", table);
+    }
+
+    [Fact]
     public void APageCanUseRouteLink()
     {
         using var app = new ScratchApp();

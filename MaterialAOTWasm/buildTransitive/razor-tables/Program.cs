@@ -26,6 +26,7 @@ var reader = pe.GetMetadataReader();
 
 var provider = new TypeNameProvider();
 var routes = new List<Route>();
+var routeOwners = new Dictionary<string, (string TypeName, string Template)>(StringComparer.Ordinal);
 var layouts = new SortedSet<string>(StringComparer.Ordinal);
 var knownTypes = new HashSet<string>(StringComparer.Ordinal);
 foreach (var handle in reader.TypeDefinitions)
@@ -79,13 +80,46 @@ foreach (var handle in reader.TypeDefinitions)
     var stringParameters = StringParameterNames(reader, type, provider);
     foreach (var routeTemplate in routeTemplates)
     {
-        if (!ValidTemplate(routeTemplate, out var reason))
+        if (!ParseTemplate(routeTemplate, out var templateParts, out var reason))
         {
             Console.Error.WriteLine("MaterialRazorTables: route template \"" + routeTemplate + "\" on " + typeName + " is not supported: " + reason + ". Use whole segments such as /orders/{id}.");
             return 1;
         }
 
-        var parameters = RouteParameters(routeTemplate);
+        var routeKey = CanonicalTemplate(templateParts);
+        if (routeOwners.TryGetValue(routeKey, out var owner))
+        {
+            var first = (Name: owner.TypeName, Template: owner.Template);
+            var second = (Name: typeName, Template: routeTemplate);
+            if (string.CompareOrdinal(first.Name, second.Name) > 0 ||
+                (first.Name == second.Name && string.CompareOrdinal(first.Template, second.Template) > 0))
+            {
+                (first, second) = (second, first);
+            }
+
+            var samePage = string.Equals(first.Name, second.Name, StringComparison.Ordinal);
+            var sameText = string.Equals(first.Template, second.Template, StringComparison.Ordinal);
+            string conflict;
+            if (samePage)
+            {
+                conflict = sameText
+                    ? "route template \"" + first.Template + "\" is used more than once on " + first.Name
+                    : "route templates \"" + first.Template + "\" and \"" + second.Template + "\" on " + first.Name + " are the same route";
+            }
+            else
+            {
+                conflict = sameText
+                    ? "route template \"" + first.Template + "\" is used by both " + first.Name + " and " + second.Name
+                    : "route template \"" + first.Template + "\" on " + first.Name + " and \"" + second.Template + "\" on " + second.Name + " are the same route";
+            }
+
+            Console.Error.WriteLine("MaterialRazorTables: " + conflict + ". Keep one page for each route template.");
+            return 1;
+        }
+
+        routeOwners.Add(routeKey, (typeName, routeTemplate));
+
+        var parameters = RouteParameters(templateParts);
         if (parameters.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != parameters.Count)
         {
             Console.Error.WriteLine("MaterialRazorTables: route template \"" + routeTemplate + "\" on " + typeName + " names one parameter twice.");
@@ -385,20 +419,43 @@ static string CleanTypeName(string name)
     return name.Trim().Replace('+', '.');
 }
 
-static bool ValidTemplate(string template, out string reason) =>
-    ParseTemplate(template, out _, out reason);
+// Two templates are the same route when their literals, constraints and
+// optional or catch-all positions match. Parameter names do not change a route.
+static string CanonicalTemplate(List<TemplatePart> parts)
+{
+    var text = new StringBuilder();
+    foreach (var part in parts)
+    {
+        text.Append('/');
+        if (part.CatchAll) text.Append("*");
+        else if (part.Name is not null) text.Append('{').Append(part.Constraint).Append(part.Optional ? "?" : string.Empty).Append('}');
+        else text.Append('=').Append(part.Literal.ToUpperInvariant());
+    }
+
+    return text.ToString();
+}
 
 static bool ParseTemplate(string template, out List<TemplatePart> parts, out string reason)
 {
     parts = new List<TemplatePart>();
     reason = string.Empty;
-    var segments = template.Split('/');
+
+    // The Router trims the template, drops the trailing slashes and skips the
+    // one leading slash. An empty segment in the middle is not a route.
+    var text = template.Trim();
+    if (text.Length == 0 || text[0] != '/') text = "/" + text;
+    while (text.Length > 1 && text.EndsWith("/", StringComparison.Ordinal)) text = text.Substring(0, text.Length - 1);
+    var segments = text.Length == 1 ? Array.Empty<string>() : text.Substring(1).Split('/');
     var optionalSeen = false;
 
     for (var index = 0; index < segments.Length; index++)
     {
         var part = segments[index];
-        if (part.Length == 0) continue;
+        if (part.Length == 0)
+        {
+            reason = "a segment is empty";
+            return false;
+        }
 
         if (part[0] != '{' && part[^1] != '}')
         {
@@ -486,9 +543,8 @@ static bool ParseTemplate(string template, out List<TemplatePart> parts, out str
                 return false;
             }
 
-            for (var rest = index + 1; rest < segments.Length; rest++)
+            if (index != segments.Length - 1)
             {
-                if (segments[rest].Length == 0) continue;
                 reason = "a catch-all segment must be last";
                 return false;
             }
@@ -514,10 +570,9 @@ static bool IsConstraint(string constraint) =>
     constraint.Length == 0 || constraint == "int" || constraint == "long" || constraint == "bool" ||
     constraint == "double" || constraint == "decimal" || constraint == "guid";
 
-static List<RouteParameter> RouteParameters(string template)
+static List<RouteParameter> RouteParameters(List<TemplatePart> parts)
 {
     var parameters = new List<RouteParameter>();
-    if (!ParseTemplate(template, out var parts, out _)) return parameters;
     foreach (var part in parts)
     {
         if (part.Name is not null)
