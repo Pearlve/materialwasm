@@ -7,7 +7,7 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
-## Unreleased
+## 0.7.4
 
 - The Razor pass no longer declares the stub types twice when an app uses the `MaterialAOTWasm.Controls` package. It reads them from `MaterialRazorControls.Real.dll`, which now carries every stub type, so the build shows no CS0436 warnings. An app that sets `MaterialRazorRefs` to a DLL with the stubs also sets the new `MaterialRazorRefStubs` property.
 - The Razor pass `razor-tables` now stops the build with a clear error when two `@page` files use the same route template. Templates that differ only by parameter name or letter case count as the same route, and constraints, optional parts and catch-all parts are compared as the runtime `Router` compares them.
