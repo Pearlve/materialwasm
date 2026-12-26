@@ -23,6 +23,15 @@
 
     Several DLLs go in one value, separated by a semicolon.
 
+    A reference DLL that also declares the pass stub types (the Controls
+    package sets this itself) needs one more value. The pass then compiles no
+    stub file of its own and reads every stub type from the DLL, so no type is
+    declared twice:
+
+      <PropertyGroup>
+        <MaterialRazorRefStubs>true</MaterialRazorRefStubs>
+      </PropertyGroup>
+
     A page may use a model or helper type of the app. The pass needs the shape
     of that type to make the page C#, so the app lists the stub .cs files in the
     app project:
@@ -561,6 +570,7 @@ public sealed class MaterialRazorValidatePassInput : Task
       <_MaterialRazorSettingsLine Include="setters=$(_MaterialRazorSetters)" />
       <_MaterialRazorSettingsLine Include="outDir=$(MaterialRazorOutDir)" />
       <_MaterialRazorSettingsLine Include="refs=$(MaterialRazorRefs)" />
+      <_MaterialRazorSettingsLine Include="refStubs=$(MaterialRazorRefStubs)" />
       <_MaterialRazorSettingsLine Include="source=%(_MaterialRazorFile.FullPath)|%(_MaterialRazorFile.TargetPath)" />
       <_MaterialRazorSettingsLine Include="extra=%(MaterialRazorPassExtra.FullPath)" />
       <_MaterialRazorSettingsLine Include="pass=%(_MaterialPassFile.FullPath)" />
@@ -670,6 +680,20 @@ public sealed class MaterialRazorValidatePassInput : Task
     <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Extras.props"
                       Overwrite="true"
                       Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorExtraLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
+
+    <!--
+      A reference DLL that carries the pass stubs (MaterialRazorControls.Real)
+      makes the pass read those types from the DLL. The pass then compiles no
+      stub file of its own, so no type is declared twice and the build shows no
+      CS0436. The DLL has the stubs when MaterialRazorRefStubs is true.
+    -->
+    <ItemGroup Condition="'$(MaterialRazorRefStubs)' == 'true'">
+      <_MaterialRazorStubRemoveLine Condition="'%(_MaterialPassFile.Extension)' == '.cs'"
+                                    Include="    &lt;Compile Remove=&quot;%(_MaterialPassFile.Filename)%(_MaterialPassFile.Extension)&quot; /&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Stubs.props"
+                      Overwrite="true"
+                      Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorStubRemoveLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
 
     <Exec Command="dotnet build &quot;$(MaterialRazorWorkDir)\pass\RazorPass.csproj&quot; -c Release --nologo -v:q -p:MaterialRazorWork=&quot;$(MaterialRazorWorkDir)&quot; -p:MaterialRazorOutput=&quot;$(MaterialRazorOutDir)&quot; -p:MaterialRazorRootNamespace=&quot;$(_MaterialRazorRootNamespace)&quot;" />
 
