@@ -1,11 +1,11 @@
 @using MaterialWasm
-@* The theme: the two schemes and the five accents. The page calls the same
+@* The theme: the two schemes and the eight accents. The page calls the same
    MaterialTheme the C# page calls. *@
 <Section Id="theming" ClassName="md-doc-page">
     <Container>
         <p class="md-eyebrow">09 · Theming</p>
         <h2>Theming</h2>
-        <p>Two schemes and five accents. A click writes the tokens on the page, and every control follows.</p>
+        <p>Two schemes and eight accents. A click writes the tokens on the page, and every control follows.</p>
 
         <div class="md-row" style="margin-top: 20px">
             <Button Label="Light" Variant="@(CurrentMode == ThemeMode.Light ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseLight" />
@@ -18,6 +18,9 @@
             <Button Label="Green" Variant="@(CurrentAccent == Accent.Green ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseGreen" />
             <Button Label="Orange" Variant="@(CurrentAccent == Accent.Orange ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseOrange" />
             <Button Label="Rose" Variant="@(CurrentAccent == Accent.Rose ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseRose" />
+            <Button Label="Teal" Variant="@(CurrentAccent == Accent.Teal ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseTeal" />
+            <Button Label="Indigo" Variant="@(CurrentAccent == Accent.Indigo ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseIndigo" />
+            <Button Label="Lime" Variant="@(CurrentAccent == Accent.Lime ? ButtonVariant.Filled : ButtonVariant.Outlined)" OnClick="UseLime" />
         </div>
 
         <div class="md-row" style="margin-top: 18px">
@@ -161,6 +164,12 @@
     private void UseOrange(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Orange);
 
     private void UseRose(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Rose);
+
+    private void UseTeal(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Teal);
+
+    private void UseIndigo(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Indigo);
+
+    private void UseLime(MouseEventArgs args) => SetAccent(MaterialWasm.Accent.Lime);
 
     private void UseCompact(MouseEventArgs args) => MaterialWasm.MaterialTheme.SetDensity(MaterialWasm.ThemeDensity.Compact);
 

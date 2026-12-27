@@ -19,6 +19,9 @@ public enum Accent
     Green,
     Orange,
     Rose,
+    Teal,
+    Indigo,
+    Lime,
 }
 
 public enum ThemeDensity

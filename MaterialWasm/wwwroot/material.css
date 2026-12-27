@@ -56,6 +56,9 @@
 [data-accent="green"] { --md-accent: #006c4c; }
 [data-accent="orange"] { --md-accent: #8b5000; }
 [data-accent="rose"] { --md-accent: #9a4058; }
+[data-accent="teal"] { --md-accent: #006a6a; }
+[data-accent="indigo"] { --md-accent: #4355b9; }
+[data-accent="lime"] { --md-accent: #4c6b00; }
 
 [data-theme="dark"] {
   color-scheme: dark;
@@ -2395,6 +2398,9 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-swatch[data-name="green"] { --swatch: #006c4c; }
 .md-swatch[data-name="orange"] { --swatch: #8b5000; }
 .md-swatch[data-name="rose"] { --swatch: #9a4058; }
+.md-swatch[data-name="teal"] { --swatch: #006a6a; }
+.md-swatch[data-name="indigo"] { --swatch: #4355b9; }
+.md-swatch[data-name="lime"] { --swatch: #4c6b00; }
 .md-token-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .md-token { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: var(--md-shape-sm); background: var(--md-surface-container); font-size: 0.7rem; }
 .md-token__chip { height: 34px; border-radius: 6px; background: var(--token); border: 1px solid var(--md-outline-variant); }

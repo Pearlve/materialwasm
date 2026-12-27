@@ -23,14 +23,12 @@
 
     Several DLLs go in one value, separated by a semicolon.
 
-    A reference DLL that also declares the pass stub types (the Controls
-    package sets this itself) needs one more value. The pass then compiles no
-    stub file of its own and reads every stub type from the DLL, so no type is
-    declared twice:
-
-      <PropertyGroup>
-        <MaterialRazorRefStubs>true</MaterialRazorRefStubs>
-      </PropertyGroup>
+    The pass reads each reference DLL and leaves out a stub file when the
+    reference DLLs declare every type in it, so no type is declared twice and
+    the build shows no CS0436. A DLL that carries no stub types changes nothing,
+    and the pass compiles all its stub files. A custom DLL should carry every
+    type of each stub file it duplicates; a partial stub file stays in the
+    compile.
 
     A page may use a model or helper type of the app. The pass needs the shape
     of that type to make the page C#, so the app lists the stub .cs files in the
@@ -62,6 +60,7 @@
   <PropertyGroup Condition="'$(MaterialRazorPass)' != 'false'">
     <MaterialRazorPassDir Condition="'$(MaterialRazorPassDir)' == ''">$(MSBuildThisFileDirectory)razor-pass\</MaterialRazorPassDir>
     <MaterialRazorTablesDir Condition="'$(MaterialRazorTablesDir)' == ''">$(MSBuildThisFileDirectory)razor-tables\</MaterialRazorTablesDir>
+    <MaterialRazorRefsToolDir Condition="'$(MaterialRazorRefsToolDir)' == ''">$(MSBuildThisFileDirectory)razor-refs\</MaterialRazorRefsToolDir>
     <!-- Absolute, and with no trailing separator: the value goes on a command line. -->
     <MaterialRazorWorkDir Condition="'$(MaterialRazorWorkDir)' == ''">$(MSBuildProjectDirectory)\obj\material-razor</MaterialRazorWorkDir>
     <MaterialRazorOutDir Condition="'$(MaterialRazorOutDir)' == ''">$(MaterialRazorWorkDir)\gen</MaterialRazorOutDir>
@@ -83,6 +82,8 @@
                        Exclude="$(MaterialRazorPassDir)obj\**;$(MaterialRazorPassDir)bin\**;$(MaterialRazorPassDir)work\**" />
     <_MaterialTablesFile Include="$(MaterialRazorTablesDir)**\*"
                          Exclude="$(MaterialRazorTablesDir)obj\**;$(MaterialRazorTablesDir)bin\**" />
+    <_MaterialRefsToolFile Include="$(MaterialRazorRefsToolDir)**\*"
+                           Exclude="$(MaterialRazorRefsToolDir)obj\**;$(MaterialRazorRefsToolDir)bin\**" />
   </ItemGroup>
 
   <!--
@@ -189,6 +190,7 @@ public sealed class MaterialRazorEncodeTargetPath : Task
       <AppCompileFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
       <RefFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
       <ProjectFile ParameterType="System.String" Required="true" />
+      <StubListFile ParameterType="System.String" />
     </ParameterGroup>
     <Task>
       <Code Type="Class" Language="cs"><![CDATA[
@@ -205,6 +207,7 @@ public sealed class MaterialRazorValidatePassInput : Task
     public ITaskItem[] AppCompileFiles { get; set; } = new ITaskItem[0];
     public ITaskItem[] RefFiles { get; set; } = new ITaskItem[0];
     [Required] public string ProjectFile { get; set; } = string.Empty;
+    public string StubListFile { get; set; } = string.Empty;
 
     public override bool Execute()
     {
@@ -241,15 +244,39 @@ public sealed class MaterialRazorValidatePassInput : Task
             }
         }
 
-        if (extraPaths.Count == 0) return !Log.HasLoggedErrors;
-
         var builtinTypes = new HashSet<string>(StringComparer.Ordinal);
+        var stubLines = new List<string>();
         foreach (var item in BuiltinFiles)
         {
             var path = FullPath(item);
             if (!File.Exists(path)) continue;
-            foreach (var type in ReadTypes(path)) builtinTypes.Add(type);
+
+            var types = ReadTypes(path);
+            foreach (var type in types) builtinTypes.Add(type);
+
+            if (!string.IsNullOrEmpty(StubListFile))
+            {
+                var sorted = new List<string>(types);
+                sorted.Sort(StringComparer.Ordinal);
+                stubLines.Add(Path.GetFileName(path) + "|" + string.Join(";", sorted));
+            }
         }
+
+        if (!string.IsNullOrEmpty(StubListFile))
+        {
+            try
+            {
+                var folder = Path.GetDirectoryName(Path.GetFullPath(StubListFile));
+                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                File.WriteAllLines(StubListFile, stubLines);
+            }
+            catch (Exception error)
+            {
+                Log.LogError("MaterialRazorRefs: cannot write \"" + StubListFile + "\": " + error.Message);
+            }
+        }
+
+        if (extraPaths.Count == 0) return !Log.HasLoggedErrors;
 
         var extraTypes = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var path in extraPaths)
@@ -534,6 +561,10 @@ public sealed class MaterialRazorValidatePassInput : Task
   <Target Name="MaterialRazorValidateInputs"
           BeforeTargets="MaterialRazorCompile;CoreCompile"
           Condition="'$(MaterialRazorPass)' != 'false' and '$(DesignTimeBuild)' != 'true' and ('@(MaterialRazorPassExtra)' != '' or '$(MaterialRazorRefs)' != '')">
+    <PropertyGroup>
+      <_MaterialRazorStubListFile Condition="'$(MaterialRazorRefs)' != ''">$(MaterialRazorWorkDir)\StubList.txt</_MaterialRazorStubListFile>
+    </PropertyGroup>
+    <MakeDir Directories="$(MaterialRazorWorkDir)" Condition="'$(_MaterialRazorStubListFile)' != ''" />
     <ItemGroup>
       <_MaterialRazorBuiltinStub Include="$(MaterialRazorPassDir)*.cs" />
       <_MaterialRazorRefInput Include="$(MaterialRazorRefs)" />
@@ -543,7 +574,8 @@ public sealed class MaterialRazorValidatePassInput : Task
         ExtraFiles="@(MaterialRazorPassExtra)"
         AppCompileFiles="@(_MaterialRazorAppCompile)"
         RefFiles="@(_MaterialRazorRefInput)"
-        ProjectFile="$(MSBuildProjectFullPath)" />
+        ProjectFile="$(MSBuildProjectFullPath)"
+        StubListFile="$(_MaterialRazorStubListFile)" />
   </Target>
 
   <!--
@@ -570,7 +602,6 @@ public sealed class MaterialRazorValidatePassInput : Task
       <_MaterialRazorSettingsLine Include="setters=$(_MaterialRazorSetters)" />
       <_MaterialRazorSettingsLine Include="outDir=$(MaterialRazorOutDir)" />
       <_MaterialRazorSettingsLine Include="refs=$(MaterialRazorRefs)" />
-      <_MaterialRazorSettingsLine Include="refStubs=$(MaterialRazorRefStubs)" />
       <_MaterialRazorSettingsLine Include="source=%(_MaterialRazorFile.FullPath)|%(_MaterialRazorFile.TargetPath)" />
       <_MaterialRazorSettingsLine Include="extra=%(MaterialRazorPassExtra.FullPath)" />
       <_MaterialRazorSettingsLine Include="pass=%(_MaterialPassFile.FullPath)" />
@@ -606,7 +637,7 @@ public sealed class MaterialRazorValidatePassInput : Task
   <Target Name="MaterialRazorCompile"
           BeforeTargets="CoreCompile"
           Condition="'$(MaterialRazorPass)' != 'false' and '@(MaterialRazorFile)' != '' and '$(DesignTimeBuild)' != 'true'"
-          Inputs="@(MaterialRazorFile);@(MaterialRazorPassExtra);@(_MaterialPassFile);@(_MaterialTablesFile);$(MaterialRazorRefs);$(MaterialRazorSettingsFile)"
+          Inputs="@(MaterialRazorFile);@(MaterialRazorPassExtra);@(_MaterialPassFile);@(_MaterialTablesFile);@(_MaterialRefsToolFile);$(MaterialRazorRefs);$(MaterialRazorSettingsFile)"
           Outputs="$(MaterialRazorStamp);$(MaterialRazorOutputsFile)">
 
     <!--
@@ -620,12 +651,14 @@ public sealed class MaterialRazorValidatePassInput : Task
       must not stay in the pass. It is made under obj, because a package folder may
       not be writable.
     -->
-    <RemoveDir Directories="$(MaterialRazorWorkDir)\pass;$(MaterialRazorWorkDir)\tables" />
+    <RemoveDir Directories="$(MaterialRazorWorkDir)\pass;$(MaterialRazorWorkDir)\tables;$(MaterialRazorWorkDir)\refs" />
 
     <Copy SourceFiles="@(_MaterialPassFile)"
           DestinationFolder="$(MaterialRazorWorkDir)\pass\%(RecursiveDir)" />
     <Copy SourceFiles="@(_MaterialTablesFile)"
           DestinationFolder="$(MaterialRazorWorkDir)\tables\%(RecursiveDir)" />
+    <Copy SourceFiles="@(_MaterialRefsToolFile)"
+          DestinationFolder="$(MaterialRazorWorkDir)\refs\%(RecursiveDir)" />
 
     <!--
       The app's .razor files are not copied. The pass reads them where they are,
@@ -682,18 +715,18 @@ public sealed class MaterialRazorValidatePassInput : Task
                       Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorExtraLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
 
     <!--
-      A reference DLL that carries the pass stubs (MaterialRazorControls.Real)
-      makes the pass read those types from the DLL. The pass then compiles no
-      stub file of its own, so no type is declared twice and the build shows no
-      CS0436. The DLL has the stubs when MaterialRazorRefStubs is true.
+      The reference DLLs the app names. Each one is read for the pass stub
+      types it declares, and a stub file is left out of the pass compile when
+      the reference DLLs declare every type in it, so no type is declared twice
+      and the build shows no CS0436. The tool writes Stubs.props beside
+      RazorPass.csproj.
     -->
-    <ItemGroup Condition="'$(MaterialRazorRefStubs)' == 'true'">
-      <_MaterialRazorStubRemoveLine Condition="'%(_MaterialPassFile.Extension)' == '.cs'"
-                                    Include="    &lt;Compile Remove=&quot;%(_MaterialPassFile.Filename)%(_MaterialPassFile.Extension)&quot; /&gt;" />
-    </ItemGroup>
-    <WriteLinesToFile File="$(MaterialRazorWorkDir)\pass\Stubs.props"
-                      Overwrite="true"
-                      Lines="&lt;Project&gt;;  &lt;ItemGroup&gt;;@(_MaterialRazorStubRemoveLine);  &lt;/ItemGroup&gt;;&lt;/Project&gt;" />
+    <WriteLinesToFile Condition="'$(MaterialRazorRefs)' != ''"
+                      File="$(MaterialRazorWorkDir)\RefList.txt"
+                      Lines="@(_MaterialRazorRefPath-&gt;'%(FullPath)')"
+                      Overwrite="true" />
+    <Exec Condition="'$(MaterialRazorRefs)' != ''"
+          Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\refs\RazorRefs.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\pass\Stubs.props&quot; &quot;$(MaterialRazorWorkDir)\StubList.txt&quot; &quot;$(MaterialRazorWorkDir)\RefList.txt&quot;" />
 
     <Exec Command="dotnet build &quot;$(MaterialRazorWorkDir)\pass\RazorPass.csproj&quot; -c Release --nologo -v:q -p:MaterialRazorWork=&quot;$(MaterialRazorWorkDir)&quot; -p:MaterialRazorOutput=&quot;$(MaterialRazorOutDir)&quot; -p:MaterialRazorRootNamespace=&quot;$(_MaterialRazorRootNamespace)&quot;" />
 

@@ -1222,7 +1222,7 @@ internal static class ComponentsSection
 
         var timeline = new Timeline();
         timeline.Add("Brief approved", "09:12", "Scope and budget signed off by the client.", done: true);
-        timeline.Add("Design tokens", "11:40", "Light, dark and five accent palettes generated.", done: true);
+        timeline.Add("Design tokens", "11:40", "Light, dark and eight accent palettes generated.", done: true);
         timeline.Add("Component build", "Now", "Navigation, sheets and loading states are wired to the DOM.", icon: "sync");
         demo.Add(timeline.Root);
 
@@ -1379,7 +1379,7 @@ internal static class ComponentsSection
         var slides = new[]
         {
             Slide("Compose, do not configure", "Each component is a C# object with a root node and event handlers.", "linear-gradient(135deg, #6750a4, #9a4058)"),
-            Slide("Tokens do the styling", "One CSS token sheet drives both schemes and all five accents.", "linear-gradient(135deg, #0061a4, #006c4c)"),
+            Slide("Tokens do the styling", "One CSS token sheet drives both schemes and all eight accents.", "linear-gradient(135deg, #0061a4, #006c4c)"),
             Slide("One wasm artifact", "No virtual DOM and no JavaScript framework at runtime.", "linear-gradient(135deg, #8b5000, #6750a4)"),
         };
         demo.Add(new Carousel(slides).Root);

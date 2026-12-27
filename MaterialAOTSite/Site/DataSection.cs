@@ -203,7 +203,7 @@ internal static class DataSection
         var metrics = Dom.Div("md-stack");
         metrics.Add(Metric("123", "Material controls"));
         metrics.Add(Metric("124", "Inline icons"));
-        metrics.Add(Metric("5", "Accent palettes"));
+        metrics.Add(Metric("8", "Accent palettes"));
         metrics.Add(Metric("3", "Responsive breakpoints"));
         card.Body(metrics);
 

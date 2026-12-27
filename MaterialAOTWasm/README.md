@@ -14,7 +14,7 @@ time to WebAssembly. Debug uses the standard .NET 11 browser-wasm (Mono) runtime
   in `dom.js`, and every call is a `DllImport` into the module.
 - `dom.js`, the JavaScript that owns the element table and the string buffer.
   The package passes it to the linker for you.
-- `material.css`, the stylesheet with light and dark schemes and five accent
+- `material.css`, the stylesheet with light and dark schemes and eight accent
   palettes.
 - `Aot.SetStart`, `Aot.Log` and `Aot.Error`, the three calls an app needs.
 - The build settings this app type needs: trimmed, no globalization, one

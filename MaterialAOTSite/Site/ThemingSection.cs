@@ -40,9 +40,9 @@ internal static class ThemingSection
         accentRow.Add(accentCopy);
 
         var swatches = Dom.Div("md-swatches");
-        var accentNames = new[] { "violet", "blue", "green", "orange", "rose" };
-        var accentTitles = new[] { "Violet", "Blue", "Green", "Orange", "Rose" };
-        var accents = new[] { Accent.Violet, Accent.Blue, Accent.Green, Accent.Orange, Accent.Rose };
+        var accentNames = new[] { "violet", "blue", "green", "orange", "rose", "teal", "indigo", "lime" };
+        var accentTitles = new[] { "Violet", "Blue", "Green", "Orange", "Rose", "Teal", "Indigo", "Lime" };
+        var accents = new[] { Accent.Violet, Accent.Blue, Accent.Green, Accent.Orange, Accent.Rose, Accent.Teal, Accent.Indigo, Accent.Lime };
         var swatchNodes = new DomNode[accents.Length];
 
         var preview = Dom.Div("md-accent-preview");

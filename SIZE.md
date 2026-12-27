@@ -133,7 +133,7 @@ the modules shows up before a deploy or a NuGet push.
 
 `MaterialWasm/wwwroot/material.css` is copied into each built page as
 `material.css`. The sheet carries all component rules and the theme tokens for
-light, dark and the five accents. When you add a rule, check the CSS row in the
+light, dark and the eight accents. When you add a rule, check the CSS row in the
 report. Keep component rules together and avoid repeating long token blocks:
 the color roles derive from `--md-accent` with `color-mix`, which keeps the light
 and dark blocks small and consistent.

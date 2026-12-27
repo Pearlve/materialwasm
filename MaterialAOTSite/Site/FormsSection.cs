@@ -107,7 +107,7 @@ internal static class FormsSection
         var list = new MaterialList();
         list.Add(new ListItem("A working Material 3 site", "Responsive shell, drawer and app bar", "check_circle"));
         list.Add(new ListItem("Every control wired up", "Dialogs, menus, tables and forms", "check_circle"));
-        list.Add(new ListItem("Themeable tokens", "Light, dark and five accent palettes", "check_circle"));
+        list.Add(new ListItem("Themeable tokens", "Light, dark and eight accent palettes", "check_circle"));
         list.Add(new ListItem("One wasm artifact", "No JavaScript framework runtime", "check_circle"));
         card.Body(list.Root);
 

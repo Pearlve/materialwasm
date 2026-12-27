@@ -7,6 +7,11 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## Unreleased
+
+- The Razor pass now finds by itself whether a reference DLL carries the pass stub types. A stub file is left out of the pass compile when the reference DLLs declare every type in it, so no type is declared twice and the build shows no CS0436 warning. The `MaterialRazorRefStubs` property is gone: a custom `MaterialRazorRefs` DLL needs no extra value.
+- Three more accents: Teal, Indigo and Lime. There are now eight accents.
+
 ## 0.7.4
 
 - The Razor pass no longer declares the stub types twice when an app uses the `MaterialAOTWasm.Controls` package. It reads them from `MaterialRazorControls.Real.dll`, which now carries every stub type, so the build shows no CS0436 warnings. An app that sets `MaterialRazorRefs` to a DLL with the stubs also sets the new `MaterialRazorRefStubs` property.

@@ -28,13 +28,16 @@ const repo = dirname(fileURLToPath(import.meta.url));
 const serveScript = resolve(repo, 'MaterialAOTWasm', 'buildTransitive', 'serve.js');
 const page = 'MaterialAotRazorSite/out';
 const pageSchemes = ['light', 'dark'];
-const accentNames = ['Violet', 'Blue', 'Green', 'Orange', 'Rose'];
+const accentNames = ['Violet', 'Blue', 'Green', 'Orange', 'Rose', 'Teal', 'Indigo', 'Lime'];
 const accentColors = {
   violet: '#6750a4',
   blue: '#0061a4',
   green: '#006c4c',
   orange: '#8b5000',
   rose: '#9a4058',
+  teal: '#006a6a',
+  indigo: '#4355b9',
+  lime: '#4c6b00',
 };
 const surfaceContainerNames = [
   '--md-surface-container-lowest',
@@ -570,7 +573,7 @@ async function main() {
     );
     const containersByAccent = {};
 
-    for (const name of ['Blue', 'Green', 'Orange', 'Rose', 'Violet']) {
+    for (const name of ['Blue', 'Green', 'Orange', 'Rose', 'Teal', 'Indigo', 'Lime', 'Violet']) {
       const clicked = await evaluate(`(() => {
         const section = document.querySelector('#theming');
         if (!section) return false;

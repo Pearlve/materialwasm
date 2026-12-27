@@ -87,6 +87,9 @@
     <None Include="..\MaterialAOTWasm\buildTransitive\razor-tables\**\*"
           Exclude="..\MaterialAOTWasm\buildTransitive\razor-tables\obj\**;..\MaterialAOTWasm\buildTransitive\razor-tables\bin\**"
           Pack="true" PackagePath="buildTransitive\razor-tables\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="..\MaterialAOTWasm\buildTransitive\razor-refs\**\*"
+          Exclude="..\MaterialAOTWasm\buildTransitive\razor-refs\obj\**;..\MaterialAOTWasm\buildTransitive\razor-refs\bin\**"
+          Pack="true" PackagePath="buildTransitive\razor-refs\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

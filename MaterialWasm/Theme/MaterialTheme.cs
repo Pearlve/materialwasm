@@ -15,6 +15,9 @@ public enum Accent
     Green,
     Orange,
     Rose,
+    Teal,
+    Indigo,
+    Lime,
 }
 
 /// <summary>The spacing of the controls. Standard is the default.</summary>
@@ -195,6 +198,9 @@ public static class MaterialTheme
             Accent.Green => "#006c4c",
             Accent.Orange => "#8b5000",
             Accent.Rose => "#9a4058",
+            Accent.Teal => "#006a6a",
+            Accent.Indigo => "#4355b9",
+            Accent.Lime => "#4c6b00",
             _ => "#6750a4",
         };
     }

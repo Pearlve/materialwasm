@@ -1,4 +1,4 @@
-// Checks light, dark and all five accents in both built sites with a stable
+// Checks light, dark and all eight accents in both built sites with a stable
 // visual specimen.
 //
 //   node check-visual.mjs
@@ -9,7 +9,7 @@
 // rectangles, so this check does not hash a page. It injects one 480x240
 // specimen made only of token colour blocks, shape corners and Material classes
 // with no text or font-dependent layout. It captures that specimen for each of
-// the ten scheme/accent pairs with CDP in headless Chrome, Chromium or Edge,
+// the sixteen scheme/accent pairs with CDP in headless Chrome, Chromium or Edge,
 // decodes the PNG with Node's built-in zlib, and averages each image into a
 // 12x6 colour grid. The grid is compared with visual/baseline.json with a small
 // per-cell tolerance, so antialiasing differences across Windows machines do
@@ -38,7 +38,7 @@ const sites = [
 ];
 const themes = [];
 for (const scheme of ['light', 'dark']) {
-  for (const accent of ['violet', 'blue', 'green', 'orange', 'rose']) {
+  for (const accent of ['violet', 'blue', 'green', 'orange', 'rose', 'teal', 'indigo', 'lime']) {
     themes.push({ id: scheme + '-' + accent, scheme, accent });
   }
 }
@@ -463,7 +463,7 @@ async function main() {
       server = null;
     }
 
-    // All ten theme pairs must produce different average colours.
+    // All sixteen theme pairs must produce different average colours.
     const signatures = new Set();
     let missing = 0;
     for (const theme of themes) {
@@ -473,7 +473,7 @@ async function main() {
       else signatures.add(JSON.stringify(averageColor(grid)));
     }
     check(
-      'light, dark and all five accents produce ten different themes',
+      'light, dark and all eight accents produce sixteen different themes',
       missing === 0 && signatures.size === themes.length,
       signatures.size + ' of ' + themes.length + ' distinct' + (missing ? ', ' + missing + ' missing' : ''),
     );

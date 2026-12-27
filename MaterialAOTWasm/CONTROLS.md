@@ -141,7 +141,7 @@ and the controls made after it. A control that sets its own size keeps that size
 
 ```csharp
 public enum ThemeMode { Light, Dark }
-public enum Accent { Violet, Blue, Green, Orange, Rose }
+public enum Accent { Violet, Blue, Green, Orange, Rose, Teal, Indigo, Lime }
 ```
 
 ```csharp

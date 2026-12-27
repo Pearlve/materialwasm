@@ -8,7 +8,7 @@ The IL compiler turns the C# into WebAssembly before the page loads, so no .NET
 runtime goes to the browser. The page calls a few JavaScript DOM functions, and
 the module calls back into the page for events. Components are ordinary C#
 objects that build DOM nodes once and attach event handlers; the Material look
-comes from a single CSS token sheet with light/dark schemes and five accent
+comes from a single CSS token sheet with light/dark schemes and eight accent
 palettes.
 
 No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
@@ -103,7 +103,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `Motion` — `FadeUp` and `FadeIn` entrance animations for any node. Cards rise
   on hover, dialogs and sheets fade in, and the clock hand and tab panels move
   between states. All motion stops under `prefers-reduced-motion`.
-- `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange and Rose accents,
+- `MaterialTheme` — light/dark plus Violet, Blue, Green, Orange, Rose, Teal, Indigo and Lime accents,
   density and shape scales, right-to-left direction, a seed-colour generator,
   `CssTokens()` for a copyable token block and locale-aware number and date
   formatting.
@@ -519,7 +519,7 @@ and copy the current token block, and
 [MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md) lists the calls.
 
 Under the hood this sets `data-theme="light|dark"` and
-`data-accent="violet|blue|green|orange|rose"` on `<html>`, with optional
+`data-accent="violet|blue|green|orange|rose|teal|indigo|lime"` on `<html>`, with optional
 `data-density` and `data-shape` settings and `dir="rtl"` for right-to-left
 pages. To extend the theme, override any `--md-*` custom property:
 

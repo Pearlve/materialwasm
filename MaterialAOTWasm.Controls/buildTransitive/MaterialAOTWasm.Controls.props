@@ -7,10 +7,6 @@
   -->
   <PropertyGroup Condition="'$(MaterialRazorRefs)' == ''">
     <MaterialRazorRefs>$(MSBuildThisFileDirectory)..\tools\net10.0\MaterialRazorControls.Real.dll</MaterialRazorRefs>
-    <!-- That DLL also declares the pass stub types (Dom, MaterialTheme, the
-         control enums and the rest). The pass reads them from the DLL and
-         compiles no stub file of its own, so no type is declared twice. -->
-    <MaterialRazorRefStubs>true</MaterialRazorRefStubs>
   </PropertyGroup>
 
 </Project>

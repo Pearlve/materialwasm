@@ -81,9 +81,9 @@
   </ItemGroup>
 
   <!--
-    The stub files a reference DLL already declares. The app writes the list
-    beside this file, as it does for Refs.props and Extras.props. A stub file
-    in the list is not compiled, so its types are not declared twice.
+    The stub files the reference DLLs already declare. The Razor pass targets
+    write Stubs.props beside this file: a stub file is not compiled when the
+    reference DLLs declare every type in it, so no type is declared twice.
   -->
   <Import Project="Stubs.props" Condition="Exists('Stubs.props')" />
 

@@ -52,7 +52,7 @@ internal static class Overview
         var stats = Dom.Div("md-hero__stats");
         stats.Add(Stat("123", "Material controls"));
         stats.Add(Stat("2", "Color schemes"));
-        stats.Add(Stat("5", "Accent palettes"));
+        stats.Add(Stat("8", "Accent palettes"));
         stats.Add(Stat("0", "JS frameworks"));
         copy.Add(stats);
 
@@ -128,7 +128,7 @@ internal static class Overview
         grid.Add(Feature(
             "palette",
             "Material 3 tokens",
-            "Light and dark schemes, five accent palettes, and the full shape, elevation and type scales as --md-* custom properties."));
+            "Light and dark schemes, eight accent palettes, and the full shape, elevation and type scales as --md-* custom properties."));
         grid.Add(Feature(
             "bolt",
             "One small wasm",

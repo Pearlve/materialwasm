@@ -26,9 +26,9 @@
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Scheduler.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Rdl.cs" />
-    <!-- The route link, so this DLL carries every pass stub type. Then a pass
-         that references it compiles no stub file of its own (see
-         MaterialRazorRefStubs), and no type is declared twice. -->
+    <!-- The route link, so this DLL carries every pass stub type. Then the
+         pass finds the types by itself and compiles no stub file of its own,
+         and no type is declared twice. -->
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\Router.cs" />
   </ItemGroup>
 
