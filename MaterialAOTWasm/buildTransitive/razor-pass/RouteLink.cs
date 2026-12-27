@@ -1,5 +1,3 @@
-// Razor pass stub for MaterialWasm.RouteLink. Nothing here ships to the browser.
-
 using Microsoft.AspNetCore.Components;
 
 namespace MaterialWasm;

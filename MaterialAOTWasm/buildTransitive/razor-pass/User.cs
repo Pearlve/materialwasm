@@ -1,5 +1,3 @@
-// Razor pass stub for MaterialWasm.User. Nothing here ships to the browser.
-
 using System;
 using System.Collections.Generic;
 

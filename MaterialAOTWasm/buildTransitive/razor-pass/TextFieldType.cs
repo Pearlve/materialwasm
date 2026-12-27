@@ -1,5 +1,3 @@
-// Razor pass stub for MaterialWasm.TextFieldType. Nothing here ships to the browser.
-
 namespace MaterialWasm;
 
 public enum TextFieldType

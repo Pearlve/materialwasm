@@ -1,5 +1,3 @@
-// Razor pass stub for MaterialWasm.AuthRequest. Nothing here ships to the browser.
-
 namespace MaterialWasm;
 
 /// <summary>One call to the API.</summary>

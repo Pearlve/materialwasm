@@ -1,5 +1,3 @@
-// Razor pass stub for MaterialWasm.MaterialTheme. Nothing here ships to the browser.
-
 using System;
 
 namespace MaterialWasm;

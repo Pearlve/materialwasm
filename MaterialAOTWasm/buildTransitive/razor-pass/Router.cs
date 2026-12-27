@@ -1,5 +1,3 @@
-// Razor pass stub for MaterialWasm.Router. Nothing here ships to the browser.
-
 namespace MaterialWasm;
 
 /// <summary>The router calls a page may make, so a page compiles in the pass.</summary>

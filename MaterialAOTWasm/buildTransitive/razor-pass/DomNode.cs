@@ -1,5 +1,3 @@
-// Razor pass stub for MaterialWasm.DomNode. Nothing here ships to the browser.
-
 using System;
 
 namespace MaterialWasm;

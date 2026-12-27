@@ -1,7 +1,3 @@
-// The report drawing call, for the Razor pass only. The app compiles the same
-// name against the real Rdl in MaterialWasm.Core. Nothing here ships to the
-// browser.
-
 using System.Collections.Generic;
 
 namespace MaterialWasm;

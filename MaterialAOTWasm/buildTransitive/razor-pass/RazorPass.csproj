@@ -61,9 +61,12 @@
   <Import Project="Extras.props" Condition="Exists('Extras.props')" />
 
   <!--
-    One stub type per file. A reference DLL that declares a stub type leaves
-    just that file out of the compile, so a DLL with only some of the types
-    needs no extra setting.
+    The Razor pass stub files: one type per file. They only let the pass compile
+    a page against the MaterialWasm names; the real types build from the
+    MaterialWasm sources into MaterialAOTWasm.Base and MaterialWasm.Runtime.
+    Nothing here ships to the browser. A reference DLL that declares a stub type
+    leaves just that file out of the compile, so a DLL with only some of the
+    types needs no extra setting.
   -->
   <ItemGroup>
     <Compile Include="*.cs" />
