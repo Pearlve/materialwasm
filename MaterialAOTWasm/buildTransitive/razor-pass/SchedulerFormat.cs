@@ -1,6 +1,4 @@
-// The scheduler event and its text rules, for the Razor pass only. The app
-// compiles the same names against the real types in MaterialWasm.Core.
-// Nothing here ships to the browser.
+// Razor pass stub for MaterialWasm.SchedulerFormat. Nothing here ships to the browser.
 
 using System;
 using System.Collections.Generic;

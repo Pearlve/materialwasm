@@ -1,9 +1,6 @@
-// The timer calls a page may make. The pass compiles a page against these, and
-// the app compiles the same calls against the real Dom in MaterialAOTWasm.Base.
-// Nothing here ships to the browser.
+// Razor pass stub for MaterialWasm.DomNode. Nothing here ships to the browser.
 
 using System;
-using Microsoft.AspNetCore.Components;
 
 namespace MaterialWasm;
 

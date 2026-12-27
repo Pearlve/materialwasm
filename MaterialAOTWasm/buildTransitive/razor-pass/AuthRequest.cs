@@ -1,9 +1,4 @@
-// The session and API calls a page may make. The pass compiles a page against
-// these, and the app compiles the same calls against the real types in
-// MaterialAOTWasm.Base. Nothing here ships to the browser.
-
-using System;
-using System.Collections.Generic;
+// Razor pass stub for MaterialWasm.AuthRequest. Nothing here ships to the browser.
 
 namespace MaterialWasm;
 
