@@ -23,12 +23,11 @@
 
     Several DLLs go in one value, separated by a semicolon.
 
-    The pass reads each reference DLL and leaves out a stub file when the
-    reference DLLs declare every type in it, so no type is declared twice and
-    the build shows no CS0436. A DLL that carries no stub types changes nothing,
-    and the pass compiles all its stub files. A custom DLL should carry every
-    type of each stub file it duplicates; a partial stub file stays in the
-    compile.
+    Each stub type is in its own file. The pass reads each reference DLL and
+    leaves out the stub file of every type the DLLs declare, so no type is
+    declared twice and the build shows no CS0436. This works for any subset of
+    the stub types: a DLL with no stub types changes nothing, and a DLL with
+    some of them leaves out just those types.
 
     A page may use a model or helper type of the app. The pass needs the shape
     of that type to make the page C#, so the app lists the stub .cs files in the

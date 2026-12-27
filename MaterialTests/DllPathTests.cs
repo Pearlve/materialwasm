@@ -18,145 +18,12 @@ public sealed class DllPathTests
     [Fact]
     public void APageNamesAControlFromADll()
     {
-        var root = Path.Combine(Path.GetTempPath(), "material-dll-" + Guid.NewGuid().ToString("N"));
-        var controls = Path.Combine(root, "Controls");
-        var app = Path.Combine(root, "App");
-        Directory.CreateDirectory(controls);
-        Directory.CreateDirectory(app);
+        using var built = BuildRefDllApp(withStubs: false);
+        Assert.DoesNotContain("CS0436", built.Output);
+        Assert.Contains("Controls.Toggle", built.Generated);
 
-        try
-        {
-            // The types the app has at run time. The test compiles the library
-            // sources itself, so the DLLs come from a build of the base package.
-            var baseProject = RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj");
-            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(baseProject))!;
-            var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
-            Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
-
-            var baseDll = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net10.0", "MaterialAOTWasm.Base.dll");
-            var webDll = Path.Combine(Path.GetDirectoryName(baseDll)!, "Microsoft.AspNetCore.Components.Web.dll");
-            Assert.True(File.Exists(baseDll), "The base package is missing: " + baseDll);
-
-            var targets = RepoFile("MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
-
-            File.WriteAllText(Path.Combine(controls, "Directory.Build.props"), """
-                <Project>
-                  <PropertyGroup>
-                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' == 'true'">obj/real/</BaseIntermediateOutputPath>
-                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' != 'true'">obj/shim/</BaseIntermediateOutputPath>
-                  </PropertyGroup>
-                </Project>
-                """);
-
-            File.WriteAllText(Path.Combine(controls, "Controls.csproj"), $"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <Nullable>enable</Nullable>
-                    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-                    <AssemblyName Condition="'$(RealBlazor)' == 'true'">Controls.Real</AssemblyName>
-                    <AssemblyName Condition="'$(RealBlazor)' != 'true'">Controls</AssemblyName>
-                    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-                    <OutputPath Condition="'$(RealBlazor)' == 'true'">bin/real/</OutputPath>
-                    <OutputPath Condition="'$(RealBlazor)' != 'true'">bin/shim/</OutputPath>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <Compile Include="Toggle.cs" />
-                  </ItemGroup>
-                  <ItemGroup Condition="'$(RealBlazor)' == 'true'">
-                    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-                  </ItemGroup>
-                  <ItemGroup Condition="'$(RealBlazor)' != 'true'">
-                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
-                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
-                  </ItemGroup>
-                </Project>
-                """);
-
-            File.WriteAllText(Path.Combine(controls, "Toggle.cs"), """
-                using Microsoft.AspNetCore.Components;
-                using Microsoft.AspNetCore.Components.Rendering;
-
-                namespace Controls;
-
-                public class Toggle : ComponentBase
-                {
-                    [Parameter] public string Label { get; set; } = string.Empty;
-
-                    protected override void BuildRenderTree(RenderTreeBuilder builder)
-                    {
-                        builder.OpenElement(0, "button");
-                        builder.AddAttribute(1, "class", "md-button");
-                        builder.AddContent(2, Label);
-                        builder.CloseElement();
-                    }
-                }
-                """);
-
-            File.WriteAllText(Path.Combine(app, "Home.razor"), """
-                @using Controls
-
-                <div class="md-page">
-                    <Toggle Label="from the DLL" />
-                    @if (mode == MaterialWasm.ThemeMode.Dark)
-                    {
-                        <span>dark</span>
-                    }
-                </div>
-
-                @code {
-                    private MaterialWasm.ThemeMode mode = MaterialWasm.ThemeMode.Light;
-                }
-                """);
-
-            File.WriteAllText(Path.Combine(app, "RefApp.csproj"), $"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <OutputType>Library</OutputType>
-                    <AssemblyName>RefApp</AssemblyName>
-                    <RootNamespace>RefApp</RootNamespace>
-                    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
-                    <MaterialRazorRefs>{Path.Combine(controls, "bin", "real", "Controls.Real.dll")}</MaterialRazorRefs>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
-                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
-                    <Reference Include="Controls"><HintPath>{Path.Combine(controls, "bin", "shim", "Controls.dll")}</HintPath></Reference>
-                  </ItemGroup>
-                  <Import Project="{targets}" />
-                </Project>
-                """);
-
-            // The control DLL, twice: the real types the pass reads, and the
-            // types the app has.
-            var real = Run(controls, "build", "Controls.csproj", "-c", "Release", "-p:RealBlazor=true");
-            Assert.True(real.Code == 0, "The real-types build failed:\n" + real.Output);
-
-            var shim = Run(controls, "build", "Controls.csproj", "-c", "Release");
-            Assert.True(shim.Code == 0, "The app-types build failed:\n" + shim.Output);
-
-            // The app: a plain build. The pass reads the page and the DLL, and it
-            // makes the C# the app compiles.
-            var built = Run(app, "build", "RefApp.csproj", "-c", "Release");
-            Assert.True(built.Code == 0, "The app build failed:\n" + built.Output);
-            Assert.DoesNotContain("CS0436", built.Output);
-
-            var generated = Directory.GetFiles(app, "Home_razor.g.cs", SearchOption.AllDirectories);
-            Assert.NotEmpty(generated);
-
-            var text = File.ReadAllText(generated[0]);
-            Assert.Contains("Controls.Toggle", text);
-
-            // The DLL carries no stub type, so the pass keeps every stub file.
-            var stubsProps = Path.Combine(app, "obj", "material-razor", "pass", "Stubs.props");
-            Assert.True(File.Exists(stubsProps), "The pass wrote no Stubs.props: " + stubsProps);
-            Assert.DoesNotContain("Compile Remove", File.ReadAllText(stubsProps));
-        }
-        finally
-        {
-            try { Directory.Delete(root, true); } catch (IOException) { }
-        }
+        // The DLL carries no stub type, so the pass keeps every stub file.
+        Assert.DoesNotContain("Compile Remove", File.ReadAllText(built.StubsProps));
     }
 
     [Fact]
@@ -165,146 +32,40 @@ public sealed class DllPathTests
         // The reference DLL declares the pass stub types, as
         // MaterialRazorControls.Real.dll does. The pass must see them by itself
         // and compile no stub file of its own, without a property value.
-        var root = Path.Combine(Path.GetTempPath(), "material-dll-stubs-" + Guid.NewGuid().ToString("N"));
-        var controls = Path.Combine(root, "Controls");
-        var app = Path.Combine(root, "App");
-        Directory.CreateDirectory(controls);
-        Directory.CreateDirectory(app);
+        using var built = BuildRefDllApp(withStubs: true);
+        Assert.DoesNotContain("CS0436", built.Output);
+        Assert.Contains("Controls.Toggle", built.Generated);
 
-        try
+        // The DLL carries the stub types, so the pass leaves every stub file
+        // with types out, and keeps Empty.cs, which declares no type.
+        var stubsText = File.ReadAllText(built.StubsProps);
+        foreach (var stub in built.StubFiles.Where(name => name != "Empty.cs"))
         {
-            var baseProject = RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj");
-            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(baseProject))!;
-            var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
-            Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
-
-            var baseDll = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net10.0", "MaterialAOTWasm.Base.dll");
-            var webDll = Path.Combine(Path.GetDirectoryName(baseDll)!, "Microsoft.AspNetCore.Components.Web.dll");
-            Assert.True(File.Exists(baseDll), "The base package is missing: " + baseDll);
-
-            var targets = RepoFile("MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
-            var stubDir = Path.GetDirectoryName(RepoFile("MaterialAOTWasm", "buildTransitive", "razor-pass", "Theme.cs"))!;
-
-            File.WriteAllText(Path.Combine(controls, "Directory.Build.props"), """
-                <Project>
-                  <PropertyGroup>
-                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' == 'true'">obj/real/</BaseIntermediateOutputPath>
-                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' != 'true'">obj/shim/</BaseIntermediateOutputPath>
-                  </PropertyGroup>
-                </Project>
-                """);
-
-            File.WriteAllText(Path.Combine(controls, "Controls.csproj"), $"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <Nullable>enable</Nullable>
-                    <LangVersion>15.0</LangVersion>
-                    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-                    <AssemblyName Condition="'$(RealBlazor)' == 'true'">Controls.Real</AssemblyName>
-                    <AssemblyName Condition="'$(RealBlazor)' != 'true'">Controls</AssemblyName>
-                    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-                    <OutputPath Condition="'$(RealBlazor)' == 'true'">bin/real/</OutputPath>
-                    <OutputPath Condition="'$(RealBlazor)' != 'true'">bin/shim/</OutputPath>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <Compile Include="Toggle.cs" />
-                  </ItemGroup>
-                  <ItemGroup Condition="'$(RealBlazor)' == 'true'">
-                    <Compile Include="{stubDir}\*.cs" />
-                    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-                  </ItemGroup>
-                  <ItemGroup Condition="'$(RealBlazor)' != 'true'">
-                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
-                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
-                  </ItemGroup>
-                </Project>
-                """);
-
-            File.WriteAllText(Path.Combine(controls, "Toggle.cs"), """
-                using Microsoft.AspNetCore.Components;
-                using Microsoft.AspNetCore.Components.Rendering;
-
-                namespace Controls;
-
-                public class Toggle : ComponentBase
-                {
-                    [Parameter] public string Label { get; set; } = string.Empty;
-
-                    protected override void BuildRenderTree(RenderTreeBuilder builder)
-                    {
-                        builder.OpenElement(0, "button");
-                        builder.AddAttribute(1, "class", "md-button");
-                        builder.AddContent(2, Label);
-                        builder.CloseElement();
-                    }
-                }
-                """);
-
-            File.WriteAllText(Path.Combine(app, "Home.razor"), """
-                @using Controls
-
-                <div class="md-page">
-                    <Toggle Label="from the DLL" />
-                    @if (mode == MaterialWasm.ThemeMode.Dark)
-                    {
-                        <span>dark</span>
-                    }
-                </div>
-
-                @code {
-                    private MaterialWasm.ThemeMode mode = MaterialWasm.ThemeMode.Light;
-                }
-                """);
-
-            File.WriteAllText(Path.Combine(app, "RefApp.csproj"), $"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <OutputType>Library</OutputType>
-                    <AssemblyName>RefApp</AssemblyName>
-                    <RootNamespace>RefApp</RootNamespace>
-                    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
-                    <MaterialRazorRefs>{Path.Combine(controls, "bin", "real", "Controls.Real.dll")}</MaterialRazorRefs>
-                  </PropertyGroup>
-                  <ItemGroup>
-                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
-                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
-                    <Reference Include="Controls"><HintPath>{Path.Combine(controls, "bin", "shim", "Controls.dll")}</HintPath></Reference>
-                  </ItemGroup>
-                  <Import Project="{targets}" />
-                </Project>
-                """);
-
-            var real = Run(controls, "build", "Controls.csproj", "-c", "Release", "-p:RealBlazor=true");
-            Assert.True(real.Code == 0, "The real-types build failed:\n" + real.Output);
-
-            var shim = Run(controls, "build", "Controls.csproj", "-c", "Release");
-            Assert.True(shim.Code == 0, "The app-types build failed:\n" + shim.Output);
-
-            var built = Run(app, "build", "RefApp.csproj", "-c", "Release");
-            Assert.True(built.Code == 0, "The app build failed:\n" + built.Output);
-            Assert.DoesNotContain("CS0436", built.Output);
-
-            var generated = Directory.GetFiles(app, "Home_razor.g.cs", SearchOption.AllDirectories);
-            Assert.NotEmpty(generated);
-            Assert.Contains("Controls.Toggle", File.ReadAllText(generated[0]));
-
-            // The DLL carries the stub types, so the pass leaves every stub file
-            // with types out, and keeps Empty.cs, which declares no type.
-            var stubsProps = Path.Combine(app, "obj", "material-razor", "pass", "Stubs.props");
-            Assert.True(File.Exists(stubsProps), "The pass wrote no Stubs.props: " + stubsProps);
-            var stubsText = File.ReadAllText(stubsProps);
-            foreach (var stub in new[] { "Theme.cs", "Enums.cs", "Dom.cs", "Auth.cs", "ToggleEventArgs.cs", "Scheduler.cs", "Rdl.cs", "Router.cs" })
-            {
-                Assert.Contains("Remove=\"" + stub + "\"", stubsText);
-            }
-            Assert.DoesNotContain("Remove=\"Empty.cs\"", stubsText);
+            Assert.Contains("Remove=\"" + stub + "\"", stubsText);
         }
-        finally
+        Assert.DoesNotContain("Remove=\"Empty.cs\"", stubsText);
+    }
+
+    [Theory]
+    [InlineData("ThemeMode.cs")]
+    [InlineData("DomNode.cs")]
+    public void ARefDllWithOneStubTypeKeepsTheOtherStubFiles(string onlyStub)
+    {
+        // A custom DLL can carry only some of the stub types. The pass must
+        // leave out just the file of the type it carries and compile the rest.
+        // DomNode is a class that the kept Dom and ElementReferenceNodeExtensions
+        // stubs still use.
+        using var built = BuildRefDllApp(withStubs: true, onlyStub: onlyStub);
+        Assert.DoesNotContain("CS0436", built.Output);
+        Assert.Contains("Controls.Toggle", built.Generated);
+
+        var stubsText = File.ReadAllText(built.StubsProps);
+        Assert.Contains("Remove=\"" + onlyStub + "\"", stubsText);
+        foreach (var stub in built.StubFiles.Where(name => name != "Empty.cs" && name != onlyStub))
         {
-            try { Directory.Delete(root, true); } catch (IOException) { }
+            Assert.DoesNotContain("Remove=\"" + stub + "\"", stubsText);
         }
+        Assert.DoesNotContain("Remove=\"Empty.cs\"", stubsText);
     }
 
     [Fact]
@@ -403,6 +164,191 @@ public sealed class DllPathTests
         finally
         {
             try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
+    /// <summary>
+    /// Builds a test app whose MaterialRazorRefs DLL carries the Toggle control
+    /// and, when asked, some or all pass stub types. The app build must pass.
+    /// </summary>
+    private static DllApp BuildRefDllApp(bool withStubs, string? onlyStub = null)
+    {
+        if (!withStubs && onlyStub is not null)
+        {
+            throw new ArgumentException("onlyStub needs withStubs.", nameof(onlyStub));
+        }
+
+        var root = Path.Combine(Path.GetTempPath(), "material-dll-" + Guid.NewGuid().ToString("N"));
+        var controls = Path.Combine(root, "Controls");
+        var app = Path.Combine(root, "App");
+        Directory.CreateDirectory(controls);
+        Directory.CreateDirectory(app);
+
+        try
+        {
+            // The types the app has at run time. The test compiles the library
+            // sources itself, so the DLLs come from a build of the base package.
+            var baseProject = RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj");
+            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(baseProject))!;
+            var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
+            Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
+
+            var baseDll = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net10.0", "MaterialAOTWasm.Base.dll");
+            var webDll = Path.Combine(Path.GetDirectoryName(baseDll)!, "Microsoft.AspNetCore.Components.Web.dll");
+            Assert.True(File.Exists(baseDll), "The base package is missing: " + baseDll);
+
+            var targets = RepoFile("MaterialAOTWasm", "buildTransitive", "MaterialAOTWasm.Razor.targets");
+            var stubDir = Path.GetDirectoryName(RepoFile("MaterialAOTWasm", "buildTransitive", "razor-pass", "ThemeMode.cs"))!;
+            var stubFiles = Directory.GetFiles(stubDir, "*.cs").Select(path => Path.GetFileName(path)!).ToArray();
+            var stubCompile = !withStubs
+                ? string.Empty
+                : onlyStub is null
+                    ? $"<Compile Include=\"{stubDir}\\*.cs\" />"
+                    : $"<Compile Include=\"{Path.Combine(stubDir, onlyStub)}\" />";
+
+            File.WriteAllText(Path.Combine(controls, "Directory.Build.props"), """
+                <Project>
+                  <PropertyGroup>
+                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' == 'true'">obj/real/</BaseIntermediateOutputPath>
+                    <BaseIntermediateOutputPath Condition="'$(RealBlazor)' != 'true'">obj/shim/</BaseIntermediateOutputPath>
+                  </PropertyGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(Path.Combine(controls, "Controls.csproj"), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <Nullable>enable</Nullable>
+                    <LangVersion>15.0</LangVersion>
+                    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+                    <AssemblyName Condition="'$(RealBlazor)' == 'true'">Controls.Real</AssemblyName>
+                    <AssemblyName Condition="'$(RealBlazor)' != 'true'">Controls</AssemblyName>
+                    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+                    <OutputPath Condition="'$(RealBlazor)' == 'true'">bin/real/</OutputPath>
+                    <OutputPath Condition="'$(RealBlazor)' != 'true'">bin/shim/</OutputPath>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Compile Include="Toggle.cs" />
+                  </ItemGroup>
+                  <ItemGroup Condition="'$(RealBlazor)' == 'true'">
+                    {stubCompile}
+                    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+                  </ItemGroup>
+                  <ItemGroup Condition="'$(RealBlazor)' != 'true'">
+                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
+                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
+                  </ItemGroup>
+                </Project>
+                """);
+
+            File.WriteAllText(Path.Combine(controls, "Toggle.cs"), """
+                using Microsoft.AspNetCore.Components;
+                using Microsoft.AspNetCore.Components.Rendering;
+
+                namespace Controls;
+
+                public class Toggle : ComponentBase
+                {
+                    [Parameter] public string Label { get; set; } = string.Empty;
+
+                    protected override void BuildRenderTree(RenderTreeBuilder builder)
+                    {
+                        builder.OpenElement(0, "button");
+                        builder.AddAttribute(1, "class", "md-button");
+                        builder.AddContent(2, Label);
+                        builder.CloseElement();
+                    }
+                }
+                """);
+
+            File.WriteAllText(Path.Combine(app, "Home.razor"), """
+                @using Controls
+
+                <div class="md-page">
+                    <Toggle Label="from the DLL" />
+                    @if (mode == MaterialWasm.ThemeMode.Dark)
+                    {
+                        <span>dark</span>
+                    }
+                </div>
+
+                @code {
+                    private MaterialWasm.ThemeMode mode = MaterialWasm.ThemeMode.Light;
+                }
+                """);
+
+            File.WriteAllText(Path.Combine(app, "RefApp.csproj"), $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <OutputType>Library</OutputType>
+                    <AssemblyName>RefApp</AssemblyName>
+                    <RootNamespace>RefApp</RootNamespace>
+                    <EnableDefaultRazorComponentItems>false</EnableDefaultRazorComponentItems>
+                    <MaterialRazorRefs>{Path.Combine(controls, "bin", "real", "Controls.Real.dll")}</MaterialRazorRefs>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <Reference Include="MaterialAOTWasm.Base"><HintPath>{baseDll}</HintPath></Reference>
+                    <Reference Include="Microsoft.AspNetCore.Components.Web"><HintPath>{webDll}</HintPath></Reference>
+                    <Reference Include="Controls"><HintPath>{Path.Combine(controls, "bin", "shim", "Controls.dll")}</HintPath></Reference>
+                  </ItemGroup>
+                  <Import Project="{targets}" />
+                </Project>
+                """);
+
+            // The control DLL, twice: the real types the pass reads, and the
+            // types the app has.
+            var real = Run(controls, "build", "Controls.csproj", "-c", "Release", "-p:RealBlazor=true");
+            Assert.True(real.Code == 0, "The real-types build failed:\n" + real.Output);
+
+            var shim = Run(controls, "build", "Controls.csproj", "-c", "Release");
+            Assert.True(shim.Code == 0, "The app-types build failed:\n" + shim.Output);
+
+            // The app: a plain build. The pass reads the page and the DLL, and it
+            // makes the C# the app compiles.
+            var built = Run(app, "build", "RefApp.csproj", "-c", "Release");
+            Assert.True(built.Code == 0, "The app build failed:\n" + built.Output);
+
+            var generated = Directory.GetFiles(app, "Home_razor.g.cs", SearchOption.AllDirectories);
+            Assert.NotEmpty(generated);
+
+            var stubsProps = Path.Combine(app, "obj", "material-razor", "pass", "Stubs.props");
+            Assert.True(File.Exists(stubsProps), "The pass wrote no Stubs.props: " + stubsProps);
+
+            return new DllApp(root, built.Output, File.ReadAllText(generated[0]), stubsProps, stubFiles);
+        }
+        catch
+        {
+            try { Directory.Delete(root, true); } catch (IOException) { }
+            throw;
+        }
+    }
+
+    private sealed class DllApp : IDisposable
+    {
+        public DllApp(string root, string output, string generated, string stubsProps, string[] stubFiles)
+        {
+            Root = root;
+            Output = output;
+            Generated = generated;
+            StubsProps = stubsProps;
+            StubFiles = stubFiles;
+        }
+
+        public string Root { get; }
+
+        public string Output { get; }
+
+        public string Generated { get; }
+
+        public string StubsProps { get; }
+
+        public string[] StubFiles { get; }
+
+        public void Dispose()
+        {
+            try { Directory.Delete(Root, true); } catch (IOException) { }
         }
     }
 

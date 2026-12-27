@@ -60,24 +60,13 @@
   -->
   <Import Project="Extras.props" Condition="Exists('Extras.props')" />
 
+  <!--
+    One stub type per file. A reference DLL that declares a stub type leaves
+    just that file out of the compile, so a DLL with only some of the types
+    needs no extra setting.
+  -->
   <ItemGroup>
-    <Compile Include="Empty.cs" />
-    <!-- The theme calls a page may make, so a page can switch the theme. -->
-    <Compile Include="Theme.cs" />
-    <!-- The control enums a page may name in a parameter. -->
-    <Compile Include="Enums.cs" />
-    <!-- The timer a page may set, so a page can wait for a job. -->
-    <Compile Include="Dom.cs" />
-    <!-- The session and API calls a page may make. -->
-    <Compile Include="Auth.cs" />
-    <!-- The arguments of a details toggle, which the .razor rows name. -->
-    <Compile Include="ToggleEventArgs.cs" />
-    <!-- The scheduler event and its text rules, which the scheduler names. -->
-    <Compile Include="Scheduler.cs" />
-    <!-- The report drawing call, which the report viewer names. -->
-    <Compile Include="Rdl.cs" />
-    <!-- The route link a page may use to move between hash routes. -->
-    <Compile Include="Router.cs" />
+    <Compile Include="*.cs" />
   </ItemGroup>
 
   <!--
