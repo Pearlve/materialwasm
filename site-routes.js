@@ -21,7 +21,7 @@ window.MATERIAL_ROUTES = {
   },
   "theming": {
     "title": "Theming — MaterialWasm",
-    "description": "Light and dark schemes, five accents, and the Material 3 tokens."
+    "description": "Light and dark schemes, eight accents, and the Material 3 tokens."
   },
   "size": {
     "title": "Global size — MaterialWasm",
