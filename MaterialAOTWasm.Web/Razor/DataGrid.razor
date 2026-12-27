@@ -530,6 +530,7 @@
         if (CurrentPage >= PageCount) return;
         _page = CurrentPage + 1;
         OnPage.InvokeAsync(_page);
+        StateHasChanged();
     }
 
     public void PreviousPage()
@@ -537,6 +538,7 @@
         if (CurrentPage <= 1) return;
         _page = CurrentPage - 1;
         OnPage.InvokeAsync(_page);
+        StateHasChanged();
     }
 
     /// <summary>Shows only the rows that hold the text in one cell.</summary>
@@ -546,6 +548,7 @@
         if (Filterable) _filterText = _query;
         _page = 1;
         OnSearch.InvokeAsync(_query);
+        StateHasChanged();
     }
 
     /// <summary>The names of the saved views, in the order they were first saved.</summary>

@@ -41,6 +41,8 @@
                        TargetPath="Razor\MaterialControl.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MatForm.razor"
                        TargetPath="Razor\MatForm.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DataGrid.razor"
+                       TargetPath="Razor\DataGrid.razor" />
   </ItemGroup>
 
   <ItemGroup>
