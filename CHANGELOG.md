@@ -7,6 +7,12 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.6
+
+- Razor controls repaint after a programmatic call outside an event handler. `DataGrid` shows the result of `Search`, `NextPage` and `PreviousPage`. `Carousel` shows the result of `Next`, `Previous` and `Select`. `Dialog`, `BottomSheet` and `SideSheet` show the result of `Close`, and `MatForm` shows the result of `Reset`.
+- The Razor pass now finds by itself whether a reference DLL carries the pass stub types. Each stub type is in its own file and a stub file is left out of the pass compile when the reference DLLs declare its type, so no type is declared twice and the build shows no CS0436 warning. This works for any subset of the stub types. The `MaterialRazorRefStubs` property is gone: a custom `MaterialRazorRefs` DLL needs no extra value.
+- Three more accents: Teal, Indigo and Lime. There are now eight accents.
+
 ## 0.7.5
 
 - The Razor pass now finds by itself whether a reference DLL carries the pass stub types. Each stub type is in its own file and a stub file is left out of the pass compile when the reference DLLs declare its type, so no type is declared twice and the build shows no CS0436 warning. This works for any subset of the stub types. The `MaterialRazorRefStubs` property is gone: a custom `MaterialRazorRefs` DLL needs no extra value.
