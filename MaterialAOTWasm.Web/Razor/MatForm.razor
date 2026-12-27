@@ -42,6 +42,7 @@
     {
         Rules?.Reset();
         _ = OnReset.InvokeAsync();
+        StateHasChanged();
     }
 
     private async Task Submit(EventArgs args)

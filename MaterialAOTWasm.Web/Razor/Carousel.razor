@@ -84,6 +84,7 @@
 
         _index = next;
         OnChange.InvokeAsync(_index);
+        StateHasChanged();
     }
 
     public void Next() => Select(Index + 1);

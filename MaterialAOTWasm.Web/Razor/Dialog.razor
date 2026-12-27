@@ -68,6 +68,7 @@
         _wasOpen = false;
         await OpenChanged.InvokeAsync(false);
         await OnClose.InvokeAsync();
+        StateHasChanged();
     }
 
     /// <summary>A click on any footer button closes the dialog.</summary>

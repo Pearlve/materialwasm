@@ -64,5 +64,6 @@
         _wasOpen = false;
         await OpenChanged.InvokeAsync(false);
         await OnClose.InvokeAsync();
+        StateHasChanged();
     }
 }

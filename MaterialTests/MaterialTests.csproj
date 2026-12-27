@@ -43,6 +43,12 @@
                        TargetPath="Razor\MatForm.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DataGrid.razor"
                        TargetPath="Razor\DataGrid.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Carousel.razor"
+                       TargetPath="Razor\Carousel.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\BottomSheet.razor"
+                       TargetPath="Razor\BottomSheet.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\SideSheet.razor"
+                       TargetPath="Razor\SideSheet.razor" />
   </ItemGroup>
 
   <ItemGroup>
