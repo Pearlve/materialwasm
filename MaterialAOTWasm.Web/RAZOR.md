@@ -680,7 +680,11 @@ no dead listener behind.
   correct.
 - `DataGrid`: `SavedViews`, `SaveView`, `ApplyView` and `DeleteView` save and
   restore the filter, the row count and the page, and `ResizableColumns` adds a
-  drag handle to each heading.
+  drag handle to each heading. `PinnedLeading`, `PinnedTrailing` and
+  `PinnedWidth` pin columns at the start and end so they stay in view while the
+  table scrolls sideways. `Exportable` adds an Export CSV button to the footer,
+  `ExportFileName` sets its file name, `ToCsv()` returns the shown rows as CSV
+  text and `ExportCsv(fileName)` downloads them.
 - `Button`: `Type` is `ButtonType.Button` or `ButtonType.Submit`.
 - `TextField`: `Type` is a `TextFieldType`, such as `TextFieldType.Email` or
   `TextFieldType.Date`.

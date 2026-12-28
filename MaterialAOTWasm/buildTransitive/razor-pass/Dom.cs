@@ -20,6 +20,8 @@ public static class Dom
 
     public static bool CopyText(string text) => false;
 
+    public static bool SaveText(string fileName, string text, string mime = "text/plain") => false;
+
     public static void ScrollToTop()
     {
     }

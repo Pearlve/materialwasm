@@ -515,4 +515,8 @@ public static class Dom
 
     /// <summary>Copies text to the clipboard. False means the copy did not happen now.</summary>
     public static bool CopyText(string text) => DomBackend.CopyText(text);
+
+    /// <summary>Saves text as a downloaded file. False means the page could not start the download.</summary>
+    public static bool SaveText(string fileName, string text, string mime = "text/plain") =>
+        DomBackend.SaveText(fileName, text, mime);
 }

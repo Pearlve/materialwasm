@@ -1690,6 +1690,29 @@ mergeInto(LibraryManager.library, {
     // 1 means the copy happened now. 0 means the caller cannot know yet.
     return ok ? 1 : 0;
   },
+  // Saves text as a file download. 1 means the download started, 0 means the
+  // page could not start it.
+  dom_saveText: function (fileNamePtr, textPtr, mimePtr) {
+    if (!document || !document.body || typeof Blob === "undefined") return 0;
+    var fileName = UTF8ToString(fileNamePtr) || "download.txt";
+    var text = UTF8ToString(textPtr);
+    var mime = UTF8ToString(mimePtr) || "text/plain";
+    try {
+      if (!URL || !URL.createObjectURL) return 0;
+      var url = URL.createObjectURL(new Blob([text], { type: mime }));
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      return 1;
+    } catch (error) {
+      return 0;
+    }
+  },
   dom_setTitle: function (titlePtr) {
     var title = UTF8ToString(titlePtr);
     if (title) document.title = title;

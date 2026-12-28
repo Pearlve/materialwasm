@@ -9,6 +9,8 @@
 //   scroll to the end, even when rows are taller than RowHeight
 // - the virtual list keeps only a window of rows in the page and reaches its
 //   last row after a scroll to the end, even when rows are taller than RowHeight
+// - the pinned grid keeps its first and last columns in view while it scrolls
+//   sideways, and its Export CSV button starts a download with the set file name
 //
 //   node check-data.mjs
 //   node check-data.mjs --chrome <path>
@@ -199,6 +201,44 @@ const listScript = `(() => {
   };
 })()`;
 
+// The state of the pinned grid in the data section, before and after a
+// sideways scroll to the end.
+const pinnedScript = `(() => {
+  const wrap = document.querySelector('#data [data-demo="pinned-grid"]');
+  if (!wrap) return null;
+  const start = wrap.querySelector('tbody td.md-table__pin-start');
+  const end = wrap.querySelector('tbody td.md-table__pin-end');
+  if (!start || !end) return { error: 'no pinned cells' };
+  wrap.scrollLeft = 0;
+  const r0 = start.getBoundingClientRect();
+  const e0 = end.getBoundingClientRect();
+  wrap.scrollLeft = wrap.scrollWidth - wrap.clientWidth;
+  const r1 = start.getBoundingClientRect();
+  const e1 = end.getBoundingClientRect();
+  const box = wrap.getBoundingClientRect();
+  return {
+    scrollable: wrap.scrollWidth > wrap.clientWidth + 1,
+    scrollLeft: wrap.scrollLeft,
+    startStays: Math.abs(r1.left - r0.left) <= 1,
+    endStays: Math.abs(e1.left - e0.left) <= 1,
+    startVisible: r1.left >= box.left - 1 && r1.right <= box.right + 1,
+    endVisible: e1.left >= box.left - 1 && e1.right <= box.right + 1,
+  };
+})()`;
+
+// Clicks the export button with the download click captured, so the check sees
+// the file name the page asks for and no real file lands on the machine.
+const exportScript = `(() => {
+  const wrap = document.querySelector('#data [data-demo="pinned-grid"]');
+  const button = wrap ? wrap.querySelector('.md-datagrid__export') : null;
+  if (!button) return '';
+  let saved = '';
+  const original = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { saved = this.download || ''; };
+  try { button.click(); } finally { HTMLAnchorElement.prototype.click = original; }
+  return saved;
+})()`;
+
 // True when a visible note or toast in the page holds the expected text.
 function noticeScript(text) {
   return `(() => {
@@ -368,6 +408,26 @@ async function main() {
       const picked = await evaluate(treeClickScript('src', 'td > span'))
         && await waitUntil(evaluate, noticeScript('Selected src.'), 5000);
       check(prefix + 'a row click reports the selected row', picked);
+
+      const pinned = await evaluate(pinnedScript);
+      check(
+        prefix + 'pinned grid pins both edges while it scrolls sideways',
+        !!pinned
+          && pinned.scrollable === true
+          && pinned.scrollLeft >= 60
+          && pinned.startStays === true
+          && pinned.endStays === true
+          && pinned.startVisible === true
+          && pinned.endVisible === true,
+        JSON.stringify(pinned),
+      );
+
+      const savedName = await evaluate(exportScript);
+      check(
+        prefix + 'the export button starts a CSV download',
+        savedName === 'pinned-demo.csv',
+        String(savedName),
+      );
 
       const beforeScroll = await evaluate(virtualScript);
       check(

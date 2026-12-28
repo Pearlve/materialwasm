@@ -1573,6 +1573,8 @@ Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
 `Previous()`, `RowCount`, `Total`, `RowsPerPage`, `Count`, `Page`, `PageCount`,
 `HasRowDetails`, `SaveView(string)`, `ApplyView(string)`, `DeleteView(string)`,
 `SavedViews`, `ResizableColumns(bool = true)`, `ColumnWidth(int, int)`,
+`PinColumns(int, int = 0, int = 160)`, `Exportable(bool = true)`,
+`ExportFileName(string?)`, `ToCsv(bool = true)`, `ExportCsv(string? = null)`,
 `Size(ControlSize)`, `Small()`, `Large()`, `RowHeight(int)`,
 `OnRowClick(Action<string[]>)`, `OnRowDoubleClick(Action<string[]>)`,
 `SelectableRows(Action<string[]?>?)`, `OnPage(Action<int>)`,
@@ -1633,6 +1635,16 @@ grid.DeleteView("Healthy");
 `ResizableColumns` adds a drag handle to each heading and a `colgroup` for the
 column widths. `ColumnWidth(column, pixels)` sets one width from code, and 0 goes
 back to automatic. The `.razor` grid takes `ResizableColumns="true"`.
+
+`PinColumns(leading, trailing, width)` pins that many columns at the start and
+end of the grid, so they stay in view while the table scrolls sideways. A pinned
+column uses its `ColumnWidth` when set, or the width given here. Pinned cells
+cut long text with an ellipsis, and the chevron column joins the start group
+when row details are on. `Exportable()` adds an Export CSV button to the footer.
+`ExportFileName("orders.csv")` changes its file name. `ToCsv()` returns the
+headers and the rows that pass the filter as CSV text. `ExportCsv(fileName)`
+downloads the same text and returns false when the page could not start the
+download. Formula cells are guarded with a leading apostrophe by default.
 
 ### TreeTable
 

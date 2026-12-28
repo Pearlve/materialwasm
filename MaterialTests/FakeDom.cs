@@ -699,4 +699,19 @@ internal static class DomBackend
 
     internal static bool CopyText(string text) => true;
 
+    [ThreadStatic]
+    private static List<SavedText>? _saves;
+
+    /// <summary>The files the test page saved, for a test to read.</summary>
+    internal static List<SavedText> Saves => _saves ??= new List<SavedText>();
+
+    internal static bool SaveText(string fileName, string text, string mime)
+    {
+        Saves.Add(new SavedText(fileName, text, mime));
+        return true;
+    }
+
 }
+
+/// <summary>A file that the test page saved.</summary>
+internal sealed record SavedText(string FileName, string Text, string Mime);

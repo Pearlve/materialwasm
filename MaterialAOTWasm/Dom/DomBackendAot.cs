@@ -849,6 +849,24 @@ internal static unsafe class DomBackend
         var a = Utf8(text);
         return DomCopyText(a) != 0;
     }
+
+    [DllImport(Library, EntryPoint = "dom_saveText")]
+    private static extern int DomSaveText(byte* fileName, byte* text, byte* mime);
+
+    internal static bool SaveText(string fileName, string text, string mime)
+    {
+        var a = Utf8(fileName);
+        var b = Utf8(text);
+        var c = Utf8(mime);
+        try { return DomSaveText(a, b, c) != 0; }
+        finally
+        {
+            NativeMemory.Free(a);
+            NativeMemory.Free(b);
+            NativeMemory.Free(c);
+        }
+    }
+
     [DllImport(Library, EntryPoint = "dom_off")] private static extern void DomOff(int id);
 }
 

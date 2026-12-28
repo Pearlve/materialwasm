@@ -72,4 +72,94 @@ public sealed class DataGridRazorTests
         Assert.Equal(2, body.Children.Count);
         Assert.Equal("api-1", body.Children[0].Children[0].Text);
     }
+
+    [Fact]
+    public void PinnedColumnsGetStylesAndExportSavesCsv()
+    {
+        var grid = new MaterialTests.Razor.DataGrid
+        {
+            Headers = new[] { "Name", "Region", "Status", "Owner" },
+            Rows = new[]
+            {
+                new[] { "api-1", "eu-west-1", "Healthy", "Ada" },
+                new[] { "api-2", "us-east-1", "Down", "Ben" },
+            },
+            PageSize = 1,
+            PinnedLeading = 1,
+            PinnedTrailing = 1,
+            PinnedWidth = 150,
+            Exportable = true,
+            ExportFileName = "orders.csv",
+        };
+
+        DomBackend.Created.Clear();
+        DomBackend.Saves.Clear();
+        new PageRenderer(grid).Mount("#app");
+
+        var table = DomBackend.Created.Find(item => item.Tag == "table");
+        Assert.NotNull(table);
+        Assert.True(table!.HasClass("md-table--pinned"));
+
+        var headRow = table.Children.Find(child => child.Tag == "thead")!.Children[0];
+        var first = headRow.Children[0];
+        Assert.True(first.HasClass("md-table__pin-start"));
+        Assert.Contains("inset-inline-start:0px", first.Attributes["style"]);
+        Assert.Contains("width:150px", first.Attributes["style"]);
+
+        var middle = headRow.Children[1];
+        Assert.False(middle.HasClass("md-table__pin-start"));
+        Assert.False(middle.HasClass("md-table__pin-end"));
+
+        var last = headRow.Children[3];
+        Assert.True(last.HasClass("md-table__pin-end"));
+        Assert.True(last.HasClass("md-table__pin-end-first"));
+        Assert.Contains("inset-inline-end:0px", last.Attributes["style"]);
+
+        var body = table.Children.Find(child => child.Tag == "tbody")!;
+        var row = body.Children[0];
+        Assert.True(row.Children[0].HasClass("md-table__pin-start"));
+        Assert.Contains("width:150px", row.Children[0].Attributes["style"]);
+        Assert.True(row.Children[3].HasClass("md-table__pin-end"));
+
+        var export = DomBackend.Created.Find(item => item.Tag == "button" && item.HasClass("md-datagrid__export"));
+        Assert.NotNull(export);
+        export!.Click();
+
+        var saved = Assert.Single(DomBackend.Saves);
+        Assert.Equal("orders.csv", saved.FileName);
+        Assert.Equal("text/csv;charset=utf-8", saved.Mime);
+        Assert.Equal("\uFEFFName,Region,Status,Owner\r\napi-1,eu-west-1,Healthy,Ada\r\napi-2,us-east-1,Down,Ben", saved.Text);
+    }
+
+    [Fact]
+    public void PinnedDetailsPutTheChevronBeforeThePinnedColumn()
+    {
+        var grid = new MaterialTests.Razor.DataGrid
+        {
+            Headers = new[] { "Name", "Status" },
+            Rows = new[]
+            {
+                new[] { "api-1", "Healthy" },
+            },
+            Details = values => builder =>
+            {
+                builder.OpenElement(0, "span");
+                builder.AddContent(1, values[0]);
+                builder.CloseElement();
+            },
+            PinnedLeading = 1,
+            PinnedWidth = 140,
+        };
+
+        DomBackend.Created.Clear();
+        new PageRenderer(grid).Mount("#app");
+
+        var table = DomBackend.Created.Find(item => item.Tag == "table");
+        var headRow = table!.Children.Find(child => child.Tag == "thead")!.Children[0];
+        Assert.True(headRow.Children[0].HasClass("md-table__pin-start"));
+        Assert.False(headRow.Children[0].HasClass("md-table__pin-start-last"));
+        Assert.Contains("width:44px", headRow.Children[0].Attributes["style"]);
+        Assert.True(headRow.Children[1].HasClass("md-table__pin-start-last"));
+        Assert.Contains("inset-inline-start:44px", headRow.Children[1].Attributes["style"]);
+    }
 }

@@ -639,6 +639,8 @@ internal static class DomBackend
 
     internal static bool CopyText(string text) => true;
 
+    internal static bool SaveText(string fileName, string text, string mime) => true;
+
     /// <summary>Clears the page, the requests, the storage and the console for a new test.</summary>
     internal static void Reset()
     {

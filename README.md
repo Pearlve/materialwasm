@@ -81,7 +81,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   `MaterialList`, `Table` (with `Sortable()` headers and `Selectable()` rows),
   `ExpansionCard`, `Carousel`, `Timeline`.
 - `DataGrid` — filtering, paging, editing, row details, saved views, column
-  resizing and virtualized rows.
+  resizing, pinned columns, CSV export and virtualized rows.
 - `TreeTable` — nested rows with expandable parents.
 - `VirtualTable` — many rows in a scroll box. Both the C# and `.razor` controls
   make only the rows near the viewport and take the far rows off the page.

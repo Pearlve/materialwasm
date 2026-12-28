@@ -47,6 +47,10 @@ public sealed class StyleParityTests
         "md-vlist__text",
         "md-wizard__steps",
 
+        // A footer button. The footer gap spaces it, and the class marks the
+        // export button for tests and page checks.
+        "md-datagrid__export",
+
         // A clear button or an icon of a control, whose size and colour come
         // from the rule of the control around it.
         "md-field__clear",

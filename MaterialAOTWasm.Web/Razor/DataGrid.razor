@@ -15,12 +15,12 @@
             <tr>
                 @if (Details is not null)
                 {
-                    <th class="md-table__expand-cell" scope="col" aria-label="Row details"></th>
+                    <th class="@ExpandCellCss" style="@ExpandPinStyle" scope="col" aria-label="Row details"></th>
                 }
                 @for (var c = 0; c < Headers.Count; c++)
                 {
                     var column = c;
-                    <th scope="col" class="@HeadCss(column)" aria-sort="@AriaSort(column)" @onclick="(e) => Sort(column)">@Headers[column]<span class="md-table__arrow">@Arrow(column)</span></th>
+                    <th scope="col" class="@HeadCss(column)" style="@PinStyle(column)" aria-sort="@AriaSort(column)" @onclick="(e) => Sort(column)">@Headers[column]<span class="md-table__arrow">@Arrow(column)</span></th>
                 }
             </tr>
         </thead>
@@ -32,14 +32,14 @@
                 <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" @onclick="(e) => RowClicked(slot)" @ondblclick="(e) => RowDoubleClicked(slot)">
                     @if (Details is not null)
                     {
-                        <td class="md-table__expand-cell">
+                        <td class="@ExpandCellCss" style="@ExpandPinStyle">
                             <button type="button" class="@ExpandCss(slot)" aria-expanded="@(OpenRow == Start + slot ? "true" : "false")" aria-label="@(OpenRow == Start + slot ? "Hide row details" : "Show row details")" @onclick="(e) => ToggleDetails(slot)">@(ChevronIcon ?? new MarkupString("›"))</button>
                         </td>
                     }
                     @for (var c = 0; c < values.Count; c++)
                     {
                         var column = c;
-                        <td class="@CellCss(slot, column)" data-label="@(column < Headers.Count ? Headers[column] : null)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
+                        <td class="@CellCss(slot, column)" style="@PinStyle(column)" data-label="@(column < Headers.Count ? Headers[column] : null)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
                             @if (Editing(slot, column))
                             {
                                 <input class="md-datagrid__edit" type="text" aria-label="Edit the cell" value="@_editText" @onchange="EditText" @onkeydown="EditKey" @onblur="CommitEdit" />
@@ -74,6 +74,10 @@
         </div>
         <button type="button" class="md-button md-button--text" disabled="@(CurrentPage <= 1)" @onclick="(e) => PreviousPage()">Previous</button>
         <button type="button" class="md-button md-button--text" disabled="@(CurrentPage >= PageCount)" @onclick="(e) => NextPage()">Next</button>
+        @if (Exportable)
+        {
+            <button type="button" class="md-button md-button--text md-datagrid__export" @onclick="(e) => ExportCsv()">Export CSV</button>
+        }
     </div>
 </div>
 
@@ -161,6 +165,21 @@
 
     /// <summary>Lets the user resize columns by dragging the edge of a heading.</summary>
     [Parameter] public bool ResizableColumns { get; set; }
+
+    /// <summary>Pins the first columns so they stay in view while the table scrolls sideways.</summary>
+    [Parameter] public int PinnedLeading { get; set; }
+
+    /// <summary>Pins the last columns so they stay in view while the table scrolls sideways.</summary>
+    [Parameter] public int PinnedTrailing { get; set; }
+
+    /// <summary>The width of a pinned column in pixels.</summary>
+    [Parameter] public int PinnedWidth { get; set; } = 160;
+
+    /// <summary>Shows an Export CSV button in the footer.</summary>
+    [Parameter] public bool Exportable { get; set; }
+
+    /// <summary>The file name that the export button uses.</summary>
+    [Parameter] public string ExportFileName { get; set; } = "data.csv";
 
     /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
@@ -286,8 +305,24 @@
         }
     }
 
+    private int PinLeadingCount => Math.Clamp(PinnedLeading, 0, Headers.Count);
+
+    private int PinTrailingCount
+    {
+        get
+        {
+            var room = Headers.Count - PinLeadingCount;
+            return room <= 0 ? 0 : Math.Clamp(PinnedTrailing, 0, room);
+        }
+    }
+
+    private bool Pinned => PinLeadingCount > 0 || PinTrailingCount > 0;
+
+    private int PinColumnWidth => PinnedWidth > 0 ? Math.Max(48, PinnedWidth) : 160;
+
     private string ElementCss => (Details is null ? "md-table" : "md-table md-datagrid--details")
-        + (ResizableColumns ? " md-table--resizable" : string.Empty);
+        + (ResizableColumns ? " md-table--resizable" : string.Empty)
+        + (Pinned ? " md-table--pinned" : string.Empty);
 
     private string RowStyle => RowHeight > 0 ? "--md-row-height: " + RowHeight.ToString() + "px" : string.Empty;
 
@@ -402,8 +437,57 @@
     private string HeadCss(int column)
     {
         var css = Sortable ? "md-table__head md-table__head--sortable" : "md-table__head";
-        return _sort == column ? css + " md-table__head--sorted" : css;
+        if (_sort == column) css += " md-table__head--sorted";
+        return css + PinCellCss(column);
     }
+
+    private string PinCellCss(int column)
+    {
+        if (!Pinned || column < 0 || column >= Headers.Count) return string.Empty;
+
+        if (column < PinLeadingCount)
+        {
+            var css = " md-table__pin-start";
+            if (column == PinLeadingCount - 1) css += " md-table__pin-start-last";
+            return css;
+        }
+
+        if (column >= Headers.Count - PinTrailingCount)
+        {
+            var css = " md-table__pin-end";
+            if (column == Headers.Count - PinTrailingCount) css += " md-table__pin-end-first";
+            return css;
+        }
+
+        return string.Empty;
+    }
+
+    private string PinStyle(int column)
+    {
+        if (!Pinned || column < 0 || column >= Headers.Count) return string.Empty;
+
+        var side = PinColumnWidth.ToString() + "px";
+        if (column < PinLeadingCount)
+        {
+            var offset = (Details is null ? 0 : 44) + column * PinColumnWidth;
+            return "inset-inline-start:" + offset.ToString() + "px;width:" + side + ";min-width:" + side + ";max-width:" + side;
+        }
+
+        if (column >= Headers.Count - PinTrailingCount)
+        {
+            var offset = (Headers.Count - 1 - column) * PinColumnWidth;
+            return "inset-inline-end:" + offset.ToString() + "px;width:" + side + ";min-width:" + side + ";max-width:" + side;
+        }
+
+        return string.Empty;
+    }
+
+    private string ExpandCellCss => "md-table__expand-cell" +
+        (Pinned ? " md-table__pin-start" + (PinLeadingCount == 0 ? " md-table__pin-start-last" : string.Empty) : string.Empty);
+
+    private string ExpandPinStyle => Pinned
+        ? "inset-inline-start:0px;width:44px;min-width:44px;max-width:44px"
+        : string.Empty;
 
     private string Arrow(int column) =>
         _sort != column ? string.Empty : _ascending ? " ↑" : " ↓";
@@ -448,7 +532,7 @@
     private bool Editing(int slot, int column) => Editable && _editRow == Start + slot && _editColumn == column;
 
     private string CellCss(int slot, int column) =>
-        Editing(slot, column) ? "md-table__cell md-table__cell--editing" : "md-table__cell";
+        (Editing(slot, column) ? "md-table__cell md-table__cell--editing" : "md-table__cell") + PinCellCss(column);
 
     private void CellClicked(int slot, int column)
     {
@@ -549,6 +633,21 @@
         _page = 1;
         OnSearch.InvokeAsync(_query);
         StateHasChanged();
+    }
+
+    /// <summary>The shown rows, in their current order, as CSV text with the headers.</summary>
+    public string ToCsv(bool guardFormulas = true)
+    {
+        ShownRows();
+        return Csv.Build(Headers, _shown, guardFormulas);
+    }
+
+    /// <summary>Saves the shown rows as a CSV file. False means the page could not start the download.</summary>
+    public bool ExportCsv(string? fileName = null)
+    {
+        var name = (string.IsNullOrWhiteSpace(fileName) ? ExportFileName : fileName)?.Trim() ?? string.Empty;
+        if (name.Length == 0) name = "data.csv";
+        return Dom.SaveText(name, "\uFEFF" + ToCsv(), "text/csv;charset=utf-8");
     }
 
     /// <summary>The names of the saved views, in the order they were first saved.</summary>

@@ -20,6 +20,7 @@ internal static class DataSection
         container.Add(grid);
         container.Add(SortableTable());
         container.Add(GridViews());
+        container.Add(PinnedGrid());
         container.Add(TreeTableView());
         container.Add(VirtualTableView());
         container.Add(Charts());
@@ -63,6 +64,29 @@ internal static class DataSection
         card.Body(grid.Root);
         card.Body(actions);
         card.Body(status);
+        return card.Root;
+    }
+
+    private static DomNode PinnedGrid()
+    {
+        var card = new Card(CardVariant.Outlined);
+        card.Title("Pinned columns and CSV export");
+        card.Subtitle("The first and last columns stay in view · export the rows as CSV");
+
+        var grid = new DataGrid(10, "Name", "Region", "Status", "Owner", "Updated")
+            .PinColumns(1, 1, 150)
+            .Exportable()
+            .ExportFileName("pinned-demo.csv");
+        grid.AddRow("api-1", "eu-west-1", "Healthy", "Ada", "09:12");
+        grid.AddRow("api-2", "us-east-1", "Healthy", "Ben", "09:14");
+        grid.AddRow("worker-1", "eu-west-1", "Restarting", "Cara", "09:18");
+        grid.AddRow("db-1", "eu-west-1", "Healthy", "Dan", "09:21");
+        grid.Root.SetAttr("data-demo", "pinned-grid");
+
+        var box = Dom.Div();
+        box.Style("max-width", "380px");
+        box.Add(grid.Root);
+        card.Body(box);
         return card.Root;
     }
 

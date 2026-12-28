@@ -22,6 +22,7 @@ public sealed class DataGrid
     private readonly DomNode _size;
     private readonly DomNode _previous;
     private readonly DomNode _next;
+    private readonly DomNode _footer;
     private readonly List<int> _sizes = new();
     private int[] _pageSizeChoices = { 10, 25, 50, 0 };
     private readonly int _columns;
@@ -39,9 +40,16 @@ public sealed class DataGrid
     private readonly List<DomNode> _headerCells = new();
     private readonly List<DomNode> _colNodes = new();
     private readonly List<int> _columnWidths = new();
+    private DomNode? _expandHeader;
+    private DomNode? _exportButton;
+    private string _exportName = "data.csv";
+    private int _pinLeading;
+    private int _pinTrailing;
+    private int _pinWidth = 160;
     private DomNode? _colGroup;
     private bool _resizable;
     private bool _resizeBound;
+    private bool Pinned => _pinLeading > 0 || _pinTrailing > 0;
     private int _dragColumn = -1;
     private int _dragStartX;
     private int _dragStartWidth;
@@ -125,9 +133,9 @@ public sealed class DataGrid
         _previous = new Button("Previous", ButtonVariant.Text, () => Step(-1)).Root;
         _next = new Button("Next", ButtonVariant.Text, () => Step(1)).Root;
 
-        var footer = Dom.Div("md-datagrid__footer");
-        footer.Add(_count, sizeWrap, _previous, _next);
-        Root.Add(footer);
+        _footer = Dom.Div("md-datagrid__footer");
+        _footer.Add(_count, sizeWrap, _previous, _next);
+        Root.Add(_footer);
 
         RebuildSizes();
 
@@ -339,6 +347,24 @@ public sealed class DataGrid
         _columnWidths[column] = pixels > 0 ? pixels : 0;
         if (!_resizable) ResizableColumns(true);
         else ApplyColumnWidth(column, _columnWidths[column]);
+        if (Pinned) ApplyPin();
+        return this;
+    }
+
+    /// <summary>
+    /// Pins the first and last columns so they stay in view while the table
+    /// scrolls sideways. A pinned column uses its ColumnWidth when set, or the
+    /// width given here. Zero for both counts removes pinning.
+    /// </summary>
+    public DataGrid PinColumns(int leading, int trailing = 0, int width = 160)
+    {
+        var start = Math.Clamp(leading, 0, _columns);
+        var end = Math.Clamp(trailing, 0, _columns - start);
+        _pinLeading = start;
+        _pinTrailing = end;
+        _pinWidth = width > 0 ? Math.Max(48, width) : 160;
+        Element.ToggleClass("md-table--pinned", Pinned);
+        ApplyPin();
         return this;
     }
 
@@ -416,6 +442,7 @@ public sealed class DataGrid
 
         _columnWidths[_dragColumn] = width;
         ApplyColumnWidth(_dragColumn, width);
+        if (Pinned) ApplyPin();
     }
 
     private void EndColumnResize() => _dragColumn = -1;
@@ -445,12 +472,14 @@ public sealed class DataGrid
 
         var head = Dom.Create("th", "md-table__expand-cell");
         head.SetAttr("scope", "col").Aria("label", "Row details");
+        _expandHeader = head;
         _headRow.Prepend(head);
         Element.Class("md-datagrid--details");
         if (_resizable) RebuildColumns();
 
         ClearRows();
         Render();
+        if (Pinned) ApplyPin();
         return this;
     }
 
@@ -542,6 +571,8 @@ public sealed class DataGrid
                 row.Add(cell);
                 cells.Add(cell);
             }
+
+            if (Pinned) ApplyPinToRow(cells);
 
             for (var c = offset; c < cells.Count; c++)
             {
@@ -711,6 +742,132 @@ public sealed class DataGrid
             .ToggleClass("md-table__expand--open", open)
             .Aria("expanded", open ? "true" : "false")
             .Aria("label", open ? "Hide row details" : "Show row details");
+    }
+
+    private void ApplyPin()
+    {
+        if (_expandHeader is not null)
+        {
+            if (Pinned) ApplyPinCell(_expandHeader, true, false, _pinLeading == 0, false, 0, 44);
+            else ClearPinCell(_expandHeader);
+        }
+
+        for (var c = 0; c < _headerCells.Count; c++) ApplyPinToDataCell(_headerCells[c], c);
+        for (var i = 0; i < _rowNodes.Count; i++) ApplyPinToRow(_rowCells[i]);
+    }
+
+    private void ApplyPinToRow(List<DomNode> cells)
+    {
+        if (_details is not null && cells.Count > 0)
+        {
+            if (Pinned) ApplyPinCell(cells[0], true, false, _pinLeading == 0, false, 0, 44);
+            else ClearPinCell(cells[0]);
+        }
+
+        var offset = _details is null ? 0 : 1;
+        for (var c = 0; c < _columns; c++)
+        {
+            var index = c + offset;
+            if (index >= cells.Count) continue;
+            ApplyPinToDataCell(cells[index], c);
+        }
+    }
+
+    private void ApplyPinToDataCell(DomNode cell, int column)
+    {
+        if (!Pinned || column < 0 || column >= _columns)
+        {
+            ClearPinCell(cell);
+            return;
+        }
+
+        if (column < _pinLeading)
+        {
+            var offset = _details is null ? 0 : 44;
+            for (var c = 0; c < column; c++) offset += PinCellWidth(c);
+            ApplyPinCell(cell, true, false, column == _pinLeading - 1, false, offset, PinCellWidth(column));
+            return;
+        }
+
+        if (column >= _columns - _pinTrailing)
+        {
+            var offset = 0;
+            for (var c = _columns - 1; c > column; c--) offset += PinCellWidth(c);
+            ApplyPinCell(cell, false, true, false, column == _columns - _pinTrailing, offset, PinCellWidth(column));
+            return;
+        }
+
+        ClearPinCell(cell);
+    }
+
+    private int PinCellWidth(int column) =>
+        column >= 0 && column < _columnWidths.Count && _columnWidths[column] > 0 ? _columnWidths[column] : _pinWidth;
+
+    private static void ApplyPinCell(DomNode cell, bool start, bool end, bool lastStart, bool firstEnd, int offset, int width)
+    {
+        var size = Numbers.Digits(width) + "px";
+        cell.ToggleClass("md-table__pin-start", start)
+            .ToggleClass("md-table__pin-end", end)
+            .ToggleClass("md-table__pin-start-last", start && lastStart)
+            .ToggleClass("md-table__pin-end-first", end && firstEnd)
+            .Style("width", size)
+            .Style("min-width", size)
+            .Style("max-width", size)
+            .Style("inset-inline-start", start ? Numbers.Digits(offset) + "px" : string.Empty)
+            .Style("inset-inline-end", end ? Numbers.Digits(offset) + "px" : string.Empty);
+    }
+
+    private static void ClearPinCell(DomNode cell)
+    {
+        cell.RemoveClass("md-table__pin-start")
+            .RemoveClass("md-table__pin-end")
+            .RemoveClass("md-table__pin-start-last")
+            .RemoveClass("md-table__pin-end-first")
+            .Style("width", string.Empty)
+            .Style("min-width", string.Empty)
+            .Style("max-width", string.Empty)
+            .Style("inset-inline-start", string.Empty)
+            .Style("inset-inline-end", string.Empty);
+    }
+
+    /// <summary>Adds an Export CSV button to the footer, or hides it.</summary>
+    public DataGrid Exportable(bool enabled = true)
+    {
+        if (enabled)
+        {
+            if (_exportButton is null)
+            {
+                var button = new Button("Export CSV", ButtonVariant.Text, () => ExportCsv(_exportName));
+                _exportButton = button.Root;
+                _exportButton.Class("md-datagrid__export");
+                _footer.Add(_exportButton);
+            }
+            _exportButton.RemoveAttr("hidden");
+        }
+        else if (_exportButton is not null)
+        {
+            _exportButton.SetAttr("hidden", string.Empty);
+        }
+        return this;
+    }
+
+    /// <summary>Sets the file name that the export button uses.</summary>
+    public DataGrid ExportFileName(string? fileName)
+    {
+        var name = (fileName ?? string.Empty).Trim();
+        if (name.Length > 0) _exportName = name;
+        return this;
+    }
+
+    /// <summary>The rows that pass the current filter, as CSV text with the headers.</summary>
+    public string ToCsv(bool guardFormulas = true) => Csv.Build(_headers, _shown, guardFormulas);
+
+    /// <summary>Saves the rows that pass the current filter as a CSV file. False means the page could not start the download.</summary>
+    public bool ExportCsv(string? fileName = null)
+    {
+        var name = string.IsNullOrWhiteSpace(fileName) ? _exportName : fileName!.Trim();
+        if (name.Length == 0) name = "data.csv";
+        return Dom.SaveText(name, "\uFEFF" + ToCsv(), "text/csv;charset=utf-8");
     }
 
     /// <summary>
