@@ -515,6 +515,34 @@ public sealed class RouterBuildTests
         Assert.NotEmpty(Directory.GetFiles(app.Root, "Home_razor.g.cs", SearchOption.AllDirectories));
     }
 
+    [Fact]
+    public void AMultiTargetAppKeepsThePassOutputPerFramework()
+    {
+        // Each target framework builds on its own node. A shared pass folder
+        // makes both builds write the same MaterialRazorPass.dll, and one fails
+        // with a file lock held by the compiler server.
+        using var app = new ScratchApp();
+        File.WriteAllText(Path.Combine(app.Root, "Home.razor"), "<p>Home.</p>");
+
+        var project = File.ReadAllText(app.Project);
+        File.WriteAllText(app.Project, project.Replace(
+            "<TargetFramework>net10.0</TargetFramework>",
+            "<TargetFrameworks>net10.0;net11.0</TargetFrameworks>"));
+
+        var built = Run(app.Root, "build", app.Project, "-c", "Release", "-nologo", "-m");
+        Assert.True(built.Code == 0, "The multi-target build failed:\n" + built.Output);
+
+        foreach (var framework in new[] { "net10.0", "net11.0" })
+        {
+            var folder = Path.Combine(app.Root, "obj", "material-razor", framework);
+            Assert.True(Directory.Exists(folder), "No pass work folder for " + framework + ":\n" + built.Output);
+            Assert.NotEmpty(Directory.GetFiles(folder, "Home_razor.g.cs", SearchOption.AllDirectories));
+        }
+
+        Assert.False(Directory.Exists(Path.Combine(app.Root, "obj", "material-razor", "gen")),
+            "The build wrote the pass output outside the folder of its target framework.");
+    }
+
     private static void AssertNextBuildWritesOrdersRoute(ScratchApp app)
     {
         var good = app.Build();

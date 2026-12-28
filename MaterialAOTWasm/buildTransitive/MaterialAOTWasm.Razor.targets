@@ -60,7 +60,11 @@
     <MaterialRazorPassDir Condition="'$(MaterialRazorPassDir)' == ''">$(MSBuildThisFileDirectory)razor-pass\</MaterialRazorPassDir>
     <MaterialRazorTablesDir Condition="'$(MaterialRazorTablesDir)' == ''">$(MSBuildThisFileDirectory)razor-tables\</MaterialRazorTablesDir>
     <MaterialRazorRefsToolDir Condition="'$(MaterialRazorRefsToolDir)' == ''">$(MSBuildThisFileDirectory)razor-refs\</MaterialRazorRefsToolDir>
-    <!-- Absolute, and with no trailing separator: the value goes on a command line. -->
+    <!-- Absolute, and with no trailing separator: the value goes on a command line.
+         A project with several target frameworks builds each one separately, so each
+         needs its own folder. Two builds that share the folder write the same pass
+         DLL and one of them fails with a file lock. -->
+    <MaterialRazorWorkDir Condition="'$(MaterialRazorWorkDir)' == '' and '$(TargetFrameworks)' != ''">$(MSBuildProjectDirectory)\obj\material-razor\$(TargetFramework)</MaterialRazorWorkDir>
     <MaterialRazorWorkDir Condition="'$(MaterialRazorWorkDir)' == ''">$(MSBuildProjectDirectory)\obj\material-razor</MaterialRazorWorkDir>
     <MaterialRazorOutDir Condition="'$(MaterialRazorOutDir)' == ''">$(MaterialRazorWorkDir)\gen</MaterialRazorOutDir>
     <!-- Written when the pass has run, so the next build can tell it is up to date. -->
