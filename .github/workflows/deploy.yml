@@ -132,9 +132,9 @@ jobs:
           cp -r MaterialAotRazorSite/out/. stage/
           # The page needs the module, its glue and the stylesheet. The debug
           # files and the emscripten shell are not part of it.
-          rm -f stage/*.pdb stage/materialaotrazorsite.html stage/materialaotrazorsite.html.br \
-                stage/materialaotrazorsite.deps.json stage/materialaotrazorsite.deps.json.br \
-                stage/materialaotrazorsite.runtimeconfig.json stage/materialaotrazorsite.runtimeconfig.json.br
+          rm -f stage/*.pdb stage/materialaotrazorsite.html \
+                stage/materialaotrazorsite.deps.json \
+                stage/materialaotrazorsite.runtimeconfig.json
           mkdir -p stage/aot
           cp MaterialAOTSite/out/index.html stage/aot/index.html
           cp MaterialAOTSite/out/appsettings*.json stage/aot/
@@ -144,12 +144,6 @@ jobs:
           cp MaterialAOTSite/out/site-routes.js stage/aot/site-routes.js
           cp MaterialAOTSite/out/MaterialAOTSite.js stage/aot/MaterialAOTSite.js
           cp MaterialAOTSite/out/MaterialAOTSite.wasm stage/aot/MaterialAOTSite.wasm
-          # The publish writes a brotli file beside each static file.
-          cp MaterialAOTSite/out/index.html.br MaterialAOTSite/out/appsettings*.json.br \
-             MaterialAOTSite/out/Sales.rdlc.br MaterialAOTSite/out/material.css.br \
-             MaterialAOTSite/out/site-router.js.br MaterialAOTSite/out/site-routes.js.br \
-             MaterialAOTSite/out/MaterialAOTSite.js.br MaterialAOTSite/out/MaterialAOTSite.wasm.br \
-             stage/aot/
           # The path routes, so a shared link such as /aot/components/button
           # loads the page on GitHub Pages. Read them from the route map that
           # the build writes, so a new page needs no change here.
@@ -170,6 +164,9 @@ jobs:
             test -d "MaterialAOTSite/out/$route"
             cp -r "MaterialAOTSite/out/$route" "stage/aot/$route"
           done < aot-routes.txt
+          # GitHub Pages compresses on its own and ignores brotli sidecars.
+          # Publish still writes the .br files for local serve.js.
+          find stage -name '*.br' -delete
           touch stage/.nojekyll
 
       - name: Deploy to gh-pages
@@ -180,6 +177,7 @@ jobs:
           git worktree add pages origin/gh-pages
           rm -rf pages/browser pages/aot
           cp -r stage/. pages/
+          find pages -name '*.br' -delete
           touch pages/.nojekyll
           cd pages
           git add -A
