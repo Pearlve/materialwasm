@@ -4679,10 +4679,56 @@ textarea.md-scheduler__input { resize: vertical; }
 /* ---------- Resizable columns, virtual table and chart variants ---------- */
 
 .md-table--resizable { table-layout: fixed; }
-.md-table--resizable th { position: relative; resize: horizontal; overflow: hidden; }
+.md-table--resizable th:not(.md-table__pin-start):not(.md-table__pin-end) { position: relative; resize: horizontal; overflow: hidden; }
 .md-table__resize { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; touch-action: none; }
 .md-table__resize:hover,
 .md-table__resize:active { background: color-mix(in srgb, var(--md-primary) 24%, transparent); }
+
+/* Pinned columns stay in view while the table scrolls sideways. The cells need
+   solid backgrounds so the scrolling cells do not show through them. */
+.md-table--pinned { border-collapse: separate; border-spacing: 0; }
+.md-table--pinned tbody tr { background: var(--md-surface-container-lowest); }
+.md-table--pinned tbody tr:where(:nth-child(even of :not([hidden]):not(.md-table__details))) {
+  background: color-mix(in srgb, var(--md-on-surface) 3%, var(--md-surface-container-lowest));
+}
+.md-table--pinned tbody tr:not(.md-table__details):hover {
+  background: color-mix(in srgb, var(--md-primary) 4%, var(--md-surface-container-lowest));
+}
+.md-table--pinned tbody tr.md-table__row--selected:not(.md-table__details) {
+  background: color-mix(in srgb, var(--md-primary) 12%, var(--md-surface-container-lowest));
+}
+@media (min-width: 600px) {
+  .md-table--pinned .md-table__pin-start,
+  .md-table--pinned .md-table__pin-end {
+    position: sticky;
+    z-index: 1;
+    box-sizing: border-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: inherit;
+  }
+  .md-table--pinned th.md-table__pin-start,
+  .md-table--pinned th.md-table__pin-end {
+    z-index: 3;
+    background: var(--md-surface-container);
+  }
+  .md-table--pinned .md-table__pin-start-last {
+    box-shadow: 4px 0 8px -6px color-mix(in srgb, var(--md-on-surface) 40%, transparent);
+  }
+  .md-table--pinned .md-table__pin-end-first {
+    box-shadow: -4px 0 8px -6px color-mix(in srgb, var(--md-on-surface) 40%, transparent);
+  }
+}
+@media (max-width: 599.98px) {
+  .md-table--pinned .md-table__pin-start,
+  .md-table--pinned .md-table__pin-end {
+    inset: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+}
 
 .md-chart--scatter .md-chart__baseline { stroke: transparent; }
 .md-chart__point { fill: var(--md-primary); stroke: none; }

@@ -4283,6 +4283,28 @@ function RhpGetBiasedWasmFunctionIndexForFunctionPointer(fptr) { const func = wa
       if (form) form.reset();
     }
 
+  function _dom_saveText(fileNamePtr, textPtr, mimePtr) {
+      if (!document || !document.body || typeof Blob === "undefined") return 0;
+      var fileName = UTF8ToString(fileNamePtr) || "download.txt";
+      var text = UTF8ToString(textPtr);
+      var mime = UTF8ToString(mimePtr) || "text/plain";
+      try {
+        if (!URL || !URL.createObjectURL) return 0;
+        var url = URL.createObjectURL(new Blob([text], { type: mime }));
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        return 1;
+      } catch (error) {
+        return 0;
+      }
+    }
+
   function _dom_scrollBy(handle, left, top) {
       var element = domGet(handle);
       if (element) element.scrollBy({ left: left, top: top, behavior: "smooth" });
@@ -6513,6 +6535,8 @@ var wasmImports = {
   /** @export */
   dom_reset: _dom_reset,
   /** @export */
+  dom_saveText: _dom_saveText,
+  /** @export */
   dom_scrollBy: _dom_scrollBy,
   /** @export */
   dom_scrollTop: _dom_scrollTop,
@@ -6586,8 +6610,8 @@ var _ntohs = (a0) => (_ntohs = wasmExports['ntohs'])(a0);
 var stackSave = () => (stackSave = wasmExports['stackSave'])();
 var stackRestore = (a0) => (stackRestore = wasmExports['stackRestore'])(a0);
 var stackAlloc = (a0) => (stackAlloc = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 1404895;
-var ___stop_em_js = Module['___stop_em_js'] = 1407914;
+var ___start_em_js = Module['___start_em_js'] = 1408463;
+var ___stop_em_js = Module['___stop_em_js'] = 1411482;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===
