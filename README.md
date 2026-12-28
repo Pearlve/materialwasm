@@ -643,15 +643,19 @@ narrow.
 ## Verification
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
-  Emscripten pack. The `.razor` control site is one module of 3,124,614 bytes
-  (about 3.1 MB), the C# page is one module of 2,099,296 bytes (about 2.1 MB),
-  and neither has a `_framework` folder. The stylesheet is 130,306 bytes (about
-  130 KB).
+  Emscripten pack. The `.razor` control site is one module of 3,286,909 bytes
+  (about 3.1 MB), the C# page is one module of 4,318,322 bytes (about 4.1 MB),
+  and neither has a `_framework` folder. The stylesheet is 187,387 bytes (about
+  183 KB). Their brotli files are 655,798 bytes for the `.razor` module,
+  994,487 bytes for the C# module and 24,973 bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
   `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,
   `MaterialAOTSite/out/MaterialAOTSite.wasm` and
-  `MaterialAotRazorSite/out/material.css`. The publish copies the stylesheet
+  `MaterialAotRazorSite/out/material.css`, and on their `.br` files
+  (`MaterialAotRazorSite/out/materialaotrazorsite.wasm.br`,
+  `MaterialAOTSite/out/MaterialAOTSite.wasm.br` and
+  `MaterialAotRazorSite/out/material.css.br`). The publish copies the stylesheet
   from `MaterialWasm/wwwroot/material.css`.
 - A headless Chromium test loaded the `.razor` control site over a static
   server: all eight sections and 124 icons are in the rendered DOM, and typing in
