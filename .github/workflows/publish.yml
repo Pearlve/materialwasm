@@ -60,6 +60,15 @@ jobs:
           # WebSocket.
           node-version: 22
 
+      - name: Install the wasm workload when emscripten is missing
+        run: |
+          root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
+          if ls "$root/packs" | grep -qi emscripten; then
+            echo "emscripten packs already present"
+          else
+            dotnet workload install wasm-tools
+          fi
+
       - name: Check the secret
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}

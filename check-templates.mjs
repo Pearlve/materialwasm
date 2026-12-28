@@ -8,10 +8,13 @@
 // from the package folder into a temporary dotnet new hive. For each template
 // it creates a project, restores and builds Debug with the local package folder
 // as the only package source, starts `dotnet run -c Debug`, and opens the page
-// in a headless Chromium, Chrome or Edge browser.
+// in a headless Chromium, Chrome or Edge browser. It also publishes the
+// template in Release and checks that the publish writes brotli files for the
+// module, script, page and stylesheet.
 //
-// A run fails on a restore or build error, on a page that does not show the
-// template heading, or on any browser console error or failed request. No
+// A run fails on a restore, build or publish error, on a missing brotli file,
+// on a page that does not show the template heading, or on any browser console
+// error or failed request. No
 // package is installed for the browser: the script speaks the DevTools
 // protocol with Node's built-in fetch and WebSocket, so it needs Node 22 or
 // later.
@@ -330,7 +333,13 @@ async function main() {
       if (data.method === 'Runtime.consoleAPICalled') {
         if (data.params.type === 'error' || data.params.type === 'assert') {
           const args = data.params.args.map((arg) => arg.value ?? arg.description ?? arg.type);
-          errors.push('console.' + data.params.type + ': ' + args.join(' '));
+          const text = args.join(' ');
+          // The .NET WebAssembly loader reports this progress with console.error
+          // while the first module loads; it is not an app error.
+          const loading = text === 'still waiting on run dependencies:'
+            || text.startsWith('dependency: ')
+            || text === '(end of list)';
+          if (!loading) errors.push('console.' + data.params.type + ': ' + text);
         }
       } else if (data.method === 'Runtime.exceptionThrown') {
         const details = data.params.exceptionDetails;
@@ -531,6 +540,37 @@ async function main() {
         stopTree(server);
         await pause(500);
       }
+
+      const publishDir = join(projectDir, 'publish');
+      const published = dotnet(
+        ['publish', csproj, '-c', 'Release', '-o', publishDir, '-nologo', '-v:q'],
+        projectDir,
+        env,
+        900000,
+      );
+      if (!published.ok) {
+        check(template.name + ' publishes', false, tail(published.output, 20));
+        continue;
+      }
+      check(template.name + ' publishes', true);
+
+      const assembly = readFileSync(csproj, 'utf8').match(/<AssemblyName>([^<]+)<\/AssemblyName>/)?.[1]
+        || project.replace(/\.csproj$/i, '');
+      const brotli = [
+        assembly + '.wasm.br',
+        assembly + '.js.br',
+        'material.css.br',
+        'index.html.br',
+      ];
+      const missingBrotli = brotli.filter((name) => {
+        const file = join(publishDir, name);
+        return !existsSync(file) || statSync(file).size === 0;
+      });
+      check(
+        template.name + ' publish output has brotli files',
+        missingBrotli.length === 0,
+        missingBrotli.length ? 'missing or empty: ' + missingBrotli.join(', ') : brotli.join(', '),
+      );
     }
   } finally {
     // Stop the whole browser tree while the connection is still open, so the
