@@ -7,6 +7,7 @@
   <PropertyGroup>
     <MaterialAOTWasmRuntime Condition="'$(MaterialAOTWasmRuntime)' == '' and '$(Configuration)' == 'Debug'">Mono</MaterialAOTWasmRuntime>
     <MaterialAOTWasmRuntime Condition="'$(MaterialAOTWasmRuntime)' == ''">Aot</MaterialAOTWasmRuntime>
+    <MaterialAOTWasmBrotli Condition="'$(MaterialAOTWasmBrotli)' == ''">true</MaterialAOTWasmBrotli>
   </PropertyGroup>
   <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono'">
     <!-- The SDK gives these two a value before this file, so the test is for the
@@ -351,6 +352,104 @@
           BeforeTargets="CoreCompile;CoreCompileRazor">
     <Error Condition="'@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm'))' == 'true' and '@(ReferencePath->AnyHaveMetadataValue('Filename', 'MaterialAOTWasm.Base'))' == 'true'"
            Text="This project references MaterialAOTWasm and the .razor controls. Take one path: MaterialAOTWasm for the controls in C#, or MaterialAOTWasm.Web for the .razor controls. The two carry the same types, so a project cannot use both." />
+  </Target>
+
+  <!--
+    Brotli files beside the static web files in the publish folder. Each file
+    becomes <name>.br, which a static host sends with Content-Encoding: br.
+    The publish writes them by default with the smallest brotli level; set
+    MaterialAOTWasmBrotli=false to stop it. The task loads BrotliStream by
+    reflection, because the build task compiler has no reference to the
+    runtime assembly.
+  -->
+  <UsingTask TaskName="MaterialBrotliFolder" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Folder ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+using System;
+using System.IO;
+using System.Reflection;
+using Microsoft.Build.Framework;
+using Microsoft.Build.Utilities;
+
+public sealed class MaterialBrotliFolder : Task
+{
+    // Static web files that compress well. Images, fonts and archives already
+    // carry compressed data and stay as they are.
+    private static readonly string[] Extensions =
+    {
+        ".wasm", ".js", ".mjs", ".css", ".html", ".htm", ".json", ".webmanifest",
+        ".svg", ".xml", ".txt", ".rdlc",
+    };
+
+    [Required] public string Folder { get; set; } = string.Empty;
+
+    public override bool Execute()
+    {
+        if (string.IsNullOrEmpty(Folder) || !Directory.Exists(Folder)) return true;
+
+        Type levelType;
+        Type streamType;
+        ConstructorInfo constructor;
+        try
+        {
+            levelType = Type.GetType("System.IO.Compression.CompressionLevel, System.IO.Compression", true);
+            streamType = Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli", true);
+            constructor = streamType.GetConstructor(new[] { typeof(Stream), levelType, typeof(bool) });
+            if (constructor is null) throw new MissingMethodException("BrotliStream(Stream, CompressionLevel, bool)");
+        }
+        catch (Exception error)
+        {
+            Log.LogError("Brotli compression is not available: " + error.Message);
+            return false;
+        }
+
+        var level = Enum.Parse(levelType, "SmallestSize", true);
+        foreach (var path in Directory.EnumerateFiles(Folder, "*", SearchOption.AllDirectories))
+        {
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (Array.IndexOf(Extensions, extension) < 0) continue;
+
+            var target = path + ".br";
+            var sourceLength = new FileInfo(path).Length;
+            if (sourceLength == 0)
+            {
+                if (File.Exists(target)) File.Delete(target);
+                continue;
+            }
+
+            using (var input = File.OpenRead(path))
+            using (var output = File.Create(target))
+            using (var brotli = (Stream)constructor.Invoke(new object[] { output, level, false }))
+            {
+                input.CopyTo(brotli);
+            }
+
+            // A tiny file can grow, and a host that checks the size keeps the raw file.
+            if (new FileInfo(target).Length >= sourceLength)
+            {
+                File.Delete(target);
+            }
+        }
+
+        return !Log.HasLoggedErrors;
+    }
+}
+]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- The native linker copies the module and the JS glue in CopyNativeBinary,
+       after Publish, so the compression runs there. -->
+  <Target Name="MaterialAOTWasmBrotliCompress" AfterTargets="CopyNativeBinary"
+          Condition="'$(MaterialAOTWasmBrotli)' != 'false' and '$(PublishDir)' != '' and '$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono'">
+    <PropertyGroup>
+      <_MaterialBrotliDir>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(PublishDir)'))</_MaterialBrotliDir>
+    </PropertyGroup>
+    <MaterialBrotliFolder Folder="$(_MaterialBrotliDir)" Condition="Exists('$(_MaterialBrotliDir)')" />
   </Target>
 
   <!--

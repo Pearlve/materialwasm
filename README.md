@@ -164,7 +164,9 @@ dotnet publish -c Release -o out  # Release: one .wasm, no _framework
 ```
 
 The package finds the Emscripten packs from `wasm-tools` and sets the linker
-values. `dotnet publish -c Release -o out` writes the static site.
+values. `dotnet publish -c Release -o out` writes the static site, with a
+Brotli `.br` file beside each static web file. Set `MaterialAOTWasmBrotli` to
+`false` to turn this off.
 
 ## Quick start
 

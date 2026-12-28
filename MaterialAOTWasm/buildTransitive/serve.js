@@ -2,6 +2,8 @@
 // Serves a published MaterialAOT page, so `dotnet run` shows the app in a
 // browser. It sends application/wasm for .wasm files, which a browser needs to
 // stream-compile the module, and no-store, so a rebuild shows up on reload.
+// When a .br file sits beside the file and the browser accepts brotli, it sends
+// the .br file with Content-Encoding: br.
 //
 //   node serve.js --root <folder> [--port 8123] [--base /materialwasm/] [--no-open]
 //
@@ -47,6 +49,17 @@ const types = {
   '.map': 'application/json; charset=utf-8',
 };
 
+function acceptsBrotli(header) {
+  if (!header) return false;
+  for (const part of String(header).split(',')) {
+    const pieces = part.trim().split(';');
+    if (pieces[0].trim().toLowerCase() !== 'br') continue;
+    const q = pieces.slice(1).join(';').match(/q\s*=\s*([0-9.]+)/i);
+    if (!q || Number(q[1]) > 0) return true;
+  }
+  return false;
+}
+
 const server = http.createServer((request, response) => {
   let asked = decodeURIComponent(request.url.split('?')[0]);
   if (base !== '/') {
@@ -70,17 +83,22 @@ const server = http.createServer((request, response) => {
   fs.stat(file, (statError, stat) => {
     if (!statError && stat.isDirectory()) file = path.join(file, 'index.html');
 
-    fs.readFile(file, (readError, body) => {
+    const compressed = file + '.br';
+    const useBrotli = acceptsBrotli(request.headers['accept-encoding']) && fs.existsSync(compressed);
+    fs.readFile(useBrotli ? compressed : file, (readError, body) => {
       if (readError) {
         response.writeHead(404, { 'content-type': 'text/plain' });
         response.end('Not found: ' + asked + '\nPublished page: ' + root);
         return;
       }
 
-      response.writeHead(200, {
+      const headers = {
         'content-type': types[path.extname(file).toLowerCase()] || 'application/octet-stream',
         'cache-control': 'no-store',
-      });
+        vary: 'Accept-Encoding',
+      };
+      if (useBrotli) headers['content-encoding'] = 'br';
+      response.writeHead(200, headers);
       response.end(body);
     });
   });

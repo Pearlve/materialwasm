@@ -87,7 +87,7 @@ rm -rf obj bin
 echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (version $emscripten_major from $sdk_root)"
 # The ILCompiler targets look for EMSDK or EmscriptenSdkToolsPath. Point them at
 # the pinned pack, so the build also works on a machine without emsdk.
-dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
+dotnet publish -c Release -o out -p:EmscriptenSdkToolsPath="$sdk_tools/" -p:MaterialAOTWasmBrotli=false > build.log 2>&1 || {
   tail -20 build.log
   echo "publish failed" >&2
   exit 1
@@ -119,5 +119,9 @@ fi
 node_tool="$(command -v node || true)"
 if [ -z "$node_tool" ]; then node_tool="$node_bin"; fi
 "$node_tool" ../site-pages.mjs --site aot --out out
+
+# The stamp and the route pages came after the publish, so compress the final
+# page folder now with the publish target.
+dotnet msbuild MaterialAOTSite.csproj -t:MaterialAOTWasmBrotliCompress -p:Configuration=Release -p:PublishDir=out/ -nologo -v:q
 
 ls -l out/index.html out/MaterialAOTSite.js out/MaterialAOTSite.wasm out/material.css out/site-router.js out/site-routes.js

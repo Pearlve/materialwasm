@@ -70,6 +70,9 @@ A normal Release publish sets the small defaults for a `browser-wasm` build:
 - `InvariantGlobalization=true`.
 - `StackTraceSupport=false` and no native debug symbols, so debug info stays
   out unless it is asked for.
+- A Brotli file sits beside each static web file in the publish folder
+  (`material.css.br`, `app.js.br`, `app.wasm.br` and so on). The publish writes
+  them by default. Set `-p:MaterialAOTWasmBrotli=false` to turn this off.
 
 A normal Release module is about 0.8 MB smaller than a module with debug info.
 Debug info is the largest single part of a wasm module.
@@ -106,9 +109,11 @@ Debug info is the largest single part of a wasm module.
   style. If the app uses only a few controls, a production site can remove the
   unused rules from its copy or serve the file compressed. The report shows the
   raw, gzip and brotli sizes.
-- **Serve compressed files.** Enable gzip or brotli for `.wasm`, `.js`, `.css`
-  and `.html` at the static host. The compressed size is the payload the browser
-  downloads. GitHub Pages and the common static hosts do this for you.
+- **Serve compressed files.** Publish writes a `.br` file beside each static
+  web file. A static host can send it with `Content-Encoding: br` when the
+  browser accepts brotli. The bundled `serve.js` does this for local checks and
+  `dotnet run`. The compressed size is the payload the browser downloads.
+  GitHub Pages and the common static hosts compress on the fly themselves.
 - **Set the wasm MIME type.** Serve `.wasm` as `application/wasm`. A wrong type
   stops the module before it starts, including the smaller builds.
 

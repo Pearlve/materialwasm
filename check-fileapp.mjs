@@ -335,6 +335,18 @@ async function main() {
     );
     if (missing.length) return;
 
+    const brotli = ['MaterialFileApp.wasm.br', 'MaterialFileApp.js.br', 'material.css.br'];
+    const missingBrotli = brotli.filter((name) => {
+      const file = join(outDir, name);
+      return !existsSync(file) || statSync(file).size === 0;
+    });
+    check(
+      'file app publish output has brotli files',
+      missingBrotli.length === 0,
+      missingBrotli.length ? 'missing or empty: ' + missingBrotli.join(', ') : brotli.join(', '),
+    );
+    if (missingBrotli.length) return;
+
     let started = null;
     try {
       started = await startServer(outDir);

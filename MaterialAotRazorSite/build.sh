@@ -88,7 +88,7 @@ export EM_CACHE="${EM_CACHE:-$cache_tools}"
 rm -rf obj bin
 
 echo "emscripten: $DOTNET_EMSCRIPTEN_LLVM_ROOT (version $emscripten_major from $sdk_root)"
-dotnet publish -c Release -o "$outdir" -p:EmscriptenSdkToolsPath="$sdk_tools/" > build.log 2>&1 || {
+dotnet publish -c Release -o "$outdir" -p:EmscriptenSdkToolsPath="$sdk_tools/" -p:MaterialAOTWasmBrotli=false > build.log 2>&1 || {
   tail -40 build.log
   echo "publish failed" >&2
   exit 1
@@ -116,5 +116,9 @@ fi
 node_tool="$(command -v node || true)"
 if [ -z "$node_tool" ]; then node_tool="$node_bin"; fi
 "$node_tool" ../site-pages.mjs --site razor --out "$outdir"
+
+# The stamp and the route pages came after the publish, so compress the final
+# page folder now with the publish target.
+dotnet msbuild MaterialAotRazorSite.csproj -t:MaterialAOTWasmBrotliCompress -p:Configuration=Release -p:PublishDir="$outdir/" -nologo -v:q
 
 ls -l "$outdir/index.html" "$outdir/materialaotrazorsite.js" "$outdir/materialaotrazorsite.wasm" "$outdir/material.css" "$outdir/site-router.js" "$outdir/site-routes.js"
