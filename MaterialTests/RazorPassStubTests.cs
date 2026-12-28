@@ -283,6 +283,7 @@ public sealed class RazorPassStubTests
         "TextArea",
         "TextField",
         "TextRules",
+        "ThemeProvider",
         "ThemeToggle",
         "TimePicker",
         "Timeline",

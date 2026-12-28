@@ -17,6 +17,29 @@ public sealed class ThemeTests
     }
 
     [Fact]
+    public void ThemeProviderScopesTheSchemeAndAccentToItsBox()
+    {
+        var fallback = (FakeElement)new ThemeProvider().Root.Handle;
+        Assert.Equal("light", fallback.Attributes["data-theme"]);
+        Assert.Equal("violet", fallback.Attributes["data-accent"]);
+
+        var provider = new ThemeProvider(ThemeMode.Dark, Accent.Blue);
+        var element = (FakeElement)provider.Root.Handle;
+
+        Assert.True(element.HasClass("md-theme"));
+        Assert.Equal("dark", element.Attributes["data-theme"]);
+        Assert.Equal("blue", element.Attributes["data-accent"]);
+
+        var button = new Button("Inside");
+        provider.Add(button.Root);
+        Assert.Single(element.Children);
+        Assert.Same(button.Root.Handle, element.Children[0]);
+
+        provider.Size(ControlSize.Small);
+        Assert.True(element.HasClass("md-size--small"));
+    }
+
+    [Fact]
     public void ThemeOptionsReachThePageBackEnd()
     {
         MaterialTheme.SetDensity(ThemeDensity.Compact);

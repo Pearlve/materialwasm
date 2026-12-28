@@ -181,6 +181,17 @@ internal static class ThemingSection
         card.Root.Add(copyRow);
         card.Root.Add(tokenPre);
 
+        card.Root.Add(ProviderExample(
+            "A dark part inside a light page",
+            "The provider sets the tokens on its own box, so this part is dark and the rest of the page keeps its scheme.",
+            ThemeMode.Dark,
+            Accent.Blue));
+        card.Root.Add(ProviderExample(
+            "A light part with a rose accent",
+            "The provider sets a light scheme and its own accent on this box, even when the page around it is dark.",
+            ThemeMode.Light,
+            Accent.Rose));
+
         MaterialTheme.Changed += () =>
         {
             mode.Select(MaterialTheme.Mode == ThemeMode.Dark ? 1 : 0);
@@ -204,6 +215,21 @@ internal static class ThemingSection
         container.Add(card.Root);
         section.Add(container);
         return section.Root;
+    }
+
+    private static DomNode ProviderExample(string title, string body, ThemeMode mode, Accent accent)
+    {
+        var provider = new ThemeProvider(mode, accent);
+        provider.Root.Style("margin-top", "22px");
+        provider.Add(Dom.Paragraph("md-eyebrow", "ThemeProvider"));
+        provider.Add(Dom.Create("h3", string.Empty, title));
+        provider.Add(Dom.Paragraph("md-text", body));
+        var row = Dom.Div("md-row");
+        row.Add(new Button("Filled").Root);
+        row.Add(new Button("Outlined", ButtonVariant.Outlined).Root);
+        row.Add(new Button("Text", ButtonVariant.Text).Root);
+        provider.Add(row);
+        return provider.Root;
     }
 
     private static string LocaleText()

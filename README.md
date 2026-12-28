@@ -518,10 +518,18 @@ into its stylesheet. The Theming pages on both demo sites show these controls
 and copy the current token block, and
 [MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md) lists the calls.
 
+`ThemeProvider` scopes a scheme and an accent to one box on either path:
+`new ThemeProvider(ThemeMode.Dark, Accent.Blue)` in C#, or
+`<ThemeProvider Mode="ThemeMode.Dark" Accent="Accent.Blue">` in `.razor`.
+
 Under the hood this sets `data-theme="light|dark"` and
 `data-accent="violet|blue|green|orange|rose|teal|indigo|lime"` on `<html>`, with optional
 `data-density` and `data-shape` settings and `dir="rtl"` for right-to-left
-pages. To extend the theme, override any `--md-*` custom property:
+pages. The color roles are `--md-primary`, `--md-secondary-container`,
+`--md-tertiary-container`, the `--md-surface` scale, their `--md-on-*` pairs,
+and the outline, error, success and warning roles; `material.css` derives them
+from `--md-accent` with `color-mix`. To extend the theme, override any `--md-*`
+custom property:
 
 ```css
 :root {

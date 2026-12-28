@@ -44,9 +44,8 @@ public sealed class PathParityTests
     /// FormRules hold the rules that FormModel and the providers hold; DialogHost
     /// and SnackbarHost hold the one dialog and the one snackbar that the C# path
     /// keeps itself; MaterialControl holds the sizes and the rule set;
-    /// ValidationMessage shows the text that ErrorProvider shows; ThemeProvider
-    /// wraps a part of the page in a scheme and an accent; PageLayout is a page
-    /// frame made of named slots.
+    /// ValidationMessage shows the text that ErrorProvider shows; PageLayout is a
+    /// page frame made of named slots.
     /// </summary>
     private static readonly string[] RazorOnly =
     {
@@ -57,7 +56,6 @@ public sealed class PathParityTests
         "MaterialControl",
         "PageLayout",
         "SnackbarHost",
-        "ThemeProvider",
         "ValidationMessage",
     };
 

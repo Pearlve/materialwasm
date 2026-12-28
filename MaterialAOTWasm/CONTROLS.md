@@ -161,9 +161,30 @@ is the current seed in lowercase hex, and `HasSeed` says whether a seed is in
 use. `SetAccent` and `Apply` clear the seed. `CssTokens()` returns the current
 theme tokens as a text block a page can copy into its own stylesheet.
 
-The `.razor` path uses the same `MaterialTheme` calls; see
-[RAZOR.md](../MaterialAOTWasm.Web/RAZOR.md). Both demo sites show a theme
-playground with density, shape, direction, seed colour and the token block.
+`material.css` sets the colour roles on `:root` for the light scheme and on
+`[data-theme="dark"]` for the dark scheme. The accent sets `--md-accent`, and
+`color-mix` derives the other roles from it: `--md-primary`,
+`--md-primary-container`, `--md-secondary-container`,
+`--md-tertiary-container` and the `--md-surface` scale, each with its
+`--md-on-*` pair, plus `--md-outline`, `--md-error`, `--md-success` and
+`--md-warning` with their containers. Set `data-theme`, `data-accent`
+(`violet`, `blue`, `green`, `orange`, `rose`, `teal`, `indigo`, `lime`),
+`data-density`, `data-shape` or `dir` on an element to scope a theme to it, or
+override any `--md-*` property in CSS.
+
+`ThemeProvider` wraps a box in its own scheme and accent, so a dark panel can
+sit inside a light page:
+
+```csharp
+var box = new ThemeProvider(ThemeMode.Dark, Accent.Blue);
+box.Add(new Button("Inside").Root);
+page.Add(box.Root);
+```
+
+The `.razor` path uses the same `MaterialTheme` calls and has a
+`ThemeProvider` component; see [RAZOR.md](../MaterialAOTWasm.Web/RAZOR.md).
+Both demo sites show a theme playground with density, shape, direction, seed
+colour and the token block, and the ThemeProvider examples.
 
 ## Actions
 

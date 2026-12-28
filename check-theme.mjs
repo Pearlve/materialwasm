@@ -7,6 +7,8 @@
 // light and the dark example must keep their accent in a light page and in a
 // dark page. The check compares their tokens and control colors with the
 // expected accent, so a missing light token block or a stale accent fails.
+// It also computes the contrast of the main token pairs in both schemes for
+// each accent and fails when a pair drops below the WCAG AA text minimum.
 //
 //   node check-theme.mjs
 //   node check-theme.mjs --chrome <path>
@@ -39,6 +41,18 @@ const accentColors = {
   indigo: '#4355b9',
   lime: '#4c6b00',
 };
+// The token pairs a user reads together, checked against the WCAG AA text minimum.
+const minimumContrast = 4.5;
+const contrastPairs = [
+  ['primary', '--md-primary', '--md-on-primary'],
+  ['primary container', '--md-primary-container', '--md-on-primary-container'],
+  ['secondary container', '--md-secondary-container', '--md-on-secondary-container'],
+  ['tertiary container', '--md-tertiary-container', '--md-on-tertiary-container'],
+  ['surface', '--md-surface', '--md-on-surface'],
+  ['surface variant', '--md-surface-container-highest', '--md-on-surface-variant'],
+  ['error', '--md-error', '--md-on-error'],
+  ['error container', '--md-error-container', '--md-on-error-container'],
+];
 const surfaceContainerNames = [
   '--md-surface-container-lowest',
   '--md-surface-container-low',
@@ -301,6 +315,71 @@ const surfaceContainerScript = `(() => {
   } finally {
     root.dataset.theme = originalTheme;
   }
+})()`;
+
+// The contrast ratio of each token pair for both schemes and every accent, with
+// each color resolved to sRGB by the browser.
+const contrastScript = `(() => {
+  const root = document.documentElement;
+  const pairs = ${JSON.stringify(contrastPairs)};
+  const accents = ${JSON.stringify(accentNames.map((name) => name.toLowerCase()))};
+  const probe = document.createElement('span');
+  probe.style.position = 'absolute';
+  document.body.appendChild(probe);
+  const resolve = (color) => {
+    probe.style.color = '';
+    probe.style.color = color;
+    return getComputedStyle(probe).color;
+  };
+  const channels = (text) => {
+    const value = String(text);
+    if (value.indexOf('rgb') === 0) {
+      const open = value.indexOf('(');
+      const close = value.indexOf(')', open);
+      return value.slice(open + 1, close).split(',').join(' ').split('/').join(' ').split(' ').filter(Boolean).slice(0, 3).map(Number);
+    }
+    if (value.indexOf('color(') === 0) {
+      const body = value.slice(6, value.length - 1).trim();
+      return body.split(' ').filter(Boolean).map(Number).filter(Number.isFinite).slice(0, 3).map((part) => part * 255);
+    }
+    return null;
+  };
+  const luminance = (rgb) => {
+    const linear = (value) => {
+      const v = value / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+  };
+  const ratio = (one, two) => {
+    const a = luminance(one);
+    const b = luminance(two);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  };
+  const originalTheme = root.dataset.theme || '';
+  const originalAccent = root.dataset.accent || '';
+  const results = {};
+  try {
+    for (const scheme of ['light', 'dark']) {
+      root.dataset.theme = scheme;
+      for (const accent of accents) {
+        root.dataset.accent = accent;
+        const style = getComputedStyle(root);
+        const row = {};
+        for (const [label, foregroundToken, backgroundToken] of pairs) {
+          const foreground = channels(resolve(style.getPropertyValue(foregroundToken).trim()));
+          const background = channels(resolve(style.getPropertyValue(backgroundToken).trim()));
+          row[label] = foreground && background ? Math.round(ratio(foreground, background) * 100) / 100 : -1;
+        }
+        results[scheme + '-' + accent] = row;
+      }
+    }
+  } finally {
+    root.dataset.theme = originalTheme;
+    root.dataset.accent = originalAccent;
+    probe.remove();
+  }
+  return results;
 })()`;
 
 function lightOk(value, expected) {
@@ -825,6 +904,24 @@ async function main() {
         && playground.tokens.includes('--md-accent: #6750a4'),
       JSON.stringify({ clicked, playground }),
     );
+
+    // Every text pair stays readable in both schemes for every accent.
+    const contrast = await evaluate(contrastScript);
+    for (const [label] of contrastPairs) {
+      const low = [];
+      for (const scheme of pageSchemes) {
+        for (const name of accentNames) {
+          const key = scheme + '-' + name.toLowerCase();
+          const value = contrast?.[key]?.[label];
+          if (!(typeof value === 'number' && value >= minimumContrast)) low.push(key + ' ' + value);
+        }
+      }
+      check(
+        'contrast of ' + label + ' meets ' + minimumContrast + ':1 in both schemes and all accents',
+        low.length === 0,
+        low.length ? low.join(', ') : '',
+      );
+    }
 
     clicked = await clickThemingButton('Deutsch');
     playground = clicked ? await waitForPlayground((state) =>
