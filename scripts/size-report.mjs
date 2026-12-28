@@ -8,13 +8,14 @@
 //   bash MaterialAotRazorSite/build.sh
 //   bash MaterialAOTSite/build.sh
 //
-// No package is needed. Node 18 or later has zlib, which measures gzip and
-// brotli sizes of the same files a static host sends.
+// No package is needed. Node 18 or later has zlib, which measures gzip sizes.
+// The brotli size is the size of the .br file that publish writes beside the
+// source file.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -57,6 +58,7 @@ function bytes(value) {
 }
 
 function human(value) {
+  if (value === null) return 'missing';
   if (value < 1024) return value + ' B';
   if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
   return (value / (1024 * 1024)).toFixed(2) + ' MB';
@@ -64,12 +66,11 @@ function human(value) {
 
 function measure(path) {
   const data = readFileSync(path);
+  const brotliPath = path + '.br';
   return {
     raw: data.length,
     gzip: gzipSync(data, { level: 9 }).length,
-    brotli: brotliCompressSync(data, {
-      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 },
-    }).length,
+    brotli: existsSync(brotliPath) ? statSync(brotliPath).size : null,
   };
 }
 
@@ -113,7 +114,7 @@ function siteReport(site) {
   for (const file of core) {
     total.raw += file.raw;
     total.gzip += file.gzip;
-    total.brotli += file.brotli;
+    total.brotli = total.brotli === null || file.brotli === null ? null : total.brotli + file.brotli;
   }
 
   const all = allFiles(folder);

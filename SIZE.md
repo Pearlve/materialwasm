@@ -16,8 +16,10 @@ node scripts/size-report.mjs
 
 The script reads `MaterialAotRazorSite/out` and `MaterialAOTSite/out`. It prints
 the size of each core file as raw bytes, gzip and brotli, followed by the core
-total and the size of all build files without debug symbols. Use it after a
-change, and before a release.
+total and the size of all build files without debug symbols. The gzip size is
+measured with zlib. The brotli size is read from the `.br` file that publish
+writes beside the file, so it matches what the static host sends. Use it after
+a change, and before a release.
 
 Options:
 
@@ -39,20 +41,20 @@ the SDK and the compiler; measure your own build instead of copying these.
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     3.53 MB    1.07 MB   893.4 KB
-  materialaotrazorsite.js      js      223.5 KB    55.0 KB    52.8 KB
-  material.css                 css     168.1 KB    27.8 KB    26.3 KB
+  materialaotrazorsite.wasm    wasm     3.13 MB   923.3 KB   640.4 KB
+  materialaotrazorsite.js      js      226.0 KB    55.3 KB    46.6 KB
+  material.css                 css     183.0 KB    30.6 KB    24.4 KB
   ...
-  core total (wasm + js + css)          3.91 MB    1.15 MB   972.6 KB
-  raw bytes: 4,104,915 B core; 6,238,871 B in 128 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.53 MB  1009.2 KB   711.4 KB
+  raw bytes: 3,705,730 B core; 6,983,397 B in 264 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.40 MB    1.13 MB   936.1 KB
-  MaterialAOTSite.js           js      233.4 KB    56.6 KB    54.4 KB
-  material.css                 css     167.6 KB    27.8 KB    26.3 KB
+  MaterialAOTSite.wasm         wasm     4.12 MB    1.38 MB   971.2 KB
+  MaterialAOTSite.js           js      241.9 KB    58.5 KB    49.3 KB
+  material.css                 css     183.0 KB    30.6 KB    24.4 KB
   ...
-  core total (wasm + js + css)          3.79 MB    1.21 MB  1016.9 KB
+  core total (wasm + js + css)          4.53 MB    1.47 MB     1.02 MB
 ```
 
 The `wasm` row is the main cost. The `js` row is the Emscripten glue and
