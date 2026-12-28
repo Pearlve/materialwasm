@@ -13,7 +13,8 @@
 // The check averages each image into 8x8 blocks and compares the block colors
 // with the baseline, with a small per-channel tolerance, so browser
 // antialiasing changes do not fail, while a changed theme token, a missing
-// pinned column or a moved element does.
+// pinned column or a moved element does. The bottom strip of a box that
+// scrolls sideways is skipped, so a browser scrollbar skin does not fail.
 //
 // It needs Node 22 or later, for `fetch` and `WebSocket`, and a browser of its
 // own: Chrome, Chromium or Edge. It speaks to that browser over the DevTools
@@ -222,17 +223,20 @@ function decodePng(buffer) {
   return { width, height, channels, pixels };
 }
 
-// Averages each image into blocks and reports the largest block color change.
-function blockDiff(actual, baseline) {
+// Averages each image into blocks and reports the largest block color change,
+// skipping the bottom scrollbar strip when ignoreBottom is above zero.
+function blockDiff(actual, baseline, ignoreBottom = 0) {
   if (actual.width !== baseline.width || actual.height !== baseline.height) {
     return { size: actual.width + 'x' + actual.height + ' vs ' + baseline.width + 'x' + baseline.height };
   }
 
+  const cutoff = actual.height - ignoreBottom;
   let max = 0;
   let worst = { x: 0, y: 0 };
   let total = 0;
   let count = 0;
   for (let by = 0; by < actual.height; by += blockSize) {
+    if (ignoreBottom > 0 && by + blockSize > cutoff) break;
     for (let bx = 0; bx < actual.width; bx += blockSize) {
       const endY = Math.min(by + blockSize, actual.height);
       const endX = Math.min(bx + blockSize, actual.width);
@@ -307,12 +311,15 @@ function measureScript(screen) {
     // Keep the element 80px below the fixed app bar, inside the viewport.
     window.scrollTo(0, Math.round(start.top + window.scrollY - 80));
     const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
     return {
       x: Math.round(rect.left + window.scrollX),
       y: Math.round(rect.top + window.scrollY),
       width: Math.round(rect.width),
       height: Math.round(rect.height),
       scrollLeft: element.scrollLeft || 0,
+      scrollbar: Math.max(0, element.offsetHeight - element.clientHeight - border),
       inView: rect.top >= 0 && rect.bottom <= window.innerHeight,
     };
   })()`;
@@ -482,7 +489,7 @@ async function main() {
 
           let diff;
           try {
-            diff = blockDiff(decodePng(image), decodePng(readFileSync(file)));
+            diff = blockDiff(decodePng(image), decodePng(readFileSync(file)), box.scrollbar);
           } catch (error) {
             check(label + ': screenshot matches the baseline', false, String(error.message || error));
             continue;
@@ -490,7 +497,10 @@ async function main() {
           check(
             label + ': screen matches the baseline',
             !diff.size && typeof diff.max === 'number' && diff.max <= tolerance,
-            diff.size ? 'size ' + diff.size : 'max ' + diff.max + ', mean ' + diff.mean + ', worst block ' + diff.worst.x + ',' + diff.worst.y,
+            diff.size
+              ? 'size ' + diff.size
+              : 'max ' + diff.max + ', mean ' + diff.mean + ', worst block ' + diff.worst.x + ',' + diff.worst.y
+                + (box.scrollbar > 0 ? ', bottom ' + box.scrollbar + 'px skipped' : ''),
           );
         }
       }
