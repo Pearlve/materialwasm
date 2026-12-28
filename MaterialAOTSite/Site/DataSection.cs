@@ -44,6 +44,7 @@ internal static class DataSection
         grid.AddRow("db-1", "eu-west-1", "Healthy");
         grid.AddRow("db-2", "us-east-1", "Healthy");
         grid.SaveView("Healthy view");
+        grid.Root.SetAttr("data-demo", "main-grid");
 
         var status = Dom.Span("md-text-xs md-muted", "Saved view: Healthy view.");
         var actions = Dom.Div("md-row");

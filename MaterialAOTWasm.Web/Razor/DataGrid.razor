@@ -65,7 +65,7 @@
         <span class="md-datagrid__count">@CountText</span>
         <div class="md-datagrid__size">
             <span class="md-datagrid__size-label">Rows</span>
-            <select class="md-datagrid__size-select" aria-label="Rows per page" value="@_sizeText" @onchange="SizeChanged">
+            <select class="md-datagrid__size-select" aria-label="Rows per page" value="@SizeText" @onchange="SizeChanged">
                 @foreach (var size in SizeChoices)
                 {
                     <option value="@size.ToString()">@(size == 0 ? "All" : size.ToString())</option>
@@ -263,6 +263,9 @@
     }
 
     private int Start => (CurrentPage - 1) * RowsPerPage;
+
+    /// <summary>The value the footer select shows: the size the user picked, or the page size.</summary>
+    private string SizeText => _sizeText.Length > 0 ? _sizeText : PageSize.ToString();
 
     // The page sizes and the page count the choices were built from, so a paint
     // that names them again keeps the list it already has.

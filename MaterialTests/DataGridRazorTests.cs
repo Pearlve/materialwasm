@@ -74,6 +74,30 @@ public sealed class DataGridRazorTests
     }
 
     [Fact]
+    public void PageSizeSelectShowsThePageSizeAtTheStart()
+    {
+        var grid = new MaterialTests.Razor.DataGrid
+        {
+            Headers = new[] { "Name", "Region" },
+            Rows = new[]
+            {
+                new[] { "api-1", "eu-west-1" },
+                new[] { "api-2", "us-east-1" },
+                new[] { "worker-1", "eu-west-1" },
+            },
+            PageSize = 3,
+            PageSizes = new[] { 3, 5, 0 },
+        };
+
+        DomBackend.Created.Clear();
+        new PageRenderer(grid).Mount("#app");
+
+        var select = DomBackend.Created.Find(item => item.Tag == "select");
+        Assert.NotNull(select);
+        Assert.Equal("3", select!.Value);
+    }
+
+    [Fact]
     public void PinnedColumnsGetStylesAndExportSavesCsv()
     {
         var grid = new MaterialTests.Razor.DataGrid

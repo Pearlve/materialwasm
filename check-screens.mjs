@@ -5,8 +5,8 @@
 //   node check-screens.mjs --chrome <path>
 //   node check-screens.mjs --update-baseline
 //
-// The screens are the two ThemeProvider examples and the pinned DataGrid demo,
-// with the grid at its left edge and scrolled to its trailing edge. Each screen
+// The screens are the two ThemeProvider examples, the main DataGrid demo, and
+// the pinned DataGrid demo at its left edge and scrolled to its trailing edge. Each screen
 // is the element box at a fixed 1280x900 viewport, with transitions and
 // animations off, the page in the light violet theme, and fixed Arial and
 // Courier New font tokens so a missing machine font does not move the layout.
@@ -40,6 +40,7 @@ const sites = [
 const screens = [
   { id: 'themeprovider-dark', route: 'theming', selector: '#theming .md-theme[data-theme="dark"][data-accent="blue"]' },
   { id: 'themeprovider-light', route: 'theming', selector: '#theming .md-theme[data-theme="light"][data-accent="rose"]' },
+  { id: 'datagrid-main', route: 'data', selector: '#data [data-demo="main-grid"]' },
   { id: 'datagrid-pinned', route: 'data', selector: '#data [data-demo="pinned-grid"]' },
   { id: 'datagrid-pinned-scrolled', route: 'data', selector: '#data [data-demo="pinned-grid"]', scroll: 'right' },
 ];
