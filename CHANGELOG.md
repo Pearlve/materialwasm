@@ -7,6 +7,13 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.7
+
+- `DataGrid` on both paths pins leading and trailing columns: sticky cells with edge shadows, `PinnedLeading`, `PinnedTrailing` and `PinnedWidth`. New CSV export button (`Exportable`, `ExportFileName`) uses a shared CSV builder with a formula guard and a browser save call. Focused tests, demo cards, docs and a browser check cover both.
+- The C# path adds `ThemeProvider`, like the Razor path, with demo examples, token docs and tests. `check-theme.mjs` also checks WCAG AA text contrast for the main token pairs in both schemes and all eight accents.
+- The Deploy workflow runs `check-screens.mjs`: it compares screenshots of the ThemeProvider examples, the main `DataGrid` and the pinned `DataGrid` on both demo sites with PNG baselines.
+- The Razor `DataGrid` rows-per-page select shows the current page size before the user picks a size.
+
 ## 0.7.6
 
 - Razor controls repaint after a programmatic call outside an event handler. `DataGrid` shows the result of `Search`, `NextPage` and `PreviousPage`. `Carousel` shows the result of `Next`, `Previous` and `Select`. `Dialog`, `BottomSheet` and `SideSheet` show the result of `Close`, and `MatForm` shows the result of `Reset`.

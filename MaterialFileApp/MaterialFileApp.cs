@@ -1,4 +1,4 @@
-#:package MaterialAOTWasm.Controls@0.7.6
+#:package MaterialAOTWasm.Controls@0.7.7
 #:package Microsoft.DotNet.ILCompiler.LLVM@10.0.0-*
 #:package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM@10.0.0-*
 #:package runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM@10.0.0-*
