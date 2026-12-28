@@ -80,6 +80,7 @@ jobs:
         run: |
           node check-a11y.mjs
           node check-visual.mjs
+          node check-screens.mjs
 
       # The file-based sample has no project file, so no other build touches
       # its Razor path. Pack the controls from this tree, then publish and open
