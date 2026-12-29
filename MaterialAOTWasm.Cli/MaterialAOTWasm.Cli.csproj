@@ -11,7 +11,7 @@
     <ToolCommandName>material</ToolCommandName>
     <PackageId>MaterialAOTWasm.Cli</PackageId>
     <Authors>Pearlve</Authors>
-    <Description>Copies the MaterialWasm component sources into your project, and records them in material.json, so the components are yours to read and change.</Description>
+    <Description>Copies the MaterialWasm component sources into your project, records them in material.json, and applies CSS token presets.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://pearlve.github.io/materialwasm/aot/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Pearlve/materialwasm</RepositoryUrl>
@@ -29,6 +29,10 @@
          these, and tops up the _Imports.razor beside it. -->
     <EmbeddedResource Include="..\MaterialAOTWasm.Web\Razor\*.razor"
                       LogicalName="sources/%(Filename)%(Extension)" />
+    <!-- The token presets: `material apply <preset>` copies one into the
+         project as material-preset.css. -->
+    <EmbeddedResource Include="..\MaterialWasm\wwwroot\presets\*.css"
+                      LogicalName="presets/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

@@ -9,6 +9,7 @@ namespace MaterialTests;
 /// aria-invalid state and the support line, then checks that a null message
 /// clears them again.
 /// </summary>
+[Collection("session")]
 public sealed class ErrorTests
 {
     private static FakeElement Element(DomNode node) => (FakeElement)node.Handle;

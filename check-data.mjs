@@ -11,6 +11,11 @@
 //   last row after a scroll to the end, even when rows are taller than RowHeight
 // - the pinned grid keeps its first and last columns in view while it scrolls
 //   sideways, and its Export CSV button starts a download with the set file name
+// - the grouped grid shows a header and a summary row for each group, and a
+//   click on a group header hides its rows and summary and sets aria-expanded
+// - the series chart draws both series, with one focusable value target for
+//   each point, and a hover or a focus opens its value tip and a leave or a
+//   blur closes it again
 //
 //   node check-data.mjs
 //   node check-data.mjs --chrome <path>
@@ -239,6 +244,79 @@ const exportScript = `(() => {
   return saved;
 })()`;
 
+// The state of the grouped grid in the data section: its group headers, summary
+// rows and whether its data rows are in view.
+const groupedScript = `(() => {
+  const wrap = document.querySelector('#data [data-demo="grouped-grid"]');
+  if (!wrap) return null;
+  const rows = Array.from(wrap.querySelectorAll('tbody tr'));
+  const visible = (el) => !!el && !el.hasAttribute('hidden') && el.getBoundingClientRect().height > 0;
+  const groups = rows.filter((row) => row.classList.contains('md-table__group'));
+  const summaries = rows.filter((row) => row.classList.contains('md-table__summary'));
+  const data = rows.filter((row) => !row.classList.contains('md-table__group') && !row.classList.contains('md-table__summary'));
+  const button = groups[0] ? groups[0].querySelector('.md-table__group-toggle') : null;
+  return {
+    groupLabels: groups.map((row) => (row.querySelector('.md-table__group-label') || {}).textContent || ''),
+    groupCounts: groups.map((row) => (row.querySelector('.md-table__group-count') || {}).textContent || ''),
+    summaryTexts: summaries.map((row) => Array.from(row.querySelectorAll('td')).map((cell) => cell.textContent.trim()).filter(Boolean).join('|')),
+    dataRows: data.length,
+    visibleDataRows: data.filter(visible).length,
+    expanded: button ? button.getAttribute('aria-expanded') : '',
+    hiddenDataRows: data.filter((row) => row.hasAttribute('hidden')).length,
+    hiddenSummaries: summaries.filter((row) => row.hasAttribute('hidden')).length,
+  };
+})()`;
+
+// The state of the series chart in the data section: its drawing, its value
+// targets and its value tip.
+const chartScript = `(() => {
+  const chart = document.querySelector('#data [data-demo="series-chart"]');
+  if (!chart) return null;
+  const plot = chart.querySelector('.md-chart__plot');
+  const tip = chart.querySelector('.md-chart__tip');
+  const hits = [...chart.querySelectorAll('.md-chart__hit')];
+  const lines = [...chart.querySelectorAll('.md-chart__line')];
+  return {
+    aria: plot ? plot.getAttribute('aria-label') : '',
+    lines: lines.length,
+    hitCount: hits.length,
+    hitLabels: hits.map((hit) => hit.getAttribute('aria-label')),
+    tipHidden: tip ? tip.hasAttribute('hidden') : true,
+    tipText: tip ? tip.textContent.trim() : '',
+  };
+})()`;
+
+// Sends a pointer enter or leave to a value target of the series chart.
+function chartPointerScript(index, enter) {
+  return `(() => {
+    const hits = document.querySelectorAll('#data [data-demo="series-chart"] .md-chart__hit');
+    const hit = hits[${index}];
+    if (!hit) return false;
+    hit.dispatchEvent(new MouseEvent('${enter ? 'mouseenter' : 'mouseleave'}'));
+    return true;
+  })()`;
+}
+
+// Gives the keyboard focus to a value target of the series chart, or takes it away.
+function chartFocusScript(index, on) {
+  return `(() => {
+    const hits = document.querySelectorAll('#data [data-demo="series-chart"] .md-chart__hit');
+    const hit = hits[${index}];
+    if (!hit) return false;
+    hit.${on ? 'focus' : 'blur'}();
+    return true;
+  })()`;
+}
+
+// Clicks the first group header of the grouped grid.
+const groupToggleScript = `(() => {
+  const wrap = document.querySelector('#data [data-demo="grouped-grid"]');
+  const button = wrap ? wrap.querySelector('.md-table__group-toggle') : null;
+  if (!button) return false;
+  button.click();
+  return true;
+})()`;
+
 // True when a visible note or toast in the page holds the expected text.
 function noticeScript(text) {
   return `(() => {
@@ -356,6 +434,10 @@ async function main() {
     await send('Network.enable');
     await send('Network.setCacheDisabled', { cacheDisabled: true });
 
+    // A headless page starts out of focus, so a focus call fires no event until
+    // the page thinks it has the focus.
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+
     for (const site of sites) {
       const basePath = basePathOf(site);
       const started = await startServer(site.page, site.port, basePath);
@@ -427,6 +509,115 @@ async function main() {
         prefix + 'the export button starts a CSV download',
         savedName === 'pinned-demo.csv',
         String(savedName),
+      );
+
+      const grouped = await evaluate(groupedScript);
+      check(
+        prefix + 'grouped grid shows group headers and summary rows',
+        !!grouped
+          && grouped.groupLabels.join('|') === 'eu-west-1|us-east-1|ap-south-1'
+          && grouped.groupCounts.join('|') === '2|2|1'
+          && grouped.summaryTexts.join('/') === 'Sum: 200|Sum: 3/Sum: 200|Sum: 3/Sum: 90|Sum: 1'
+          && grouped.dataRows === 5
+          && grouped.visibleDataRows === 5
+          && grouped.expanded === 'true',
+        JSON.stringify(grouped),
+      );
+
+      const groupToggled = await evaluate(groupToggleScript) && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${groupedScript};
+          return !!state && state.expanded === 'false' && state.hiddenDataRows === 2 && state.hiddenSummaries === 1;
+        })()`,
+        5000,
+      );
+      check(
+        prefix + 'a group header click hides its rows and summary',
+        groupToggled,
+        JSON.stringify(await evaluate(groupedScript)),
+      );
+
+      const groupOpened = await evaluate(groupToggleScript) && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${groupedScript};
+          return !!state && state.expanded === 'true' && state.hiddenDataRows === 0 && state.hiddenSummaries === 0 && state.visibleDataRows === 5;
+        })()`,
+        5000,
+      );
+      check(
+        prefix + 'a second click on the group header opens its rows again',
+        groupOpened,
+        JSON.stringify(await evaluate(groupedScript)),
+      );
+
+      const chart = await evaluate(chartScript);
+      check(
+        prefix + 'series chart shows both series with a value target for each point',
+        !!chart
+          && chart.lines === 2
+          && chart.hitCount === 8
+          && chart.hitLabels.join('|') === 'Orders: 12|Orders: 18|Orders: 9|Orders: 26|Refunds: 4|Refunds: 9|Refunds: 3|Refunds: 11'
+          && chart.aria === 'Orders and refunds. Orders: 12, 18, 9, 26; Refunds: 4, 9, 3, 11'
+          && chart.tipHidden === true,
+        JSON.stringify(chart),
+      );
+
+      const chartHovered = await evaluate(chartPointerScript(0, true)) && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${chartScript};
+          return !!state && state.tipHidden === false && state.tipText === 'Orders: 12';
+        })()`,
+        5000,
+      );
+      check(
+        prefix + 'a hover on a value target shows its value tip',
+        chartHovered,
+        JSON.stringify(await evaluate(chartScript)),
+      );
+
+      const chartLeft = await evaluate(chartPointerScript(0, false)) && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${chartScript};
+          return !!state && state.tipHidden === true;
+        })()`,
+        5000,
+      );
+      check(
+        prefix + 'a pointer leave hides the value tip again',
+        chartLeft,
+        JSON.stringify(await evaluate(chartScript)),
+      );
+
+      const chartFocused = await evaluate(chartFocusScript(4, true)) && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${chartScript};
+          return !!state && state.tipHidden === false && state.tipText === 'Refunds: 4';
+        })()`,
+        5000,
+      );
+      check(
+        prefix + 'a keyboard focus on a value target shows its value tip',
+        chartFocused,
+        JSON.stringify(await evaluate(chartScript)),
+      );
+
+      const chartBlurred = await evaluate(chartFocusScript(4, false)) && await waitUntil(
+        evaluate,
+        `(() => {
+          const state = ${chartScript};
+          return !!state && state.tipHidden === true;
+        })()`,
+        5000,
+      );
+      check(
+        prefix + 'a blur hides the value tip again',
+        chartBlurred,
+        JSON.stringify(await evaluate(chartScript)),
       );
 
       const beforeScroll = await evaluate(virtualScript);

@@ -3,6 +3,7 @@
     this one uses the browser's own time input, which costs no dial code and
     already speaks the keyboard and the screen reader.
 *@
+@implements IDisposable
 <label class="@Css" @attributes="Attributes">
     <div class="md-field__body">
         <input class="md-field__input" type="time" placeholder=" " value="@ValueText" step="@Step"
@@ -24,8 +25,14 @@
 </label>
 
 @code {
-    /// <summary>The text above the field.</summary>
-    [Parameter] public string Label { get; set; } = "Select time";
+    private string? _label;
+
+    /// <summary>The text above the field. Null uses the text of the locale in use.</summary>
+    [Parameter] public string Label
+    {
+        get => _label ?? MaterialLocale.Text("timePicker.select");
+        set => _label = value;
+    }
 
     /// <summary>The time of day. The date part is ignored.</summary>
     [Parameter] public TimeSpan Value { get; set; }
@@ -86,6 +93,12 @@
             return css + MaterialControl.SizeCss(Size);
         }
     }
+
+    protected override void OnInitialized() => MaterialLocale.Changed += Repaint;
+
+    public void Dispose() => MaterialLocale.Changed -= Repaint;
+
+    private void Repaint() => StateHasChanged();
 
     protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 

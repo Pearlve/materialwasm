@@ -86,6 +86,10 @@
                   Exportable="true" ExportFileName="pinned-demo.csv" data-demo="pinned-grid" />
     </div>
 
+    <h3>Grouped rows and summaries</h3>
+    <DataGrid Headers="GroupHeaders" Rows="GroupRows" PageSize="0"
+              GroupBy="0" Summaries="GroupSummaries" data-demo="grouped-grid" />
+
     <h3>Tree table</h3>
     <TreeTable Headers="TreeHeaders" Rows="TreeRows" OnSelect="TreeRowPicked" OnToggle="TreeRowToggled" />
     <p class="site-note" data-tree-note="true">@_treeNote</p>
@@ -94,6 +98,11 @@
     <VirtualTable Headers="VirtualHeaders" RowCount="500" Values="@VirtualCells" Height="220px" RowHeight="24" OnRowClick="VirtualRowPicked" />
     <p class="site-note" data-virtual-note="true">@_virtualNote</p>
 
+    <h3>Data grid row details</h3>
+    <DataGrid Headers="Headers" Rows="RowDetailRows" PageSize="0"
+              OpenRow="RowDetailsOpen" OnDetailsToggle="RowDetailsToggled"
+              Details="RowDetailsContent" data-demo="details-grid" />
+
     <h3>Chart</h3>
     <Chart Variant="ChartVariant.Line" Height="140" Label="Requests" Values="@ChartValues" />
     <Chart Variant="ChartVariant.Bar" Height="120" Label="Errors" Values="@ChartBars" ShowGrid="false" />
@@ -101,6 +110,7 @@
     <Chart Variant="ChartVariant.Scatter" Height="130" Label="Latency" Values="@_scatterValues" />
     <Chart Variant="ChartVariant.Donut" Height="150" Label="Traffic" Values="@_donutValues" />
     <Chart Variant="ChartVariant.Line" Height="120" Label="Live requests" Values="@_liveChartValues" />
+    <Chart Variant="ChartVariant.Line" Height="130" Label="Orders and refunds" Series="ChartSeriesList" data-demo="series-chart" />
     <button type="button" class="md-button md-button--text" @onclick="AddChartPoint">Add a live point</button>
 
     <h3>Tool bar</h3>
@@ -213,6 +223,23 @@
         new[] { "db-1", "eu-west-1", "Healthy", "Dan", "09:21" },
     };
 
+    private IReadOnlyList<string> GroupHeaders { get; } = new[] { "Region", "Service", "Requests", "Errors" };
+
+    private string[][] GroupRows { get; } = new[]
+    {
+        new[] { "eu-west-1", "api-1", "120", "2" },
+        new[] { "us-east-1", "api-2", "140", "0" },
+        new[] { "eu-west-1", "worker-1", "80", "1" },
+        new[] { "ap-south-1", "db-1", "90", "1" },
+        new[] { "us-east-1", "worker-2", "60", "3" },
+    };
+
+    private IReadOnlyList<GridSummary> GroupSummaries { get; } = new[]
+    {
+        new GridSummary(2, SummaryKind.Sum),
+        new GridSummary(3, SummaryKind.Sum),
+    };
+
     private IReadOnlyList<string> TreeHeaders { get; } = new[] { "Name", "Kind", "Size" };
 
     private TreeTable.TreeRow[] TreeRows { get; } = BuildTreeRows();
@@ -246,6 +273,12 @@
     private static readonly double[] ChartBars = new[] { 2d, 5d, 1d, 0d, 4d, 6d };
 
     private static readonly double[] ChartOne = new[] { 7d };
+
+    private static readonly ChartSeries[] ChartSeriesList = new[]
+    {
+        new ChartSeries("Orders", new double[] { 12d, 18d, 9d, 26d }),
+        new ChartSeries("Refunds", new double[] { 4d, 9d, 3d, 11d }),
+    };
 
 
     private static string Code(string text) => text;
@@ -312,6 +345,24 @@
     private double[] _liveChartValues = new[] { 12d, 18d, 9d, 26d, 22d, 31d };
 
     private int _nextChartValue = 24;
+
+    private int RowDetailsOpen { get; set; } = -1;
+
+    private string[][] RowDetailRows { get; } = new[]
+    {
+        new[] { "api-1", "eu-west-1", "Healthy" },
+        new[] { "worker-1", "eu-west-1", "Restarting" },
+    };
+
+    private RenderFragment<IReadOnlyList<string>> RowDetailsContent => values => builder =>
+    {
+        builder.OpenElement(0, "p");
+        builder.AddAttribute(1, "class", "md-text");
+        builder.AddContent(2, values[1] + " · " + values[2]);
+        builder.CloseElement();
+    };
+
+    private void RowDetailsToggled(int row) => RowDetailsOpen = row;
 
     private void SaveGridView(MouseEventArgs args)
     {

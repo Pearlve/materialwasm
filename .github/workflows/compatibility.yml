@@ -49,6 +49,9 @@ jobs:
           test -f MaterialAOTSite/out/MaterialAOTSite.wasm
           test -f MaterialAOTSite/out/index.html
 
+      - name: Check the per-control wasm sizes
+        run: node scripts/check-control-sizes.mjs
+
       - name: Install Playwright and its browsers
         run: |
           mkdir -p .compat

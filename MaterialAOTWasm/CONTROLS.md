@@ -181,6 +181,16 @@ box.Add(new Button("Inside").Root);
 page.Add(box.Root);
 ```
 
+`MaterialLocale` carries the locale in use. `Use("de-DE")` switches it and
+returns false for a name outside the seven locales. `Text("datagrid.rows")`
+returns a built-in phrase in that locale, and `Text(key, args)` fills each
+`{0}` placeholder from the arguments. `Digits("2026")` writes ASCII digits in
+the digits of the locale, and `Number` and `ShortDate` format values. A locale
+change repaints the built-in text of `DataGrid` paging, export, row details and
+group controls, the `Table` row details labels, the date and time pickers, and
+the scheduler month and editor controls on the page. Custom labels stay
+as you set them.
+
 The `.razor` path uses the same `MaterialTheme` calls and has a
 `ThemeProvider` component; see [RAZOR.md](../MaterialAOTWasm.Web/RAZOR.md).
 Both demo sites show a theme playground with density, shape, direction, seed
@@ -1260,11 +1270,14 @@ Members: `Add(DomNode)`, `Max(int)`, `Count(int)`, `Size(ControlSize)`, `Remove`
 ### Chart
 
 A small chart of numbers: a line, bars, a filled band, scatter points or a donut ring.
+It can show one set of values or several named series, with a value tip on hover
+and on keyboard focus.
 
 ```csharp
 public Chart(params double[] values)
 public Chart(IEnumerable<double> values)
 public enum ChartVariant { Line, Bar, Area, Scatter, Donut }
+public sealed class ChartSeries(string name, IEnumerable<double> values, string? color = null)
 ```
 
 ```csharp
@@ -1273,12 +1286,17 @@ page.Add(new Chart(new[] { 2d, 5d, 1d, 4d }).Variant(ChartVariant.Bar).ShowGrid(
 page.Add(new Chart(7).Variant(ChartVariant.Area).Color("#6750a4").Height(120).Root);
 page.Add(new Chart(4, 9, 6, 14).Variant(ChartVariant.Scatter).Label("Latency").Root);
 page.Add(new Chart(38, 27, 20, 15).Variant(ChartVariant.Donut).Label("Traffic").Root);
+page.Add(new Chart().Label("Orders and refunds")
+    .AddSeries("Orders", 12, 18, 9, 26)
+    .AddSeries("Refunds", 4, 9, 3, 11).Root);
+page.Add(new Chart().AddSeries(new ChartSeries("Target", new[] { 10d, 20d, 30d }, "#6750a4")).Root);
 ```
 
 Members: `SetValues(IEnumerable<double>)`, `AddValue(double)`, `AddValues(params double[])`,
 `Push(double, int maxCount = 0)`, `Shift(double)`, `StartLive(Func<double>, int milliseconds = 1000)`,
 `StopLive()`, `Remove()`, `Variant(ChartVariant)`, `Height(int)`, `Label(string)`, `Color(string)`,
-`ShowGrid(bool)`, `Size(ControlSize)`, `Small()`, `Large()`, `Root`, `Plot`, `Count`.
+`ShowGrid(bool)`, `Size(ControlSize)`, `Small()`, `Large()`, `AddSeries(string, params double[])`,
+`AddSeries(ChartSeries)`, `SetSeries(IEnumerable<ChartSeries>)`, `Root`, `Plot`, `Count`, `Series`.
 The picture is one block of SVG text inside `Plot`, so the page needs no SVG
 element of its own. An empty list draws the baseline and the grid alone, and one
 value draws a short mark. A donut adds the positive values into one ring and
@@ -1286,6 +1304,12 @@ keeps the track behind them. `Push` with a `maxCount` above zero keeps a moving
 window of that many values, and `StartLive` calls its function on a timer until
 `StopLive` or `Remove` is called. The `.razor` control has `Push`, `AddValues`,
 `Shift`, `StartLive` and `StopLive` methods too, and stops its timer on dispose.
+
+A chart with named series draws those series in place of the unnamed values. Each
+series has a theme colour from a four-colour palette, or the colour of its
+`ChartSeries`. A donut draws the first series. Every point, bar and slice has a
+focusable target: a pointer hover or a keyboard focus shows a value tip, and the
+accessible name lists every series and its numbers.
 
 ### ReportViewer
 
@@ -1455,9 +1479,10 @@ page.Add(scheduler.Root);
 Members: `Month`, `SelectedDate`, `Events`, `SetEvents(IEnumerable<ScheduleEvent>)`,
 `AddEvent`, `UpdateEvent`, `RemoveEvent`, `SetMonth`, `SelectDate`, `NewEvent`,
 `EditEvent`, `OnAdd`, `OnEdit`, `OnDelete`, `OnSelectDate`, `OnMonthChange`.
-The week starts on Monday. An event id of zero gets the next id. The `.razor`
-control takes the same events through `Events` and the same callbacks as
-`EventCallback` parameters.
+The week starts on Monday. An event id of zero gets the next id. The month
+title, month arrows, Today button, weekday names, day labels and editor dialog
+follow `MaterialLocale`. The `.razor` control takes the same events through `Events`
+and the same callbacks as `EventCallback` parameters.
 
 ### Card
 
@@ -1564,7 +1589,8 @@ table.RowDetails(row, new DescriptionList()
 
 The first call adds a chevron column and an empty cell to every row that has no
 details, so the columns stay lined up. The chevron opens and closes the detail
-row, and the detail row spans every column. `RowDetails` returns a handle with
+row, and the detail row spans every column. The row details labels follow
+`MaterialLocale`. `RowDetails` returns a handle with
 `Expand()`, `Collapse()`, `Toggle()`, `IsExpanded`, `Root` (the `tr`), `Row`,
 `Content` (the `td`) and `Remove()`. `Remove()` frees the chevron handler before
 the row leaves. A sort puts each detail row back under its own row.
@@ -1596,6 +1622,9 @@ Members: `AddRow(params string[] cells)`, `SetRows(IEnumerable<string[]>)`,
 `SavedViews`, `ResizableColumns(bool = true)`, `ColumnWidth(int, int)`,
 `PinColumns(int, int = 0, int = 160)`, `Exportable(bool = true)`,
 `ExportFileName(string?)`, `ToCsv(bool = true)`, `ExportCsv(string? = null)`,
+`GroupBy(int)`, `Summarize(int, SummaryKind)`, `ClearSummaries()`,
+`GroupColumn`, `Summaries`, `IsGroupCollapsed(string)`, `CollapseGroup(string)`,
+`ExpandGroup(string)`, `ToggleGroup(string)`,
 `Size(ControlSize)`, `Small()`, `Large()`, `RowHeight(int)`,
 `OnRowClick(Action<string[]>)`, `OnRowDoubleClick(Action<string[]>)`,
 `SelectableRows(Action<string[]?>?)`, `OnPage(Action<int>)`,
@@ -1612,7 +1641,8 @@ and stay right after a filter or a page change.
 
 The footer names the rows on screen and the total, as in `1–10 of 137 rows`, and
 it holds a select for the number of rows per page. `PageSizes` sets the choices,
-and 0 means all rows:
+and 0 means all rows. The footer text and the Export CSV button follow
+`MaterialLocale`:
 
 ```csharp
 var grid = new DataGrid(10, "Package", "Owner")
@@ -1636,7 +1666,8 @@ var grid = new DataGrid(5, "Package", "Owner", "State")
 The build function runs each time a row opens, so the detail always matches the
 values on screen. A new page or filter closes the open detail, and the content is
 built again on the next open. The detail row spans every column and the chevron
-turns to point down while it is open.
+turns to point down while it is open. The row details labels follow
+`MaterialLocale`.
 
 `SaveView` keeps the current filter, row count and page under a name.
 `ApplyView` restores them and returns false for a name that was never saved.
@@ -1666,6 +1697,29 @@ when row details are on. `Exportable()` adds an Export CSV button to the footer.
 headers and the rows that pass the filter as CSV text. `ExportCsv(fileName)`
 downloads the same text and returns false when the page could not start the
 download. Formula cells are guarded with a leading apostrophe by default.
+
+`GroupBy(column)` groups the rows by the text of one column. Each group starts
+with a header row that holds a chevron, the group label and the row count, and
+the rows follow in the order they came. Groups show in the order of their first
+row. A click on the header closes or opens the group, so its rows and summary
+row carry the `hidden` attribute while it is closed. `CollapseGroup`,
+`ExpandGroup`, `ToggleGroup` and `IsGroupCollapsed` do the same from code, and
+the closed state stays across pages and filters. `Summarize(column, kind)` adds
+a summary row at the end of each group with `Count`, `Sum`, `Average`, `Min` or
+`Max`; number kinds read the cells as numbers and skip other cells. A summary
+uses the rows of the whole group that pass the filter. `ClearSummaries` removes
+the rows, and `GroupBy(-1)` shows the flat rows again. A page still counts data
+rows, so a group that crosses a page edge shows its header and summary on both
+pages. `GroupBy(column)` accepts -1 to clear the groups. Group labels, summary
+labels and the toggle text follow `MaterialLocale`.
+
+```csharp
+var grid = new DataGrid(0, "Region", "Service", "Requests")
+    .GroupBy(0)
+    .Summarize(2, SummaryKind.Sum)
+    .AddRow("eu-west-1", "api-1", "120")
+    .AddRow("eu-west-1", "worker-1", "80");
+```
 
 ### TreeTable
 
@@ -2563,7 +2617,8 @@ as a headline (`Thu, Dec 10`, or `No date selected`), a divider, the month with
 two chevrons, single-letter weekdays from Monday, and 40px day circles. The
 chosen day is filled with the primary colour, today is written in it, and the
 Today button sits at the end. A click reports a `DateTime` to the handler and
-updates the live headline, so a screen reader says the new day.
+updates the live headline, so a screen reader says the new day. This text
+follows `MaterialLocale`, as does the clock text of `TimePicker`.
 
 ### TimePicker
 
@@ -2600,7 +2655,8 @@ Members: `From(DateTime?)`, `To(DateTime?)`, `Span(DateTime?, DateTime?)`,
 `Size(ControlSize)`, `Small()`, `Large()`, `Remove`, `Root`. `OnChange` runs with
 `Range.From`, `Range.To` and `Range.Days` only when both ends are set and the
 first is not later than the last. The picker of each end stops at the date of
-the other.
+the other. The default `From` and `To` labels follow `MaterialLocale`; a custom
+label stays as passed.
 
 ## Signals
 

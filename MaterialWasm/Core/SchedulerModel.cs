@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace MaterialWasm;
 
@@ -64,12 +63,25 @@ public static class SchedulerFormat
     public static string TimeRange(ScheduleEvent item) => Time(item.Start) + " \u2013 " + Time(item.End);
 
     /// <summary>The selected day as the panel heading.</summary>
-    public static string LongDate(DateTime date) =>
-        date.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture);
+    public static string LongDate(DateTime date)
+    {
+        var weekday = MaterialLocale.Text("calendar.weekdayLong." + Numbers.Digits(WeekdayNumber(date)));
+        var day = MaterialLocale.Digits(Numbers.Digits(date.Day));
+        var month = MaterialLocale.Text("calendar.month." + Numbers.Digits(date.Month));
+        var year = MaterialLocale.Digits(Numbers.Digits(date.Year));
+        return MaterialLocale.Text("scheduler.longDate", weekday, day, month, year);
+    }
 
     /// <summary>A date label for a day cell, as a screen reader reads it.</summary>
-    public static string DayLabel(DateTime date) =>
-        date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+    public static string DayLabel(DateTime date)
+    {
+        var day = MaterialLocale.Digits(Numbers.Digits(date.Day));
+        var month = MaterialLocale.Text("calendar.month." + Numbers.Digits(date.Month));
+        var year = MaterialLocale.Digits(Numbers.Digits(date.Year));
+        return MaterialLocale.Text("datePicker.dayLabel", day, month, year);
+    }
+
+    private static int WeekdayNumber(DateTime date) => ((int)date.DayOfWeek + 6) % 7 + 1;
 
     /// <summary>Reads the text of a date input, or null when it is not a day.</summary>
     public static DateTime? ParseDate(string? text)
@@ -102,10 +114,16 @@ public static class SchedulerFormat
     /// <summary>The message of the first broken editor field, or null when the event is ready to save.</summary>
     public static string? Check(string? title, DateTime? date, TimeSpan? start, TimeSpan? end)
     {
-        if (string.IsNullOrWhiteSpace(title)) return "Add a title.";
-        if (date is null) return "Choose a valid date.";
-        if (start is null || end is null) return "Choose a valid start and end time.";
-        if (end.Value <= start.Value) return "The end time must be after the start time.";
+        var key = CheckKey(title, date, start, end);
+        return key is null ? null : MaterialLocale.Text(key);
+    }
+
+    internal static string? CheckKey(string? title, DateTime? date, TimeSpan? start, TimeSpan? end)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return "scheduler.errorTitle";
+        if (date is null) return "scheduler.errorDate";
+        if (start is null || end is null) return "scheduler.errorTime";
+        if (end.Value <= start.Value) return "scheduler.errorEndAfterStart";
         return null;
     }
 

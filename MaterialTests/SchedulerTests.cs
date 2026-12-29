@@ -6,6 +6,7 @@ using Xunit;
 
 namespace MaterialTests;
 
+[Collection("session")]
 public class SchedulerFormatTests
 {
     [Fact]
@@ -77,6 +78,7 @@ public class SchedulerFormatTests
     }
 }
 
+[Collection("session")]
 public class CalendarSchedulerTests
 {
     private static FakeElement Element(DomNode node) => (FakeElement)node.Handle;

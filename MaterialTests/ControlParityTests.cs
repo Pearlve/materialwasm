@@ -9,6 +9,7 @@ namespace MaterialTests;
 /// reads the markup the control builds, because that markup is what the
 /// stylesheet of the two paths covers.
 /// </summary>
+[Collection("session")]
 public sealed class ControlParityTests
 {
     private static FakeElement Element(DomNode node) => (FakeElement)node.Handle;

@@ -6,6 +6,8 @@ namespace MaterialWasm;
 /// <summary>A Material 3 button with an optional leading icon.</summary>
 public sealed class Button
 {
+    private readonly DomNode _label;
+
     public DomNode Root { get; }
 
     public Button(string label, ButtonVariant variant = ButtonVariant.Filled, Action? onClick = null, string? icon = null)
@@ -14,9 +16,13 @@ public sealed class Button
         ControlSizeCss.ApplyDefault(Root);
         Root.SetAttr("type", "button");
         if (icon is not null) Root.Add(Icons.Create(icon, "md-icon md-button__icon"));
-        Root.Add(Dom.Span("md-button__label", label));
+        _label = Dom.Span("md-button__label", label);
+        Root.Add(_label);
         if (onClick is not null) Root.On("click", onClick);
     }
+
+    /// <summary>Changes the text of the button, as a language change does.</summary>
+    internal void SetLabel(string label) => _label.SetText(label);
 
     public Button OnClick(Action handler)
     {

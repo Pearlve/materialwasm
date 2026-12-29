@@ -3,6 +3,7 @@ using MaterialWasm;
 
 namespace MaterialTests;
 
+[Collection("session")]
 public sealed class ThemeTests
 {
     public ThemeTests()

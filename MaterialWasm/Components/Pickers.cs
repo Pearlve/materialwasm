@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace MaterialWasm;
 
@@ -9,17 +8,14 @@ public sealed class DatePicker
 {
     private const int CellCount = 42;
 
-    private static readonly string[] Weekdays = { "M", "T", "W", "T", "F", "S", "S" };
-
-    private static readonly string[] MonthNames =
-    {
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
-    };
-
+    private readonly DomNode _headerLabel;
     private readonly DomNode _title;
     private readonly DomNode _value;
     private readonly DomNode _grid;
+    private readonly DomNode[] _weekdays = new DomNode[7];
+    private readonly IconButton _previous;
+    private readonly IconButton _next;
+    private readonly Button _today;
     private DomNode? _support;
     private readonly DomNode[] _cells = new DomNode[CellCount];
     private readonly int[] _cellDay = new int[CellCount];
@@ -39,12 +35,13 @@ public sealed class DatePicker
 
         Root = Dom.Div("md-datepicker");
         ControlSizeCss.ApplyDefault(Root);
-        Root.SetAttr("role", "group").Aria("label", "Date picker");
+        Root.SetAttr("role", "group");
 
         // The Material 3 docked picker opens with the day in a headline, so the
         // chosen date is the first thing the control shows.
         var header = Dom.Div("md-datepicker__header");
-        header.Add(Dom.Span("md-datepicker__label", "Select date"));
+        _headerLabel = Dom.Span("md-datepicker__label");
+        header.Add(_headerLabel);
         _value = Dom.Span("md-datepicker__value");
         _value.Aria("live", "polite");
         header.Add(_value);
@@ -57,15 +54,20 @@ public sealed class DatePicker
         head.Add(_title);
 
         var nav = Dom.Div("md-datepicker__nav");
-        var previous = new IconButton("chevron_right", "Previous month", () => Shift(-1)).Small();
-        previous.Root.Class("md-datepicker__nav--previous");
-        nav.Add(previous.Root);
-        nav.Add(new IconButton("chevron_right", "Next month", () => Shift(1)).Small().Root);
+        _previous = new IconButton("chevron_right", "Previous month", () => Shift(-1)).Small();
+        _previous.Root.Class("md-datepicker__nav--previous");
+        nav.Add(_previous.Root);
+        _next = new IconButton("chevron_right", "Next month", () => Shift(1)).Small();
+        nav.Add(_next.Root);
         head.Add(nav);
         Root.Add(head);
 
         var week = Dom.Div("md-datepicker__week");
-        foreach (var day in Weekdays) week.Add(Dom.Span("md-datepicker__weekday", day));
+        for (var i = 0; i < 7; i++)
+        {
+            _weekdays[i] = Dom.Span("md-datepicker__weekday");
+            week.Add(_weekdays[i]);
+        }
         Root.Add(week);
 
         _grid = Dom.Div("md-datepicker__grid");
@@ -82,10 +84,12 @@ public sealed class DatePicker
         }
 
         var foot = Dom.Div("md-datepicker__foot");
-        foot.Add(new Button("Today", ButtonVariant.Text, () => Pick(DateTime.Today)).Root);
+        _today = new Button("Today", ButtonVariant.Text, () => Pick(DateTime.Today));
+        foot.Add(_today.Root);
         Root.Add(foot);
 
-        Render();
+        Root.Keep(MaterialLocale.Listen(ApplyLocale));
+        ApplyLocale();
     }
 
     /// <summary>Runs when a day is picked, for a binding or a model.</summary>
@@ -151,10 +155,26 @@ public sealed class DatePicker
         foreach (var handler in _changed.ToArray()) handler(date.Date);
     }
 
+    /// <summary>Writes the built-in text of the picker in the locale in use, then the calendar.</summary>
+    private void ApplyLocale()
+    {
+        Root.Aria("label", MaterialLocale.Text("datePicker.aria"));
+        _headerLabel.SetText(MaterialLocale.Text("datePicker.select"));
+        _previous.SetLabel(MaterialLocale.Text("datePicker.previousMonth"));
+        _next.SetLabel(MaterialLocale.Text("datePicker.nextMonth"));
+        _today.SetLabel(MaterialLocale.Text("datePicker.today"));
+        for (var i = 0; i < 7; i++)
+        {
+            _weekdays[i].SetText(MaterialLocale.Text("calendar.weekday." + Numbers.Digits(i + 1)));
+        }
+        Render();
+    }
+
     private void Render()
     {
-        _title.SetText(MonthNames[_month.Month - 1] + " " + Numbers.Digits(_month.Year));
-        _value.SetText(_selected is null ? "No date selected" : _selected.Value.ToString("ddd, MMM d", CultureInfo.InvariantCulture));
+        var year = MaterialLocale.Digits(Numbers.Digits(_month.Year));
+        _title.SetText(MaterialLocale.Text("calendar.monthTitle", MonthName(_month.Month), year));
+        _value.SetText(_selected is null ? MaterialLocale.Text("datePicker.empty") : SelectedText(_selected.Value));
 
         var offset = CalendarMath.MondayOffset(_month);
         var days = DateTime.DaysInMonth(_month.Year, _month.Month);
@@ -167,7 +187,7 @@ public sealed class DatePicker
             _cellDay[i] = valid ? day : 0;
 
             var cell = _cells[i];
-            cell.SetText(valid ? Numbers.Digits(day) : string.Empty);
+            cell.SetText(valid ? MaterialLocale.Digits(Numbers.Digits(day)) : string.Empty);
             cell.SetDisabled(!valid);
             cell.ToggleClass("md-datepicker__day--empty", !valid);
 
@@ -177,9 +197,30 @@ public sealed class DatePicker
             var picked = _selected is not null && date == _selected.Value;
             cell.ToggleClass("md-datepicker__day--today", date == today);
             cell.ToggleClass("md-datepicker__day--selected", picked);
-            cell.Aria("label", date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture));
+            cell.Aria("label", DayLabel(date));
             cell.Aria("pressed", picked ? "true" : "false");
         }
+    }
+
+    private static string MonthName(int month) =>
+        MaterialLocale.Text("calendar.month." + Numbers.Digits(month));
+
+    private static int WeekdayNumber(DateTime date) => ((int)date.DayOfWeek + 6) % 7 + 1;
+
+    private static string SelectedText(DateTime date)
+    {
+        var weekday = MaterialLocale.Text("calendar.weekdayShort." + Numbers.Digits(WeekdayNumber(date)));
+        var month = MaterialLocale.Text("calendar.monthShort." + Numbers.Digits(date.Month));
+        var day = MaterialLocale.Digits(Numbers.Digits(date.Day));
+        return MaterialLocale.Text("datePicker.dateFormat", weekday, month, day);
+    }
+
+    private static string DayLabel(DateTime date)
+    {
+        var day = MaterialLocale.Digits(Numbers.Digits(date.Day));
+        var month = MonthName(date.Month);
+        var year = MaterialLocale.Digits(Numbers.Digits(date.Year));
+        return MaterialLocale.Text("datePicker.dayLabel", day, month, year);
     }
 }
 
@@ -213,21 +254,21 @@ public sealed class TimePicker
 
         Root = Dom.Div("md-clock");
         ControlSizeCss.ApplyDefault(Root);
-        Root.SetAttr("role", "group").Aria("label", "Time picker");
+        Root.SetAttr("role", "group");
 
         var head = Dom.Div("md-clock__head");
         var value = Dom.Div("md-clock__value");
         _hourLabel = Dom.Create("button", "md-clock__part");
-        _hourLabel.SetAttr("type", "button").Aria("label", "Set the hour");
+        _hourLabel.SetAttr("type", "button");
         _minuteLabel = Dom.Create("button", "md-clock__part");
-        _minuteLabel.SetAttr("type", "button").Aria("label", "Set the minute");
+        _minuteLabel.SetAttr("type", "button");
         value.Add(_hourLabel);
         value.Add(Dom.Span("md-clock__colon", ":"));
         value.Add(_minuteLabel);
 
         var period = Dom.Div("md-clock__period");
-        _am = Dom.Create("button", "md-clock__period-button", "AM");
-        _pm = Dom.Create("button", "md-clock__period-button", "PM");
+        _am = Dom.Create("button", "md-clock__period-button");
+        _pm = Dom.Create("button", "md-clock__period-button");
         foreach (var button in new[] { _am, _pm })
         {
             button.SetAttr("type", "button");
@@ -276,6 +317,25 @@ public sealed class TimePicker
         _hand = Dom.Div("md-clock__hand");
         face.Add(_hand);
         Root.Add(face);
+
+        Root.Keep(MaterialLocale.Listen(ApplyLocale));
+        ApplyLocale();
+    }
+
+    /// <summary>Writes the built-in text of the clock in the locale in use.</summary>
+    private void ApplyLocale()
+    {
+        Root.Aria("label", MaterialLocale.Text("timePicker.aria"));
+        _hourLabel.Aria("label", MaterialLocale.Text("timePicker.setHour"));
+        _minuteLabel.Aria("label", MaterialLocale.Text("timePicker.setMinute"));
+        _am.SetText(MaterialLocale.Text("timePicker.am"));
+        _pm.SetText(MaterialLocale.Text("timePicker.pm"));
+
+        for (var i = 0; i < 12; i++)
+        {
+            _hourButtons[i].SetText(MaterialLocale.Digits(i == 0 ? "12" : Numbers.Digits(i)));
+            _minuteButtons[i].SetText(Two(i * 5));
+        }
 
         Update();
     }
@@ -360,7 +420,7 @@ public sealed class TimePicker
 
     /// <summary>An hour or a minute as two digits, as the clock reads it.</summary>
     private static string Two(int value) =>
-        value < 10 ? "0" + Numbers.Digits(value) : Numbers.Digits(value);
+        MaterialLocale.Digits(value < 10 ? "0" + Numbers.Digits(value) : Numbers.Digits(value));
 }
 
 /// <summary>
@@ -376,7 +436,11 @@ public sealed class DateRangePicker
     private readonly DomNode _toField;
     private readonly DomNode _from;
     private readonly DomNode _to;
+    private readonly DomNode _fromLabelNode;
+    private readonly DomNode _toLabelNode;
     private readonly DomNode _support;
+    private readonly string? _customFrom;
+    private readonly string? _customTo;
     private readonly List<Action<Range>> _changed = new();
 
     private DateTime? _fromDate;
@@ -405,14 +469,19 @@ public sealed class DateRangePicker
     {
         if (onChange is not null) _changed.Add(onChange);
 
+        _customFrom = fromLabel == "From" ? null : fromLabel;
+        _customTo = toLabel == "To" ? null : toLabel;
+        var from = _customFrom ?? MaterialLocale.Text("dateRange.from");
+        var to = _customTo ?? MaterialLocale.Text("dateRange.to");
+
         Root = Dom.Div("md-range");
         ControlSizeCss.ApplyDefault(Root);
-        Root.SetAttr("role", "group").Aria("label", fromLabel + " to " + toLabel);
+        Root.SetAttr("role", "group");
 
-        _fromField = Field(fromLabel, out _from);
+        _fromField = Field(from, out _from, out _fromLabelNode);
         Root.Add(_fromField);
         Root.Add(Dom.Span("md-range__dash", "\u2013"));
-        _toField = Field(toLabel, out _to);
+        _toField = Field(to, out _to, out _toLabelNode);
         Root.Add(_toField);
 
         // The support line takes the whole row when it shows, so it waits hidden.
@@ -423,7 +492,21 @@ public sealed class DateRangePicker
         _from.OnValue("change", text => Picked(true, text));
         _to.OnValue("change", text => Picked(false, text));
 
+        ApplyLocaleLabels();
+        Root.Keep(MaterialLocale.Listen(ApplyLocaleLabels));
         Apply();
+    }
+
+    /// <summary>Writes the built-in labels of the range in the locale in use.</summary>
+    private void ApplyLocaleLabels()
+    {
+        var from = _customFrom ?? MaterialLocale.Text("dateRange.from");
+        var to = _customTo ?? MaterialLocale.Text("dateRange.to");
+        Root.Aria("label", MaterialLocale.Text("dateRange.aria", from, to));
+        _from.Aria("label", from);
+        _to.Aria("label", to);
+        _fromLabelNode.SetText(from);
+        _toLabelNode.SetText(to);
     }
 
     /// <summary>Sets the first date of the span.</summary>
@@ -533,7 +616,7 @@ public sealed class DateRangePicker
     private bool Holds => _fromDate is not null && _toDate is not null && _toDate.Value >= _fromDate.Value;
 
     /// <summary>One date field: a label with the browser's date input inside.</summary>
-    private static DomNode Field(string label, out DomNode input)
+    private static DomNode Field(string label, out DomNode input, out DomNode labelNode)
     {
         var wrap = Dom.Create("label", FieldCss);
         var body = Dom.Div("md-field__body");
@@ -542,8 +625,9 @@ public sealed class DateRangePicker
         input.SetAttr("type", "date");
         input.Aria("label", label);
 
+        labelNode = Dom.Span("md-field__label", label);
         body.Add(input);
-        body.Add(Dom.Span("md-field__label", label));
+        body.Add(labelNode);
         wrap.Add(body);
         return wrap;
     }

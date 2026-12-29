@@ -10,14 +10,6 @@ namespace MaterialWasm;
 /// </summary>
 public sealed class CalendarScheduler
 {
-    private static readonly string[] MonthNames =
-    {
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
-    };
-
-    private static readonly string[] Weekdays = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
-
     private const int CellCount = 42;
 
     private readonly List<ScheduleEvent> _events = new();
@@ -26,6 +18,11 @@ public sealed class CalendarScheduler
     private readonly DomNode[] _cellEvents = new DomNode[CellCount];
     private readonly List<DomNode>[] _cellEventNodes = new List<DomNode>[CellCount];
     private readonly DomNode _title;
+    private readonly DomNode _previous;
+    private readonly DomNode _next;
+    private readonly Button _today;
+    private readonly Button _newEvent;
+    private readonly DomNode[] _weekdays = new DomNode[7];
     private readonly DomNode _grid;
     private readonly DomNode _body;
     private int _nextId;
@@ -33,6 +30,17 @@ public sealed class CalendarScheduler
     private DomNode _panel = null!;
     private DomNode? _dialog;
     private DomNode? _dialogError;
+    private DomNode? _dialogHeading;
+    private DomNode? _dialogTitleLabel;
+    private DomNode? _dialogDateLabel;
+    private DomNode? _dialogStartLabel;
+    private DomNode? _dialogEndLabel;
+    private DomNode? _dialogDetailsLabel;
+    private DomNode? _dialogTitleInput;
+    private DomNode? _dialogDetailsInput;
+    private Button? _dialogDelete;
+    private Button? _dialogCancel;
+    private Button? _dialogSave;
     private Subscription? _dialogBackdrop;
     private readonly List<DomNode> _dialogButtons = new();
 
@@ -43,7 +51,7 @@ public sealed class CalendarScheduler
     private string _editStart = string.Empty;
     private string _editEnd = string.Empty;
     private string _editDetails = string.Empty;
-    private string? _error;
+    private string? _errorKey;
 
     private Action<ScheduleEvent>? _onAdd;
     private Action<ScheduleEvent>? _onEdit;
@@ -74,21 +82,29 @@ public sealed class CalendarScheduler
 
         var head = Dom.Div("md-scheduler__head");
         var heading = Dom.Div("md-scheduler__heading");
-        heading.Add(ArrowButton("Previous month", "\u2039", -1, "md-scheduler__nav--previous"));
+        _previous = ArrowButton("Previous month", "\u2039", -1, "md-scheduler__nav--previous");
+        heading.Add(_previous);
         _title = Dom.Span("md-scheduler__title");
         heading.Add(_title);
-        heading.Add(ArrowButton("Next month", "\u203A", 1, string.Empty));
+        _next = ArrowButton("Next month", "\u203A", 1, string.Empty);
+        heading.Add(_next);
 
         var actions = Dom.Div("md-scheduler__actions");
-        actions.Add(new Button("Today", ButtonVariant.Outlined, GoToday).Root);
-        actions.Add(new Button("New event", ButtonVariant.Filled, BeginNew).Root);
+        _today = new Button(MaterialLocale.Text("datePicker.today"), ButtonVariant.Outlined, GoToday);
+        actions.Add(_today.Root);
+        _newEvent = new Button(MaterialLocale.Text("scheduler.newEvent"), ButtonVariant.Filled, BeginNew);
+        actions.Add(_newEvent.Root);
         head.Add(heading, actions);
         Root.Add(head);
 
         _body = Dom.Div("md-scheduler__body");
         var monthPane = Dom.Div("md-scheduler__month");
         var week = Dom.Div("md-scheduler__week");
-        foreach (var name in Weekdays) week.Add(Dom.Span("md-scheduler__weekday", name));
+        for (var i = 0; i < 7; i++)
+        {
+            _weekdays[i] = Dom.Span("md-scheduler__weekday");
+            week.Add(_weekdays[i]);
+        }
         monthPane.Add(week);
 
         _grid = Dom.Div("md-scheduler__grid");
@@ -116,6 +132,8 @@ public sealed class CalendarScheduler
         _body.Add(monthPane);
         Root.Add(_body);
 
+        ApplyLocaleLabels();
+        Root.Keep(MaterialLocale.Listen(ApplyLocale));
         Rebuild();
     }
 
@@ -248,6 +266,54 @@ public sealed class CalendarScheduler
         return button;
     }
 
+    /// <summary>Writes the month controls in the locale in use.</summary>
+    private void ApplyLocaleLabels()
+    {
+        SetLabel(_previous, MaterialLocale.Text("datePicker.previousMonth"));
+        SetLabel(_next, MaterialLocale.Text("datePicker.nextMonth"));
+        _today.SetLabel(MaterialLocale.Text("datePicker.today"));
+        _newEvent.SetLabel(MaterialLocale.Text("scheduler.newEvent"));
+        for (var i = 0; i < 7; i++)
+        {
+            _weekdays[i].SetText(MaterialLocale.Text("calendar.weekdayShort." + Numbers.Digits(i + 1)));
+        }
+        ApplyLocaleToDialog();
+    }
+
+    private string EditorTitleKey => _editing ? "scheduler.editEvent" : "scheduler.newEvent";
+
+    /// <summary>Writes the open editor dialog in the locale in use.</summary>
+    private void ApplyLocaleToDialog()
+    {
+        if (_dialog is null) return;
+
+        var title = MaterialLocale.Text(EditorTitleKey);
+        _dialog.SetAttr("aria-label", title);
+        _dialogHeading?.SetText(title);
+        _dialogTitleLabel?.SetText(MaterialLocale.Text("scheduler.title"));
+        _dialogDateLabel?.SetText(MaterialLocale.Text("scheduler.date"));
+        _dialogStartLabel?.SetText(MaterialLocale.Text("scheduler.startTime"));
+        _dialogEndLabel?.SetText(MaterialLocale.Text("scheduler.endTime"));
+        _dialogDetailsLabel?.SetText(MaterialLocale.Text("scheduler.details"));
+        _dialogTitleInput?.SetAttr("placeholder", MaterialLocale.Text("scheduler.eventTitle"));
+        _dialogDetailsInput?.SetAttr("placeholder", MaterialLocale.Text("scheduler.notes"));
+        _dialogDelete?.SetLabel(MaterialLocale.Text("scheduler.delete"));
+        _dialogCancel?.SetLabel(MaterialLocale.Text("scheduler.cancel"));
+        _dialogSave?.SetLabel(MaterialLocale.Text(_editing ? "scheduler.save" : "scheduler.addEvent"));
+        if (_errorKey is not null && _dialogError is not null)
+            _dialogError.SetText(MaterialLocale.Text(_errorKey));
+    }
+
+    /// <summary>Draws the month and panel again after the locale changes.</summary>
+    private void ApplyLocale()
+    {
+        ApplyLocaleLabels();
+        Rebuild();
+    }
+
+    private static void SetLabel(DomNode button, string label) =>
+        button.SetAttr("aria-label", label).SetAttr("title", label);
+
     private void Move(int months)
     {
         ShowMonth(Month.AddMonths(months), true);
@@ -322,7 +388,9 @@ public sealed class CalendarScheduler
 
     private void BuildMonth()
     {
-        _title.SetText(MonthNames[Month.Month - 1] + " " + Numbers.Digits(Month.Year));
+        _title.SetText(MaterialLocale.Text("calendar.monthTitle",
+            MaterialLocale.Text("calendar.month." + Numbers.Digits(Month.Month)),
+            MaterialLocale.Digits(Numbers.Digits(Month.Year))));
         var today = DateTime.Today;
         var visible = VisibleCells();
 
@@ -352,7 +420,7 @@ public sealed class CalendarScheduler
             cell.RemoveClass("md-scheduler__cell--blank");
             cell.ToggleClass("md-scheduler__cell--selected", value == SelectedDate);
             day.SetDisabled(false);
-            day.SetText(Numbers.Digits(value.Day));
+            day.SetText(MaterialLocale.Digits(Numbers.Digits(value.Day)));
             day.SetAttr("aria-label", SchedulerFormat.DayLabel(value));
             if (value == today.Date) day.SetAttr("aria-current", "date");
             else day.RemoveAttr("aria-current");
@@ -405,7 +473,7 @@ public sealed class CalendarScheduler
         var dayEvents = EventsOn(SelectedDate);
         if (dayEvents.Count == 0)
         {
-            agenda.Add(Dom.Paragraph("md-scheduler__agenda-empty", "No events on this day."));
+            agenda.Add(Dom.Paragraph("md-scheduler__agenda-empty", MaterialLocale.Text("scheduler.noEvents")));
         }
         else
         {
@@ -433,22 +501,30 @@ public sealed class CalendarScheduler
     {
         CloseDialog();
 
-        var label = _editing ? "Edit event" : "New event";
+        var label = MaterialLocale.Text(EditorTitleKey);
         var dialog = Dom.Create("dialog", "md-dialog");
         dialog.Class("md-scheduler__dialog");
         dialog.Aria("label", label);
 
         var content = Dom.Div("md-dialog__content");
-        content.Add(Dom.Create("h2", "md-dialog__title", label));
+        _dialogHeading = Dom.Create("h2", "md-dialog__title", label);
+        content.Add(_dialogHeading);
 
         var body = Dom.Div("md-dialog__body");
         var fields = Dom.Div("md-scheduler__fields");
-        var titleInput = AddField(fields, "Title", Input("text", _editTitle, "Event title"));
+        var titleInput = Input("text", _editTitle, MaterialLocale.Text("scheduler.eventTitle"));
         titleInput.SetAttr("autofocus", "autofocus");
-        var dateInput = AddField(fields, "Date", Input("date", _editDate, null));
-        var startInput = AddField(fields, "Start time", Input("time", _editStart, null));
-        var endInput = AddField(fields, "End time", Input("time", _editEnd, null));
-        var detailsInput = AddField(fields, "Details", DetailsInput(_editDetails));
+        _dialogTitleInput = titleInput;
+        _dialogTitleLabel = AddField(fields, MaterialLocale.Text("scheduler.title"), titleInput);
+        var dateInput = Input("date", _editDate, null);
+        _dialogDateLabel = AddField(fields, MaterialLocale.Text("scheduler.date"), dateInput);
+        var startInput = Input("time", _editStart, null);
+        _dialogStartLabel = AddField(fields, MaterialLocale.Text("scheduler.startTime"), startInput);
+        var endInput = Input("time", _editEnd, null);
+        _dialogEndLabel = AddField(fields, MaterialLocale.Text("scheduler.endTime"), endInput);
+        var detailsInput = DetailsInput(_editDetails);
+        _dialogDetailsInput = detailsInput;
+        _dialogDetailsLabel = AddField(fields, MaterialLocale.Text("scheduler.details"), detailsInput);
         body.Add(fields);
 
         _dialogError = Dom.Create("p", "md-scheduler__error");
@@ -459,16 +535,20 @@ public sealed class CalendarScheduler
         dialog.Add(content);
 
         var actions = Dom.Div("md-dialog__actions");
+        _dialogDelete = null;
         if (_editing)
         {
-            var delete = new Button("Delete", ButtonVariant.Outlined, DeleteEdit);
+            var delete = new Button(MaterialLocale.Text("scheduler.delete"), ButtonVariant.Outlined, DeleteEdit);
             delete.Root.Class("md-scheduler__delete");
             actions.Add(delete.Root);
             _dialogButtons.Add(delete.Root);
+            _dialogDelete = delete;
         }
-        var cancel = new Button("Cancel", ButtonVariant.Text, CancelEdit);
-        var save = new Button(_editing ? "Save" : "Add event", ButtonVariant.Filled,
+        var cancel = new Button(MaterialLocale.Text("scheduler.cancel"), ButtonVariant.Text, CancelEdit);
+        var save = new Button(MaterialLocale.Text(_editing ? "scheduler.save" : "scheduler.addEvent"), ButtonVariant.Filled,
             () => SaveEdit(titleInput, dateInput, startInput, endInput, detailsInput));
+        _dialogCancel = cancel;
+        _dialogSave = save;
         actions.Add(cancel.Root, save.Root);
         _dialogButtons.Add(cancel.Root);
         _dialogButtons.Add(save.Root);
@@ -500,6 +580,17 @@ public sealed class CalendarScheduler
         foreach (var button in _dialogButtons) button.Dispose();
         _dialogButtons.Clear();
         _dialogError = null;
+        _dialogHeading = null;
+        _dialogTitleLabel = null;
+        _dialogDateLabel = null;
+        _dialogStartLabel = null;
+        _dialogEndLabel = null;
+        _dialogDetailsLabel = null;
+        _dialogTitleInput = null;
+        _dialogDetailsInput = null;
+        _dialogDelete = null;
+        _dialogCancel = null;
+        _dialogSave = null;
 
         dialog.Remove();
     }
@@ -523,7 +614,7 @@ public sealed class CalendarScheduler
     {
         var input = Dom.Create("textarea", "md-scheduler__input");
         input.SetAttr("rows", "3");
-        input.SetAttr("placeholder", "Notes");
+        input.SetAttr("placeholder", MaterialLocale.Text("scheduler.notes"));
         input.Value = value;
         return input;
     }
@@ -531,10 +622,11 @@ public sealed class CalendarScheduler
     private static DomNode AddField(DomNode fields, string label, DomNode input)
     {
         var field = Dom.Create("label", "md-scheduler__field");
-        field.Add(Dom.Span("md-scheduler__label", label));
+        var text = Dom.Span("md-scheduler__label", label);
+        field.Add(text);
         field.Add(input);
         fields.Add(field);
-        return input;
+        return text;
     }
 
     private void BeginNew()
@@ -546,7 +638,7 @@ public sealed class CalendarScheduler
         _editStart = "09:00";
         _editEnd = "10:00";
         _editDetails = string.Empty;
-        _error = null;
+        _errorKey = null;
         OpenEditor();
     }
 
@@ -559,7 +651,7 @@ public sealed class CalendarScheduler
         _editStart = SchedulerFormat.Time(item.Start);
         _editEnd = SchedulerFormat.Time(item.End);
         _editDetails = item.Details ?? string.Empty;
-        _error = null;
+        _errorKey = null;
         SelectedDate = item.Date.Date;
         Month = new DateTime(SelectedDate.Year, SelectedDate.Month, 1);
         Rebuild();
@@ -576,7 +668,7 @@ public sealed class CalendarScheduler
     {
         _editing = false;
         _editId = 0;
-        _error = null;
+        _errorKey = null;
     }
 
     private void SaveEdit(DomNode titleInput, DomNode dateInput, DomNode startInput, DomNode endInput, DomNode detailsInput)
@@ -591,14 +683,14 @@ public sealed class CalendarScheduler
         var date = SchedulerFormat.ParseDate(_editDate);
         var start = SchedulerFormat.ParseTime(_editStart);
         var end = SchedulerFormat.ParseTime(_editEnd);
-        var error = SchedulerFormat.Check(title, date, start, end);
+        var errorKey = SchedulerFormat.CheckKey(title, date, start, end);
 
-        if (error is not null)
+        if (errorKey is not null)
         {
-            _error = error;
+            _errorKey = errorKey;
             if (_dialogError is not null)
             {
-                _dialogError.SetText(error);
+                _dialogError.SetText(MaterialLocale.Text(errorKey));
                 _dialogError.RemoveAttr("hidden");
             }
             return;

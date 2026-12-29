@@ -10,10 +10,15 @@ namespace MaterialWasm;
 /// The page has no SVG element of its own, so the picture is one block of SVG
 /// text that this control writes and the page reads as markup. The view box is
 /// 100 by 100 and the picture fills its box, so one height fits any width.
+/// A chart can hold one set of values or several named series. Each point, bar
+/// and slice has a focusable target that shows a value tip on hover or focus.
 /// </summary>
 public sealed class Chart
 {
     private readonly List<double> _values = new();
+    private readonly List<ChartSeries> _series = new();
+    private readonly List<DomNode> _overlay = new();
+    private DomNode? _tip;
     private DomNode? _label;
     private string _name = string.Empty;
     private readonly DomNode _plot;
@@ -30,8 +35,21 @@ public sealed class Chart
     /// <summary>The box of the picture itself.</summary>
     public DomNode Plot => _plot;
 
-    /// <summary>The number of values the chart holds.</summary>
-    public int Count => _values.Count;
+    /// <summary>The number of values the chart holds, over all series.</summary>
+    public int Count
+    {
+        get
+        {
+            if (_series.Count == 0) return _values.Count;
+
+            var count = 0;
+            foreach (var series in _series) count += series.Values.Count;
+            return count;
+        }
+    }
+
+    /// <summary>The named series, in drawing order.</summary>
+    public IReadOnlyList<ChartSeries> Series => _series;
 
     public Chart(params double[] values)
     {
@@ -84,6 +102,76 @@ public sealed class Chart
         for (var i = 0; i < next.Count; i++)
         {
             if (next[i] != _values[i]) return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Adds a named series at the right end. When a chart has at least one named
+    /// series, it draws those series in place of the unnamed values. A donut
+    /// draws the first series.
+    /// </summary>
+    public Chart AddSeries(string name, params double[] values)
+    {
+        _series.Add(new ChartSeries(name ?? string.Empty, values));
+        Draw();
+        UpdateAriaLabel();
+        return this;
+    }
+
+    /// <summary>Adds a named series with its own colour at the right end.</summary>
+    public Chart AddSeries(ChartSeries series)
+    {
+        if (series is null) return this;
+
+        _series.Add(series);
+        Draw();
+        UpdateAriaLabel();
+        return this;
+    }
+
+    /// <summary>
+    /// Replaces the named series, and draws the picture again. Null or an empty
+    /// list returns the chart to the unnamed values.
+    /// </summary>
+    public Chart SetSeries(IEnumerable<ChartSeries> series)
+    {
+        var next = new List<ChartSeries>();
+        if (series is not null)
+        {
+            foreach (var item in series)
+            {
+                if (item is not null) next.Add(item);
+            }
+        }
+
+        if (SameSeries(next)) return this;
+
+        _series.Clear();
+        foreach (var item in next) _series.Add(item);
+        Draw();
+        UpdateAriaLabel();
+        return this;
+    }
+
+    /// <summary>True when the series hold the same names, colours and numbers.</summary>
+    private bool SameSeries(List<ChartSeries> next)
+    {
+        if (next.Count != _series.Count) return false;
+
+        for (var s = 0; s < next.Count; s++)
+        {
+            var a = next[s];
+            var b = _series[s];
+            if (!string.Equals(a.Name, b.Name, StringComparison.Ordinal)) return false;
+            if (!string.Equals(a.Color, b.Color, StringComparison.Ordinal)) return false;
+            if (a.Values.Count != b.Values.Count) return false;
+
+            for (var i = 0; i < a.Values.Count; i++)
+            {
+                if (a.Values[i] != b.Values[i]) return false;
+            }
         }
 
         return true;
@@ -274,42 +362,74 @@ public sealed class Chart
     {
         var name = _name.Length > 0 ? _name : "Chart";
         var values = ValuesText();
-        _plot.Aria("label", values.Length == 0 ? name : name + ". Values: " + values);
+        _plot.Aria("label", values.Length == 0 ? name : name + ". " + values);
     }
 
     /// <summary>The numbers as compact text, for the accessible name.</summary>
     private string ValuesText()
     {
-        if (_values.Count == 0) return string.Empty;
+        var list = DrawnSeries();
+        var total = 0;
+        foreach (var series in list) total += series.Values.Count;
+        if (total == 0) return string.Empty;
 
         var text = new StringBuilder();
-        for (var i = 0; i < _values.Count; i++)
+        for (var s = 0; s < list.Count; s++)
         {
-            if (i > 0) text.Append(", ");
-            text.Append(Clean(_values[i]).ToString("0.#", CultureInfo.InvariantCulture));
+            if (s > 0) text.Append("; ");
+
+            var series = list[s];
+            text.Append(series.Name.Length > 0 ? series.Name : "Values");
+            text.Append(": ");
+
+            for (var i = 0; i < series.Values.Count; i++)
+            {
+                if (i > 0) text.Append(", ");
+                text.Append(ValueText(series.Values[i]));
+            }
         }
+
         return text.ToString();
+    }
+
+    /// <summary>The series the chart draws now: the named series, or the unnamed values.</summary>
+    private List<ChartSeries> DrawnSeries()
+    {
+        var list = new List<ChartSeries>();
+        if (_series.Count > 0)
+        {
+            foreach (var series in _series) list.Add(series);
+        }
+        else
+        {
+            list.Add(new ChartSeries(string.Empty, _values));
+        }
+
+        return list;
     }
 
     /// <summary>Writes the picture from the numbers, the variant and the colour.</summary>
     private void Draw()
     {
         _plot.Style("height", Numbers.Digits(_height) + "px");
+        ClearOverlay();
 
-        var count = _values.Count;
+        var list = DrawnSeries();
+        var named = _series.Count > 0;
+        var hits = new List<ChartHit>();
+        var text = new StringBuilder();
+
+        if (_variant == ChartVariant.Donut)
+        {
+            DrawDonut(text, list[0], named, SeriesColor(list[0], list.Count), hits);
+            _plot.SetHtml(text.ToString());
+            DrawOverlay(hits);
+            return;
+        }
+
         var bars = _variant == ChartVariant.Bar;
         var area = _variant == ChartVariant.Area;
         var scatter = _variant == ChartVariant.Scatter;
-        var donut = _variant == ChartVariant.Donut;
-        var color = _color;
-
-        var text = new StringBuilder();
-        if (donut)
-        {
-            DrawDonut(text, color);
-            _plot.SetHtml(text.ToString());
-            return;
-        }
 
         text.Append("<svg class=\"md-chart__svg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" focusable=\"false\">");
 
@@ -324,12 +444,17 @@ public sealed class Chart
         // is from nothing, as a chart of a count does.
         var low = 0d;
         var high = 0d;
+        var maxCount = 0;
 
-        for (var i = 0; i < count; i++)
+        foreach (var series in list)
         {
-            var value = Clean(_values[i]);
-            if (value < low) low = value;
-            if (value > high) high = value;
+            if (series.Values.Count > maxCount) maxCount = series.Values.Count;
+            for (var i = 0; i < series.Values.Count; i++)
+            {
+                var value = Clean(series.Values[i]);
+                if (value < low) low = value;
+                if (value > high) high = value;
+            }
         }
 
         if (high == low) high = low + 1;
@@ -344,114 +469,216 @@ public sealed class Chart
         text.Append(Num(zero));
         text.Append("\" />");
 
-        if (count > 0)
+        if (maxCount > 0)
         {
-            var stroke = color.Length > 0 ? " style=\"stroke:" + color + "\"" : string.Empty;
-            var fill = color.Length > 0 ? " style=\"fill:" + color + "\"" : string.Empty;
-
             if (bars)
             {
-                var band = 100d / count;
-                var width = band * 0.6;
-                var inset = band * 0.2;
-
-                for (var i = 0; i < count; i++)
+                if (list.Count == 1)
                 {
-                    var top = Top(Clean(_values[i]), low, high);
-                    var y = top < zero ? top : zero;
-                    var h = top < zero ? zero - top : top - zero;
+                    var series = list[0];
+                    var values = series.Values;
+                    var count = values.Count;
+                    var band = 100d / count;
+                    var width = band * 0.6;
+                    var inset = band * 0.2;
+                    var seriesClass = named ? SeriesClass(0) : string.Empty;
+                    var color = SeriesColor(series, list.Count);
 
-                    text.Append("<rect class=\"md-chart__bar\" x=\"");
-                    text.Append(Num(i * band + inset));
-                    text.Append("\" y=\"");
-                    text.Append(Num(y));
-                    text.Append("\" width=\"");
-                    text.Append(Num(width));
-                    text.Append("\" height=\"");
-                    text.Append(Num(h));
-                    text.Append("\" />");
+                    for (var i = 0; i < count; i++)
+                    {
+                        var value = Clean(values[i]);
+                        var top = Top(value, low, high);
+                        var y = top < zero ? top : zero;
+                        var h = top < zero ? zero - top : top - zero;
+                        var x = i * band + inset;
+
+                        text.Append("<rect class=\"md-chart__bar");
+                        text.Append(seriesClass);
+                        text.Append("\" x=\"");
+                        text.Append(Num(x));
+                        text.Append("\" y=\"");
+                        text.Append(Num(y));
+                        text.Append("\" width=\"");
+                        text.Append(Num(width));
+                        text.Append("\" height=\"");
+                        text.Append(Num(h));
+                        if (named && color.Length > 0) text.Append("\" style=\"fill:");
+                        if (named && color.Length > 0) text.Append(color);
+                        text.Append("\" />");
+
+                        hits.Add(new ChartHit("bar", BarStyle(x, y, width, h), HitText(series, value)));
+                    }
+                }
+                else
+                {
+                    var band = 100d / maxCount;
+                    var inner = band * 0.8;
+                    var slot = inner / list.Count;
+                    var width = slot * 0.78;
+
+                    for (var i = 0; i < maxCount; i++)
+                    {
+                        for (var s = 0; s < list.Count; s++)
+                        {
+                            var series = list[s];
+                            if (i >= series.Values.Count) continue;
+
+                            var value = Clean(series.Values[i]);
+                            var top = Top(value, low, high);
+                            var y = top < zero ? top : zero;
+                            var h = top < zero ? zero - top : top - zero;
+                            var x = i * band + band * 0.1 + s * slot + (slot - width) / 2;
+                            var color = SeriesColor(series, list.Count);
+
+                            text.Append("<rect class=\"md-chart__bar");
+                            text.Append(SeriesClass(s));
+                            text.Append("\" x=\"");
+                            text.Append(Num(x));
+                            text.Append("\" y=\"");
+                            text.Append(Num(y));
+                            text.Append("\" width=\"");
+                            text.Append(Num(width));
+                            text.Append("\" height=\"");
+                            text.Append(Num(h));
+                            if (color.Length > 0)
+                            {
+                                text.Append("\" style=\"fill:");
+                                text.Append(color);
+                                text.Append(";stroke:");
+                                text.Append(color);
+                            }
+                            text.Append("\" />");
+
+                            hits.Add(new ChartHit("bar", BarStyle(x, y, width, h), HitText(series, value)));
+                        }
+                    }
                 }
             }
             else if (scatter)
             {
-                for (var i = 0; i < count; i++)
+                for (var s = 0; s < list.Count; s++)
                 {
-                    var x = count == 1 ? 50d : (double)i / (count - 1) * 100d;
-                    var y = Top(Clean(_values[i]), low, high);
+                    var series = list[s];
+                    var values = series.Values;
+                    var count = values.Count;
+                    var seriesClass = named ? SeriesClass(s) : string.Empty;
+                    var color = SeriesColor(series, list.Count);
 
-                    text.Append("<circle class=\"md-chart__point\" cx=\"");
-                    text.Append(Num(x));
-                    text.Append("\" cy=\"");
-                    text.Append(Num(y));
-                    text.Append("\" r=\"2.4\"");
-                    if (color.Length > 0) text.Append(" style=\"fill:" + color + "\"");
-                    text.AppendLine(" />");
+                    for (var i = 0; i < count; i++)
+                    {
+                        var value = Clean(values[i]);
+                        var x = count == 1 ? 50d : (double)i / (count - 1) * 100d;
+                        var y = Top(value, low, high);
+
+                        text.Append("<circle class=\"md-chart__point");
+                        text.Append(seriesClass);
+                        text.Append("\" cx=\"");
+                        text.Append(Num(x));
+                        text.Append("\" cy=\"");
+                        text.Append(Num(y));
+                        text.Append("\" r=\"2.4\"");
+                        if (color.Length > 0) text.Append(" style=\"fill:" + color + "\"");
+                        text.Append(" />");
+
+                        hits.Add(new ChartHit("point", PointStyle(x, y), HitText(series, value)));
+                    }
                 }
-            }
-            else if (count == 1)
-            {
-                // One number is a short mark, because a line of one point shows
-                // nothing, and a dot would stretch with the picture.
-                var mark = Num(Top(Clean(_values[0]), low, high));
-                text.Append("<line class=\"md-chart__dot\" x1=\"48\" y1=\"");
-                text.Append(mark);
-                text.Append("\" x2=\"52\" y2=\"");
-                text.Append(mark);
-                text.Append("\" />");
             }
             else
             {
-                var points = new StringBuilder();
-
-                for (var i = 0; i < count; i++)
+                for (var s = 0; s < list.Count; s++)
                 {
-                    var x = (double)i / (count - 1) * 100d;
-                    var y = Top(Clean(_values[i]), low, high);
-                    if (i > 0) points.Append(' ');
-                    points.Append(Num(x));
-                    points.Append(',');
-                    points.Append(Num(y));
-                }
+                    var series = list[s];
+                    var values = series.Values;
+                    var count = values.Count;
+                    if (count == 0) continue;
 
-                if (area)
-                {
-                    text.Append("<polygon class=\"md-chart__area\"");
-                    text.Append(fill);
-                    text.Append(" points=\"0,");
-                    text.Append(Num(zero));
-                    text.Append(' ');
+                    var seriesClass = named ? SeriesClass(s) : string.Empty;
+                    var color = SeriesColor(series, list.Count);
+
+                    if (count == 1)
+                    {
+                        // One number is a short mark, because a line of one point
+                        // shows nothing, and a dot would stretch with the picture.
+                        var mark = Num(Top(Clean(values[0]), low, high));
+                        text.Append("<line class=\"md-chart__dot");
+                        text.Append(seriesClass);
+                        text.Append("\" x1=\"48\" y1=\"");
+                        text.Append(mark);
+                        text.Append("\" x2=\"52\" y2=\"");
+                        text.Append(mark);
+                        if (named && color.Length > 0)
+                        {
+                            text.Append("\" style=\"stroke:");
+                            text.Append(color);
+                        }
+                        text.Append("\" />");
+
+                        hits.Add(new ChartHit("point", PointStyle(50d, Clean(TopValue(values[0], low, high))), HitText(series, Clean(values[0]))));
+                        continue;
+                    }
+
+                    var points = new StringBuilder();
+                    for (var i = 0; i < count; i++)
+                    {
+                        var x = (double)i / (count - 1) * 100d;
+                        var y = Top(Clean(values[i]), low, high);
+                        if (i > 0) points.Append(' ');
+                        points.Append(Num(x));
+                        points.Append(',');
+                        points.Append(Num(y));
+
+                        hits.Add(new ChartHit("point", PointStyle(x, y), HitText(series, Clean(values[i]))));
+                    }
+
+                    if (area)
+                    {
+                        text.Append("<polygon class=\"md-chart__area");
+                        text.Append(seriesClass);
+                        text.Append('"');
+                        if (color.Length > 0) text.Append(" style=\"fill:" + color + "\"");
+                        text.Append(" points=\"0,");
+                        text.Append(Num(zero));
+                        text.Append(' ');
+                        text.Append(points);
+                        text.Append(" 100,");
+                        text.Append(Num(zero));
+                        text.Append("\" />");
+                    }
+
+                    text.Append("<polyline class=\"md-chart__line");
+                    text.Append(seriesClass);
+                    text.Append('"');
+                    if (color.Length > 0) text.Append(" style=\"stroke:" + color + "\"");
+                    text.Append(" points=\"");
                     text.Append(points);
-                    text.Append(" 100,");
-                    text.Append(Num(zero));
                     text.Append("\" />");
                 }
-
-                text.Append("<polyline class=\"md-chart__line\"");
-                text.Append(stroke);
-                text.Append(" points=\"");
-                text.Append(points);
-                text.Append("\" />");
             }
         }
 
         text.Append("</svg>");
         _plot.SetHtml(text.ToString());
+        DrawOverlay(hits);
     }
 
     /// <summary>Draws the values as a ring of slices, with a faint track behind them.</summary>
-    private void DrawDonut(StringBuilder text, string color)
+    private void DrawDonut(StringBuilder text, ChartSeries series, bool named, string color, List<ChartHit> hits)
     {
         const double circumference = 213.6283;
+        var values = series.Values;
         var total = 0d;
         var positive = 0;
 
-        for (var i = 0; i < _values.Count; i++)
+        for (var i = 0; i < values.Count; i++)
         {
-            var value = Clean(_values[i]);
+            var value = Clean(values[i]);
             if (value <= 0) continue;
             total += value;
             positive++;
         }
+
+        var seriesClass = named ? SeriesClass(0) : string.Empty;
 
         text.Append("<svg class=\"md-chart__svg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"xMidYMid meet\" focusable=\"false\">");
         text.AppendLine("<circle class=\"md-chart__ring\" cx=\"50\" cy=\"50\" r=\"34\" />");
@@ -461,16 +688,18 @@ public sealed class Chart
             var offset = 0d;
             var slice = 0;
 
-            for (var i = 0; i < _values.Count; i++)
+            for (var i = 0; i < values.Count; i++)
             {
-                var value = Clean(_values[i]);
+                var value = Clean(values[i]);
                 if (value <= 0) continue;
 
                 var length = value / total * circumference;
                 var angle = (270d + offset / circumference * 360d) % 360d;
                 var opacity = positive <= 1 ? 0.95 : 0.95 - 0.5 * slice / (positive - 1);
 
-                text.Append("<circle class=\"md-chart__slice\" cx=\"50\" cy=\"50\" r=\"34\" stroke-dasharray=\"");
+                text.Append("<circle class=\"md-chart__slice");
+                text.Append(seriesClass);
+                text.Append("\" cx=\"50\" cy=\"50\" r=\"34\" stroke-dasharray=\"");
                 text.Append(Num(length));
                 text.Append(' ');
                 text.Append(Num(circumference));
@@ -482,6 +711,12 @@ public sealed class Chart
                 text.Append(Num(opacity));
                 text.AppendLine("\" />");
 
+                var sweep = length / circumference * 360d;
+                var mid = (angle + sweep / 2d) * Math.PI / 180d;
+                var hx = 50d + 34d * Math.Cos(mid);
+                var hy = 50d + 34d * Math.Sin(mid);
+                hits.Add(new ChartHit("point", PointStyle(hx, hy), HitText(series, value)));
+
                 offset += length;
                 slice++;
             }
@@ -490,6 +725,84 @@ public sealed class Chart
         text.Append("</svg>");
     }
 
+    /// <summary>Removes the value tips and the focusable targets of the last draw.</summary>
+    private void ClearOverlay()
+    {
+        foreach (var node in _overlay) node.Remove();
+        _overlay.Clear();
+        _tip = null;
+    }
+
+    /// <summary>Adds the hidden value tip and one focusable target for each value.</summary>
+    private void DrawOverlay(List<ChartHit> hits)
+    {
+        if (hits.Count == 0) return;
+
+        _tip = Dom.Div("md-chart__tip").SetAttr("hidden", string.Empty).Aria("hidden", "true");
+        _plot.Add(_tip);
+        _overlay.Add(_tip);
+
+        foreach (var hit in hits)
+        {
+            var text = hit.Text;
+            var target = Dom.Create("button");
+            target.Class("md-chart__hit").Class("md-chart__hit--" + hit.Kind);
+            target.SetAttr("type", "button").SetAttr("style", hit.Style).Aria("label", text);
+            target.On("mouseenter", () => ShowTip(text));
+            target.On("mouseleave", HideTip);
+            target.On("focus", () => ShowTip(text));
+            target.On("blur", HideTip);
+            _plot.Add(target);
+            _overlay.Add(target);
+        }
+    }
+
+    /// <summary>Shows the value tip with the text of the value that has the focus or the pointer.</summary>
+    private void ShowTip(string text)
+    {
+        if (_tip is null) return;
+
+        _tip.SetText(text);
+        _tip.RemoveAttr("hidden");
+    }
+
+    /// <summary>Hides the value tip.</summary>
+    private void HideTip()
+    {
+        _tip?.SetAttr("hidden", string.Empty);
+    }
+
+    /// <summary>The style of a value target at a point.</summary>
+    private static string PointStyle(double x, double y) =>
+        "left:" + Num(x) + "%;top:" + Num(y) + "%;";
+
+    /// <summary>The style of a value target over a bar.</summary>
+    private static string BarStyle(double x, double y, double width, double height) =>
+        "left:" + Num(x) + "%;top:" + Num(y) + "%;width:" + Num(width) + "%;height:" + Num(height) + "%;";
+
+    /// <summary>The class of a named series, with a theme colour that cycles.</summary>
+    private static string SeriesClass(int index) =>
+        " md-chart__series md-chart__series--" + Numbers.Digits(index % 4 + 1);
+
+    /// <summary>The colour of a series: its own colour, the chart colour for one series, or empty.</summary>
+    private string SeriesColor(ChartSeries series, int count)
+    {
+        var color = Safe(series.Color);
+        if (color.Length == 0 && count == 1) color = _color;
+        return color;
+    }
+
+    /// <summary>The text of one value, with its series name when the series has one.</summary>
+    private static string HitText(ChartSeries series, double value)
+    {
+        var text = ValueText(value);
+        return series.Name.Length > 0 ? series.Name + ": " + text : text;
+    }
+
+    /// <summary>The text of a number with one decimal at most, for tips and names.</summary>
+    private static string ValueText(double value) =>
+        Clean(value).ToString("0.#", CultureInfo.InvariantCulture);
+
     /// <summary>The place of a number across the height, from the top.</summary>
     private static double Top(double value, double low, double high) =>
         100d - (value - low) / (high - low) * 100d;
@@ -497,6 +810,8 @@ public sealed class Chart
     /// <summary>A number the browser can read: no NaN, and no infinity.</summary>
     private static double Clean(double value) =>
         double.IsNaN(value) || double.IsInfinity(value) ? 0d : value;
+
+    private static double TopValue(double value, double low, double high) => Top(Clean(value), low, high);
 
     /// <summary>
     /// The text of a number between 0 and 100, with two decimals at most. The
@@ -531,5 +846,22 @@ public sealed class Chart
         }
 
         return color;
+    }
+
+    /// <summary>One value target: how it looks, where it sits and what its tip says.</summary>
+    private sealed class ChartHit
+    {
+        public ChartHit(string kind, string style, string text)
+        {
+            Kind = kind;
+            Style = style;
+            Text = text;
+        }
+
+        public string Kind { get; }
+
+        public string Style { get; }
+
+        public string Text { get; }
     }
 }

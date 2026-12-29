@@ -1,0 +1,12 @@
+/* MaterialWasm preset: default
+   Violet accent and the default Material 3 shape scale.
+   Link this file after material.css. The stylesheet derives the other colour
+   roles from --md-accent with color-mix, in light and dark schemes. */
+:root {
+  --md-accent: #6750a4;
+  --md-shape-xs: 4px;
+  --md-shape-sm: 8px;
+  --md-shape-md: 12px;
+  --md-shape-lg: 16px;
+  --md-shape-xl: 28px;
+}

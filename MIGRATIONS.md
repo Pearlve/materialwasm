@@ -115,7 +115,10 @@ and has right-to-left overrides for the drawer, app bar, fields and switch.
 Use the locale helpers for numbers and dates instead of formatting with the
 current machine culture. The helpers keep the decimal separator, thousands
 separator and date order of the selected locale. A locale change also selects a
-right-to-left direction when the locale is an RTL language. Check the helper
+right-to-left direction when the locale is an RTL language. `MaterialLocale.Text`
+and `Digits` translate the built-in text of `DataGrid` paging, filter, export, row
+details, cell editing and group controls, the `Table` row details labels, the date
+and time pickers, and the scheduler month and editor controls. Check the helper
 names in `MaterialWasm/Core/Localization.cs` and the Theming demo.
 
 ## Adopting the data and chart features

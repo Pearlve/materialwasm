@@ -267,7 +267,7 @@ property name without regard to case:
 
 The controls take the same enums as the C# controls: `ControlSize`,
 `ButtonVariant`, `ButtonType`, `IconButtonVariant`, `CardVariant`, `PaperVariant`,
-`FieldVariant`, `TextFieldType`, `AlertSeverity`, `ChartVariant`, `TabPosition`,
+`FieldVariant`, `TextFieldType`, `AlertSeverity`, `ChartVariant`, `ChartSeries`, `TabPosition`,
 `StatTone`, `SkeletonShape`, `SheetSide`, `StackDirection`, `Breakpoint`,
 `VisibilityMode`, `ImageFit`, `ImageRadius`, `ImageLoading`, `OverlayPlacement`,
 `Justify`, `TextStyle`, `ThemeMode` and `Accent`.
@@ -544,10 +544,13 @@ These controls show content or values that the page hands in:
   show, and `Count` is the whole number, so the last avatar says `+N`.
 - `ToolBar` puts `StartContent`, `ChildContent` and `EndContent` on one bar.
 - `Chart` draws `Values` as one small picture: `Variant` is `ChartVariant.Line`,
-  `ChartVariant.Bar` or `ChartVariant.Area`, `Height` is the height in pixels, `Label` is the name a
-  reader hears, `Color` sets the line or the bars, and `ShowGrid` draws three
-  faint lines. An empty list draws the baseline alone, and one number draws a
-  dot.
+  `ChartVariant.Bar`, `ChartVariant.Area`, `ChartVariant.Scatter` or `ChartVariant.Donut`,
+  `Height` is the height in pixels, `Label` is the name a reader hears, `Color` sets the line
+  or the bars, and `ShowGrid` draws three faint lines. `Series` takes named
+  `ChartSeries` items and draws them in place of `Values`; each item has a name,
+  numbers and an optional colour. Every point, bar and slice has a focusable
+  target: hover or focus shows a value tip. An empty list draws the baseline
+  alone, and one number draws a dot.
 - `ColorPicker` shows a row of swatches and, with `ShowInput`, a hex field. A
   click on a swatch reports it, and the field reports `#rgb` or `#rrggbb` on
   Enter and on a move away. `Colors` sets the swatches, and an empty list offers
@@ -572,7 +575,11 @@ stops at the date of the other:
 with `Range.From`, `Range.To` and `Range.Days`. `Min`, `Max`, `Required`,
 `Disabled`, `FromLabel`, `ToLabel`, `Error` and `Supporting` work as they do on
 the other fields. The page keeps the two dates through `FromChanged` and
-`ToChanged`, as it keeps a `DatePicker` value.
+`ToChanged`, as it keeps a `DatePicker` value. Default labels and placeholder
+text of `DatePicker`, `TimePicker` and `DateRangePicker`, the filter hint, paging
+text, export button, cell editing input text, row details and group text of
+`DataGrid`, the row details labels of `Table`, and the month and editor text of
+`CalendarScheduler` follow `MaterialLocale` and repaint when the locale changes.
 
 ## Sign-in and roles
 
@@ -633,6 +640,10 @@ no dead listener behind.
 
 ## Helpers and services
 
+- `MaterialLocale` is the same locale service the C# path uses. `Use` switches
+the locale, `Text` returns a built-in phrase, and `Digits` writes digits in the
+locale. A change raises `Changed`, so the built-in control text on the page
+repaints.
 - `MaterialTheme` is the same theme service the C# path uses. `SetDensity`,
   `SetShape` and `SetDirection` set the control density, the corner scale and
   the page direction. `ApplySeed` uses a `#rgb` or `#rrggbb` seed colour for the
@@ -684,7 +695,15 @@ no dead listener behind.
   `PinnedWidth` pin columns at the start and end so they stay in view while the
   table scrolls sideways. `Exportable` adds an Export CSV button to the footer,
   `ExportFileName` sets its file name, `ToCsv()` returns the shown rows as CSV
-  text and `ExportCsv(fileName)` downloads them.
+  text and `ExportCsv(fileName)` downloads them. `Filterable` shows a filter
+  field whose default hint follows `MaterialLocale`; `FilterPlaceholder` sets a
+  hint of your own. `GroupBy` sets the column that
+  groups the rows, and `Summaries` takes a list of `GridSummary` entries
+  (`new GridSummary(column, SummaryKind.Sum)`) that add a summary row at the end
+  of each group. Group labels, summary labels and the row details labels follow
+  `MaterialLocale`. A click on a group header closes or opens the group; the
+  `IsGroupCollapsed`, `CollapseGroup`, `ExpandGroup` and `ToggleGroup` members do
+  the same from code.
 - `Button`: `Type` is `ButtonType.Button` or `ButtonType.Submit`.
 - `TextField`: `Type` is a `TextFieldType`, such as `TextFieldType.Email` or
   `TextFieldType.Date`.

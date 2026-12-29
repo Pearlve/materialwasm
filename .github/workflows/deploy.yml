@@ -49,6 +49,10 @@ jobs:
           dotnet test MaterialTests -c Release
           dotnet test MaterialRealTests -c Release
 
+      # The preset browser check runs the material tool against a scratch page.
+      - name: Build the material tool
+        run: dotnet build MaterialAOTWasm.Cli -c Release
+
       - name: Build the .razor control site
         env:
           MATERIAL_BASE: /materialwasm/
@@ -64,14 +68,20 @@ jobs:
           bash MaterialAOTSite/build.sh
           test -f MaterialAOTSite/out/MaterialAOTSite.wasm
 
+      # Reports the wasm code bytes of each control in both built sites and
+      # stops the deploy when a control grows past its checked-in baseline.
+      - name: Check the per-control wasm sizes
+        run: node scripts/check-control-sizes.mjs
+
       # Checks both built sites in a headless browser before anything goes live.
-      - name: Check routes, pages, layout, theme, data and report in a browser
+      - name: Check routes, pages, layout, theme, data, presets and report in a browser
         run: |
           node check-routes.mjs
           node check-pages.mjs
           node check-layout.mjs
           node check-theme.mjs
           node check-data.mjs
+          node check-presets.mjs
           node check-report.mjs
 
       # Accessibility and visual baselines guard the same built pages. A

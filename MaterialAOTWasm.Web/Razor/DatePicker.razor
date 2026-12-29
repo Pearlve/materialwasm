@@ -4,6 +4,7 @@
     no calendar code and already speaks the keyboard and the screen reader. Put
     it in a dialog or a menu when you want the calendar look.
 *@
+@implements IDisposable
 <label class="@Css" @attributes="Attributes">
     <div class="md-field__body">
         <input class="md-field__input" type="date" placeholder=" " value="@ValueText" min="@MinText" max="@MaxText"
@@ -29,8 +30,14 @@
 </label>
 
 @code {
-    /// <summary>The text above the field.</summary>
-    [Parameter] public string Label { get; set; } = "Select date";
+    private string? _label;
+
+    /// <summary>The text above the field. Null uses the text of the locale in use.</summary>
+    [Parameter] public string Label
+    {
+        get => _label ?? MaterialLocale.Text("datePicker.select");
+        set => _label = value;
+    }
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
@@ -56,8 +63,14 @@
     /// <summary>The last date the user may pick.</summary>
     [Parameter] public DateTime? Max { get; set; }
 
-    /// <summary>The text the field shows when it holds no date.</summary>
-    [Parameter] public string EmptyText { get; set; } = "No date selected";
+    private string? _emptyText;
+
+    /// <summary>The text the field shows when it holds no date. Null uses the text of the locale in use.</summary>
+    [Parameter] public string EmptyText
+    {
+        get => _emptyText ?? MaterialLocale.Text("datePicker.empty");
+        set => _emptyText = value;
+    }
 
     /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
@@ -97,6 +110,12 @@
             return css + MaterialControl.SizeCss(Size);
         }
     }
+
+    protected override void OnInitialized() => MaterialLocale.Changed += Repaint;
+
+    public void Dispose() => MaterialLocale.Changed -= Repaint;
+
+    private void Repaint() => StateHasChanged();
 
     protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 

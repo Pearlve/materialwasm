@@ -3,6 +3,7 @@
     a calendar for each end; this one uses the browser's own date input, and the
     picker of each end stops at the date of the other.
 *@
+@implements IDisposable
 <div class="@Css" @attributes="Attributes">
     <label class="@FieldCss">
         <div class="md-field__body">
@@ -69,11 +70,22 @@
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
 
-    /// <summary>The text above the first date.</summary>
-    [Parameter] public string FromLabel { get; set; } = "From";
+    private string? _fromLabel;
+    private string? _toLabel;
 
-    /// <summary>The text above the last date.</summary>
-    [Parameter] public string ToLabel { get; set; } = "To";
+    /// <summary>The text above the first date. Null uses the text of the locale in use.</summary>
+    [Parameter] public string FromLabel
+    {
+        get => _fromLabel ?? MaterialLocale.Text("dateRange.from");
+        set => _fromLabel = value;
+    }
+
+    /// <summary>The text above the last date. Null uses the text of the locale in use.</summary>
+    [Parameter] public string ToLabel
+    {
+        get => _toLabel ?? MaterialLocale.Text("dateRange.to");
+        set => _toLabel = value;
+    }
 
     /// <summary>The property the value binds to, which a page gives with ValueExpression.</summary>
     [Parameter] public object? ValueExpression { get; set; }
@@ -90,6 +102,12 @@
     private string FieldCss => "md-field md-field--outlined md-field--fixed-label" + (HasError ? " md-field--error" : string.Empty);
 
     private bool HasError => !string.IsNullOrEmpty(Error);
+
+    protected override void OnInitialized() => MaterialLocale.Changed += Repaint;
+
+    public void Dispose() => MaterialLocale.Changed -= Repaint;
+
+    private void Repaint() => StateHasChanged();
 
     protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
 

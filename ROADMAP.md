@@ -6,6 +6,12 @@ in this repository.
 
 ## Shipped
 
+### 0.7.9
+- `DataGrid` adds collapsible row grouping and summary rows; `Chart` adds named series and value tips on hover and focus.
+- `MaterialLocale` translates built-in control text, and a locale change repaints the data controls, pickers and scheduler.
+- `material apply <preset>` switches CSS token presets and refreshes existing Brotli sidecars without a C# rebuild.
+- Per-control wasm size checks in CI, with a checked-in baseline for both demo sites, and a preset browser check.
+
 ### 0.5.0
 - Theme playground on the demo site: scheme, accent, density and shape
   controls, with a copyable CSS token block.
@@ -44,16 +50,15 @@ in this repository.
 
 ## Next
 
-- More data controls: column pinning, row grouping and export.
+- More data controls: server-side paging and bulk row selection.
 - More chart types and data labels.
-- More locale packs and translated control text.
+- More locale packs and translated text for the remaining controls.
 - A published NuGet package for the test harness.
 - More starter templates for common app shapes.
 
 ## Later
 
 - A visual theme editor that exports a full `material.css` override block.
-- Per-control wasm size checks in CI.
 - Automated migration checks for older template projects.
 - A gallery of community apps built with MaterialWasm.
 

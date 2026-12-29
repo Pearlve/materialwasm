@@ -7,6 +7,7 @@ namespace MaterialTests;
 /// The events that a control reports. The test back end keeps every handler, so
 /// a test fires the same click, value or details change the page would.
 /// </summary>
+[Collection("session")]
 public sealed class EventTests
 {
     private static FakeElement Element(DomNode node) => (FakeElement)node.Handle;

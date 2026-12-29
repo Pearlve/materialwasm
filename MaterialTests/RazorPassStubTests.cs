@@ -372,8 +372,6 @@ public sealed class RazorPassStubTests
         "MaterialWasm.Dom: static method Void ShowSnackbar(Object, Int32)",
         "MaterialWasm.Dom: static method Void SortTable(Object, Int32, Boolean)",
         "MaterialWasm.Dom: static method Void ToggleClass(Object, String, Boolean)",
-        "MaterialWasm.MaterialLocale: static event Action? Changed",
-        "MaterialWasm.MaterialLocale: static field String[] Names",
         "MaterialWasm.RouteLink: method Void Dispose()",
         "MaterialWasm.Router: method Void Dispose()",
         "MaterialWasm.Router: property Func<String?, RenderFragment, RenderFragment>? Layouts { get; set; }",

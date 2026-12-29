@@ -186,6 +186,7 @@ public sealed class Table
     private bool _selectable;
     private bool _selectRows;
     private bool _details;
+    private DomNode? _expandHead;
     private int _detailId;
     private int _sortColumn = -1;
     private bool _sortAscending = true;
@@ -219,6 +220,7 @@ public sealed class Table
         Body = Dom.Create("tbody");
         Element.Add(head, Body);
         Root.Add(Element);
+        Root.Keep(MaterialLocale.Listen(ApplyLocale));
     }
 
     /// <summary>Turns every header into a button that sorts the rows.</summary>
@@ -562,10 +564,18 @@ public sealed class Table
         Element.Class("md-table--details");
 
         var head = Dom.Create("th", "md-table__expand-cell");
-        head.SetAttr("scope", "col").Aria("label", "Row details");
+        head.SetAttr("scope", "col").Aria("label", MaterialLocale.Text("datagrid.rowDetails"));
         _headRow.Prepend(head);
+        _expandHead = head;
 
         foreach (var row in _rows) AddExpandCell(row);
+    }
+
+    /// <summary>Writes the row details labels in the locale in use.</summary>
+    private void ApplyLocale()
+    {
+        _expandHead?.Aria("label", MaterialLocale.Text("datagrid.rowDetails"));
+        foreach (var details in _detailList) details.ApplyLocale();
     }
 
     /// <summary>Gives a row its expander cell, or returns the one it has.</summary>
@@ -697,7 +707,7 @@ public sealed class RowDetails
         Root.RemoveAttr("hidden");
         _toggle.Class("md-table__expand--open")
             .Aria("expanded", "true")
-            .Aria("label", "Hide row details");
+            .Aria("label", MaterialLocale.Text("datagrid.hideRowDetails"));
         return this;
     }
 
@@ -707,9 +717,13 @@ public sealed class RowDetails
         Root.SetAttr("hidden", string.Empty);
         _toggle.RemoveClass("md-table__expand--open")
             .Aria("expanded", "false")
-            .Aria("label", "Show row details");
+            .Aria("label", MaterialLocale.Text("datagrid.showRowDetails"));
         return this;
     }
+
+    /// <summary>Writes the chevron label in the locale in use.</summary>
+    internal void ApplyLocale() =>
+        _toggle.Aria("label", MaterialLocale.Text(_open ? "datagrid.hideRowDetails" : "datagrid.showRowDetails"));
 
     /// <summary>Frees the chevron handler and takes the detail row off the table.</summary>
     public RowDetails Remove()

@@ -31,6 +31,9 @@ material add <name...>   copy controls into the project
     --to <folder>        where they go (default Components/Material)
     --razor              copy the .razor file, not the C# file
 material update          replace the files you did not change
+material apply <preset>  copy a token preset and link it after material.css
+    --list               show the token presets
+    --dry-run            print what would change, write nothing
 ```
 
 `material add button --razor` copies `Button.razor`, and writes the `@using`
@@ -81,6 +84,12 @@ also copies the menu that `SplitButton` opens.
   on both paths has the seed colour (`ApplySeed`, `ClearSeed`, `SeedColor`,
   `HasSeed`) and the `CssTokens()` block. `DataGrid` saved views and resizable
   columns also match on both paths.
+- **`material apply <preset>`.** The tool carries token presets (`default`,
+  `forest`, `ocean` and `sunset`) from `MaterialWasm/wwwroot/presets/`. The
+  command writes `material-preset.css`, links it after `material.css` in
+  `index.html`, refreshes any existing `.br` sidecar for those files, and adds a
+  Content item to the project. The page restyles through the CSS variables with
+  no C# rebuild.
 
 ## The publish shape
 
@@ -113,11 +122,8 @@ one `pkgrazor.wasm` of 822,946 bytes with no `_framework` folder.
    [RAZOR-PLAN.md](RAZOR-PLAN.md): the three designs, and the
    spikes that decide between them. The first spike is a `.razor` file that
    compiles in a browser-wasm app against our own component types.
-2. **`material apply <preset>`.** One token file for the colors and the shape
-   scale. The stylesheet reads the
-   tokens, so a page restyles without a rebuild of the C#.
-3. **Pack `Base` and the tool** in the publish workflow, after the three
+2. **Pack `Base` and the tool** in the publish workflow, after the three
    packages that are there now.
-4. **Say in the tool what a control needs.** Today the file list is a table in
+3. **Say in the tool what a control needs.** Today the file list is a table in
    `Catalog.cs`. Reading it from the sources keeps it right when a control
    starts to use another one.

@@ -41,21 +41,21 @@ the SDK and the compiler; measure your own build instead of copying these.
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.58 MB   876.5 KB   634.8 KB
+  materialaotrazorsite.wasm    wasm     2.64 MB   899.4 KB   651.7 KB
   materialaotrazorsite.js      js      113.4 KB    30.7 KB    27.1 KB
-  material.css                 css     183.0 KB    30.6 KB    24.4 KB
+  material.css                 css     186.3 KB    31.1 KB    24.8 KB
   ...
-  core total (wasm + js + css)          2.87 MB   937.8 KB   686.2 KB
-  raw bytes: 3,006,088 B core; 6,257,687 B in 264 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.93 MB   961.2 KB   703.5 KB
+  raw bytes: 3,071,986 B core; 6,341,517 B in 264 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.37 MB    1.31 MB   963.7 KB
+  MaterialAOTSite.wasm         wasm     3.43 MB    1.33 MB   979.6 KB
   MaterialAOTSite.js           js      123.4 KB    33.0 KB    29.2 KB
-  material.css                 css     183.0 KB    30.6 KB    24.4 KB
+  material.css                 css     186.3 KB    31.1 KB    24.8 KB
   ...
-  core total (wasm + js + css)          3.67 MB    1.37 MB  1017.3 KB
-  raw bytes: 3,848,470 B core; 5,368,535 B in 254 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.74 MB    1.40 MB    1.01 MB
+  raw bytes: 3,918,031 B core; 5,455,056 B in 254 build files (no .pdb/.map)
 ```
 
 The `wasm` row is the main cost. The `js` row is the Emscripten glue and
@@ -129,15 +129,47 @@ the whole app. The size of one control is not a separate number: the trimmer
 removes code that nothing references, and controls share the runtime, DOM layer
 and theme.
 
-Use these steps to estimate the cost of a control:
+The per-control check reads the wasm object files from a built site and sums the
+function bytes whose symbols belong to each control type. It counts nested
+types, lambdas and closures with their control. It does not count the shared
+runtime, BCL, site code or link-time trimming. Use the numbers for comparison
+between builds and for the CI guard; they are not the size of a standalone app.
 
-1. Build a baseline app that does not use the control.
-2. Build the same app with the control and one real event handler.
-3. Run `node scripts/size-report.mjs --site <site>` on both outputs and compare
-   the raw `.wasm` rows.
+```bash
+bash MaterialAotRazorSite/build.sh
+bash MaterialAOTSite/build.sh
+node scripts/check-control-sizes.mjs
+```
 
-The browser checks and release scripts use the same report, so a large change to
-the modules shows up before a deploy or a NuGet push.
+The check covers the `.razor` controls in `MaterialAOTWasm.Web/Razor` and the C#
+classes in `MaterialWasm/Components`. It uses the pinned Emscripten toolchain's
+`llvm-nm --print-size`, which the site builds already install. The script prints
+each active control in descending byte order, with its baseline and change.
+Options:
+
+```bash
+node scripts/check-control-sizes.mjs --top 20     # only the 20 largest per site
+node scripts/check-control-sizes.mjs --site razor # only the .razor site
+node scripts/check-control-sizes.mjs --site aot   # only the C# site
+node scripts/check-control-sizes.mjs --json       # machine-readable output
+```
+
+The budgets live in `scripts/control-size-baseline.json`. The check fails when a
+control grows by more than 64 B or 1% of its baseline (0 B for an inactive
+control), or when a source control has no baseline entry. After you review an
+intended growth, update the baseline and commit it:
+
+```bash
+node scripts/check-control-sizes.mjs --update-baseline
+```
+
+The Deploy and Compatibility workflows run the check after both site builds.
+When `GITHUB_STEP_SUMMARY` is set, the check also writes the largest controls and
+any guard failures to the workflow summary. The full table is in the step log.
+
+For an end-to-end estimate that includes shared code, build a baseline app that
+does not use the control, build the same app with the control and one real event
+handler, and compare the raw `.wasm` rows from `scripts/size-report.mjs`.
 
 ## CSS and token changes
 

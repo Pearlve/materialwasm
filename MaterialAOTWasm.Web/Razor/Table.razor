@@ -1,11 +1,12 @@
 @* A Material 3 table, as markup you own. The behavior stays in the package. *@
+@implements IDisposable
 <div class="md-table-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     <table class="@ElementCss" style="@RowStyle">
         <thead>
             <tr>
                 @if (Details is not null)
                 {
-                    <th class="md-table__expand-cell" scope="col" aria-label="Row details"></th>
+                    <th class="md-table__expand-cell" scope="col" aria-label="@RowDetailsLabel"></th>
                 }
                 @if (Selectable)
                 {
@@ -41,7 +42,7 @@
                     @if (Details is not null)
                     {
                         <td class="md-table__expand-cell">
-                            <button type="button" class="@ExpandCss(index)" aria-expanded="@(DetailsOpenRow == index ? "true" : "false")" aria-label="@(DetailsOpenRow == index ? "Hide row details" : "Show row details")" @onclick="(e) => ToggleDetails(index)">@(ChevronIcon ?? new MarkupString("›"))</button>
+                            <button type="button" class="@ExpandCss(index)" aria-expanded="@(DetailsOpenRow == index ? "true" : "false")" aria-label="@(DetailsOpenRow == index ? HideRowDetailsLabel : ShowRowDetailsLabel)" @onclick="(e) => ToggleDetails(index)">@(ChevronIcon ?? new MarkupString("›"))</button>
                         </td>
                     }
                     @if (Selectable)
@@ -133,6 +134,18 @@
     public sealed record TableSort(int Column, bool Ascending);
 
     private int Columns => Headers.Count + (Selectable ? 1 : 0) + (Details is null ? 0 : 1);
+
+    private static string RowDetailsLabel => MaterialLocale.Text("datagrid.rowDetails");
+
+    private static string ShowRowDetailsLabel => MaterialLocale.Text("datagrid.showRowDetails");
+
+    private static string HideRowDetailsLabel => MaterialLocale.Text("datagrid.hideRowDetails");
+
+    protected override void OnInitialized() => MaterialLocale.Changed += Repaint;
+
+    public void Dispose() => MaterialLocale.Changed -= Repaint;
+
+    private void Repaint() => StateHasChanged();
 
     private string ElementCss => Details is null ? "md-table" : "md-table md-table--details";
 

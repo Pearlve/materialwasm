@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -387,6 +388,203 @@ public sealed class MaterialToolTests
             Directory.SetCurrentDirectory(started);
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
+    }
+
+    [Fact]
+    public void ApplyWritesThePresetLinksItAndUpdatesTheProject()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(folder, "Demo.csproj"),
+                "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <EnableDefaultContentItems>false</EnableDefaultContentItems>\n  </PropertyGroup>\n</Project>\n");
+            File.WriteAllText(
+                Path.Combine(folder, "index.html"),
+                "<!doctype html>\n<html>\n<head>\n  <link rel=\"stylesheet\" href=\"./material.css\">\n</head>\n<body></body>\n</html>\n");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "apply", "forest" }));
+
+            var preset = Path.Combine(folder, "material-preset.css");
+            Assert.True(File.Exists(preset), "The tool writes the token file.");
+            var css = File.ReadAllText(preset);
+            Assert.Contains("--md-accent: #006c4c;", css, StringComparison.Ordinal);
+            Assert.Contains("--md-shape-xl: 18px;", css, StringComparison.Ordinal);
+
+            var pagePath = Path.Combine(folder, "index.html");
+            var page = File.ReadAllText(pagePath);
+            var materialAt = page.IndexOf("material.css", StringComparison.Ordinal);
+            var presetAt = page.IndexOf("material-preset.css", StringComparison.Ordinal);
+            Assert.True(materialAt >= 0 && presetAt > materialAt, "The preset link comes after material.css.");
+            Assert.Single(Regex.Matches(page, "material-preset\\.css"));
+
+            var projectPath = Path.Combine(folder, "Demo.csproj");
+            var project = File.ReadAllText(projectPath);
+            Assert.Contains("<Content Include=\"material-preset.css\"", project, StringComparison.Ordinal);
+            Assert.Contains("CopyToOutputDirectory=\"PreserveNewest\"", project, StringComparison.Ordinal);
+            Assert.Contains("CopyToPublishDirectory=\"PreserveNewest\"", project, StringComparison.Ordinal);
+            Assert.False(File.Exists(Path.Combine(folder, "material.json")), "A preset is not a copied control file.");
+
+            // A second apply changes nothing. Another preset replaces the tokens and keeps one link.
+            Assert.Equal(0, Program.Run(new[] { "apply", "forest" }));
+            Assert.Single(Regex.Matches(File.ReadAllText(pagePath), "material-preset\\.css"));
+            Assert.Single(Regex.Matches(File.ReadAllText(projectPath), "material-preset\\.css"));
+
+            Assert.Equal(0, Program.Run(new[] { "apply", "ocean" }));
+            var ocean = File.ReadAllText(preset);
+            Assert.Contains("--md-accent: #0061a4;", ocean, StringComparison.Ordinal);
+            Assert.Contains("--md-shape-xl: 40px;", ocean, StringComparison.Ordinal);
+            Assert.Single(Regex.Matches(File.ReadAllText(pagePath), "material-preset\\.css"));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void ApplyRefreshesExistingBrotliSidecars()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            File.WriteAllText(
+                Path.Combine(folder, "index.html"),
+                "<!doctype html>\n<html>\n<head>\n  <link rel=\"stylesheet\" href=\"./material.css\">\n</head>\n<body></body>\n</html>\n");
+            var pagePath = Path.Combine(folder, "index.html");
+            var pageSidecar = pagePath + ".br";
+            var presetPath = Path.Combine(folder, "material-preset.css");
+            var presetSidecar = presetPath + ".br";
+            File.WriteAllText(pageSidecar, "stale page");
+            File.WriteAllText(presetSidecar, "stale preset");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "apply", "forest" }));
+            Assert.Equal(File.ReadAllText(pagePath), BrotliText(pageSidecar));
+            Assert.Equal(File.ReadAllText(presetPath), BrotliText(presetSidecar));
+            Assert.Contains("--md-accent: #006c4c;", BrotliText(presetSidecar), StringComparison.Ordinal);
+
+            Assert.Equal(0, Program.Run(new[] { "apply", "ocean" }));
+            Assert.Equal(File.ReadAllText(presetPath), BrotliText(presetSidecar));
+            Assert.Contains("--md-accent: #0061a4;", BrotliText(presetSidecar), StringComparison.Ordinal);
+            Assert.Equal(File.ReadAllText(pagePath), BrotliText(pageSidecar));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void EveryPresetSetsTheAccentAndAllShapeTokens()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+            File.WriteAllText(Path.Combine(folder, "index.html"), "<!doctype html>\n<html>\n<head>\n  <link rel=\"stylesheet\" href=\"./material.css\">\n</head>\n</html>\n");
+            Directory.SetCurrentDirectory(folder);
+
+            foreach (var name in new[] { "default", "forest", "ocean", "sunset" })
+            {
+                Assert.Equal(0, Program.Run(new[] { "apply", name }));
+                var css = File.ReadAllText(Path.Combine(folder, "material-preset.css"));
+                Assert.Contains("--md-accent: #", css, StringComparison.Ordinal);
+                foreach (var token in new[] { "xs", "sm", "md", "lg", "xl" })
+                {
+                    Assert.Contains("--md-shape-" + token + ": ", css, StringComparison.Ordinal);
+                }
+            }
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void ApplyDryRunWritesNothing()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            var project = "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>\n";
+            var page = "<!doctype html>\n<html>\n<head>\n  <link rel=\"stylesheet\" href=\"./material.css\">\n</head>\n</html>\n";
+            File.WriteAllText(Path.Combine(folder, "Demo.csproj"), project);
+            File.WriteAllText(Path.Combine(folder, "index.html"), page);
+            File.WriteAllText(Path.Combine(folder, "index.html.br"), "old compressed page");
+            Directory.SetCurrentDirectory(folder);
+
+            Assert.Equal(0, Program.Run(new[] { "apply", "forest", "--dry-run" }));
+
+            Assert.False(File.Exists(Path.Combine(folder, "material-preset.css")));
+            Assert.Equal(page, File.ReadAllText(Path.Combine(folder, "index.html")));
+            Assert.Equal(project, File.ReadAllText(Path.Combine(folder, "Demo.csproj")));
+            Assert.Equal("old compressed page", File.ReadAllText(Path.Combine(folder, "index.html.br")));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void ApplyWithAnUnknownPresetIsAnError()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "material-tool-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        var started = Directory.GetCurrentDirectory();
+        try
+        {
+            Directory.SetCurrentDirectory(folder);
+
+            var error = new StringWriter();
+            var previous = Console.Error;
+            Console.SetError(error);
+            try
+            {
+                Assert.Equal(1, Program.Run(new[] { "apply", "no-such-preset" }));
+            }
+            finally
+            {
+                Console.SetError(previous);
+            }
+
+            Assert.Contains("No preset named", error.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(Path.Combine(folder, "material-preset.css")));
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(started);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    private static string BrotliText(string path)
+    {
+        using var input = File.OpenRead(path);
+        using var brotli = new BrotliStream(input, CompressionMode.Decompress);
+        using var reader = new StreamReader(brotli, Encoding.UTF8);
+        return reader.ReadToEnd();
     }
 
     private static string Hash(string text) =>

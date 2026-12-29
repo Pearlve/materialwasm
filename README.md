@@ -16,7 +16,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
 **Docs:** [Roadmap](ROADMAP.md) · [Migration guide](MIGRATIONS.md) · [Debugging](DEBUGGING.md) · [Size report](SIZE.md) · [Test harness](MaterialWasm.Testing/README.md)  
-**Version:** 0.7.8  
+**Version:** 0.7.9  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -81,12 +81,13 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   `MaterialList`, `Table` (with `Sortable()` headers and `Selectable()` rows),
   `ExpansionCard`, `Carousel`, `Timeline`.
 - `DataGrid` — filtering, paging, editing, row details, saved views, column
-  resizing, pinned columns, CSV export and virtualized rows.
+  resizing, pinned columns, collapsible row grouping with summary rows, CSV
+  export and virtualized rows.
 - `TreeTable` — nested rows with expandable parents.
 - `VirtualTable` — many rows in a scroll box. Both the C# and `.razor` controls
   make only the rows near the viewport and take the far rows off the page.
-- `Chart` — line, bar, area, scatter and donut variants, with live-update
-  helpers.
+- `Chart` — line, bar, area, scatter and donut variants, named series, hover
+  and focus value tips, and live-update helpers.
 
 ### Foundation
 - `DomNode` — fluent wrapper around a DOM element: attributes, classes, styles,
@@ -123,7 +124,7 @@ The library ships as packages. Each path takes one reference:
 - `MaterialAOTWasm.Controls.Template` — `dotnet new matcontrols`, a project that
   uses the controls package alone and publishes one `.wasm`.
 - `MaterialAOTWasm.Cli` — the `material` tool, which copies a control into a
-  project.
+  project and applies a token preset.
 
 The project templates now number five: `mataot`, `mataotrazor`,
 `mataotstarter` (routing, API and sign-in wiring) and `mataotpwa` (web
@@ -337,6 +338,7 @@ plan and the open steps are in [DESIGN.md](DESIGN.md).
 dotnet run --project MaterialAOTWasm.Cli -- list
 dotnet run --project MaterialAOTWasm.Cli -- add button data-grid
 dotnet run --project MaterialAOTWasm.Cli -- update
+dotnet run --project MaterialAOTWasm.Cli -- apply forest
 ```
 
 `material.json` records the tool version and a hash for each copied file. `add`
@@ -344,6 +346,34 @@ and `update` say `copied`, `replaced`, `unchanged` or `kept` for each file, and 
 copy you changed stays as it is. When the record names another tool version, the
 tool prints a warning: a stale binary carries old sources, so build the tool
 again before you copy.
+
+### Token presets
+
+`material apply <preset>` restyles a built page through CSS tokens, with no C#
+rebuild. The tool carries four token files under
+`MaterialWasm/wwwroot/presets/`:
+
+- `default` — violet accent and the default Material 3 shape scale.
+- `forest` — green accent and tight corners.
+- `ocean` — blue accent and round corners.
+- `sunset` — orange accent and the default shape scale.
+
+Each preset sets `--md-accent` and the five `--md-shape-*` tokens. `material.css`
+derives the other colour roles from `--md-accent` with `color-mix`, in light and
+dark schemes, so the page follows the new preset without a C# change.
+
+```bash
+material apply forest          # write material-preset.css and link it in index.html
+material apply --list          # show the preset names
+material apply ocean --dry-run # print the changes and write nothing
+```
+
+The command writes `material-preset.css` beside the project, adds a stylesheet
+link for it after `material.css` in `index.html`, and adds a Content item to the
+project file so publish copies it. If a built page already has `index.html.br`
+or `material-preset.css.br`, the command updates that Brotli sidecar too, so a
+compressed host serves the new link and tokens. Run the command again with
+another preset to switch; the link and Content item stay single.
 
 A project that copies the controls references `MaterialAOTWasm.Web`, which
 carries the DOM layer, the theme, the icons, the sizes and the signals. Its
@@ -512,7 +542,12 @@ MaterialTheme.SetAccent(Accent.Rose);
 ```
 
 `MaterialTheme` also carries density and shape scales, page direction and
-locale helpers for numbers and dates. `ApplySeed` sets the accent from a `#rgb`
+locale helpers for numbers and dates. `MaterialLocale.Text` returns built-in
+control text in the locale in use, `Digits` writes locale digits, and a locale
+change repaints `DataGrid` paging, filter, export, row details, cell editing and
+group text, the `Table` row details labels, the date and time pickers, and the
+scheduler month and editor controls. `ApplySeed`
+sets the accent from a `#rgb`
 or `#rrggbb` seed colour and returns false for other text, `ClearSeed` goes
 back to the accent palette, and `SeedColor` and `HasSeed` report the current
 seed. `CssTokens()` returns the current theme tokens as text a page can copy
@@ -643,11 +678,11 @@ narrow.
 ## Verification
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
-  Emscripten pack. The `.razor` control site is one module of 2,702,543 bytes
-  (about 2.6 MB), the C# page is one module of 3,534,770 bytes (about 3.4 MB),
-  and neither has a `_framework` folder. The stylesheet is 187,387 bytes (about
-  183 KB). Their brotli files are 650,010 bytes for the `.razor` module,
-  986,824 bytes for the C# module and 24,973 bytes for the stylesheet.
+  Emscripten pack. The `.razor` control site is one module of 2,765,006 bytes
+  (about 2.64 MB), the C# page is one module of 3,600,896 bytes (about 3.4 MB),
+  and neither has a `_framework` folder. The stylesheet is 190,822 bytes (about
+  186 KB). Their brotli files are 667,298 bytes for the `.razor` module,
+  1,003,156 bytes for the C# module and 25,349 bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
   `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,

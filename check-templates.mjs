@@ -299,6 +299,7 @@ async function main() {
       '--no-default-browser-check',
       '--disable-gpu',
       '--disable-dev-shm-usage',
+      '--disable-extensions',
       '--window-size=1280,900',
       'about:blank',
     ], {
@@ -543,7 +544,7 @@ async function main() {
 
       const publishDir = join(projectDir, 'publish');
       const published = dotnet(
-        ['publish', csproj, '-c', 'Release', '-o', publishDir, '-nologo', '-v:q'],
+        ['publish', csproj, '-c', 'Release', '-o', publishDir, '-nologo', '-v:q', '-nodeReuse:false'],
         projectDir,
         env,
         900000,

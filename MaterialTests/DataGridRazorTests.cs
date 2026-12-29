@@ -156,6 +156,114 @@ public sealed class DataGridRazorTests
     }
 
     [Fact]
+    public void GroupedRowsShowHeadersSummariesAndCollapse()
+    {
+        var grid = new MaterialTests.Razor.DataGrid
+        {
+            Headers = new[] { "Region", "Service", "Requests", "Errors" },
+            Rows = new[]
+            {
+                new[] { "eu-west-1", "api-1", "120", "2" },
+                new[] { "us-east-1", "api-2", "140", "0" },
+                new[] { "eu-west-1", "worker-1", "80", "1" },
+                new[] { "us-east-1", "worker-2", "60", "3" },
+                new[] { "ap-south-1", "db-1", "90", "1" },
+            },
+            PageSize = 0,
+            GroupBy = 0,
+            Summaries = new[]
+            {
+                new GridSummary(2, SummaryKind.Sum),
+                new GridSummary(3, SummaryKind.Sum),
+            },
+        };
+
+        DomBackend.Created.Clear();
+        new PageRenderer(grid).Mount("#app");
+
+        var body = DomBackend.Created.Find(item => item.Tag == "tbody")!;
+        Assert.Equal(11, body.Children.Count);
+
+        Assert.True(body.Children[0].HasClass("md-table__group"));
+        Assert.Equal("eu-west-1", Find(body.Children[0], "md-table__group-label")!.Text);
+        Assert.Equal("2", Find(body.Children[0], "md-table__group-count")!.Text);
+        Assert.Equal("api-1", body.Children[1].Children[1].Text);
+        Assert.Equal("worker-1", body.Children[2].Children[1].Text);
+        Assert.True(body.Children[3].HasClass("md-table__summary"));
+        Assert.Equal("Sum: 200", body.Children[3].Children[2].Text);
+        Assert.Equal("Sum: 3", body.Children[3].Children[3].Text);
+        Assert.Equal("us-east-1", Find(body.Children[4], "md-table__group-label")!.Text);
+        Assert.Equal("Sum: 200", body.Children[7].Children[2].Text);
+        Assert.Equal("ap-south-1", Find(body.Children[8], "md-table__group-label")!.Text);
+        Assert.Equal("Sum: 90", body.Children[10].Children[2].Text);
+
+        var toggle = Find(body.Children[0], "md-table__group-toggle")!;
+        Assert.Equal("true", toggle.Attributes["aria-expanded"]);
+        Assert.Equal("Collapse group eu-west-1", toggle.Attributes["aria-label"]);
+
+        toggle.Click();
+
+        Assert.True(grid.IsGroupCollapsed("eu-west-1"));
+        Assert.True(body.Children[1].Attributes.ContainsKey("hidden"));
+        Assert.True(body.Children[2].Attributes.ContainsKey("hidden"));
+        Assert.True(body.Children[3].Attributes.ContainsKey("hidden"));
+        Assert.False(body.Children[4].Attributes.ContainsKey("hidden"));
+
+        var closed = Find(body.Children[0], "md-table__group-toggle")!;
+        Assert.Equal("false", closed.Attributes["aria-expanded"]);
+        Assert.Equal("Expand group eu-west-1", closed.Attributes["aria-label"]);
+
+        closed.Click();
+
+        Assert.False(grid.IsGroupCollapsed("eu-west-1"));
+        Assert.False(body.Children[1].Attributes.ContainsKey("hidden"));
+        Assert.False(body.Children[2].Attributes.ContainsKey("hidden"));
+        Assert.False(body.Children[3].Attributes.ContainsKey("hidden"));
+        Assert.Equal("true", Find(body.Children[0], "md-table__group-toggle")!.Attributes["aria-expanded"]);
+    }
+
+    [Fact]
+    public void GroupedGridPagesAndFiltersByGroup()
+    {
+        var grid = new MaterialTests.Razor.DataGrid
+        {
+            Headers = new[] { "Region", "Service", "Requests" },
+            Rows = new[]
+            {
+                new[] { "eu-west-1", "api-1", "120" },
+                new[] { "us-east-1", "api-2", "140" },
+                new[] { "eu-west-1", "worker-1", "80" },
+                new[] { "us-east-1", "worker-2", "60" },
+            },
+            PageSize = 0,
+            GroupBy = 0,
+            Summaries = new[] { new GridSummary(2, SummaryKind.Sum) },
+        };
+
+        DomBackend.Created.Clear();
+        new PageRenderer(grid).Mount("#app");
+
+        grid.Search("us");
+        var body = DomBackend.Created.Find(item => item.Tag == "tbody")!;
+        Assert.Equal(4, body.Children.Count);
+        Assert.Equal("us-east-1", Find(body.Children[0], "md-table__group-label")!.Text);
+        Assert.Equal("api-2", body.Children[1].Children[1].Text);
+        Assert.Equal("worker-2", body.Children[2].Children[1].Text);
+        Assert.Equal("Sum: 200", body.Children[3].Children[2].Text);
+    }
+
+    private static FakeElement? Find(FakeElement root, string className)
+    {
+        if (root.HasClass(className)) return root;
+        foreach (var child in root.Children)
+        {
+            var found = Find(child, className);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    [Fact]
     public void PinnedDetailsPutTheChevronBeforeThePinnedColumn()
     {
         var grid = new MaterialTests.Razor.DataGrid

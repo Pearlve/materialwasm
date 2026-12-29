@@ -21,8 +21,10 @@ internal static class DataSection
         container.Add(SortableTable());
         container.Add(GridViews());
         container.Add(PinnedGrid());
+        container.Add(GroupedGrid());
         container.Add(TreeTableView());
         container.Add(VirtualTableView());
+        container.Add(RowDetailsGrid());
         container.Add(Charts());
         section.Add(container);
         return section.Root;
@@ -91,6 +93,26 @@ internal static class DataSection
         return card.Root;
     }
 
+    private static DomNode GroupedGrid()
+    {
+        var card = new Card(CardVariant.Outlined);
+        card.Title("Grouped rows and summaries");
+        card.Subtitle("Click a group header to close its rows · each group ends with a summary row");
+
+        var grid = new DataGrid(0, "Region", "Service", "Requests", "Errors")
+            .GroupBy(0)
+            .Summarize(2, SummaryKind.Sum)
+            .Summarize(3, SummaryKind.Sum);
+        grid.AddRow("eu-west-1", "api-1", "120", "2");
+        grid.AddRow("us-east-1", "api-2", "140", "0");
+        grid.AddRow("eu-west-1", "worker-1", "80", "1");
+        grid.AddRow("ap-south-1", "db-1", "90", "1");
+        grid.AddRow("us-east-1", "worker-2", "60", "3");
+        grid.Root.SetAttr("data-demo", "grouped-grid");
+        card.Body(grid.Root);
+        return card.Root;
+    }
+
     private static DomNode TreeTableView()
     {
         var card = new Card(CardVariant.Outlined);
@@ -133,15 +155,36 @@ internal static class DataSection
         return card.Root;
     }
 
+    private static DomNode RowDetailsGrid()
+    {
+        var card = new Card(CardVariant.Outlined);
+        card.Title("Data grid row details");
+        card.Subtitle("Click a chevron to open the detail row under a record");
+
+        var grid = new DataGrid(0, "Name", "Region", "Status")
+            .Details(values => new DescriptionList()
+                .Add("Region", values[1])
+                .Add("Status", values[2]).Root);
+        grid.AddRow("api-1", "eu-west-1", "Healthy");
+        grid.AddRow("worker-1", "eu-west-1", "Restarting");
+        grid.Root.SetAttr("data-demo", "details-grid");
+        card.Body(grid.Root);
+        return card.Root;
+    }
+
     private static DomNode Charts()
     {
         var card = new Card(CardVariant.Outlined);
         card.Title("Charts");
-        card.Subtitle("Scatter, donut and live updates");
+        card.Subtitle("Scatter, donut, live updates, series and value tips");
 
         var scatter = new Chart(4, 9, 6, 14, 11, 17).Variant(ChartVariant.Scatter).Label("Latency").Height(130);
         var donut = new Chart(38, 27, 20, 15).Variant(ChartVariant.Donut).Label("Traffic").Height(150);
         var live = new Chart(12, 18, 9, 26, 22, 31).Label("Live requests").Height(120);
+        var series = new Chart().Label("Orders and refunds").Height(130)
+            .AddSeries("Orders", 12, 18, 9, 26)
+            .AddSeries("Refunds", 4, 9, 3, 11);
+        series.Root.SetAttr("data-demo", "series-chart");
         var step = 0;
         var add = new Button("Add live point", ButtonVariant.Text, () =>
         {
@@ -153,6 +196,7 @@ internal static class DataSection
         stack.Add(scatter.Root);
         stack.Add(donut.Root);
         stack.Add(live.Root);
+        stack.Add(series.Root);
         stack.Add(add.Root);
         card.Body(stack);
         return card.Root;

@@ -42,6 +42,7 @@ public sealed class CsvTests
     }
 }
 
+[Collection("session")]
 public sealed class DataGridPinExportTests
 {
     private static FakeElement Element(DomNode node) => (FakeElement)node.Handle;

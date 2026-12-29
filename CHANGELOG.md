@@ -7,6 +7,14 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.9
+
+- `DataGrid` on both paths adds collapsible row grouping and summary rows: `GroupBy`, `Summarize`, `ClearSummaries`, `GroupColumn`, `Summaries`, `IsGroupCollapsed`, `CollapseGroup`, `ExpandGroup` and `ToggleGroup`, with `SummaryKind` (`Count`, `Sum`, `Average`, `Min`, `Max`). Groups keep their state across pages and filters, summaries use the filtered rows, and a group that crosses a page edge shows its header and summary on both pages. Both demo sites show the grouped grid, and `check-data.mjs` checks the group headers, summaries and collapse toggle.
+- `Chart` on both paths adds named series with `ChartSeries`, `AddSeries`, `SetSeries` and `Series`, each with a theme colour or its own colour, and a value tip on pointer hover or keyboard focus for every point, bar and slice. Both demo sites show a two-series chart, and `check-data.mjs` checks the series, value targets and tips.
+- `MaterialLocale` adds `Text` and `Digits`. The built-in text of `DataGrid` paging, filter, export, row details, cell editing and group controls, the `Table` row details labels, the date and time pickers and the `CalendarScheduler` month and editor controls follows locale changes. Custom labels stay as set.
+- `material apply <preset>` writes `material-preset.css` for `default`, `forest`, `ocean` or `sunset`, links it after `material.css` in `index.html`, adds a Content item to the project and updates existing `.br` sidecars for `index.html` and `material-preset.css`. It supports `--list` and `--dry-run`. Tests and `check-presets.mjs` cover preset switching, including a built page with `.br` sidecars kept.
+- The Deploy and Compatibility workflows check per-control wasm sizes with `scripts/check-control-sizes.mjs` and the checked-in `scripts/control-size-baseline.json`; `SIZE.md` documents the report. Deploy also runs `check-presets.mjs`.
+
 ## 0.7.8
 
 - Release builds append `-Oz` and `-sMALLOC=emmalloc` to the link flags when `OptimizationPreference` is `Size`, because the LLVM targets link at `-O1`. The `.razor` control module falls from 3,286,909 to 2,702,543 bytes (brotli 655,798 to 650,010) and its JavaScript glue from 231,434 to 116,158 bytes; the C# module falls from 4,318,322 to 3,534,770 bytes (brotli 994,487 to 986,824). A debug build or an explicit `-O` flag in `EmccExtraArgs` keeps its own setting.

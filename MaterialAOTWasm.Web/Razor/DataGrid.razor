@@ -1,7 +1,9 @@
 @* A Material 3 data grid, as markup you own. The behavior stays in the package. *@
 @* The rows, the filter and the page are values you pass in; the grid reports what the user asks for. *@
+@implements IDisposable
 @{
     ShownRows();
+    var pageEntries = PageEntries();
 }
 <div class="md-table-wrap@(MaterialControl.SizeCss(Size))" @attributes="Attributes">
     @if (Filterable)
@@ -15,7 +17,7 @@
             <tr>
                 @if (Details is not null)
                 {
-                    <th class="@ExpandCellCss" style="@ExpandPinStyle" scope="col" aria-label="Row details"></th>
+                    <th class="@ExpandCellCss" style="@ExpandPinStyle" scope="col" aria-label="@RowDetailsLabel"></th>
                 }
                 @for (var c = 0; c < Headers.Count; c++)
                 {
@@ -25,37 +27,66 @@
             </tr>
         </thead>
         <tbody>
-            @for (var i = Start; i < Start + RowsPerPage && i < _shown.Count; i++)
+            @foreach (var entry in pageEntries)
             {
-                var slot = i - Start;
-                var values = _shown[i];
-                <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" @onclick="(e) => RowClicked(slot)" @ondblclick="(e) => RowDoubleClicked(slot)">
-                    @if (Details is not null)
-                    {
-                        <td class="@ExpandCellCss" style="@ExpandPinStyle">
-                            <button type="button" class="@ExpandCss(slot)" aria-expanded="@(OpenRow == Start + slot ? "true" : "false")" aria-label="@(OpenRow == Start + slot ? "Hide row details" : "Show row details")" @onclick="(e) => ToggleDetails(slot)">@(ChevronIcon ?? new MarkupString("›"))</button>
-                        </td>
-                    }
-                    @for (var c = 0; c < values.Count; c++)
-                    {
-                        var column = c;
-                        <td class="@CellCss(slot, column)" style="@PinStyle(column)" data-label="@(column < Headers.Count ? Headers[column] : null)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
-                            @if (Editing(slot, column))
-                            {
-                                <input class="md-datagrid__edit" type="text" aria-label="Edit the cell" value="@_editText" @onchange="EditText" @onkeydown="EditKey" @onblur="CommitEdit" />
-                            }
-                            else
-                            {
-                                @(values[column])
-                            }
-                        </td>
-                    }
-                </tr>
-                @if (Details is not null && OpenRow == Start + slot)
+                if (entry.Kind == GridEntryKind.GroupHeader)
                 {
-                    <tr class="md-table__details">
-                        <td class="md-table__details-cell" colspan="@(Headers.Count + 1)">@Details(values)</td>
+                    <tr class="md-table__group">
+                        <td class="md-table__group-cell" colspan="@(Headers.Count + (Details is null ? 0 : 1))">
+                            <button type="button" class="md-table__group-toggle" aria-expanded="@(entry.Collapsed ? "false" : "true")" aria-label="@GridGroups.ToggleLabel(entry.GroupKey, entry.Collapsed)" @onclick="(e) => ToggleGroup(entry.GroupKey)">
+                                <span class="md-table__group-icon">@(ChevronIcon ?? new MarkupString("›"))</span>
+                                <span class="md-table__group-label">@GridGroups.Label(entry.GroupKey)</span>
+                                <span class="md-table__group-count">@MaterialLocale.Digits(entry.GroupCount.ToString())</span>
+                            </button>
+                        </td>
                     </tr>
+                }
+                else if (entry.Kind == GridEntryKind.Summary)
+                {
+                    <tr class="md-table__summary" hidden="@entry.Collapsed">
+                        @if (Details is not null)
+                        {
+                            <td class="md-table__summary-cell"></td>
+                        }
+                        @for (var c = 0; c < Headers.Count; c++)
+                        {
+                            var column = c;
+                            <td class="md-table__summary-cell" data-label="@Headers[column]">@(entry.Cells is not null && column < entry.Cells.Length ? entry.Cells[column] : string.Empty)</td>
+                        }
+                    </tr>
+                }
+                else
+                {
+                    var slot = entry.RowIndex - Start;
+                    var values = ViewRows[entry.RowIndex];
+                    <tr class="@RowCss(slot)" aria-selected="@(IsSelected(slot) ? "true" : "false")" hidden="@entry.Collapsed" @onclick="(e) => RowClicked(slot)" @ondblclick="(e) => RowDoubleClicked(slot)">
+                        @if (Details is not null)
+                        {
+                            <td class="@ExpandCellCss" style="@ExpandPinStyle">
+                                <button type="button" class="@ExpandCss(slot)" aria-expanded="@(OpenRow == Start + slot ? "true" : "false")" aria-label="@(OpenRow == Start + slot ? HideRowDetailsLabel : ShowRowDetailsLabel)" @onclick="(e) => ToggleDetails(slot)">@(ChevronIcon ?? new MarkupString("›"))</button>
+                            </td>
+                        }
+                        @for (var c = 0; c < values.Count; c++)
+                        {
+                            var column = c;
+                            <td class="@CellCss(slot, column)" style="@PinStyle(column)" data-label="@(column < Headers.Count ? Headers[column] : null)" @onclick="(e) => CellClicked(slot, column)" @ondblclick="(e) => CellDoubleClicked(slot, column)">
+                                @if (Editing(slot, column))
+                                {
+                                    <input class="md-datagrid__edit" type="text" aria-label="@EditCellLabel" value="@_editText" @onchange="EditText" @onkeydown="EditKey" @onblur="CommitEdit" />
+                                }
+                                else
+                                {
+                                    @(values[column])
+                                }
+                            </td>
+                        }
+                    </tr>
+                    @if (Details is not null && OpenRow == Start + slot)
+                    {
+                        <tr class="md-table__details">
+                            <td class="md-table__details-cell" colspan="@(Headers.Count + 1)">@Details(values)</td>
+                        </tr>
+                    }
                 }
             }
         </tbody>
@@ -64,19 +95,19 @@
     <div class="md-datagrid__footer">
         <span class="md-datagrid__count">@CountText</span>
         <div class="md-datagrid__size">
-            <span class="md-datagrid__size-label">Rows</span>
-            <select class="md-datagrid__size-select" aria-label="Rows per page" value="@SizeText" @onchange="SizeChanged">
+            <span class="md-datagrid__size-label">@RowsLabel</span>
+            <select class="md-datagrid__size-select" aria-label="@RowsPerPageLabel" value="@SizeText" @onchange="SizeChanged">
                 @foreach (var size in SizeChoices)
                 {
-                    <option value="@size.ToString()">@(size == 0 ? "All" : size.ToString())</option>
+                    <option value="@size.ToString()">@SizeLabel(size)</option>
                 }
             </select>
         </div>
-        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage <= 1)" @onclick="(e) => PreviousPage()">Previous</button>
-        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage >= PageCount)" @onclick="(e) => NextPage()">Next</button>
+        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage <= 1)" @onclick="(e) => PreviousPage()">@PreviousLabel</button>
+        <button type="button" class="md-button md-button--text" disabled="@(CurrentPage >= PageCount)" @onclick="(e) => NextPage()">@NextLabel</button>
         @if (Exportable)
         {
-            <button type="button" class="md-button md-button--text md-datagrid__export" @onclick="(e) => ExportCsv()">Export CSV</button>
+            <button type="button" class="md-button md-button--text md-datagrid__export" @onclick="(e) => ExportCsv()">@ExportLabel</button>
         }
     </div>
 </div>
@@ -148,8 +179,14 @@
     /// <summary>Shows a filter row above the table, and reports each change with <c>OnFilter</c>.</summary>
     [Parameter] public bool Filterable { get; set; }
 
-    /// <summary>The hint text in the filter field.</summary>
-    [Parameter] public string FilterPlaceholder { get; set; } = "Filter the rows";
+    private string? _filterPlaceholder;
+
+    /// <summary>The hint text in the filter field. Null uses the text of the locale in use.</summary>
+    [Parameter] public string FilterPlaceholder
+    {
+        get => _filterPlaceholder ?? MaterialLocale.Text("datagrid.filter");
+        set => _filterPlaceholder = value;
+    }
 
     /// <summary>Runs with the filter text and the number of rows it keeps.</summary>
     [Parameter] public EventCallback<FilterEventArgs> OnFilter { get; set; }
@@ -181,6 +218,12 @@
     /// <summary>The file name that the export button uses.</summary>
     [Parameter] public string ExportFileName { get; set; } = "data.csv";
 
+    /// <summary>Groups the rows by this column. -1 shows the rows without groups.</summary>
+    [Parameter] public int GroupBy { get; set; } = -1;
+
+    /// <summary>The summary cells at the end of each group: a column and how to combine it.</summary>
+    [Parameter] public IReadOnlyList<GridSummary>? Summaries { get; set; }
+
     /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
@@ -210,14 +253,31 @@
     private string _editText = string.Empty;
     private readonly Dictionary<string, SavedView> _views = new();
     private readonly List<string> _viewOrder = new();
+    private readonly HashSet<string> _collapsedGroups = new();
+    private int _groupAtStart = -1;
+    private IReadOnlyList<IReadOnlyList<string>>? _pageView;
+
+    private IReadOnlyList<IReadOnlyList<string>> ViewRows => _pageView ?? _shown;
 
     /// <summary>
     /// Takes the filter text and the page of the page as news when they change.
     /// The same value means the page has not answered the user yet, so what the
     /// user typed or turned stays. The filter row of the grid uses the same field.
     /// </summary>
+    protected override void OnInitialized() => MaterialLocale.Changed += Repaint;
+
+    public void Dispose() => MaterialLocale.Changed -= Repaint;
+
+    private void Repaint() => StateHasChanged();
+
     protected override void OnParametersSet()
     {
+        if (GroupBy != _groupAtStart)
+        {
+            _groupAtStart = GroupBy;
+            _collapsedGroups.Clear();
+        }
+
         if (Page != _givenPage)
         {
             _givenPage = Page;
@@ -333,13 +393,37 @@
     {
         get
         {
-            if (_shown.Count == 0) return "No rows";
+            if (_shown.Count == 0) return MaterialLocale.Text("datagrid.noRows");
 
             var end = Start + RowsPerPage;
             if (end > _shown.Count) end = _shown.Count;
-            return (Start + 1).ToString() + "–" + end.ToString() + " of " + _shown.Count.ToString() + " rows";
+            return MaterialLocale.Text("datagrid.rowsRange",
+                MaterialLocale.Number(Start + 1, 0),
+                MaterialLocale.Number(end, 0),
+                MaterialLocale.Number(_shown.Count, 0));
         }
     }
+
+    private static string RowsLabel => MaterialLocale.Text("datagrid.rows");
+
+    private static string RowsPerPageLabel => MaterialLocale.Text("datagrid.rowsPerPage");
+
+    private static string PreviousLabel => MaterialLocale.Text("datagrid.previous");
+
+    private static string NextLabel => MaterialLocale.Text("datagrid.next");
+
+    private static string ExportLabel => MaterialLocale.Text("datagrid.export");
+
+    private static string RowDetailsLabel => MaterialLocale.Text("datagrid.rowDetails");
+
+    private static string ShowRowDetailsLabel => MaterialLocale.Text("datagrid.showRowDetails");
+
+    private static string HideRowDetailsLabel => MaterialLocale.Text("datagrid.hideRowDetails");
+
+    private static string EditCellLabel => MaterialLocale.Text("datagrid.editCell");
+
+    private static string SizeLabel(int size) =>
+        size == 0 ? MaterialLocale.Text("datagrid.all") : MaterialLocale.Number(size, 0);
 
     /// <summary>Fills the shown rows from the rows and the filter.</summary>
     private void ShownRows()
@@ -539,10 +623,11 @@
 
     private void CellClicked(int slot, int column)
     {
+        var rows = ViewRows;
         var row = Start + slot;
-        if (row < 0 || row >= _shown.Count) return;
+        if (row < 0 || row >= rows.Count) return;
 
-        var values = _shown[row];
+        var values = rows[row];
         _ = OnCellClick.InvokeAsync(new CellClickEventArgs
         {
             Row = row,
@@ -557,10 +642,11 @@
     {
         if (!Editable) return;
 
+        var rows = ViewRows;
         var row = Start + slot;
-        if (row < 0 || row >= _shown.Count) return;
+        if (row < 0 || row >= rows.Count) return;
 
-        var values = _shown[row];
+        var values = rows[row];
         if (column >= values.Count) return;
 
         _editRow = row;
@@ -588,9 +674,10 @@
         var value = _editText;
         ClearEdit();
 
-        if (row < 0 || row >= _shown.Count) return;
+        var rows = ViewRows;
+        if (row < 0 || row >= rows.Count) return;
 
-        var values = _shown[row];
+        var values = rows[row];
         var old = column < values.Count && values[column] is not null ? values[column] : string.Empty;
         if (old == value) return;
 
@@ -705,9 +792,10 @@
 
     private void RowDoubleClicked(int slot)
     {
+        var rows = ViewRows;
         var row = Start + slot;
-        if (row < 0 || row >= _shown.Count) return;
-        OnRowDoubleClick.InvokeAsync(_shown[row]);
+        if (row < 0 || row >= rows.Count) return;
+        OnRowDoubleClick.InvokeAsync(rows[row]);
     }
 
     private void SizeChanged(ChangeEventArgs args)
@@ -728,6 +816,143 @@
     private void ToggleDetails(int slot)
     {
         OnDetailsToggle.InvokeAsync(OpenRow == Start + slot ? -1 : Start + slot);
+    }
+
+    /// <summary>True when the group with this value is closed.</summary>
+    public bool IsGroupCollapsed(string group) => _collapsedGroups.Contains(group ?? string.Empty);
+
+    /// <summary>Closes or opens one group, as a click on its header does.</summary>
+    public void ToggleGroup(string group)
+    {
+        var key = group ?? string.Empty;
+        if (!_collapsedGroups.Add(key)) _collapsedGroups.Remove(key);
+        StateHasChanged();
+    }
+
+    /// <summary>Closes a group, so only its header shows.</summary>
+    public void CollapseGroup(string group)
+    {
+        if (_collapsedGroups.Add(group ?? string.Empty)) StateHasChanged();
+    }
+
+    /// <summary>Opens a closed group again.</summary>
+    public void ExpandGroup(string group)
+    {
+        if (_collapsedGroups.Remove(group ?? string.Empty)) StateHasChanged();
+    }
+
+    /// <summary>
+    /// The rows of the current page, with a group header before each group and
+    /// a summary row after it when <c>Summaries</c> has entries. Paging still
+    /// counts data rows.
+    /// </summary>
+    private List<GridEntry> PageEntries()
+    {
+        var entries = new List<GridEntry>();
+        var grouping = GroupBy >= 0 && GroupBy < Headers.Count;
+        IReadOnlyList<IReadOnlyList<string>> view = _shown;
+
+        if (grouping)
+        {
+            var grouped = new List<IReadOnlyList<string>>(_shown.Count);
+            var keys = new List<string>();
+            var groups = new List<List<IReadOnlyList<string>>>();
+            foreach (var row in _shown)
+            {
+                var key = GridGroups.Cell(row, GroupBy);
+                var at = keys.IndexOf(key);
+                if (at < 0)
+                {
+                    keys.Add(key);
+                    groups.Add(new List<IReadOnlyList<string>>());
+                    at = keys.Count - 1;
+                }
+                groups[at].Add(row);
+            }
+
+            foreach (var group in groups) grouped.AddRange(group);
+            view = grouped;
+        }
+
+        _pageView = view;
+        var total = view.Count;
+        if (total == 0) return entries;
+
+        var start = (CurrentPage - 1) * RowsPerPage;
+        if (start > total) start = total;
+        var end = start + RowsPerPage;
+        if (end > total) end = total;
+
+        if (!grouping)
+        {
+            for (var i = start; i < end; i++) entries.Add(new GridEntry { Kind = GridEntryKind.Row, RowIndex = i });
+            return entries;
+        }
+
+        var rowIndex = start;
+        while (rowIndex < end)
+        {
+            var key = GridGroups.Cell(view[rowIndex], GroupBy);
+            var groupEnd = rowIndex + 1;
+            while (groupEnd < end && GridGroups.Cell(view[groupEnd], GroupBy) == key) groupEnd++;
+
+            var members = new List<IReadOnlyList<string>>();
+            for (var k = 0; k < view.Count; k++)
+            {
+                if (GridGroups.Cell(view[k], GroupBy) == key) members.Add(view[k]);
+            }
+            var collapsed = _collapsedGroups.Contains(key);
+
+            entries.Add(new GridEntry
+            {
+                Kind = GridEntryKind.GroupHeader,
+                GroupKey = key,
+                GroupCount = members.Count,
+                Collapsed = collapsed,
+            });
+
+            for (var j = rowIndex; j < groupEnd; j++)
+            {
+                entries.Add(new GridEntry { Kind = GridEntryKind.Row, RowIndex = j, Collapsed = collapsed });
+            }
+
+            if (Summaries is { Count: > 0 })
+            {
+                var cells = new string[Headers.Count];
+                foreach (var summary in Summaries)
+                {
+                    if (summary is null || summary.Column < 0 || summary.Column >= Headers.Count) continue;
+                    cells[summary.Column] = summary.Text(members);
+                }
+                entries.Add(new GridEntry { Kind = GridEntryKind.Summary, Collapsed = collapsed, Cells = cells });
+            }
+
+            rowIndex = groupEnd;
+        }
+
+        return entries;
+    }
+
+    private enum GridEntryKind
+    {
+        Row,
+        GroupHeader,
+        Summary,
+    }
+
+    private sealed class GridEntry
+    {
+        public GridEntryKind Kind { get; init; }
+
+        public string GroupKey { get; init; } = string.Empty;
+
+        public int RowIndex { get; init; }
+
+        public int GroupCount { get; init; }
+
+        public bool Collapsed { get; init; }
+
+        public string[]? Cells { get; init; }
     }
 
     /// <summary>The cell a click landed on.</summary>

@@ -15,10 +15,10 @@ code is in `Site/`.
 | Long input | Works: a 200,000 byte value grows the buffer to 256 KB and arrives whole. |
 | Console | Works: `Console.WriteLine` reaches the browser console. |
 | Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
-| wasm | 3,534,770 raw, **986,824 brotli** |
-| JS glue | 126,313 raw, 29,897 brotli |
-| CSS | 187,387 raw, 24,973 brotli |
-| Total over the wire | **1,041,694 brotli** in 3 files |
+| wasm | 3,600,896 raw, **1,003,156 brotli** |
+| JS glue | 126,313 raw, 29,907 brotli |
+| CSS | 190,822 raw, 25,349 brotli |
+| Total over the wire | **1,058,412 brotli** in 3 files |
 
 ## How the package and the page share one tree
 

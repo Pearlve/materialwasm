@@ -1,0 +1,12 @@
+/* MaterialWasm preset: ocean
+   Blue accent and large, round corners.
+   Link this file after material.css. The stylesheet derives the other colour
+   roles from --md-accent with color-mix, in light and dark schemes. */
+:root {
+  --md-accent: #0061a4;
+  --md-shape-xs: 6px;
+  --md-shape-sm: 12px;
+  --md-shape-md: 18px;
+  --md-shape-lg: 24px;
+  --md-shape-xl: 40px;
+}

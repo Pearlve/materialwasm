@@ -20,6 +20,9 @@ public sealed class DataGrid
     private readonly DomNode _headRow;
     private readonly DomNode _count;
     private readonly DomNode _size;
+    private readonly DomNode _sizeLabel;
+    private readonly Button _previousButton;
+    private readonly Button _nextButton;
     private readonly DomNode _previous;
     private readonly DomNode _next;
     private readonly DomNode _footer;
@@ -42,6 +45,7 @@ public sealed class DataGrid
     private readonly List<int> _columnWidths = new();
     private DomNode? _expandHeader;
     private DomNode? _exportButton;
+    private Button? _exportButtonControl;
     private string _exportName = "data.csv";
     private int _pinLeading;
     private int _pinTrailing;
@@ -54,6 +58,11 @@ public sealed class DataGrid
     private int _dragStartX;
     private int _dragStartWidth;
     private bool _selectRows;
+    private readonly List<GridSummary> _summaries = new();
+    private readonly HashSet<string> _collapsedGroups = new();
+    private readonly List<DomNode> _groupRows = new();
+    private readonly List<string[]> _view = new();
+    private int _groupColumn = -1;
     private string _query = string.Empty;
     private int _pageSize;
     private int _page = 1;
@@ -83,6 +92,14 @@ public sealed class DataGrid
 
     /// <summary>The row that a click selected, or null when none is selected.</summary>
     public string[]? SelectedRow => _selected;
+
+    /// <summary>The column that groups the rows, or -1 when the rows have no groups.</summary>
+    public int GroupColumn => Grouping ? _groupColumn : -1;
+
+    /// <summary>The summary cells at the end of each group.</summary>
+    public IReadOnlyList<GridSummary> Summaries => _summaries;
+
+    private bool Grouping => _groupColumn >= 0 && _groupColumn < _columns;
 
     public DataGrid(params string[] headers) : this(0, headers)
     {
@@ -119,7 +136,6 @@ public sealed class DataGrid
         // The user picks how many rows to show, so the footer holds the range,
         // the count of every row and the two page buttons.
         _size = Dom.Create("select", "md-datagrid__size-select");
-        _size.Aria("label", "Rows per page");
         _size.OnValue("change", text =>
         {
             if (!int.TryParse(text, out var size) || size == _pageSize) return;
@@ -127,17 +143,23 @@ public sealed class DataGrid
             _onPageSize?.Invoke(_pageSize);
         });
 
-        var sizeWrap = Dom.Div("md-datagrid__size");
-        sizeWrap.Add(Dom.Span("md-datagrid__size-label", "Rows"), _size);
+        _sizeLabel = Dom.Span("md-datagrid__size-label");
 
-        _previous = new Button("Previous", ButtonVariant.Text, () => Step(-1)).Root;
-        _next = new Button("Next", ButtonVariant.Text, () => Step(1)).Root;
+        var sizeWrap = Dom.Div("md-datagrid__size");
+        sizeWrap.Add(_sizeLabel, _size);
+
+        _previousButton = new Button("Previous", ButtonVariant.Text, () => Step(-1));
+        _nextButton = new Button("Next", ButtonVariant.Text, () => Step(1));
+        _previous = _previousButton.Root;
+        _next = _nextButton.Root;
 
         _footer = Dom.Div("md-datagrid__footer");
         _footer.Add(_count, sizeWrap, _previous, _next);
         Root.Add(_footer);
 
+        ApplyLocaleLabels();
         RebuildSizes();
+        Root.Keep(MaterialLocale.Listen(ApplyLocale));
 
         Render();
     }
@@ -316,6 +338,79 @@ public sealed class DataGrid
     }
 
     /// <summary>
+    /// Groups the rows by one column. Each group starts with a header row that
+    /// opens or closes its rows, and the rows stay in the order they came. Groups
+    /// show in the order of their first row. A column outside the grid clears the
+    /// groups, as -1 does. A page still counts data rows.
+    /// </summary>
+    public DataGrid GroupBy(int column)
+    {
+        var next = column >= 0 && column < _columns ? column : -1;
+        if (next == _groupColumn) return this;
+
+        _groupColumn = next;
+        _collapsedGroups.Clear();
+        _view.Clear();
+        Filter();
+        return this;
+    }
+
+    /// <summary>
+    /// Sets the summary of one column for every group: Count, Sum, Average, Min
+    /// or Max. The summary reads the rows of the whole group that pass the
+    /// filter. One summary can sit on each column; a new call on the same
+    /// column replaces the old one.
+    /// </summary>
+    public DataGrid Summarize(int column, SummaryKind kind)
+    {
+        if (column < 0 || column >= _columns) return this;
+
+        _summaries.RemoveAll(item => item.Column == column);
+        _summaries.Add(new GridSummary(column, kind));
+        _summaries.Sort((left, right) => left.Column.CompareTo(right.Column));
+        if (Grouping) Render();
+        return this;
+    }
+
+    /// <summary>Removes every summary cell, so a group ends with its last row.</summary>
+    public DataGrid ClearSummaries()
+    {
+        if (_summaries.Count == 0) return this;
+
+        _summaries.Clear();
+        if (Grouping) Render();
+        return this;
+    }
+
+    /// <summary>True when the user, or <see cref="CollapseGroup"/>, closed this group.</summary>
+    public bool IsGroupCollapsed(string group) => _collapsedGroups.Contains(group ?? string.Empty);
+
+    /// <summary>Closes a group, so only its header shows. A group stays closed across pages and filters.</summary>
+    public DataGrid CollapseGroup(string group)
+    {
+        if (!_collapsedGroups.Add(group ?? string.Empty)) return this;
+        if (Grouping) Render();
+        return this;
+    }
+
+    /// <summary>Opens a closed group again.</summary>
+    public DataGrid ExpandGroup(string group)
+    {
+        if (!_collapsedGroups.Remove(group ?? string.Empty)) return this;
+        if (Grouping) Render();
+        return this;
+    }
+
+    /// <summary>Closes an open group, or opens a closed one, as a click on its header does.</summary>
+    public DataGrid ToggleGroup(string group)
+    {
+        var key = group ?? string.Empty;
+        if (!_collapsedGroups.Add(key)) _collapsedGroups.Remove(key);
+        if (Grouping) Render();
+        return this;
+    }
+
+    /// <summary>
     /// Lets the user resize a column by dragging its handle. Resizing is also
     /// available from code with <see cref="ColumnWidth"/>.
     /// </summary>
@@ -471,7 +566,7 @@ public sealed class DataGrid
         _details = build;
 
         var head = Dom.Create("th", "md-table__expand-cell");
-        head.SetAttr("scope", "col").Aria("label", "Row details");
+        head.SetAttr("scope", "col").Aria("label", MaterialLocale.Text("datagrid.rowDetails"));
         _expandHeader = head;
         _headRow.Prepend(head);
         Element.Class("md-datagrid--details");
@@ -522,11 +617,16 @@ public sealed class DataGrid
 
     private void Render()
     {
-        _pageCount = Paging.PageCount(_shown.Count, _pageSize);
+        if (Grouping) BuildGroupView();
+        var rows = Grouping ? _view : _shown;
+
+        _pageCount = Paging.PageCount(rows.Count, _pageSize);
         if (_page > _pageCount) _page = _pageCount;
 
         var start = Paging.Start(_page, _pageSize);
-        var end = Paging.End(start, _pageSize, _shown.Count);
+        var end = Paging.End(start, _pageSize, rows.Count);
+
+        ClearGroupRows();
 
         // With details on, the first cell of a row is the chevron, so every
         // value moves one place right.
@@ -537,7 +637,7 @@ public sealed class DataGrid
         var used = 0;
         for (var i = start; i < end; i++)
         {
-            var values = _shown[i];
+            var values = rows[i];
             DomNode row;
             List<DomNode> cells;
 
@@ -588,8 +688,12 @@ public sealed class DataGrid
             // the detail closes.
             if (_details is not null) SetDetail(used, false);
 
+            // A row in a closed group stays in the pool but is out of sight.
+            var collapsed = Grouping && _collapsedGroups.Contains(GridGroups.Cell(values, _groupColumn));
+
             // The hidden attribute keeps the spare rows out of the banded count.
-            row.RemoveAttr("hidden");
+            if (collapsed) row.SetAttr("hidden", string.Empty);
+            else row.RemoveAttr("hidden");
             used++;
         }
 
@@ -599,9 +703,14 @@ public sealed class DataGrid
             if (_details is not null) SetDetail(i, false);
         }
 
+        if (Grouping) RenderGroups(rows, start, end);
+
         _count.SetText(_shown.Count == 0
-            ? "No rows"
-            : Numbers.Digits(start + 1) + "\u2013" + Numbers.Digits(end) + " of " + Numbers.Digits(_shown.Count) + " rows");
+            ? MaterialLocale.Text("datagrid.noRows")
+            : MaterialLocale.Text("datagrid.rowsRange",
+                MaterialLocale.Number(start + 1, 0),
+                MaterialLocale.Number(end, 0),
+                MaterialLocale.Number(_shown.Count, 0)));
         _size.Value = Numbers.Digits(_pageSize);
         _previous.SetDisabled(_page <= 1);
         _next.SetDisabled(_page >= _pageCount);
@@ -641,12 +750,13 @@ public sealed class DataGrid
         var slot = _rowNodes.IndexOf(row);
         if (slot < 0) return false;
 
+        var rows = Grouping ? _view : _shown;
         var start = Paging.Start(_page, _pageSize);
-        var end = Paging.End(start, _pageSize, _shown.Count);
+        var end = Paging.End(start, _pageSize, rows.Count);
         var index = start + slot;
         if (index >= end) return false;
 
-        values = _shown[index];
+        values = rows[index];
         return true;
     }
 
@@ -670,7 +780,7 @@ public sealed class DataGrid
     {
         var cell = Dom.Create("td", "md-table__expand-cell");
         var button = Dom.Create("button", "md-table__expand");
-        button.SetAttr("type", "button").Aria("label", "Show row details").Aria("expanded", "false");
+        button.SetAttr("type", "button").Aria("label", MaterialLocale.Text("datagrid.showRowDetails")).Aria("expanded", "false");
         button.Add(Icons.Create("chevron_right", "md-icon md-table__expand-icon"));
         button.On("click", () => ToggleDetail(row));
         cell.Add(button);
@@ -699,12 +809,13 @@ public sealed class DataGrid
         var slot = _rowNodes.IndexOf(row);
         if (slot < 0 || _details is null) return;
 
+        var rows = Grouping ? _view : _shown;
         var start = Paging.Start(_page, _pageSize);
-        var end = Paging.End(start, _pageSize, _shown.Count);
+        var end = Paging.End(start, _pageSize, rows.Count);
         var index = start + slot;
         if (index >= end) return;
 
-        SetDetail(slot, !_detailOpen[slot], _shown[index]);
+        SetDetail(slot, !_detailOpen[slot], rows[index]);
     }
 
     private void SetDetail(int slot, bool open, string[]? values = null)
@@ -741,7 +852,7 @@ public sealed class DataGrid
         _expandButtons[slot]
             .ToggleClass("md-table__expand--open", open)
             .Aria("expanded", open ? "true" : "false")
-            .Aria("label", open ? "Hide row details" : "Show row details");
+            .Aria("label", MaterialLocale.Text(open ? "datagrid.hideRowDetails" : "datagrid.showRowDetails"));
     }
 
     private void ApplyPin()
@@ -837,8 +948,8 @@ public sealed class DataGrid
         {
             if (_exportButton is null)
             {
-                var button = new Button("Export CSV", ButtonVariant.Text, () => ExportCsv(_exportName));
-                _exportButton = button.Root;
+                _exportButtonControl = new Button(MaterialLocale.Text("datagrid.export"), ButtonVariant.Text, () => ExportCsv(_exportName));
+                _exportButton = _exportButtonControl.Root;
                 _exportButton.Class("md-datagrid__export");
                 _footer.Add(_exportButton);
             }
@@ -892,7 +1003,8 @@ public sealed class DataGrid
 
             foreach (var size in sizes)
             {
-                var option = Dom.Create("option", string.Empty, size == 0 ? "All" : Numbers.Digits(size));
+                var option = Dom.Create("option", string.Empty,
+                    size == 0 ? MaterialLocale.Text("datagrid.all") : MaterialLocale.Number(size, 0));
                 option.SetAttr("value", Numbers.Digits(size));
                 _size.Add(option);
                 _sizes.Add(size);
@@ -900,6 +1012,149 @@ public sealed class DataGrid
         }
 
         _size.Value = Numbers.Digits(_pageSize);
+    }
+
+    /// <summary>Writes the footer text in the locale in use.</summary>
+    private void ApplyLocaleLabels()
+    {
+        _expandHeader?.Aria("label", MaterialLocale.Text("datagrid.rowDetails"));
+        _size.Aria("label", MaterialLocale.Text("datagrid.rowsPerPage"));
+        _sizeLabel.SetText(MaterialLocale.Text("datagrid.rows"));
+        _previousButton.SetLabel(MaterialLocale.Text("datagrid.previous"));
+        _nextButton.SetLabel(MaterialLocale.Text("datagrid.next"));
+        _exportButtonControl?.SetLabel(MaterialLocale.Text("datagrid.export"));
+    }
+
+    /// <summary>Draws the footer again after the locale changes.</summary>
+    private void ApplyLocale()
+    {
+        ApplyLocaleLabels();
+        RebuildSizes(true);
+        Render();
+    }
+
+    /// <summary>
+    /// Fills the view with the rows in group order: the groups in the order of
+    /// their first row, and the rows of a group in their shown order.
+    /// </summary>
+    private void BuildGroupView()
+    {
+        _view.Clear();
+
+        var keys = new List<string>();
+        var groups = new List<List<string[]>>();
+        foreach (var row in _shown)
+        {
+            var key = GridGroups.Cell(row, _groupColumn);
+            var at = keys.IndexOf(key);
+            if (at < 0)
+            {
+                keys.Add(key);
+                groups.Add(new List<string[]>());
+                at = keys.Count - 1;
+            }
+            groups[at].Add(row);
+        }
+
+        foreach (var group in groups) _view.AddRange(group);
+    }
+
+    /// <summary>Gives one group the rows of the whole view with this key.</summary>
+    private List<string[]> GroupMembers(List<string[]> rows, string key)
+    {
+        var members = new List<string[]>();
+        foreach (var row in rows)
+        {
+            if (GridGroups.Cell(row, _groupColumn) == key) members.Add(row);
+        }
+        return members;
+    }
+
+    private GridSummary? SummaryFor(int column)
+    {
+        foreach (var summary in _summaries)
+        {
+            if (summary.Column == column) return summary;
+        }
+        return null;
+    }
+
+    /// <summary>Puts the group headers and summary rows around the rows of this page.</summary>
+    private void RenderGroups(List<string[]> rows, int start, int end)
+    {
+        if (start >= end) return;
+
+        var offset = _details is null ? 0 : 1;
+        var span = _columns + offset;
+        var i = start;
+        while (i < end)
+        {
+            var key = GridGroups.Cell(rows[i], _groupColumn);
+            var groupEnd = i + 1;
+            while (groupEnd < end && GridGroups.Cell(rows[groupEnd], _groupColumn) == key) groupEnd++;
+
+            var members = GroupMembers(rows, key);
+            var collapsed = _collapsedGroups.Contains(key);
+            AddGroupHeaderRow(key, members.Count, collapsed, i - start, span);
+            if (_summaries.Count > 0)
+            {
+                AddGroupSummaryRow(members, collapsed, groupEnd - 1 - start);
+            }
+
+            i = groupEnd;
+        }
+    }
+
+    private void AddGroupHeaderRow(string key, int count, bool collapsed, int beforeSlot, int span)
+    {
+        var row = Dom.Create("tr", "md-table__group");
+        var cell = Dom.Create("td", "md-table__group-cell");
+        cell.SetAttr("colspan", Numbers.Digits(span));
+
+        var button = Dom.Create("button", "md-table__group-toggle");
+        button.SetAttr("type", "button")
+            .Aria("expanded", collapsed ? "false" : "true")
+            .Aria("label", GridGroups.ToggleLabel(key, collapsed));
+        button.Add(Icons.Create("chevron_right", "md-icon md-table__group-icon"));
+        button.Add(Dom.Span("md-table__group-label", GridGroups.Label(key)));
+        button.Add(Dom.Span("md-table__group-count", MaterialLocale.Digits(Numbers.Digits(count))));
+        button.On("click", () => ToggleGroup(key));
+        cell.Add(button);
+        row.Add(cell);
+
+        if (beforeSlot >= 0 && beforeSlot < _rowNodes.Count)
+            Dom.InsertBefore(_body.Handle, row.Handle, _rowNodes[beforeSlot].Handle);
+        else
+            _body.Add(row);
+        _groupRows.Add(row);
+    }
+
+    private void AddGroupSummaryRow(List<string[]> members, bool collapsed, int afterSlot)
+    {
+        var row = Dom.Create("tr", "md-table__summary");
+        if (collapsed) row.SetAttr("hidden", string.Empty);
+        if (_details is not null) row.Add(Dom.Create("td", "md-table__summary-cell"));
+
+        for (var c = 0; c < _columns; c++)
+        {
+            var cell = Dom.Create("td", "md-table__summary-cell");
+            if (c < _headers.Count && _headers[c].Length > 0) cell.SetAttr("data-label", _headers[c]);
+            var summary = SummaryFor(c);
+            if (summary is not null) cell.SetText(summary.Text(members));
+            row.Add(cell);
+        }
+
+        var anchor = _details is not null && afterSlot >= 0 && afterSlot < _detailRows.Count
+            ? _detailRows[afterSlot]
+            : _rowNodes[afterSlot];
+        Dom.InsertAfter(_body.Handle, row.Handle, anchor.Handle);
+        _groupRows.Add(row);
+    }
+
+    private void ClearGroupRows()
+    {
+        foreach (var node in _groupRows) node.Remove();
+        _groupRows.Clear();
     }
 
     private sealed class GridView
@@ -914,6 +1169,7 @@ public sealed class DataGrid
     /// <summary>Frees the pooled rows, so a new column can start from scratch.</summary>
     private void ClearRows()
     {
+        ClearGroupRows();
         foreach (var row in _rowNodes) row.Remove();
         foreach (var details in _detailRows) details.Remove();
 
