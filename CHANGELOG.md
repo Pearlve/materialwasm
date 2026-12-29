@@ -7,6 +7,10 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.8
+
+- Release builds append `-Oz` and `-sMALLOC=emmalloc` to the link flags when `OptimizationPreference` is `Size`, because the LLVM targets link at `-O1`. The `.razor` control module falls from 3,286,909 to 2,702,543 bytes (brotli 655,798 to 650,010) and its JavaScript glue from 231,434 to 116,158 bytes; the C# module falls from 4,318,322 to 3,534,770 bytes (brotli 994,487 to 986,824). A debug build or an explicit `-O` flag in `EmccExtraArgs` keeps its own setting.
+
 ## 0.7.7
 
 - `DataGrid` on both paths pins leading and trailing columns: sticky cells with edge shadows, `PinnedLeading`, `PinnedTrailing` and `PinnedWidth`. New CSV export button (`Exportable`, `ExportFileName`) uses a shared CSV builder with a formula guard and a browser save call. Focused tests, demo cards, docs and a browser check cover both.
