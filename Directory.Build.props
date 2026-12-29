@@ -8,6 +8,18 @@
     <LangVersion>14.0</LangVersion>
   </PropertyGroup>
 
+  <!-- Make clean builds match at any checkout path or drive. -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+    <MaterialBuildRoot Condition="'$(OS)' == 'Windows_NT'">C:/_/</MaterialBuildRoot>
+    <MaterialBuildRoot Condition="'$(OS)' != 'Windows_NT'">/_/</MaterialBuildRoot>
+    <PathMap>$(MSBuildThisFileDirectory)=$(MaterialBuildRoot)</PathMap>
+    <MaterialBuildReproducibleScript>$(MSBuildThisFileDirectory)scripts/normalize-build-paths.mjs</MaterialBuildReproducibleScript>
+  </PropertyGroup>
+
   <!-- One version for every package in the repo. Change it here, and nowhere
        else: a project that sets <Version> would disagree with the changelog and
        with the packages next to it. -->

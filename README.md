@@ -309,7 +309,10 @@ nuget.org. The key lives in a repository secret, so no one needs it in a shell:
 
 To make a release, change `<Version>` in `Directory.Build.props` and add the
 section with that heading in `CHANGELOG.md`. Every package reads the version
-and the notes from those two places, so they cannot disagree.
+and the notes from those two places, so they cannot disagree. Before it pushes,
+the workflow runs `node scripts/release-preflight.mjs`. The script checks a
+clean tree, the version and changelog, the size docs and page budget, and the
+packed packages. Run it locally after `dotnet pack` writes `nupkg/`.
 
 ```bash
 gh secret set NUGET_API_KEY        # paste the key from nuget.org
@@ -679,15 +682,15 @@ narrow.
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
   Emscripten pack. The `.razor` control site is one module of
-  <!-- size-report:razor.wasm.raw -->2,765,006<!-- /size-report --> bytes
+  <!-- size-report:razor.wasm.raw -->2,764,253<!-- /size-report --> bytes
   (about <!-- size-report:razor.wasm.human -->2.64 MB<!-- /size-report -->), the C# page is one module of
-  <!-- size-report:aot.wasm.raw -->3,600,896<!-- /size-report --> bytes (about
+  <!-- size-report:aot.wasm.raw -->3,600,230<!-- /size-report --> bytes (about
   <!-- size-report:aot.wasm.mb1 -->3.4 MB<!-- /size-report -->), and neither has a `_framework` folder.
-  The stylesheet is <!-- size-report:razor.css.raw -->190,822<!-- /size-report --> bytes (about
-  <!-- size-report:razor.css.kb0 -->186 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->667,098<!-- /size-report --> bytes for the `.razor` module,
-  <!-- size-report:aot.wasm.brotli -->1,003,156<!-- /size-report --> bytes for the C# module and
-  <!-- size-report:razor.css.brotli -->25,349<!-- /size-report --> bytes for the stylesheet.
+  The stylesheet is <!-- size-report:razor.css.raw -->185,958<!-- /size-report --> bytes (about
+  <!-- size-report:razor.css.kb0 -->182 KB<!-- /size-report -->). Their brotli files are
+  <!-- size-report:razor.wasm.brotli -->666,564<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,003,121<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.css.brotli -->25,218<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
   `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,

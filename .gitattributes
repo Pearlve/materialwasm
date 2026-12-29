@@ -1,0 +1,2 @@
+# Keep text files the same on every system, so builds and size docs match.
+* text=auto eol=lf

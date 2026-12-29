@@ -739,6 +739,11 @@ public sealed class MaterialRazorValidatePassInput : Task
          setters. -->
     <Exec Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\tables\RazorTables.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\bin\Release\net10.0\MaterialRazorPass.dll&quot; &quot;$(MaterialRazorOutDir)\MaterialRouting.g.cs&quot; &quot;$(_MaterialRazorRootNamespace)&quot; $(_MaterialRazorSetters)" />
 
+    <!-- Map the checkout path in the generated #line directives to one stable
+         root. Without this, the app MVID and size change with the folder name. -->
+    <Exec Condition="Exists('$(MaterialBuildReproducibleScript)')"
+          Command="node &quot;$(MaterialBuildReproducibleScript)&quot; &quot;$(MaterialBuildRoot)&quot; &quot;$(MaterialRazorOutDir)&quot;" />
+
     <!-- Record every file the pass wrote, so the next build can check them all. -->
     <ItemGroup>
       <_MaterialRazorGeneratedOutput Include="$(MaterialRazorOutDir)\**\*" />
@@ -748,6 +753,17 @@ public sealed class MaterialRazorValidatePassInput : Task
                       Overwrite="true" />
 
     <Touch Files="$(MaterialRazorStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!--
+    The generated editorconfig carries the project path and the paths of the
+    .razor inputs. Map those to one stable root before the C# compile reads it.
+  -->
+  <Target Name="MaterialNormalizeEditorConfig"
+          AfterTargets="GenerateMSBuildEditorConfigFile"
+          BeforeTargets="CoreCompile"
+          Condition="Exists('$(MaterialBuildReproducibleScript)') and Exists('$(GeneratedMSBuildEditorConfigFile)')">
+    <Exec Command="node &quot;$(MaterialBuildReproducibleScript)&quot; &quot;$(MaterialBuildRoot)&quot; &quot;$(GeneratedMSBuildEditorConfigFile)&quot;" />
   </Target>
 
   <!--
