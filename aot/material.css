@@ -1490,12 +1490,64 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 /* Banded rows. A grid keeps its spare rows out of the count with the hidden
    attribute, so the stripes stay right after a filter or a page change.
    :where() keeps the band weak, so hover and selection win on a striped row. */
-.md-table tbody tr:where(:nth-child(even of :not([hidden]):not(.md-table__details))) {
+.md-table tbody tr:where(:nth-child(even of :not([hidden]):not(.md-table__details):not(.md-table__group):not(.md-table__summary))) {
   background: color-mix(in srgb, var(--md-on-surface) 3%, transparent);
 }
 
 /* Hover and selection come after the band, so they win on the same row. */
 .md-table tbody tr:not(.md-table__details):hover { background: color-mix(in srgb, var(--md-primary) 4%, transparent); }
+
+/* A grouped row of a data grid. The group header opens or closes its rows. */
+.md-table tbody tr.md-table__group {
+  background: color-mix(in srgb, var(--md-primary) 6%, transparent);
+}
+.md-table td.md-table__group-cell { padding: 0; vertical-align: middle; }
+.md-table__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--md-on-surface);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.md-table__group-toggle:hover { background: color-mix(in srgb, var(--md-primary) 5%, transparent); }
+.md-table__group-icon {
+  display: inline-flex;
+  color: var(--md-on-surface-variant);
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+.md-table__group-toggle[aria-expanded="true"] .md-table__group-icon { transform: rotate(90deg); }
+.md-table__group-toggle[aria-expanded="false"] .md-table__group-icon { transform: none; }
+.md-table__group-label { flex: 0 1 auto; overflow-wrap: anywhere; }
+.md-table__group-count {
+  min-width: 1.5em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--md-primary) 14%, transparent);
+  color: var(--md-on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The summary row at the end of a group. */
+.md-table tbody tr.md-table__summary {
+  background: color-mix(in srgb, var(--md-primary) 3%, transparent);
+  font-weight: 600;
+}
+.md-table td.md-table__summary-cell {
+  color: var(--md-on-surface);
+  font-weight: 600;
+  white-space: nowrap;
+}
 
 /* The chevron column that opens a row detail. */
 .md-table__expand-cell { width: 44px; padding-right: 0; }
@@ -1583,6 +1635,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   .md-table td.md-table__expand-cell { display: inline-flex; width: auto; padding: 0 8px 4px 16px; }
   .md-table tr.md-table__details { border-top: 0; padding: 0 0 8px; }
   .md-table tr.md-table__details > td { display: block; padding: 4px 16px 12px; }
+  .md-table td.md-table__group-cell { display: block; padding: 0; }
+  .md-table td.md-table__summary-cell { white-space: normal; }
   .md-table tr[hidden] { display: none; }
 }
 
@@ -4450,7 +4504,7 @@ textarea.md-scheduler__input { resize: vertical; }
   background: var(--md-surface-container);
 }
 .md-chart__label { font-size: 0.82rem; font-weight: 600; color: var(--md-on-surface-variant); }
-.md-chart__plot { width: 100%; height: 160px; }
+.md-chart__plot { position: relative; width: 100%; height: 160px; }
 .md-chart__svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .md-chart__grid { stroke: var(--md-outline-variant); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .md-chart__baseline { stroke: var(--md-outline-variant); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -4465,6 +4519,54 @@ textarea.md-scheduler__input { resize: vertical; }
 .md-chart__dot { stroke: var(--md-primary); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .md-chart__bar { fill: var(--md-primary-container); stroke: var(--md-primary); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .md-chart__area { fill: var(--md-secondary); stroke: none; opacity: 0.25; }
+.md-chart__series--1 { --md-chart-series: var(--md-primary); }
+.md-chart__series--2 { --md-chart-series: var(--md-secondary); }
+.md-chart__series--3 { --md-chart-series: var(--md-tertiary); }
+.md-chart__series--4 { --md-chart-series: var(--md-error); }
+.md-chart__line.md-chart__series { stroke: var(--md-chart-series); }
+.md-chart__dot.md-chart__series { stroke: var(--md-chart-series); }
+.md-chart__area.md-chart__series { fill: var(--md-chart-series); }
+.md-chart__point.md-chart__series { fill: var(--md-chart-series); }
+.md-chart__slice.md-chart__series { stroke: var(--md-chart-series); }
+.md-chart__bar.md-chart__series {
+  fill: var(--md-chart-series);
+  fill-opacity: 0.65;
+  stroke: var(--md-chart-series);
+}
+.md-chart__hit {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.md-chart__hit--point {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.md-chart__hit--bar { min-height: 8px; }
+.md-chart__hit:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.md-chart__tip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-xs);
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.md-chart__tip[hidden] { display: none; }
 
 /* A row of colour swatches with one chosen, and a hex field beside them. */
 .md-color-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
