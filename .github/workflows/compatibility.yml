@@ -52,6 +52,12 @@ jobs:
       - name: Check the per-control wasm sizes
         run: node scripts/check-control-sizes.mjs
 
+      - name: Check the size docs against the built sites
+        run: node scripts/size-report.mjs --check-docs
+
+      - name: Check the overall page size budget
+        run: node scripts/size-report.mjs --check-budget
+
       - name: Install Playwright and its browsers
         run: |
           mkdir -p .compat

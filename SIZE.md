@@ -27,6 +27,10 @@ Options:
 node scripts/size-report.mjs --site razor   # only the .razor site
 node scripts/size-report.mjs --site aot     # only the C# site
 node scripts/size-report.mjs --json         # machine-readable output
+node scripts/size-report.mjs --update-docs  # write the size numbers in the docs
+node scripts/size-report.mjs --check-docs   # fail when a doc number does not match
+node scripts/size-report.mjs --update-budget # write the overall page budgets
+node scripts/size-report.mjs --check-budget  # fail when a page size is over budget
 ```
 
 The script needs Node 18 or later and no packages. It skips `.pdb` and `.map`
@@ -36,8 +40,23 @@ a built site is missing a core file, the script exits with status 1.
 ### Example output
 
 The numbers below come from a local Release build. They change with the source,
-the SDK and the compiler; measure your own build instead of copying these.
+the SDK and the compiler; measure your own build instead of copying these. The
+size numbers in `README.md`, `MaterialAOTSite/README.md` and
+`MaterialAotRazorSite/Sections/SiteInfo.razor` come from the same report.
+Run `node scripts/size-report.mjs --update-docs` after a size change. The CI
+check runs `node scripts/size-report.mjs --check-docs` and fails when a doc
+value does not match the built sites. The example leaves out the build-file
+byte total and extra page files because their size changes with the page base
+path.
 
+The overall page budget lives in `scripts/page-size-baseline.json`. It limits
+the raw and brotli bytes for wasm, JavaScript, CSS and the core total on both
+sites. The Deploy and Compatibility workflows run
+`node scripts/size-report.mjs --check-budget` after both site builds. After you
+review a size change, update the file with
+`node scripts/size-report.mjs --update-budget`.
+
+<!-- size-report:sites:start -->
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
@@ -46,7 +65,7 @@ the SDK and the compiler; measure your own build instead of copying these.
   material.css                 css     186.3 KB    31.1 KB    24.8 KB
   ...
   core total (wasm + js + css)          2.93 MB   961.2 KB   703.3 KB
-  raw bytes: 3,071,986 B core; 6,343,473 B in 264 build files (no .pdb/.map)
+  raw bytes: 3,071,986 B core; 264 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
@@ -55,8 +74,9 @@ C# site (MaterialAOTSite/out)
   material.css                 css     186.3 KB    31.1 KB    24.8 KB
   ...
   core total (wasm + js + css)          3.74 MB    1.40 MB    1.01 MB
-  raw bytes: 3,918,031 B core; 5,458,488 B in 254 build files (no .pdb/.map)
+  raw bytes: 3,918,031 B core; 254 build files (no .pdb/.map)
 ```
+<!-- size-report:sites:end -->
 
 The `wasm` row is the main cost. The `js` row is the Emscripten glue and
 `dom.js`, and the `css` row is the shared stylesheet. The gzip and brotli

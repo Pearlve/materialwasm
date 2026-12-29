@@ -73,6 +73,15 @@ jobs:
       - name: Check the per-control wasm sizes
         run: node scripts/check-control-sizes.mjs
 
+      # Fails when README.md, SIZE.md, MaterialAOTSite/README.md or
+      # SiteInfo.razor shows a size that does not match the built sites.
+      - name: Check the size docs against the built sites
+        run: node scripts/size-report.mjs --check-docs
+
+      # Fails when wasm, JavaScript or CSS grows past its page size budget.
+      - name: Check the overall page size budget
+        run: node scripts/size-report.mjs --check-budget
+
       # Checks both built sites in a headless browser before anything goes live.
       - name: Check routes, pages, layout, theme, data, presets and report in a browser
         run: |

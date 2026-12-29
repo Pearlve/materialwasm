@@ -3,6 +3,10 @@
 //   node scripts/size-report.mjs
 //   node scripts/size-report.mjs --site razor
 //   node scripts/size-report.mjs --json
+//   node scripts/size-report.mjs --check-docs
+//   node scripts/size-report.mjs --update-docs
+//   node scripts/size-report.mjs --check-budget
+//   node scripts/size-report.mjs --update-budget
 //
 // It reads MaterialAotRazorSite/out and MaterialAOTSite/out. Build a site first:
 //   bash MaterialAotRazorSite/build.sh
@@ -12,8 +16,8 @@
 // The brotli size is the size of the .br file that publish writes beside the
 // source file.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, extname, join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -53,8 +57,12 @@ function hasFlag(name) {
   return process.argv.includes('--' + name);
 }
 
+function comma(value) {
+  return value.toLocaleString('en-US');
+}
+
 function bytes(value) {
-  return value.toLocaleString('en-US') + ' B';
+  return comma(value) + ' B';
 }
 
 function human(value) {
@@ -157,8 +165,307 @@ function printSite(site) {
   }
 }
 
+const DOC_FILES = {
+  readme: 'README.md',
+  size: 'SIZE.md',
+  aotReadme: 'MaterialAOTSite/README.md',
+  siteInfo: 'MaterialAotRazorSite/Sections/SiteInfo.razor',
+};
+
+const REQUIRED_MARKERS = {
+  [DOC_FILES.readme]: {
+    'razor.wasm.human': 2,
+    'razor.wasm.raw': 1,
+    'aot.wasm.raw': 1,
+    'aot.wasm.mb1': 1,
+    'razor.css.raw': 1,
+    'razor.css.kb0': 1,
+    'razor.wasm.brotli': 1,
+    'aot.wasm.brotli': 1,
+    'razor.css.brotli': 1,
+  },
+  [DOC_FILES.aotReadme]: {
+    'aot.wasm.raw': 1,
+    'aot.wasm.brotli': 1,
+    'aot.js.raw': 1,
+    'aot.js.brotli': 1,
+    'aot.css.raw': 1,
+    'aot.css.brotli': 1,
+    'aot.total.brotli': 1,
+    'aot.core.count': 1,
+  },
+};
+
+function docReportText(reports) {
+  const lines = [];
+  reports.forEach((site, index) => {
+    if (index > 0) lines.push('');
+    lines.push(`${site.name} (${site.dir})`);
+    lines.push(`  ${'file'.padEnd(28)} ${'role'.padEnd(5)} ${'raw'.padStart(10)} ${'gzip'.padStart(10)} ${'brotli'.padStart(10)}`);
+    for (const file of site.core) {
+      lines.push(
+        `  ${file.file.padEnd(28)} ${file.role.padEnd(5)} ${human(file.raw).padStart(10)} ${human(file.gzip).padStart(10)} ${human(file.brotli).padStart(10)}`,
+      );
+    }
+    lines.push('  ...');
+    lines.push(
+      `  ${'core total (wasm + js + css)'.padEnd(34)} ${human(site.total.raw).padStart(10)} ${human(site.total.gzip).padStart(10)} ${human(site.total.brotli).padStart(10)}`,
+    );
+    lines.push(`  raw bytes: ${bytes(site.total.raw)} core; ${site.fileCount} build files (no .pdb/.map)`);
+  });
+  return ['```text', ...lines, '```'].join('\n');
+}
+
+function docFacts(reports) {
+  const facts = {};
+  for (const report of reports) {
+    const core = (role) => {
+      const entry = report.core.find((file) => file.role === role);
+      if (!entry) throw new Error(`${report.name} has no ${role} core file.`);
+      return entry;
+    };
+    const wasm = core('wasm');
+    const js = core('js');
+    const css = core('css');
+    facts[`${report.id}.wasm.raw`] = comma(wasm.raw);
+    facts[`${report.id}.wasm.brotli`] = comma(wasm.brotli);
+    facts[`${report.id}.wasm.human`] = human(wasm.raw);
+    facts[`${report.id}.wasm.mb1`] = (wasm.raw / (1024 * 1024)).toFixed(1) + ' MB';
+    facts[`${report.id}.js.raw`] = comma(js.raw);
+    facts[`${report.id}.js.brotli`] = comma(js.brotli);
+    facts[`${report.id}.css.raw`] = comma(css.raw);
+    facts[`${report.id}.css.brotli`] = comma(css.brotli);
+    facts[`${report.id}.css.kb0`] = Math.round(css.raw / 1024) + ' KB';
+    facts[`${report.id}.total.brotli`] = comma(report.total.brotli);
+    facts[`${report.id}.core.count`] = String(report.core.length);
+  }
+  return facts;
+}
+
+function buildsReady(reports, purpose) {
+  if (reports.length !== SITES.length || !SITES.every((site) => reports.some((report) => report.id === site.id))) {
+    console.error(`${purpose} needs both sites. Do not use --site with it.`);
+    return false;
+  }
+  for (const report of reports) {
+    if (!report.built) {
+      console.error(`${report.message}. Build both sites first.`);
+      return false;
+    }
+    if (report.missing.length > 0) {
+      console.error(`${report.name} is missing core files: ${report.missing.join(', ')}.`);
+      return false;
+    }
+    if (report.total.brotli === null) {
+      console.error(`${report.name} has no .br file for a core file. Build the site first.`);
+      return false;
+    }
+  }
+  return true;
+}
+
+function applyInlineMarkers(file, text, facts, update, problems) {
+  const seen = {};
+  const marker = /<!-- size-report:([a-z0-9.-]+) -->([^<]*)<!-- \/size-report -->/g;
+  const next = text.replace(marker, (whole, id, value) => {
+    seen[id] = (seen[id] || 0) + 1;
+    if (!(id in facts)) {
+      problems.push(`${file}: unknown size value "${id}".`);
+      return whole;
+    }
+    const expected = facts[id];
+    if (value === expected) return whole;
+    if (update) return `<!-- size-report:${id} -->${expected}<!-- /size-report -->`;
+    problems.push(`${file}: ${id} is "${value}", report says "${expected}".`);
+    return whole;
+  });
+  for (const [id, count] of Object.entries(REQUIRED_MARKERS[file] || {})) {
+    if ((seen[id] || 0) !== count) {
+      problems.push(`${file}: expected ${count} size value(s) for ${id}, found ${seen[id] || 0}.`);
+    }
+  }
+  return next;
+}
+
+function applySitesBlock(file, text, reports, update, problems) {
+  const pattern = /(<!-- size-report:sites:start -->)([\s\S]*?)(<!-- size-report:sites:end -->)/g;
+  const matches = [...text.matchAll(pattern)];
+  if (matches.length !== 1) {
+    problems.push(`${file}: expected one size-report:sites block, found ${matches.length}.`);
+    return text;
+  }
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  const expected = newline + docReportText(reports).replaceAll('\n', newline) + newline;
+  if (matches[0][2] === expected) return text;
+  if (update) return text.replace(pattern, (_, start, _body, end) => start + expected + end);
+  problems.push(`${file}: the example size block does not match the report.`);
+  return text;
+}
+
+function applyModuleSize(file, text, facts, update, problems) {
+  const pattern = /(public const string ModuleSize = ")([^"]*)(";)/g;
+  const matches = [...text.matchAll(pattern)];
+  if (matches.length !== 1) {
+    problems.push(`${file}: expected one ModuleSize value, found ${matches.length}.`);
+    return text;
+  }
+  const expected = facts['razor.wasm.human'];
+  if (matches[0][2] === expected) return text;
+  if (update) return text.replace(pattern, (_, start, _value, end) => start + expected + end);
+  problems.push(`${file}: ModuleSize is "${matches[0][2]}", report says "${expected}".`);
+  return text;
+}
+
+function runDocsMode(reports, facts, update) {
+  const problems = [];
+  const writes = [];
+  const docs = [
+    [DOC_FILES.readme, (file, text) => applyInlineMarkers(file, text, facts, update, problems)],
+    [DOC_FILES.size, (file, text) => applySitesBlock(file, text, reports, update, problems)],
+    [DOC_FILES.aotReadme, (file, text) => applyInlineMarkers(file, text, facts, update, problems)],
+    [DOC_FILES.siteInfo, (file, text) => applyModuleSize(file, text, facts, update, problems)],
+  ];
+  for (const [file, apply] of docs) {
+    const path = join(repo, file);
+    const text = readFileSync(path, 'utf8');
+    const next = apply(file, text);
+    if (next !== text) writes.push([path, next]);
+  }
+
+  if (problems.length > 0) {
+    console.error(update ? 'Cannot update the size docs:' : 'Size docs do not match the built sites:');
+    for (const problem of problems) console.error('  ' + problem);
+    process.exitCode = 1;
+    return;
+  }
+
+  if (update) {
+    for (const [path, content] of writes) writeFileSync(path, content, 'utf8');
+    if (writes.length === 0) console.log('Size docs are already up to date.');
+    else console.log('Updated ' + writes.map(([path]) => relative(repo, path).replaceAll('\\', '/')).join(', ') + '.');
+  } else {
+    console.log('Size docs match the built sites.');
+  }
+}
+
+const BUDGET_PATH = join(repo, 'scripts', 'page-size-baseline.json');
+const BUDGET_ROLES = ['wasm', 'js', 'css'];
+const BUDGET_METRICS = ['raw', 'brotli'];
+
+function budgetFromReports(reports) {
+  const sites = {};
+  for (const report of reports) {
+    const site = { name: report.name };
+    for (const role of BUDGET_ROLES) {
+      const file = report.core.find((entry) => entry.role === role);
+      if (!file) throw new Error(`${report.name} has no ${role} core file.`);
+      site[role] = { raw: file.raw, brotli: file.brotli };
+    }
+    site.total = { raw: report.total.raw, brotli: report.total.brotli };
+    sites[report.id] = site;
+  }
+  return {
+    schema: 1,
+    note: 'Overall page size budgets in bytes for wasm, JS glue, CSS and the core total on both sites. Update after review with: node scripts/size-report.mjs --update-budget',
+    sites,
+  };
+}
+
+function readBudget() {
+  const file = 'scripts/page-size-baseline.json';
+  const fail = (message) => {
+    console.error(message);
+    return null;
+  };
+  if (!existsSync(BUDGET_PATH)) return fail(`${file} does not exist. Run:\n  node scripts/size-report.mjs --update-budget`);
+  let budget;
+  try {
+    budget = JSON.parse(readFileSync(BUDGET_PATH, 'utf8'));
+  } catch (error) {
+    return fail(`Cannot read ${file}: ${error.message}`);
+  }
+  if (!budget || budget.schema !== 1 || typeof budget.sites !== 'object' || budget.sites === null) {
+    return fail(`${file} has an unknown format.`);
+  }
+  for (const site of SITES) {
+    for (const role of [...BUDGET_ROLES, 'total']) {
+      for (const metric of BUDGET_METRICS) {
+        const limit = budget.sites[site.id]?.[role]?.[metric];
+        if (!Number.isInteger(limit) || limit < 0) {
+          return fail(`${file} needs a whole number for ${site.id}/${role}/${metric}.`);
+        }
+      }
+    }
+  }
+  return budget;
+}
+
+function checkBudget(reports, budget) {
+  console.log('MaterialWasm page size budget check');
+  console.log('Budgets limit the raw and brotli bytes for wasm, JS glue, CSS and the core total on both sites.');
+  const failures = [];
+  for (const report of reports) {
+    const limits = budget.sites[report.id];
+    console.log(`\n${report.name} (${report.dir})`);
+    console.log(`  ${'role'.padEnd(7)} ${'metric'.padEnd(6)} ${'actual'.padStart(12)} ${'budget'.padStart(12)}  status`);
+    const rows = BUDGET_ROLES.map((role) => [role, report.core.find((entry) => entry.role === role)]);
+    rows.push(['total', report.total]);
+    for (const [role, values] of rows) {
+      for (const metric of BUDGET_METRICS) {
+        const actual = values[metric];
+        const limit = limits[role][metric];
+        const over = actual > limit;
+        if (over) failures.push({ site: report.name, role, metric, actual, limit });
+        console.log(`  ${role.padEnd(7)} ${metric.padEnd(6)} ${comma(actual).padStart(12)} ${comma(limit).padStart(12)}  ${over ? 'OVER' : 'ok'}`);
+      }
+    }
+  }
+  if (failures.length === 0) {
+    console.log('\nPage sizes are within budget.');
+    return true;
+  }
+  console.error('\nPage size budget exceeded:');
+  for (const failure of failures) {
+    console.error(
+      `  ${failure.site} / ${failure.role} / ${failure.metric}: ${comma(failure.actual)} B is ${comma(failure.actual - failure.limit)} B over the budget ${comma(failure.limit)} B.`,
+    );
+  }
+  console.error('Review the change. If the growth is intended, update scripts/page-size-baseline.json with:');
+  console.error('  node scripts/size-report.mjs --update-budget');
+  return false;
+}
+
+function runBudgetMode(reports, update) {
+  if (update) {
+    writeFileSync(BUDGET_PATH, JSON.stringify(budgetFromReports(reports), null, 2) + '\n');
+    console.log('Wrote ' + relative(repo, BUDGET_PATH).replaceAll('\\', '/') + '.');
+    return;
+  }
+  const budget = readBudget();
+  if (budget === null) {
+    process.exitCode = 1;
+    return;
+  }
+  if (!checkBudget(reports, budget)) process.exitCode = 1;
+}
+
 function main() {
   const selected = flag('site', null);
+  const updateDocs = hasFlag('update-docs');
+  const checkDocs = hasFlag('check-docs');
+  const updateBudget = hasFlag('update-budget');
+  const checkBudget = hasFlag('check-budget');
+  const modeCount = [updateDocs, checkDocs, updateBudget, checkBudget].filter(Boolean).length;
+  if (modeCount > 1) {
+    console.error('Use only one of --update-docs, --check-docs, --update-budget or --check-budget.');
+    process.exitCode = 2;
+    return;
+  }
+  if (modeCount > 0 && selected) {
+    console.error('These options need both sites. Do not use --site with them.');
+    process.exitCode = 2;
+    return;
+  }
   const sites = selected ? SITES.filter((site) => site.id === selected) : SITES;
   if (sites.length === 0) {
     console.error('Unknown site "' + selected + '". Use razor or aot.');
@@ -167,6 +474,22 @@ function main() {
   }
 
   const reports = sites.map(siteReport);
+  if (updateDocs || checkDocs) {
+    if (!buildsReady(reports, 'The size docs mode')) {
+      process.exitCode = 1;
+      return;
+    }
+    runDocsMode(reports, docFacts(reports), updateDocs);
+    return;
+  }
+  if (updateBudget || checkBudget) {
+    if (!buildsReady(reports, 'The page budget mode')) {
+      process.exitCode = 1;
+      return;
+    }
+    runBudgetMode(reports, updateBudget);
+    return;
+  }
   if (hasFlag('json')) {
     const clean = reports.map((report) => ({
       ...report,

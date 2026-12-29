@@ -481,7 +481,7 @@ on the component model this repository owns: the build reads `@page` and
 `@layout` into the route and layout tables, `Program.cs` mounts `PageRenderer`
 on a host with `Router`, and `SiteLayout` wraps the `Site` page. `bash
 MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-2.64 MB and no `_framework` folder, and the page shows each control with its
+<!-- size-report:razor.wasm.human -->2.64 MB<!-- /size-report --> and no `_framework` folder, and the page shows each control with its
 icon.
 
 ## Using the library
@@ -678,11 +678,16 @@ narrow.
 ## Verification
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
-  Emscripten pack. The `.razor` control site is one module of 2,765,006 bytes
-  (about 2.64 MB), the C# page is one module of 3,600,896 bytes (about 3.4 MB),
-  and neither has a `_framework` folder. The stylesheet is 190,822 bytes (about
-  186 KB). Their brotli files are 667,098 bytes for the `.razor` module,
-  1,003,156 bytes for the C# module and 25,349 bytes for the stylesheet.
+  Emscripten pack. The `.razor` control site is one module of
+  <!-- size-report:razor.wasm.raw -->2,765,006<!-- /size-report --> bytes
+  (about <!-- size-report:razor.wasm.human -->2.64 MB<!-- /size-report -->), the C# page is one module of
+  <!-- size-report:aot.wasm.raw -->3,600,896<!-- /size-report --> bytes (about
+  <!-- size-report:aot.wasm.mb1 -->3.4 MB<!-- /size-report -->), and neither has a `_framework` folder.
+  The stylesheet is <!-- size-report:razor.css.raw -->190,822<!-- /size-report --> bytes (about
+  <!-- size-report:razor.css.kb0 -->186 KB<!-- /size-report -->). Their brotli files are
+  <!-- size-report:razor.wasm.brotli -->667,098<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,003,156<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.css.brotli -->25,349<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
   `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,
