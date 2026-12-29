@@ -41,12 +41,12 @@ the SDK and the compiler; measure your own build instead of copying these.
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.64 MB   899.4 KB   651.7 KB
+  materialaotrazorsite.wasm    wasm     2.64 MB   899.4 KB   651.5 KB
   materialaotrazorsite.js      js      113.4 KB    30.7 KB    27.1 KB
   material.css                 css     186.3 KB    31.1 KB    24.8 KB
   ...
-  core total (wasm + js + css)          2.93 MB   961.2 KB   703.5 KB
-  raw bytes: 3,071,986 B core; 6,341,517 B in 264 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.93 MB   961.2 KB   703.3 KB
+  raw bytes: 3,071,986 B core; 6,343,473 B in 264 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
@@ -55,7 +55,7 @@ C# site (MaterialAOTSite/out)
   material.css                 css     186.3 KB    31.1 KB    24.8 KB
   ...
   core total (wasm + js + css)          3.74 MB    1.40 MB    1.01 MB
-  raw bytes: 3,918,031 B core; 5,455,056 B in 254 build files (no .pdb/.map)
+  raw bytes: 3,918,031 B core; 5,458,488 B in 254 build files (no .pdb/.map)
 ```
 
 The `wasm` row is the main cost. The `js` row is the Emscripten glue and

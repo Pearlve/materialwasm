@@ -481,7 +481,7 @@ on the component model this repository owns: the build reads `@page` and
 `@layout` into the route and layout tables, `Program.cs` mounts `PageRenderer`
 on a host with `Router`, and `SiteLayout` wraps the `Site` page. `bash
 MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-2.6 MB and no `_framework` folder, and the page shows each control with its
+2.64 MB and no `_framework` folder, and the page shows each control with its
 icon.
 
 ## Using the library
@@ -681,7 +681,7 @@ narrow.
   Emscripten pack. The `.razor` control site is one module of 2,765,006 bytes
   (about 2.64 MB), the C# page is one module of 3,600,896 bytes (about 3.4 MB),
   and neither has a `_framework` folder. The stylesheet is 190,822 bytes (about
-  186 KB). Their brotli files are 667,298 bytes for the `.razor` module,
+  186 KB). Their brotli files are 667,098 bytes for the `.razor` module,
   1,003,156 bytes for the C# module and 25,349 bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
