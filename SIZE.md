@@ -41,20 +41,21 @@ the SDK and the compiler; measure your own build instead of copying these.
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     3.13 MB   923.3 KB   640.4 KB
-  materialaotrazorsite.js      js      226.0 KB    55.3 KB    46.6 KB
+  materialaotrazorsite.wasm    wasm     2.58 MB   876.5 KB   634.8 KB
+  materialaotrazorsite.js      js      113.4 KB    30.7 KB    27.1 KB
   material.css                 css     183.0 KB    30.6 KB    24.4 KB
   ...
-  core total (wasm + js + css)          3.53 MB  1009.2 KB   711.4 KB
-  raw bytes: 3,705,730 B core; 6,983,397 B in 264 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.87 MB   937.8 KB   686.2 KB
+  raw bytes: 3,006,088 B core; 6,257,687 B in 264 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     4.12 MB    1.38 MB   971.2 KB
-  MaterialAOTSite.js           js      241.9 KB    58.5 KB    49.3 KB
+  MaterialAOTSite.wasm         wasm     3.37 MB    1.31 MB   963.7 KB
+  MaterialAOTSite.js           js      123.4 KB    33.0 KB    29.2 KB
   material.css                 css     183.0 KB    30.6 KB    24.4 KB
   ...
-  core total (wasm + js + css)          4.53 MB    1.47 MB     1.02 MB
+  core total (wasm + js + css)          3.67 MB    1.37 MB  1017.3 KB
+  raw bytes: 3,848,470 B core; 5,368,535 B in 254 build files (no .pdb/.map)
 ```
 
 The `wasm` row is the main cost. The `js` row is the Emscripten glue and
@@ -69,6 +70,8 @@ A normal Release publish sets the small defaults for a `browser-wasm` build:
   runtime.
 - `PublishTrimmed=true`, `SelfContained=true` and
   `OptimizationPreference=Size`.
+- The final emcc link runs at `-Oz` for a size build, so the module and the
+  JavaScript glue shrink in the link.
 - `InvariantGlobalization=true`.
 - `StackTraceSupport=false` and no native debug symbols, so debug info stays
   out unless it is asked for.

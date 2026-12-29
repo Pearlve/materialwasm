@@ -25,6 +25,12 @@
          so `dotnet run` is debuggable. A Release build stays stripped unless
          MaterialAOTWasmDebug (or MaterialAOTWasmDebugInfo) asks for them. -->
     <MaterialAOTWasmDebug Condition="'$(MaterialAOTWasmDebug)' == '' and '$(Configuration)' == 'Debug'">true</MaterialAOTWasmDebug>
+    <!-- The LLVM targets link with -O1 even when OptimizationPreference is Size.
+         EmccExtraArgs goes after the link response file, so -Oz wins: the link
+         makes the module and the JavaScript glue smaller. The smaller emmalloc
+         allocator saves a little more. A debug build and an explicit -O flag in
+         EmccExtraArgs keep their own setting. -->
+    <EmccExtraArgs Condition="'$(OptimizationPreference)' == 'Size' and '$(MaterialAOTWasmDebug)' != 'true' and !$(EmccExtraArgs.Contains('-O'))">$(EmccExtraArgs) -Oz -sMALLOC=emmalloc</EmccExtraArgs>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">

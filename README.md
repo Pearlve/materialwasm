@@ -451,7 +451,7 @@ on the component model this repository owns: the build reads `@page` and
 `@layout` into the route and layout tables, `Program.cs` mounts `PageRenderer`
 on a host with `Router`, and `SiteLayout` wraps the `Site` page. `bash
 MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-3.1 MB and no `_framework` folder, and the page shows each control with its
+2.6 MB and no `_framework` folder, and the page shows each control with its
 icon.
 
 ## Using the library
@@ -643,11 +643,11 @@ narrow.
 ## Verification
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
-  Emscripten pack. The `.razor` control site is one module of 3,286,909 bytes
-  (about 3.1 MB), the C# page is one module of 4,318,322 bytes (about 4.1 MB),
+  Emscripten pack. The `.razor` control site is one module of 2,702,543 bytes
+  (about 2.6 MB), the C# page is one module of 3,534,770 bytes (about 3.4 MB),
   and neither has a `_framework` folder. The stylesheet is 187,387 bytes (about
-  183 KB). Their brotli files are 655,798 bytes for the `.razor` module,
-  994,487 bytes for the C# module and 24,973 bytes for the stylesheet.
+  183 KB). Their brotli files are 650,010 bytes for the `.razor` module,
+  986,824 bytes for the C# module and 24,973 bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
   `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,
