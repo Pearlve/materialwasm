@@ -1697,7 +1697,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   border: 0;
   border-radius: var(--md-shape-xl);
   overflow: auto;
-  background: var(--md-surface-container-high);
+  background: #ffffff;
   color: var(--md-on-surface);
   box-shadow: var(--md-shadow-3);
 }

@@ -874,7 +874,19 @@ mergeInto(LibraryManager.library, {
       // The browser reports a click on the backdrop as a click on the dialog box
       // itself, so only a child of the box is a click inside the dialog.
       if (event.target !== dialog && dialog.contains(event.target)) return;
+      // A dialog whose page keeps the click outside open stays open there.
+      if (dialog.getAttribute("data-close-on-outside-click") === "false") return;
       if (wanted(dialog)) tell(dialog);
+    }, true);
+
+    // A dialog that keeps Escape open stops the close request here. Cancel is
+    // not always cancelable, so the key press itself is the guard.
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      var list = document.querySelectorAll("dialog.md-dialog[data-open][open]");
+      if (list.length === 0) return;
+      var dialog = list[list.length - 1];
+      if (dialog.getAttribute("data-close-on-escape") === "false") event.preventDefault();
     }, true);
 
     document.addEventListener("cancel", function (event) {
@@ -887,6 +899,8 @@ mergeInto(LibraryManager.library, {
         return;
       }
       event.preventDefault();
+      // A dialog whose page keeps Escape open stays open; a footer action closes it.
+      if (dialog.getAttribute("data-close-on-escape") === "false") return;
       if (wanted(dialog)) tell(dialog);
       else dialog.close();
     }, true);

@@ -1,5 +1,5 @@
 @* A modal dialog, as markup you own. The behavior stays in the package. *@
-<dialog class="md-dialog@(MaterialControl.SizeCss(Size))" data-open="@(Open ? "true" : "false")" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
+<dialog class="md-dialog@(MaterialControl.SizeCss(Size))" data-open="@(Open ? "true" : "false")" data-close-on-escape="@(CloseOnEscape ? "true" : "false")" data-close-on-outside-click="@(CloseOnOutsideClick ? "true" : "false")" closedby="@(CloseOnEscape ? null : "none")" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
     <div class="md-dialog__content">
         <h2 class="md-dialog__title">@Title</h2>
         <div class="md-dialog__body">
@@ -28,6 +28,12 @@
 
     /// <summary>Reports the new state when an action closes the dialog.</summary>
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>True closes the dialog on Escape. False keeps it open until a footer action or code closes it.</summary>
+    [Parameter] public bool CloseOnEscape { get; set; } = true;
+
+    /// <summary>True closes the dialog on a click behind it. False keeps it open until a footer action or code closes it.</summary>
+    [Parameter] public bool CloseOnOutsideClick { get; set; } = true;
 
     /// <summary>Runs when the dialog opens.</summary>
     [Parameter] public EventCallback OnOpen { get; set; }
@@ -77,7 +83,7 @@
     /// <summary>Escape closes the dialog through the same callback as a footer action.</summary>
     private async Task KeyDown(KeyboardEventArgs args)
     {
-        if (args.Key == "Escape") await Close();
+        if (args.Key == "Escape" && CloseOnEscape) await Close();
     }
 
     /// <summary>A click behind the dialog or Escape closes it, as the C# control does.</summary>

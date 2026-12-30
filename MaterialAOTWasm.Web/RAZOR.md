@@ -655,6 +655,9 @@ repaints.
   `Mode` is a `ThemeMode`, `Accent` is an `Accent`, and the content goes inside
   the tag. The tokens apply to that box only, so a dark panel can sit inside a
   light page.
+- `Dialog`: `CloseOnEscape` and `CloseOnOutsideClick` are true by default. Set
+  one to false so that Escape or a click behind the dialog keeps it open; a
+  `DialogAction` or `Close()` then closes it.
 - `DialogHost` is one host for dialog messages. Place one on the page and call
   `DialogHost.Show(title, body, action)` from any handler. `DialogHost.Hide()`
   closes it. The page keeps no open flag of its own.
