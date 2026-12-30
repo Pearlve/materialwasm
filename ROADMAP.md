@@ -6,6 +6,11 @@ in this repository.
 
 ## Shipped
 
+### 0.7.11
+- Both `Dialog` paths add fixed header and footer options; the Razor dialog adds `Header` and `Footer` templates and `DialogHost` pass-through.
+- The white dialog stays readable in the dark scheme.
+- `check-dialog.mjs` covers dark-scheme contrast, fixed scrolling, templates and service dialogs.
+
 ### 0.7.10
 - The Razor `Dialog` adds `CloseOnEscape` and `CloseOnOutsideClick`; set either to false to keep the dialog open until a `DialogAction` closes it.
 - A focused `check-dialog.mjs` browser check covers the default dialog and both false options on the built `.razor` site.

@@ -5,7 +5,7 @@
 This package holds the Material Design 3 components in C#, compiled ahead of
 time to WebAssembly. Debug uses the standard .NET 11 browser-wasm (Mono) runtime for C# debugging; Release publishes one NativeAOT-LLVM .wasm (net10.0).
 
-**Version:** 0.7.10 · **License:** MIT
+**Version:** 0.7.11 · **License:** MIT
 
 ## What is inside
 

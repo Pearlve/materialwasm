@@ -7,6 +7,13 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.11
+
+- The Razor `Dialog` adds `FixedHeader` and `FixedFooter`, both false by default. Set either to true to keep the title or the footer actions in view while the body scrolls. The dialog keeps its white surface and scopes the light colour tokens and `color-scheme` so its text stays readable in the dark scheme.
+- The Razor `Dialog` adds `Header` and `Footer` templates in place of `Title` and `Actions`. `DialogHost` exposes `FixedHeader` and `FixedFooter`, so service dialogs use them too.
+- The C# `Dialog` adds `FixedHeader(bool)` and `FixedFooter(bool)`, with a header wrapper that shares the same stylesheet rules. `CONTROLS.md` documents the methods, and the C# site shows a long fixed dialog.
+- `check-dialog.mjs` checks dark-scheme contrast, fixed header and footer scrolling, templates and service dialogs. Both demo sites and the size docs, page budget and control-size baseline match the build.
+
 ## 0.7.10
 
 - The Razor `Dialog` adds `CloseOnEscape` and `CloseOnOutsideClick`, both true by default. Set either to false to keep the dialog open on Escape or on a click behind it; a `DialogAction` or `Close()` closes it. The dialog surface is now white, and `RAZOR.md` documents the options. The control preview shows dialogs with each option off.

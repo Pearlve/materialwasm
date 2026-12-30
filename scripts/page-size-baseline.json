@@ -6,7 +6,7 @@
       "name": ".razor site",
       "wasm": {
         "raw": 2774236,
-        "brotli": 668153
+        "brotli": 667939
       },
       "js": {
         "raw": 116592,
@@ -18,14 +18,14 @@
       },
       "total": {
         "raw": 3079446,
-        "brotli": 721236
+        "brotli": 721022
       }
     },
     "aot": {
       "name": "C# site",
       "wasm": {
         "raw": 3601468,
-        "brotli": 1003221
+        "brotli": 1001710
       },
       "js": {
         "raw": 126747,
@@ -37,7 +37,7 @@
       },
       "total": {
         "raw": 3916833,
-        "brotli": 1058523
+        "brotli": 1057012
       }
     }
   }
