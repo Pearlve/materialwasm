@@ -8,6 +8,8 @@
 //   still closes on Escape and on its DialogAction
 // - a dialog with both false stays open on Escape and outside click, and closes
 //   on its DialogAction
+// - in the dark scheme the dialog stays white, and its title, body and action
+//   label meet the WCAG AA text contrast ratio
 //
 //   node check-dialog.mjs
 //   node check-dialog.mjs --chrome <path>
@@ -24,6 +26,23 @@ import { basePathOf, check, findBrowser, openBrowser, pause, repo, startServer, 
 
 const pageDir = join(repo, 'MaterialAotRazorSite', 'out');
 const route = 'components/dialog';
+const minimumContrast = 4.5;
+
+const parseRgb = (text) => (String(text).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+const luminance = (rgb) => {
+  const channels = rgb.map((value) => {
+    const part = value / 255;
+    return part <= 0.04045 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+};
+const contrast = (foreground, background) => {
+  const a = luminance(parseRgb(foreground));
+  const b = luminance(parseRgb(background));
+  const high = Math.max(a, b);
+  const low = Math.min(a, b);
+  return (high + 0.05) / (low + 0.05);
+};
 
 async function main() {
   if (!existsSync(join(pageDir, 'index.html'))) {
@@ -182,6 +201,41 @@ async function main() {
     await clickOutside();
     check('both false: outside click keeps the dialog open', await isOpen(bothTitle));
     check('both false: DialogAction closes the dialog', await closeByAction(bothTitle));
+
+    // Dark scheme: the dialog stays white and its text meets WCAG AA contrast.
+    const themeButton = await evaluate(`(() => {
+      const button = document.querySelector('.md-app-bar button[aria-label="Switch to dark theme"]');
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+    check('dark scheme switch is available', themeButton && await until('document.documentElement.dataset.theme === "dark"'));
+    check('dark scheme dialog opens', await openDialog('Open the dialog', defaultTitle));
+    const dark = await evaluate(`(() => {
+      const dialog = ${activeDialog(defaultTitle)};
+      if (!dialog) return null;
+      const title = dialog.querySelector('.md-dialog__title');
+      const body = dialog.querySelector('.md-dialog__body');
+      const action = dialog.querySelector('.md-dialog__actions button');
+      const style = getComputedStyle(dialog);
+      return {
+        scheme: document.documentElement.dataset.theme || '',
+        colorScheme: style.colorScheme,
+        background: style.backgroundColor,
+        titleColor: title ? getComputedStyle(title).color : '',
+        bodyColor: body ? getComputedStyle(body).color : '',
+        actionColor: action ? getComputedStyle(action).color : '',
+        actionBackground: action ? getComputedStyle(action).backgroundColor : '',
+      };
+    })()`);
+    check('dark scheme keeps the dialog background white', !!dark && dark.scheme === 'dark' && dark.colorScheme === 'light' && dark.background === 'rgb(255, 255, 255)', JSON.stringify(dark));
+    const titleRatio = dark ? contrast(dark.titleColor, dark.background) : 0;
+    const bodyRatio = dark ? contrast(dark.bodyColor, dark.background) : 0;
+    const actionRatio = dark ? contrast(dark.actionColor, dark.actionBackground) : 0;
+    check('dark scheme title contrast meets AA', titleRatio >= minimumContrast, titleRatio.toFixed(2) + ':1 ' + JSON.stringify(dark && dark.titleColor));
+    check('dark scheme body contrast meets AA', bodyRatio >= minimumContrast, bodyRatio.toFixed(2) + ':1 ' + JSON.stringify(dark && dark.bodyColor));
+    check('dark scheme action label contrast meets AA', actionRatio >= minimumContrast, actionRatio.toFixed(2) + ':1 ' + JSON.stringify(dark && dark.actionColor) + ' on ' + JSON.stringify(dark && dark.actionBackground));
+    check('dark scheme DialogAction closes the dialog', await closeByAction(defaultTitle));
   } finally {
     if (browser) await browser.close();
     server.kill();

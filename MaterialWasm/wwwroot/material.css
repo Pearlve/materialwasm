@@ -1690,7 +1690,45 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 
 /* ---------- Dialog ---------- */
 
+/* The dialog stays white in both schemes, so it carries the light colour
+   tokens. Its text, fields and actions stay readable in a dark page. */
 .md-dialog {
+  color-scheme: light;
+  --md-primary: var(--md-accent);
+  --md-on-primary: #ffffff;
+  --md-primary-container: color-mix(in srgb, var(--md-accent) 14%, #ffffff);
+  --md-on-primary-container: color-mix(in srgb, var(--md-accent) 82%, #000000);
+  --md-secondary: color-mix(in srgb, var(--md-accent) 52%, #7a757f);
+  --md-secondary-container: color-mix(in srgb, var(--md-accent) 11%, #e8e2ea);
+  --md-on-secondary-container: color-mix(in srgb, var(--md-accent) 72%, #000000);
+  --md-tertiary: color-mix(in srgb, var(--md-accent) 32%, #b35600);
+  --md-tertiary-container: color-mix(in srgb, var(--md-tertiary) 16%, #ffffff);
+  --md-on-tertiary-container: color-mix(in srgb, var(--md-tertiary) 76%, #000000);
+  --md-surface: color-mix(in srgb, var(--md-accent) 5%, #ffffff);
+  --md-surface-dim: color-mix(in srgb, var(--md-accent) 5%, #e2e2e2);
+  --md-surface-container-lowest: color-mix(in srgb, var(--md-accent) 3%, #ffffff);
+  --md-surface-container-low: color-mix(in srgb, var(--md-accent) 5%, #fcfcfc);
+  --md-surface-container: color-mix(in srgb, var(--md-accent) 5%, #f7f7f7);
+  --md-surface-container-high: color-mix(in srgb, var(--md-accent) 5%, #f0f0f0);
+  --md-surface-container-highest: color-mix(in srgb, var(--md-accent) 5%, #e9e9e9);
+  --md-on-surface: #1d1b20;
+  --md-on-surface-variant: #49454f;
+  --md-outline: #79747e;
+  --md-outline-variant: #cac4d0;
+  --md-error: #b3261e;
+  --md-on-error: #ffffff;
+  --md-error-container: #f9dedc;
+  --md-on-error-container: #410e0b;
+  --md-success: #146c2e;
+  --md-success-container: #c8f0d0;
+  --md-warning: #7a5900;
+  --md-warning-container: #ffdf9a;
+  --md-inverse-surface: #322f35;
+  --md-inverse-on-surface: #f5eff7;
+  --md-shadow: rgba(0, 0, 0, 0.16);
+  --md-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.14), 0 1px 3px 1px rgba(0, 0, 0, 0.08);
+  --md-shadow-2: 0 2px 4px rgba(0, 0, 0, 0.14), 0 3px 8px 2px rgba(0, 0, 0, 0.08);
+  --md-shadow-3: 0 6px 12px rgba(0, 0, 0, 0.16), 0 8px 24px 4px rgba(0, 0, 0, 0.1);
   width: min(560px, calc(100vw - 32px));
   max-height: min(86vh, 760px);
   padding: 0;

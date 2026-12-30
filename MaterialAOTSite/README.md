@@ -17,8 +17,8 @@ code is in `Site/`.
 | Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
 | wasm | <!-- size-report:aot.wasm.raw -->3,600,252<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,004,540<!-- /size-report --> brotli** |
 | JS glue | <!-- size-report:aot.js.raw -->126,747<!-- /size-report --> raw, <!-- size-report:aot.js.brotli -->29,927<!-- /size-report --> brotli |
-| CSS | <!-- size-report:aot.css.raw -->185,933<!-- /size-report --> raw, <!-- size-report:aot.css.brotli -->25,242<!-- /size-report --> brotli |
-| Total over the wire | **<!-- size-report:aot.total.brotli -->1,059,709<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
+| CSS | <!-- size-report:aot.css.raw -->188,038<!-- /size-report --> raw, <!-- size-report:aot.css.brotli -->25,309<!-- /size-report --> brotli |
+| Total over the wire | **<!-- size-report:aot.total.brotli -->1,059,776<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
 
 ## How the package and the page share one tree
 

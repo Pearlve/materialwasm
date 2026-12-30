@@ -686,11 +686,11 @@ narrow.
   (about <!-- size-report:razor.wasm.human -->2.64 MB<!-- /size-report -->), the C# page is one module of
   <!-- size-report:aot.wasm.raw -->3,600,252<!-- /size-report --> bytes (about
   <!-- size-report:aot.wasm.mb1 -->3.4 MB<!-- /size-report -->), and neither has a `_framework` folder.
-  The stylesheet is <!-- size-report:razor.css.raw -->185,933<!-- /size-report --> bytes (about
-  <!-- size-report:razor.css.kb0 -->182 KB<!-- /size-report -->). Their brotli files are
+  The stylesheet is <!-- size-report:razor.css.raw -->188,038<!-- /size-report --> bytes (about
+  <!-- size-report:razor.css.kb0 -->184 KB<!-- /size-report -->). Their brotli files are
   <!-- size-report:razor.wasm.brotli -->666,874<!-- /size-report --> bytes for the `.razor` module,
   <!-- size-report:aot.wasm.brotli -->1,004,540<!-- /size-report --> bytes for the C# module and
-  <!-- size-report:razor.css.brotli -->25,242<!-- /size-report --> bytes for the stylesheet.
+  <!-- size-report:razor.css.brotli -->25,309<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
   `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,

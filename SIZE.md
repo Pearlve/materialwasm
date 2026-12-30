@@ -62,19 +62,19 @@ review a size change, update the file with
   file                         role         raw       gzip     brotli
   materialaotrazorsite.wasm    wasm     2.64 MB   900.5 KB   651.2 KB
   materialaotrazorsite.js      js      113.9 KB    30.7 KB    27.1 KB
-  material.css                 css     181.6 KB    30.9 KB    24.7 KB
+  material.css                 css     183.6 KB    31.4 KB    24.7 KB
   ...
-  core total (wasm + js + css)          2.93 MB   962.2 KB   703.0 KB
-  raw bytes: 3,071,442 B core; 256 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.93 MB   962.6 KB   703.1 KB
+  raw bytes: 3,073,547 B core; 256 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
   MaterialAOTSite.wasm         wasm     3.43 MB    1.33 MB   981.0 KB
   MaterialAOTSite.js           js      123.8 KB    33.1 KB    29.2 KB
-  material.css                 css     181.6 KB    30.9 KB    24.7 KB
+  material.css                 css     183.6 KB    31.4 KB    24.7 KB
   ...
   core total (wasm + js + css)          3.73 MB    1.40 MB    1.01 MB
-  raw bytes: 3,912,932 B core; 254 build files (no .pdb/.map)
+  raw bytes: 3,915,037 B core; 254 build files (no .pdb/.map)
 ```
 <!-- size-report:sites:end -->
 
