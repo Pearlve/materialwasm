@@ -1,0 +1,198 @@
+// Checks the Razor Dialog close options on the built .razor site in a browser.
+// It opens the dialog control page and checks that:
+// - the default dialog closes on Escape, on a click behind it and on its
+//   DialogAction
+// - a dialog with CloseOnEscape=false stays open on Escape and still closes on
+//   outside click and on its DialogAction
+// - a dialog with CloseOnOutsideClick=false stays open on outside click and
+//   still closes on Escape and on its DialogAction
+// - a dialog with both false stays open on Escape and outside click, and closes
+//   on its DialogAction
+//
+//   node check-dialog.mjs
+//   node check-dialog.mjs --chrome <path>
+//
+// It needs Node 22 or later, for `fetch` and `WebSocket`, and a browser of its
+// own: Chromium, Chrome or Edge. It speaks to that browser over the DevTools
+// protocol, so no package is installed. It serves the built page with serve.js:
+//   MaterialAotRazorSite/out/
+// Build the page first: bash MaterialAotRazorSite/build.sh.
+
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { basePathOf, check, findBrowser, openBrowser, pause, repo, startServer, summary } from './browser-check.mjs';
+
+const pageDir = join(repo, 'MaterialAotRazorSite', 'out');
+const route = 'components/dialog';
+
+async function main() {
+  if (!existsSync(join(pageDir, 'index.html'))) {
+    console.error('No built .razor page in ' + pageDir + '. Build it first: bash MaterialAotRazorSite/build.sh');
+    process.exit(2);
+  }
+  const browserPath = findBrowser();
+  if (!browserPath) {
+    console.error('No Chrome, Chromium or Edge found. Pass one with --chrome <path>.');
+    process.exit(2);
+  }
+
+  const basePath = basePathOf(pageDir);
+  const started = await startServer(pageDir, 8157, basePath);
+  const server = started.server;
+  const pageUrl = started.base.replace(/\/$/, '') + basePath + route;
+  let browser = null;
+
+  try {
+    browser = await openBrowser(browserPath, 'material-dialog-');
+    const { send, evaluate } = browser;
+
+    const until = async (expression, timeout = 30000) => {
+      const limit = Date.now() + timeout;
+      while (Date.now() < limit) {
+        try {
+          if (await evaluate(expression)) return true;
+        } catch {
+          // The page can replace its execution context while it loads.
+        }
+        await pause(150);
+      }
+      return false;
+    };
+
+    const activeDialog = (title) => `Array.from(document.querySelectorAll('dialog.md-dialog[data-open][open]')).find(d => d.getBoundingClientRect().width > 0 && d.getAttribute('aria-label') === ${JSON.stringify(title)})`;
+
+    const openDialog = async (buttonText, title) => {
+      const clicked = await evaluate(`(() => {
+        const button = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === ${JSON.stringify(buttonText)} && b.getBoundingClientRect().width > 0);
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`);
+      if (!clicked) return false;
+      return until(`!!(${activeDialog(title)})`);
+    };
+
+    const isOpen = (title) => evaluate(`!!(${activeDialog(title)})`);
+    const waitClosed = (title) => until(`!(${activeDialog(title)})`);
+
+    const closeByAction = async (title) => {
+      const clicked = await evaluate(`(() => {
+        const dialog = ${activeDialog(title)};
+        if (!dialog) return false;
+        const action = Array.from(dialog.querySelectorAll('.md-dialog__actions button')).find(b => b.textContent.trim() === 'Close');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      if (!clicked) return false;
+      return waitClosed(title);
+    };
+
+    const attributes = (title) => evaluate(`(() => {
+      const dialog = ${activeDialog(title)};
+      if (!dialog) return null;
+      return {
+        escape: dialog.getAttribute('data-close-on-escape'),
+        outside: dialog.getAttribute('data-close-on-outside-click'),
+        closedby: dialog.getAttribute('closedby'),
+      };
+    })()`);
+
+    const pressEscape = async () => {
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await pause(500);
+    };
+
+    const clickOutside = async () => {
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 12, y: 12, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 12, y: 12, button: 'left', buttons: 0, clickCount: 1 });
+      await pause(500);
+    };
+
+    await send('Page.navigate', { url: pageUrl });
+    const ready = await until("Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open the dialog' && b.getBoundingClientRect().width > 0)");
+    check('dialog control page is ready', ready);
+    if (!ready) return;
+
+    // Default: Escape, outside click and the dialog action all close it.
+    const defaultTitle = 'Rename the file';
+    check('default dialog opens', await openDialog('Open the dialog', defaultTitle));
+    const defaults = await attributes(defaultTitle);
+    check(
+      'default dialog allows Escape and outside click',
+      defaults && defaults.escape === 'true' && defaults.outside === 'true' && defaults.closedby === null,
+      JSON.stringify(defaults),
+    );
+    await pressEscape();
+    check('default: Escape closes the dialog', await waitClosed(defaultTitle));
+
+    check('default dialog opens again', await openDialog('Open the dialog', defaultTitle));
+    await clickOutside();
+    check('default: outside click closes the dialog', await waitClosed(defaultTitle));
+
+    check('default dialog opens for its action', await openDialog('Open the dialog', defaultTitle));
+    check('default: DialogAction closes the dialog', await closeByAction(defaultTitle));
+
+    // CloseOnEscape=false: Escape holds it open, outside click and the action close it.
+    const escapeTitle = 'Holds on Escape';
+    check('Escape-held dialog opens', await openDialog('Open Escape-held dialog', escapeTitle));
+    const escapeAttrs = await attributes(escapeTitle);
+    check(
+      'CloseOnEscape=false renders closedby none',
+      escapeAttrs && escapeAttrs.escape === 'false' && escapeAttrs.outside === 'true' && escapeAttrs.closedby === 'none',
+      JSON.stringify(escapeAttrs),
+    );
+    await pressEscape();
+    check('CloseOnEscape=false: Escape keeps the dialog open', await isOpen(escapeTitle));
+    await clickOutside();
+    check('CloseOnEscape=false: outside click closes the dialog', await waitClosed(escapeTitle));
+
+    check('Escape-held dialog opens again', await openDialog('Open Escape-held dialog', escapeTitle));
+    check('CloseOnEscape=false: DialogAction closes the dialog', await closeByAction(escapeTitle));
+
+    // CloseOnOutsideClick=false: outside click holds it open, Escape and the action close it.
+    const clickTitle = 'Holds on outside click';
+    check('click-held dialog opens', await openDialog('Open click-held dialog', clickTitle));
+    const clickAttrs = await attributes(clickTitle);
+    check(
+      'CloseOnOutsideClick=false keeps Escape enabled',
+      clickAttrs && clickAttrs.escape === 'true' && clickAttrs.outside === 'false' && clickAttrs.closedby === null,
+      JSON.stringify(clickAttrs),
+    );
+    await clickOutside();
+    check('CloseOnOutsideClick=false: outside click keeps the dialog open', await isOpen(clickTitle));
+    await pressEscape();
+    check('CloseOnOutsideClick=false: Escape closes the dialog', await waitClosed(clickTitle));
+
+    check('click-held dialog opens again', await openDialog('Open click-held dialog', clickTitle));
+    check('CloseOnOutsideClick=false: DialogAction closes the dialog', await closeByAction(clickTitle));
+
+    // Both false: Escape and outside click hold it open, the action closes it.
+    const bothTitle = 'Holds on both';
+    check('both-held dialog opens', await openDialog('Open both-held dialog', bothTitle));
+    const bothAttrs = await attributes(bothTitle);
+    check(
+      'both options false render the matching flags',
+      bothAttrs && bothAttrs.escape === 'false' && bothAttrs.outside === 'false' && bothAttrs.closedby === 'none',
+      JSON.stringify(bothAttrs),
+    );
+    await pressEscape();
+    check('both false: Escape keeps the dialog open', await isOpen(bothTitle));
+    await clickOutside();
+    check('both false: outside click keeps the dialog open', await isOpen(bothTitle));
+    check('both false: DialogAction closes the dialog', await closeByAction(bothTitle));
+  } finally {
+    if (browser) await browser.close();
+    server.kill();
+  }
+}
+
+try {
+  await main();
+} catch (error) {
+  console.error('FAIL ' + (error && error.message ? error.message : error));
+  process.exitCode = 1;
+}
+
+summary();

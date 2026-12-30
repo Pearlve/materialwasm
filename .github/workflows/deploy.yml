@@ -87,6 +87,7 @@ jobs:
         run: |
           node check-routes.mjs
           node check-pages.mjs
+          node check-dialog.mjs
           node check-layout.mjs
           node check-theme.mjs
           node check-data.mjs

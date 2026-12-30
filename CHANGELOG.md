@@ -7,6 +7,12 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.10
+
+- The Razor `Dialog` adds `CloseOnEscape` and `CloseOnOutsideClick`, both true by default. Set either to false to keep the dialog open on Escape or on a click behind it; a `DialogAction` or `Close()` closes it. The dialog surface is now white, and `RAZOR.md` documents the options. The control preview shows dialogs with each option off.
+- `check-dialog.mjs` checks the default Escape, outside-click and action closing, and that each option set to false keeps the dialog open until its `DialogAction` closes it. Deploy runs the check before it publishes the site.
+- The browser check scripts share `browser-check.mjs` for the headless browser, exit wait and temp profile cleanup. On Windows the helper opens the profile by its volume path so a security filter does not lock the folder.
+
 ## 0.7.9
 
 - `DataGrid` on both paths adds collapsible row grouping and summary rows: `GroupBy`, `Summarize`, `ClearSummaries`, `GroupColumn`, `Summaries`, `IsGroupCollapsed`, `CollapseGroup`, `ExpandGroup` and `ToggleGroup`, with `SummaryKind` (`Count`, `Sum`, `Average`, `Min`, `Max`). Groups keep their state across pages and filters, summaries use the filtered rows, and a group that crosses a page edge shows its header and summary on both pages. Both demo sites show the grouped grid, and `check-data.mjs` checks the group headers, summaries and collapse toggle.

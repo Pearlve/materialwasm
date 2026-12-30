@@ -235,6 +235,35 @@
                 <DialogAction Label="Close" Primary="true" OnClick="CloseDialog" />
             </Actions>
         </Dialog>
+        <Stack Direction="StackDirection.Horizontal" Gap="8px" Wrap="true">
+            <Button Variant="ButtonVariant.Outlined" OnClick="OpenEscapeHeldDialog">Open Escape-held dialog</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="OpenClickHeldDialog">Open click-held dialog</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="OpenBothHeldDialog">Open both-held dialog</Button>
+        </Stack>
+        <Dialog Title="Holds on Escape" Open="@_escapeHeldOpen" OpenChanged="EscapeHeldChanged" CloseOnEscape="false">
+            <ChildContent>
+                <p class="md-text">Escape keeps this dialog open. Outside click and the Close button close it.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Close" Primary="true" OnClick="CloseEscapeHeld" />
+            </Actions>
+        </Dialog>
+        <Dialog Title="Holds on outside click" Open="@_clickHeldOpen" OpenChanged="ClickHeldChanged" CloseOnOutsideClick="false">
+            <ChildContent>
+                <p class="md-text">A click behind this dialog keeps it open. Escape and the Close button close it.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Close" Primary="true" OnClick="CloseClickHeld" />
+            </Actions>
+        </Dialog>
+        <Dialog Title="Holds on both" Open="@_bothHeldOpen" OpenChanged="BothHeldChanged" CloseOnEscape="false" CloseOnOutsideClick="false">
+            <ChildContent>
+                <p class="md-text">Escape and a click behind this dialog keep it open. The Close button closes it.</p>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Close" Primary="true" OnClick="CloseBothHeld" />
+            </Actions>
+        </Dialog>
         break;
 
     case "Divider":
@@ -1080,12 +1109,33 @@
 
     // Dialog.
     private bool _dialogOpen;
+    private bool _escapeHeldOpen;
+    private bool _clickHeldOpen;
+    private bool _bothHeldOpen;
 
     private void OpenDialog(MouseEventArgs args) => _dialogOpen = true;
 
     private void DialogChanged(bool open) => _dialogOpen = open;
 
     private void CloseDialog(MouseEventArgs args) => _dialogOpen = false;
+
+    private void OpenEscapeHeldDialog(MouseEventArgs args) => _escapeHeldOpen = true;
+
+    private void EscapeHeldChanged(bool open) => _escapeHeldOpen = open;
+
+    private void CloseEscapeHeld(MouseEventArgs args) => _escapeHeldOpen = false;
+
+    private void OpenClickHeldDialog(MouseEventArgs args) => _clickHeldOpen = true;
+
+    private void ClickHeldChanged(bool open) => _clickHeldOpen = open;
+
+    private void CloseClickHeld(MouseEventArgs args) => _clickHeldOpen = false;
+
+    private void OpenBothHeldDialog(MouseEventArgs args) => _bothHeldOpen = true;
+
+    private void BothHeldChanged(bool open) => _bothHeldOpen = open;
+
+    private void CloseBothHeld(MouseEventArgs args) => _bothHeldOpen = false;
 
     // Floating action button.
     private string _fabText = string.Empty;

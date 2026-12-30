@@ -6,6 +6,11 @@ in this repository.
 
 ## Shipped
 
+### 0.7.10
+- The Razor `Dialog` adds `CloseOnEscape` and `CloseOnOutsideClick`; set either to false to keep the dialog open until a `DialogAction` closes it.
+- A focused `check-dialog.mjs` browser check covers the default dialog and both false options on the built `.razor` site.
+- The browser check scripts use one shared helper for browser exit and temp profile cleanup.
+
 ### 0.7.9
 - `DataGrid` adds collapsible row grouping and summary rows; `Chart` adds named series and value tips on hover and focus.
 - `MaterialLocale` translates built-in control text, and a locale change repaints the data controls, pickers and scheduler.
