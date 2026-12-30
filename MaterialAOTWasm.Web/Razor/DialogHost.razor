@@ -1,7 +1,7 @@
 @* The dialog service. Put one host on the page, and call DialogHost.Show from any
    handler. The next paint shows the dialog, so the page holds no flag of its own. *@
 @implements IDisposable
-<Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="Size">
+<Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="Size" FixedHeader="FixedHeader" FixedFooter="FixedFooter">
     <ChildContent>
         @_body
     </ChildContent>
@@ -20,6 +20,12 @@
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
+
+    /// <summary>True keeps the title in view while the dialog body scrolls.</summary>
+    [Parameter] public bool FixedHeader { get; set; }
+
+    /// <summary>True keeps the action in view while the dialog body scrolls.</summary>
+    [Parameter] public bool FixedFooter { get; set; }
 
     /// <summary>Shows a dialog with a title, one line of text and one button.</summary>
     public static void Show(string title, string body, string action = "Close")

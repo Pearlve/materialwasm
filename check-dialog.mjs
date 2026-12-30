@@ -8,6 +8,10 @@
 //   still closes on Escape and on its DialogAction
 // - a dialog with both false stays open on Escape and outside click, and closes
 //   on its DialogAction
+// - FixedHeader and FixedFooter keep the title and actions in view while the
+//   dialog body scrolls
+// - Header and Footer templates replace the title and actions markup
+// - DialogHost passes FixedHeader and FixedFooter to its service dialog
 // - in the dark scheme the dialog stays white, and its title, body and action
 //   label meet the WCAG AA text contrast ratio
 //
@@ -58,7 +62,8 @@ async function main() {
   const basePath = basePathOf(pageDir);
   const started = await startServer(pageDir, 8157, basePath);
   const server = started.server;
-  const pageUrl = started.base.replace(/\/$/, '') + basePath + route;
+  const siteRoot = started.base.replace(/\/$/, '') + basePath;
+  const pageUrl = siteRoot + route;
   let browser = null;
 
   try {
@@ -114,6 +119,8 @@ async function main() {
         escape: dialog.getAttribute('data-close-on-escape'),
         outside: dialog.getAttribute('data-close-on-outside-click'),
         closedby: dialog.getAttribute('closedby'),
+        fixedHeader: dialog.classList.contains('md-dialog--fixed-header'),
+        fixedFooter: dialog.classList.contains('md-dialog--fixed-footer'),
       };
     })()`);
 
@@ -140,7 +147,8 @@ async function main() {
     const defaults = await attributes(defaultTitle);
     check(
       'default dialog allows Escape and outside click',
-      defaults && defaults.escape === 'true' && defaults.outside === 'true' && defaults.closedby === null,
+      defaults && defaults.escape === 'true' && defaults.outside === 'true' && defaults.closedby === null
+        && defaults.fixedHeader === false && defaults.fixedFooter === false,
       JSON.stringify(defaults),
     );
     await pressEscape();
@@ -202,6 +210,73 @@ async function main() {
     check('both false: outside click keeps the dialog open', await isOpen(bothTitle));
     check('both false: DialogAction closes the dialog', await closeByAction(bothTitle));
 
+    // FixedHeader and FixedFooter: title and actions stay in view while the body scrolls.
+    const fixedTitle = 'Fixed header and footer';
+    check('fixed dialog opens', await openDialog('Open fixed dialog', fixedTitle));
+    await pause(300);
+    const fixed = await evaluate(`(() => {
+      const dialog = ${activeDialog(fixedTitle)};
+      if (!dialog) return null;
+      const header = dialog.querySelector('.md-dialog__header');
+      const title = dialog.querySelector('.md-dialog__title');
+      const actions = dialog.querySelector('.md-dialog__actions');
+      const titleBefore = title.getBoundingClientRect().top;
+      const actionsBefore = actions.getBoundingClientRect().bottom;
+      const scrollable = dialog.scrollHeight > dialog.clientHeight;
+      dialog.scrollTop = dialog.scrollHeight;
+      return {
+        headerClass: dialog.classList.contains('md-dialog--fixed-header'),
+        footerClass: dialog.classList.contains('md-dialog--fixed-footer'),
+        headerPosition: getComputedStyle(header).position,
+        actionsPosition: getComputedStyle(actions).position,
+        scrollable,
+        scrollTop: dialog.scrollTop,
+        titleShift: Math.abs(title.getBoundingClientRect().top - titleBefore),
+        actionsShift: Math.abs(actions.getBoundingClientRect().bottom - actionsBefore),
+      };
+    })()`);
+    check(
+      'FixedHeader and FixedFooter mark the header and actions sticky',
+      fixed && fixed.headerClass && fixed.footerClass && fixed.headerPosition === 'sticky' && fixed.actionsPosition === 'sticky',
+      JSON.stringify(fixed),
+    );
+    check(
+      'fixed dialog body scrolls while the title and actions stay in view',
+      fixed && fixed.scrollable && fixed.scrollTop > 0 && fixed.titleShift <= 1 && fixed.actionsShift <= 1,
+      JSON.stringify(fixed),
+    );
+    check('fixed dialog: DialogAction closes the dialog', await closeByAction(fixedTitle));
+
+    // Header and Footer templates replace the title heading and actions row.
+    const templateTitle = 'Template dialog';
+    check('template dialog opens', await openDialog('Open template dialog', templateTitle));
+    const template = await evaluate(`(() => {
+      const dialog = ${activeDialog(templateTitle)};
+      if (!dialog) return null;
+      const header = dialog.querySelector('.md-dialog__header');
+      const footer = dialog.querySelector('.md-dialog__actions');
+      const titles = Array.from(dialog.querySelectorAll('.md-dialog__title'));
+      return {
+        headerText: header ? header.textContent.trim() : '',
+        footerText: footer ? footer.textContent.trim() : '',
+        headerInHeader: !!(header && header.querySelector('.md-dialog__title')),
+        titleCount: titles.length,
+        titleText: titles.map((title) => title.textContent.trim()).join('|'),
+        bodyText: (dialog.querySelector('.md-dialog__body')?.textContent || '').trim(),
+      };
+    })()`);
+    check(
+      'Header template replaces the Title heading',
+      template && template.headerInHeader && template.titleCount === 1 && template.titleText === 'Template header' && template.headerText === 'Template header',
+      JSON.stringify(template),
+    );
+    check(
+      'Footer template replaces the Actions row and keeps the body',
+      template && template.footerText.includes('Any footer markup') && template.footerText.includes('Close') && template.bodyText.includes('header and footer templates'),
+      JSON.stringify(template),
+    );
+    check('template dialog: footer click closes the dialog', await closeByAction(templateTitle));
+
     // Dark scheme: the dialog stays white and its text meets WCAG AA contrast.
     const themeButton = await evaluate(`(() => {
       const button = document.querySelector('.md-app-bar button[aria-label="Switch to dark theme"]');
@@ -236,6 +311,41 @@ async function main() {
     check('dark scheme body contrast meets AA', bodyRatio >= minimumContrast, bodyRatio.toFixed(2) + ':1 ' + JSON.stringify(dark && dark.bodyColor));
     check('dark scheme action label contrast meets AA', actionRatio >= minimumContrast, actionRatio.toFixed(2) + ':1 ' + JSON.stringify(dark && dark.actionColor) + ' on ' + JSON.stringify(dark && dark.actionBackground));
     check('dark scheme DialogAction closes the dialog', await closeByAction(defaultTitle));
+
+    // DialogHost passes FixedHeader and FixedFooter to its service dialog.
+    await send('Page.navigate', { url: siteRoot + 'feedback' });
+    const feedbackReady = await until("Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open a dialog' && b.getBoundingClientRect().width > 0)");
+    check('feedback page is ready for the service dialog', feedbackReady);
+    if (feedbackReady) {
+      const serviceTitle = 'Publish the site?';
+      check('service dialog opens', await openDialog('Open a dialog', serviceTitle));
+      const service = await evaluate(`(() => {
+        const dialog = ${activeDialog(serviceTitle)};
+        if (!dialog) return null;
+        const header = dialog.querySelector('.md-dialog__header');
+        const actions = dialog.querySelector('.md-dialog__actions');
+        return {
+          headerClass: dialog.classList.contains('md-dialog--fixed-header'),
+          footerClass: dialog.classList.contains('md-dialog--fixed-footer'),
+          headerPosition: header ? getComputedStyle(header).position : '',
+          actionsPosition: actions ? getComputedStyle(actions).position : '',
+        };
+      })()`);
+      check(
+        'DialogHost applies FixedHeader and FixedFooter to service dialogs',
+        service && service.headerClass && service.footerClass && service.headerPosition === 'sticky' && service.actionsPosition === 'sticky',
+        JSON.stringify(service),
+      );
+      const serviceClosed = await evaluate(`(() => {
+        const dialog = ${activeDialog(serviceTitle)};
+        if (!dialog) return false;
+        const action = dialog.querySelector('.md-dialog__actions button');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      check('service dialog: footer action closes the dialog', serviceClosed && await waitClosed(serviceTitle));
+    }
   } finally {
     if (browser) await browser.close();
     server.kill();

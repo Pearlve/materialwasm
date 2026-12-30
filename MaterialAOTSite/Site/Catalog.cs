@@ -547,7 +547,9 @@ page.Add(list.Root);"),
             @"var dialog = new Dialog(
     ""Ready to publish?"", content,
     new DialogAction(""Cancel""),
-    new DialogAction(""Publish"", () => Aot.Log(""publish""), primary: true));
+    new DialogAction(""Publish"", () => Aot.Log(""publish""), primary: true))
+    .FixedHeader()
+    .FixedFooter();
 page.Add(dialog.Root);
 dialog.Open();"),
 
@@ -1571,9 +1573,23 @@ page.Add(note);"),
             new DialogAction("Cancel"),
             new DialogAction("Publish", () => Ui.Notify("Build queued."), primary: true));
 
+        var body = Dom.Div("md-stack");
+        for (var i = 1; i <= 28; i++)
+        {
+            body.Add(Dom.Paragraph("md-text", "Clause " + Numbers.Digits(i) + ": This dialog keeps its title and actions in view while the text scrolls."));
+        }
+        var fixedDialog = new Dialog(
+            "Fixed header and footer",
+            body,
+            new DialogAction("Close", null, true))
+            .FixedHeader()
+            .FixedFooter();
+
         var holder = Dom.Div("md-stack");
         holder.Add(new Button("Open dialog", ButtonVariant.Tonal, dialog.Open).Root);
+        holder.Add(new Button("Open fixed dialog", ButtonVariant.Outlined, fixedDialog.Open).Root);
         holder.Add(dialog.Root);
+        holder.Add(fixedDialog.Root);
         return holder;
     }
 

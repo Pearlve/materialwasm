@@ -1,12 +1,27 @@
 @* A modal dialog, as markup you own. The behavior stays in the package. *@
-<dialog class="md-dialog@(MaterialControl.SizeCss(Size))" data-open="@(Open ? "true" : "false")" data-close-on-escape="@(CloseOnEscape ? "true" : "false")" data-close-on-outside-click="@(CloseOnOutsideClick ? "true" : "false")" closedby="@(CloseOnEscape ? null : "none")" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
+<dialog class="@Css" data-open="@(Open ? "true" : "false")" data-close-on-escape="@(CloseOnEscape ? "true" : "false")" data-close-on-outside-click="@(CloseOnOutsideClick ? "true" : "false")" closedby="@(CloseOnEscape ? null : "none")" aria-label="@Title" @onkeydown="KeyDown" @onclose="Closed" @attributes="Attributes">
     <div class="md-dialog__content">
-        <h2 class="md-dialog__title">@Title</h2>
+        <div class="md-dialog__header">
+            @if (Header is not null)
+            {
+                @Header
+            }
+            else
+            {
+                <h2 class="md-dialog__title">@Title</h2>
+            }
+        </div>
         <div class="md-dialog__body">
             @ChildContent
         </div>
     </div>
-    @if (Actions is not null)
+    @if (Footer is not null)
+    {
+        <div class="md-dialog__actions" @onclick="ActionsClicked">
+            @Footer
+        </div>
+    }
+    else if (Actions is not null)
     {
         @* A footer button runs its own handler first, then the click bubbles to
            this row, which closes the dialog as the C# control does. *@
@@ -17,7 +32,7 @@
 </dialog>
 
 @code {
-    /// <summary>The text at the top of the dialog.</summary>
+    /// <summary>The text at the top of the dialog. It also names the dialog when Header is set.</summary>
     [Parameter] public string Title { get; set; } = string.Empty;
 
     /// <summary>The size of the control. Null uses the global size.</summary>
@@ -35,6 +50,12 @@
     /// <summary>True closes the dialog on a click behind it. False keeps it open until a footer action or code closes it.</summary>
     [Parameter] public bool CloseOnOutsideClick { get; set; } = true;
 
+    /// <summary>True keeps the title in view while the dialog body scrolls.</summary>
+    [Parameter] public bool FixedHeader { get; set; }
+
+    /// <summary>True keeps the footer actions in view while the dialog body scrolls.</summary>
+    [Parameter] public bool FixedFooter { get; set; }
+
     /// <summary>Runs when the dialog opens.</summary>
     [Parameter] public EventCallback OnOpen { get; set; }
 
@@ -44,14 +65,25 @@
     /// <summary>The content of the dialog.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>The footer buttons: one <c>DialogAction</c> for each.</summary>
+    /// <summary>The header template. When set, it replaces the Title heading.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    /// <summary>The footer buttons: one <c>DialogAction</c> for each. A click on any footer button closes the dialog.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
+
+    /// <summary>The footer template. When set, it replaces Actions. A click in the footer closes the dialog.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
 
     /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     private bool _wasOpen;
+
+    private string Css => "md-dialog"
+        + (FixedHeader ? " md-dialog--fixed-header" : string.Empty)
+        + (FixedFooter ? " md-dialog--fixed-footer" : string.Empty)
+        + MaterialControl.SizeCss(Size);
 
     /// <summary>The page sets Open, so a change of it is the open or the close.</summary>
     protected override void OnParametersSet()

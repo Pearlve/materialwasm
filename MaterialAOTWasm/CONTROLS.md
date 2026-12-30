@@ -1889,11 +1889,16 @@ public DialogAction(string label, Action? handler = null, bool primary = false)
 var dialog = new Dialog("Delete item?",
                         Dom.Paragraph("md-text", "This cannot be undone."),
                         new DialogAction("Cancel", () => Aot.Log("cancel")),
-                        new DialogAction("Delete", () => Aot.Log("delete"), true));
+                        new DialogAction("Delete", () => Aot.Log("delete"), true))
+    .FixedHeader()
+    .FixedFooter();
 page.Add(new Button("Delete", ButtonVariant.Filled, dialog.Open).Root);
 ```
 
-Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Size(ControlSize)`, `Body`. A dialog
+Members: `Open()`, `Close()`, `OnClose(Action)`, `Remove()`, `Size(ControlSize)`,
+`FixedHeader(bool)`, `FixedFooter(bool)`, `Body`. `FixedHeader()` and
+`FixedFooter()` keep the title or the action bar in view while a long body
+scrolls; call either with false to turn it off. A dialog
 puts itself on the page body when you make it, so do not add `Root` yourself.
 `OnClose` runs for any close. `Remove` closes the dialog, takes it off the page
 and frees its handlers and the handlers of its buttons; call it when the dialog

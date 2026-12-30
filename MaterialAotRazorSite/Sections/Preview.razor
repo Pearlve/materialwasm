@@ -239,6 +239,8 @@
             <Button Variant="ButtonVariant.Outlined" OnClick="OpenEscapeHeldDialog">Open Escape-held dialog</Button>
             <Button Variant="ButtonVariant.Outlined" OnClick="OpenClickHeldDialog">Open click-held dialog</Button>
             <Button Variant="ButtonVariant.Outlined" OnClick="OpenBothHeldDialog">Open both-held dialog</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="OpenFixedDialog">Open fixed dialog</Button>
+            <Button Variant="ButtonVariant.Outlined" OnClick="OpenTemplateDialog">Open template dialog</Button>
         </Stack>
         <Dialog Title="Holds on Escape" Open="@_escapeHeldOpen" OpenChanged="EscapeHeldChanged" CloseOnEscape="false">
             <ChildContent>
@@ -263,6 +265,31 @@
             <Actions>
                 <DialogAction Label="Close" Primary="true" OnClick="CloseBothHeld" />
             </Actions>
+        </Dialog>
+        <Dialog Title="Fixed header and footer" Open="@_fixedOpen" OpenChanged="FixedChanged" FixedHeader="true" FixedFooter="true">
+            <ChildContent>
+                <Stack Gap="12px">
+                    @for (var i = 1; i <= 28; i++)
+                    {
+                        <p class="md-text">Clause @i: This dialog keeps its title and actions in view while the text scrolls.</p>
+                    }
+                </Stack>
+            </ChildContent>
+            <Actions>
+                <DialogAction Label="Close" Primary="true" OnClick="CloseFixed" />
+            </Actions>
+        </Dialog>
+        <Dialog Title="Template dialog" Open="@_templateOpen" OpenChanged="TemplateChanged">
+            <Header>
+                <h2 class="md-dialog__title">Template header</h2>
+            </Header>
+            <ChildContent>
+                <p class="md-text">The header and footer templates hold any markup.</p>
+            </ChildContent>
+            <Footer>
+                <span class="md-text-sm" style="margin-inline-end: auto">Any footer markup</span>
+                <DialogAction Label="Close" Primary="true" />
+            </Footer>
         </Dialog>
         break;
 
@@ -1112,6 +1139,8 @@
     private bool _escapeHeldOpen;
     private bool _clickHeldOpen;
     private bool _bothHeldOpen;
+    private bool _fixedOpen;
+    private bool _templateOpen;
 
     private void OpenDialog(MouseEventArgs args) => _dialogOpen = true;
 
@@ -1136,6 +1165,16 @@
     private void BothHeldChanged(bool open) => _bothHeldOpen = open;
 
     private void CloseBothHeld(MouseEventArgs args) => _bothHeldOpen = false;
+
+    private void OpenFixedDialog(MouseEventArgs args) => _fixedOpen = true;
+
+    private void FixedChanged(bool open) => _fixedOpen = open;
+
+    private void CloseFixed(MouseEventArgs args) => _fixedOpen = false;
+
+    private void OpenTemplateDialog(MouseEventArgs args) => _templateOpen = true;
+
+    private void TemplateChanged(bool open) => _templateOpen = open;
 
     // Floating action button.
     private string _fabText = string.Empty;

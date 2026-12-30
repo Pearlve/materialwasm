@@ -657,10 +657,15 @@ repaints.
   light page.
 - `Dialog`: `CloseOnEscape` and `CloseOnOutsideClick` are true by default. Set
   one to false so that Escape or a click behind the dialog keeps it open; a
-  `DialogAction` or `Close()` then closes it.
+  `DialogAction` or `Close()` then closes it. `FixedHeader` and `FixedFooter`
+  are false by default. Set them to true to keep the title or the footer
+  actions in view while the dialog body scrolls. `Header` and `Footer` take
+  custom markup in place of the `Title` heading and the `Actions` row; `Title`
+  still names the dialog, and a click in the footer closes it.
 - `DialogHost` is one host for dialog messages. Place one on the page and call
   `DialogHost.Show(title, body, action)` from any handler. `DialogHost.Hide()`
-  closes it. The page keeps no open flag of its own.
+  closes it. The page keeps no open flag of its own. `Size`, `FixedHeader` and
+  `FixedFooter` on the host apply to the dialogs the service shows.
 - `SnackbarHost` is one host for short messages. Place one on the page and call
   `SnackbarHost.Show(message, action)` from any handler. The optional second
   argument is the action label. `SnackbarHost.Hide()` closes the current

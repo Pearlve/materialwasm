@@ -38,7 +38,9 @@ public sealed class Dialog
         ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", title);
         var wrap = Dom.Div("md-dialog__content");
-        wrap.Add(Dom.Create("h2", "md-dialog__title", title));
+        var header = Dom.Div("md-dialog__header");
+        header.Add(Dom.Create("h2", "md-dialog__title", title));
+        wrap.Add(header);
         Body = Dom.Div("md-dialog__body");
         Body.Add(content);
         wrap.Add(Body);
@@ -120,6 +122,20 @@ public sealed class Dialog
     {
         ControlSizeCss.Apply(Root, size);
         foreach (var button in _buttons) ControlSizeCss.Apply(button, size);
+        return this;
+    }
+
+    /// <summary>True keeps the header in view while the dialog body scrolls.</summary>
+    public Dialog FixedHeader(bool fixedHeader = true)
+    {
+        Root.ToggleClass("md-dialog--fixed-header", fixedHeader);
+        return this;
+    }
+
+    /// <summary>True keeps the footer actions in view while the dialog body scrolls.</summary>
+    public Dialog FixedFooter(bool fixedFooter = true)
+    {
+        Root.ToggleClass("md-dialog--fixed-footer", fixedFooter);
         return this;
     }
 

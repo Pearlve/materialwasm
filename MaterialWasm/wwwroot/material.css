@@ -1741,10 +1741,29 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 }
 .md-dialog::backdrop { background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(2px); }
 .md-dialog__content { padding: 26px 26px 10px; }
+.md-dialog__header { margin-bottom: 10px; }
 .md-dialog__title { font-size: 1.5rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; margin-bottom: 10px; }
+.md-dialog__header .md-dialog__title { margin-bottom: 0; }
 .md-dialog__body { color: var(--md-on-surface-variant); font-size: 0.95rem; line-height: 1.6; }
 .md-dialog__body .md-field { margin-top: 16px; }
 .md-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 18px 20px; }
+
+/* A fixed header or footer stays in view while the dialog scrolls. */
+.md-dialog--fixed-header .md-dialog__content { padding-top: 0; }
+.md-dialog--fixed-header .md-dialog__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 26px 0 10px;
+  background: #ffffff;
+}
+.md-dialog--fixed-footer .md-dialog__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #ffffff;
+}
 
 /* ---------- Snackbar ---------- */
 
@@ -3555,6 +3574,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   .md-footer__brand { grid-column: span 2; }
   .md-dialog__content { padding: 22px 20px 8px; }
   .md-dialog__actions { padding: 8px 14px 18px; }
+  .md-dialog--fixed-header .md-dialog__header { padding-top: 22px; }
   .md-snackbar { bottom: 14px; width: calc(100vw - 24px); }
   .md-token-grid { grid-template-columns: 1fr 1fr; }
   .md-size-samples { grid-template-columns: 1fr; }
