@@ -663,9 +663,12 @@ repaints.
   custom markup in place of the `Title` heading and the `Actions` row; `Title`
   still names the dialog, and a click in the footer closes it.
 - `DialogHost` is one host for dialog messages. Place one on the page and call
-  `DialogHost.Show(title, body, action)` from any handler. `DialogHost.Hide()`
-  closes it. The page keeps no open flag of its own. `Size`, `FixedHeader` and
-  `FixedFooter` on the host apply to the dialogs the service shows.
+  `DialogHost.Show(title, body, action, fixedHeader, fixedFooter)` from any
+  handler. `DialogHost.Hide()` closes it. The page keeps no open flag of its
+  own. `Size`, `FixedHeader` and `FixedFooter` on the host set defaults for the
+  dialogs the service shows. The optional `fixedHeader` and `fixedFooter`
+  arguments of `Show` override them for one call; null, the default, uses the
+  host setting.
 - `SnackbarHost` is one host for short messages. Place one on the page and call
   `SnackbarHost.Show(message, action)` from any handler. The optional second
   argument is the action label. `SnackbarHost.Hide()` closes the current

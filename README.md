@@ -682,13 +682,13 @@ narrow.
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
   Emscripten pack. The `.razor` control site is one module of
-  <!-- size-report:razor.wasm.raw -->2,774,236<!-- /size-report --> bytes
+  <!-- size-report:razor.wasm.raw -->2,774,867<!-- /size-report --> bytes
   (about <!-- size-report:razor.wasm.human -->2.65 MB<!-- /size-report -->), the C# page is one module of
   <!-- size-report:aot.wasm.raw -->3,601,468<!-- /size-report --> bytes (about
   <!-- size-report:aot.wasm.mb1 -->3.4 MB<!-- /size-report -->), and neither has a `_framework` folder.
   The stylesheet is <!-- size-report:razor.css.raw -->188,618<!-- /size-report --> bytes (about
   <!-- size-report:razor.css.kb0 -->184 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->667,939<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:razor.wasm.brotli -->668,554<!-- /size-report --> bytes for the `.razor` module,
   <!-- size-report:aot.wasm.brotli -->1,001,710<!-- /size-report --> bytes for the C# module and
   <!-- size-report:razor.css.brotli -->25,385<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and

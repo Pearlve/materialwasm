@@ -11,7 +11,8 @@
 // - FixedHeader and FixedFooter keep the title and actions in view while the
 //   dialog body scrolls
 // - Header and Footer templates replace the title and actions markup
-// - DialogHost passes FixedHeader and FixedFooter to its service dialog
+// - DialogHost passes FixedHeader and FixedFooter to its service dialog, and
+//   Show overrides them per call when given
 // - in the dark scheme the dialog stays white, and its title, body and action
 //   label meet the WCAG AA text contrast ratio
 //
@@ -345,6 +346,35 @@ async function main() {
         return true;
       })()`);
       check('service dialog: footer action closes the dialog', serviceClosed && await waitClosed(serviceTitle));
+
+      const plainTitle = 'Quick note';
+      check('plain service dialog opens', await openDialog('Open a plain dialog', plainTitle));
+      const plain = await evaluate(`(() => {
+        const dialog = ${activeDialog(plainTitle)};
+        if (!dialog) return null;
+        const header = dialog.querySelector('.md-dialog__header');
+        const actions = dialog.querySelector('.md-dialog__actions');
+        return {
+          headerClass: dialog.classList.contains('md-dialog--fixed-header'),
+          footerClass: dialog.classList.contains('md-dialog--fixed-footer'),
+          headerPosition: header ? getComputedStyle(header).position : '',
+          actionsPosition: actions ? getComputedStyle(actions).position : '',
+        };
+      })()`);
+      check(
+        'Show overrides FixedHeader and FixedFooter for one service dialog',
+        plain && !plain.headerClass && !plain.footerClass && plain.headerPosition === 'static' && plain.actionsPosition === 'static',
+        JSON.stringify(plain),
+      );
+      const plainClosed = await evaluate(`(() => {
+        const dialog = ${activeDialog(plainTitle)};
+        if (!dialog) return false;
+        const action = dialog.querySelector('.md-dialog__actions button');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      check('plain service dialog: footer action closes the dialog', plainClosed && await waitClosed(plainTitle));
     }
   } finally {
     if (browser) await browser.close();

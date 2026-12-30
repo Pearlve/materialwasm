@@ -1,7 +1,7 @@
 @* The dialog service. Put one host on the page, and call DialogHost.Show from any
    handler. The next paint shows the dialog, so the page holds no flag of its own. *@
 @implements IDisposable
-<Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="Size" FixedHeader="FixedHeader" FixedFooter="FixedFooter">
+<Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="Size" FixedHeader="@UseFixedHeader" FixedFooter="@UseFixedFooter">
     <ChildContent>
         @_body
     </ChildContent>
@@ -17,6 +17,8 @@
     private string _body = string.Empty;
     private string _action = "Close";
     private bool _open;
+    private bool? _fixedHeader;
+    private bool? _fixedFooter;
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
@@ -27,14 +29,19 @@
     /// <summary>True keeps the action in view while the dialog body scrolls.</summary>
     [Parameter] public bool FixedFooter { get; set; }
 
-    /// <summary>Shows a dialog with a title, one line of text and one button.</summary>
-    public static void Show(string title, string body, string action = "Close")
+    /// <summary>
+    /// Shows a dialog with a title, one line of text and one button. Null fixed
+    /// options use the host settings.
+    /// </summary>
+    public static void Show(string title, string body, string action = "Close", bool? fixedHeader = null, bool? fixedFooter = null)
     {
         if (_current is null) return;
 
         _current._title = title;
         _current._body = body;
         _current._action = action;
+        _current._fixedHeader = fixedHeader;
+        _current._fixedFooter = fixedFooter;
         _current._open = true;
     }
 
@@ -58,6 +65,10 @@
         // holds the field clears it.
         if (ReferenceEquals(_current, this)) _current = null;
     }
+
+    private bool UseFixedHeader => _fixedHeader ?? FixedHeader;
+
+    private bool UseFixedFooter => _fixedFooter ?? FixedFooter;
 
     private void Close(MouseEventArgs args) => _open = false;
 

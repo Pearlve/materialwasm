@@ -142,6 +142,7 @@
         <p>Two services. The page calls one from any handler, and one host on the page shows the result.</p>
         <div class="md-row">
             <Button Label="Open a dialog" OnClick="OpenFromService" />
+            <Button Label="Open a plain dialog" Variant="ButtonVariant.Outlined" OnClick="OpenPlainFromService" />
             <Button Label="Show a snackbar" Variant="ButtonVariant.Outlined" OnClick="SnackFromService" />
         </div>
         <DialogHost FixedHeader="true" FixedFooter="true" />
@@ -153,6 +154,9 @@
 @code {
     private void OpenFromService(MouseEventArgs args) =>
         DialogHost.Show("Publish the site?", "The build is ready. This dialog came from a service call.", "Publish");
+
+    private void OpenPlainFromService(MouseEventArgs args) =>
+        DialogHost.Show("Quick note", "This service dialog turns off the fixed header and footer for this call.", "Dismiss", fixedHeader: false, fixedFooter: false);
 
     private void SnackFromService(MouseEventArgs args) =>
         SnackbarHost.Show("The site is published.", "Undo");
