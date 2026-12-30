@@ -83,7 +83,7 @@ jobs:
         run: node scripts/size-report.mjs --check-budget
 
       # Checks both built sites in a headless browser before anything goes live.
-      - name: Check routes, pages, layout, theme, data, presets and report in a browser
+      - name: Check both built sites in a browser
         run: |
           node check-routes.mjs
           node check-pages.mjs
