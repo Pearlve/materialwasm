@@ -16,7 +16,7 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 **Live demo:** <https://pearlve.github.io/materialwasm/>  
 **Source:** <https://github.com/Pearlve/materialwasm>  
 **Docs:** [Roadmap](ROADMAP.md) · [Migration guide](MIGRATIONS.md) · [Debugging](DEBUGGING.md) · [Size report](SIZE.md) · [Test harness](MaterialWasm.Testing/README.md)  
-**Version:** 0.7.11  
+**Version:** 0.7.12  
 **License:** [MIT](LICENSE)
 
 ## What's included
@@ -688,8 +688,8 @@ narrow.
   <!-- size-report:aot.wasm.mb1 -->3.4 MB<!-- /size-report -->), and neither has a `_framework` folder.
   The stylesheet is <!-- size-report:razor.css.raw -->188,618<!-- /size-report --> bytes (about
   <!-- size-report:razor.css.kb0 -->184 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->668,554<!-- /size-report --> bytes for the `.razor` module,
-  <!-- size-report:aot.wasm.brotli -->1,001,710<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.wasm.brotli -->668,473<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,001,274<!-- /size-report --> bytes for the C# module and
   <!-- size-report:razor.css.brotli -->25,385<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on

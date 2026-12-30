@@ -7,6 +7,11 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.12
+
+- `DialogHost.Show` takes optional `fixedHeader` and `fixedFooter` values for one service dialog. Null, the default, uses the `FixedHeader` and `FixedFooter` settings on the host, so different service dialogs can choose different fixed options. `RAZOR.md`, the feedback demo and `check-dialog.mjs` cover the fallback and the per-call override.
+- The size docs, page budget and control-size baseline match the build.
+
 ## 0.7.11
 
 - The Razor `Dialog` adds `FixedHeader` and `FixedFooter`, both false by default. Set either to true to keep the title or the footer actions in view while the body scrolls. The dialog keeps its white surface and scopes the light colour tokens and `color-scheme` so its text stays readable in the dark scheme.

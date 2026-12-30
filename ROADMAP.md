@@ -6,6 +6,10 @@ in this repository.
 
 ## Shipped
 
+### 0.7.12
+- `DialogHost.Show` takes per-call `fixedHeader` and `fixedFooter` overrides, falling back to the host settings when null.
+- `check-dialog.mjs` checks the host fallback and the per-call override for service dialogs.
+
 ### 0.7.11
 - Both `Dialog` paths add fixed header and footer options; the Razor dialog adds `Header` and `Footer` templates and `DialogHost` pass-through.
 - The white dialog stays readable in the dark scheme.
