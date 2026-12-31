@@ -6,6 +6,10 @@ in this repository.
 
 ## Shipped
 
+### 0.7.15
+- `check-multi-select.mjs`, `check-popups.mjs` and `PopupAriaTests` cover multi-select, popup ARIA state and Fieldset behavior on both paths. The C# path removes stale `aria-activedescendant`, and disabled multi-select triggers use `aria-disabled` and stay focusable.
+- Fixed dialog headers and footers paint above scrolled body content. Popup triggers keep their expanded state after outside clicks, Escape and item picks.
+
 ### 0.7.14
 - `Autocomplete` caps `SetValues` and Razor `SelectedValues` at `Max`, and the new C# and Razor `Fieldset` control groups fields under a native `legend`.
 - `SelectField` and `Autocomplete` add multi-select with chips, ordered picks, keyboard and ARIA support, a pick limit for `Autocomplete`, and localized labels on both the C# and Razor paths.

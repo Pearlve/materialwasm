@@ -7,6 +7,13 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
+## 0.7.15
+
+- `check-multi-select.mjs` checks multi-select `SelectField`, multi-select `Autocomplete` and `Fieldset` on both demo sites. Both sites now show disabled and required multi-select examples, and the C# controls remove a stale `aria-activedescendant` when a closed list clears its active option.
+- Popup controls keep their ARIA state in step. C# `SpeedDial` clears its open state on an outside click or Escape. C# `Menu`, `Popover` and `SplitButton` triggers publish `aria-haspopup` and `aria-expanded`; Razor menus, popovers and split buttons set the matching trigger and item roles. `check-popups.mjs` checks these states on both sites, `PopupAriaTests` covers the C# controls, and `check-dialog.mjs` retries a failed page navigation before it reports a page as not ready.
+- Fixed dialog headers and footers paint above scrolled body content, including positioned field labels and multi-select chips; `check-dialog.mjs` checks the paint order on both sites.
+- Disabled multi-select `SelectField` triggers keep focus and use `aria-disabled` on both paths instead of a native disabled attribute. Disabled options and chip remove buttons stay disabled, and single `SelectField` keeps its native disabled state.
+
 ## 0.7.14
 
 - `Autocomplete` respects `Max` when C# `SetValues` or Razor `SelectedValues` holds more picks than the limit: it keeps the first picks. The new C# and Razor `Fieldset` control groups fields under a native `legend`, with `Size` and extra classes.
