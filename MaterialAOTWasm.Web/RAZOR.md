@@ -657,22 +657,57 @@ repaints.
   light page.
 - `Dialog`: `CloseOnEscape` and `CloseOnOutsideClick` are true by default. Set
   one to false so that Escape or a click behind the dialog keeps it open; a
-  `DialogAction` or `Close()` then closes it. `FixedHeader` and `FixedFooter`
-  are false by default. Set them to true to keep the title or the footer
-  actions in view while the dialog body scrolls. `Header` and `Footer` take
-  custom markup in place of the `Title` heading and the `Actions` row; `Title`
-  still names the dialog, and a click in the footer closes it.
+  `DialogAction` or `Close()` then closes it. `CloseOnAction` is true by
+  default; set it to false so a footer click needs code to close the dialog.
+  `FixedHeader` and `FixedFooter` are false by default. Set them to true to
+  keep the title or the footer actions in view while the dialog body scrolls.
+  `Header` and `Footer` take custom markup in place of the `Title` heading and
+  the `Actions` row; `Title` still names the dialog, and a click in the footer
+  closes it when `CloseOnAction` is true.
 - `DialogHost` is one host for dialog messages. Place one on the page and call
   `DialogHost.Show(title, body, action, fixedHeader, fixedFooter)` from any
-  handler. `DialogHost.Hide()` closes it. The page keeps no open flag of its
-  own. `Size`, `FixedHeader` and `FixedFooter` on the host set defaults for the
-  dialogs the service shows. The optional `fixedHeader` and `fixedFooter`
+  handler. `Show` returns a task with the text of the action the user picked,
+  or null when Escape, an outside click or `Hide()` closes the dialog.
+  `DialogHost.Hide()` closes it. The page keeps no open flag of its own. `Size`,
+  `FixedHeader`, `FixedFooter`, `CloseOnEscape` and `CloseOnOutsideClick` on the
+  host set defaults for the dialogs the service shows. The optional `size`,
+  `fixedHeader`, `fixedFooter`, `closeOnEscape` and `closeOnOutsideClick`
   arguments of `Show` override them for one call; null, the default, uses the
   host setting.
+- Pass an `IReadOnlyList<DialogHost.Action>` to `DialogHost.Show` for several
+  actions with their own handlers. `Label` is the button text and the returned
+  value, `Primary` makes the filled button, and `Handler` runs before the dialog
+  closes. A handler can be an `Action` or a `Func<Task>`; await the task from
+  `Show` to run work after the dialog closes:
+
+  ```csharp
+  var picked = await DialogHost.Show("Publish the site?", "The build is ready.", new[]
+  {
+      new DialogHost.Action("Cancel"),
+      new DialogHost.Action("Publish", SaveAsync, primary: true),
+  });
+  if (picked == "Publish") await RefreshAsync();
+  ```
+- Pass a `RenderFragment` as the body of `DialogHost.Show` for custom markup,
+  such as fields in a form. It takes one action label or a list of actions in
+  the same way as the text body:
+
+  ```csharp
+  var picked = await DialogHost.Show("Project name", FormBody, new[]
+  {
+      new DialogHost.Action("Cancel"),
+      new DialogHost.Action("Confirm", SaveAsync, primary: true),
+  });
+  ```
 - `SnackbarHost` is one host for short messages. Place one on the page and call
-  `SnackbarHost.Show(message, action)` from any handler. The optional second
-  argument is the action label. `SnackbarHost.Hide()` closes the current
-  message. Both hosts clean up when they leave the page.
+  `SnackbarHost.Show(message, action, onAction, duration)` from any handler.
+  `action` is the button label, and `onAction` is an optional `Action` or
+  `Func<Task>` that runs when the button is clicked. An async handler is awaited
+  before the message finishes closing. `duration` is the time in milliseconds
+  before the message closes by itself: 4200 by default, and 0 keeps it on the
+  page.
+  `SnackbarHost.Hide()` closes the current message. Both hosts clean up when
+  they leave the page.
 
 ## More of each control
 

@@ -20,8 +20,8 @@ public sealed class HostTests
     [Fact]
     public void ADialogHostThatLeavesThePageLetsGoOfTheServiceField()
     {
-        var field = ServiceField(typeof(DialogHost));
-        var page = new HostPage<DialogHost>();
+        var field = ServiceField(typeof(MaterialTests.Razor.DialogHost));
+        var page = new HostPage<MaterialTests.Razor.DialogHost>();
 
         DomBackend.Created.Clear();
         new PageRenderer(page).Mount("#app");

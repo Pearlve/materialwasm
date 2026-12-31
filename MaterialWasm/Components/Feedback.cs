@@ -31,12 +31,16 @@ public sealed class Dialog
     private readonly Subscription _backdrop;
     private readonly List<DomNode> _buttons = new();
     private Action? _closed;
+    private bool _closeOnAction = true;
+    private bool _closeOnEscape = true;
+    private bool _closeOnOutsideClick = true;
 
     public Dialog(string title, DomNode content, params DialogAction[] actions)
     {
         Root = Dom.Create("dialog", "md-dialog");
         ControlSizeCss.ApplyDefault(Root);
         Root.Aria("label", title);
+        Root.SetAttr("data-close-on-escape", "true").SetAttr("data-close-on-outside-click", "true");
         var wrap = Dom.Div("md-dialog__content");
         var header = Dom.Div("md-dialog__header");
         header.Add(Dom.Create("h2", "md-dialog__title", title));
@@ -58,7 +62,7 @@ public sealed class Dialog
                     () =>
                     {
                         captured.Handler?.Invoke();
-                        Close();
+                        if (_closeOnAction) Close();
                     });
                 bar.Add(button.Root);
                 _buttons.Add(button.Root);
@@ -74,9 +78,32 @@ public sealed class Dialog
         // net; Finish does nothing when it has already run.
         Root.OnKey(key =>
         {
-            if (key == "Escape") Close();
+            if (key == "Escape" && _closeOnEscape) Close();
         });
         Root.On("close", Finish);
+    }
+
+    /// <summary>True closes the dialog on a click in the footer. False lets code close it.</summary>
+    public Dialog CloseOnAction(bool closeOnAction = true)
+    {
+        _closeOnAction = closeOnAction;
+        return this;
+    }
+
+    /// <summary>True closes the dialog on Escape. False keeps it open until an action or code closes it.</summary>
+    public Dialog CloseOnEscape(bool closeOnEscape = true)
+    {
+        _closeOnEscape = closeOnEscape;
+        Root.SetAttr("data-close-on-escape", closeOnEscape ? "true" : "false");
+        return this;
+    }
+
+    /// <summary>True closes the dialog on a click behind it. False keeps it open until an action or code closes it.</summary>
+    public Dialog CloseOnOutsideClick(bool closeOnOutsideClick = true)
+    {
+        _closeOnOutsideClick = closeOnOutsideClick;
+        Root.SetAttr("data-close-on-outside-click", closeOnOutsideClick ? "true" : "false");
+        return this;
     }
 
     public void Open() => Dom.SetDialog(Root.Handle, true);

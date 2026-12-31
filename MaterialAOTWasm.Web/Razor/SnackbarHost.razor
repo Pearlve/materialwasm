@@ -1,7 +1,11 @@
 @* The snackbar service. Put one host on the page, and call SnackbarHost.Show from
    any handler. The next paint shows the message. *@
 @implements IDisposable
-<Snackbar Message="@_message" ActionLabel="@_action" Open="@_open" OpenChanged="Changed" Size="@Size" />
+@{
+    var generation = _generation;
+}
+<Snackbar Message="@_message" ActionLabel="@_action" Open="@_open" OpenChanged="@((bool open) => Changed(generation, open))"
+          OnAction="@((MouseEventArgs args) => ActionPicked(generation))" Timeout="@_duration" Size="@Size" @key="generation" />
 
 @code {
     /// <summary>The size of the control. Null uses the global size.</summary>
@@ -11,17 +15,47 @@
 
     private string _message = string.Empty;
     private string? _action;
+    private Func<Task>? _onAction;
+    private int _duration = 4200;
+    private int _generation;
     private bool _open;
 
-    /// <summary>Shows a message, with a button for an undo or a dismiss.</summary>
-    public static void Show(string message, string? action = null)
+    /// <summary>
+    /// Shows a message, with a button for an undo or a dismiss. The optional
+    /// action handler runs when the button is clicked. The duration is the time
+    /// in milliseconds before the message closes by itself; 0 keeps it on the page.
+    /// </summary>
+    public static void Show(string message, string? action = null, Action? onAction = null, int duration = 4200)
+    {
+        ShowCore(message, action, onAction is null ? null : Wrap(onAction), duration);
+    }
+
+    /// <summary>
+    /// Shows a message with an async action handler. The handler is awaited
+    /// before the message finishes closing.
+    /// </summary>
+    public static void Show(string message, string? action, Func<Task> onAction, int duration = 4200)
+    {
+        ShowCore(message, action, onAction, duration);
+    }
+
+    private static void ShowCore(string message, string? action, Func<Task>? onAction, int duration)
     {
         if (_current is null) return;
 
         _current._message = message;
         _current._action = action;
+        _current._onAction = onAction;
+        _current._duration = duration;
         _current._open = true;
+        _current._generation++;
     }
+
+    private static Func<Task> Wrap(Action handler) => () =>
+    {
+        handler();
+        return Task.CompletedTask;
+    };
 
     /// <summary>Hides the message the service shows.</summary>
     public static void Hide()
@@ -43,5 +77,15 @@
         if (ReferenceEquals(_current, this)) _current = null;
     }
 
-    private void Changed(bool open) => _open = open;
+    private void Changed(int generation, bool open)
+    {
+        if (generation != _generation) return;
+        _open = open;
+    }
+
+    private Task ActionPicked(int generation)
+    {
+        if (generation != _generation) return Task.CompletedTask;
+        return _onAction is null ? Task.CompletedTask : _onAction();
+    }
 }

@@ -883,7 +883,7 @@ mergeInto(LibraryManager.library, {
     // not always cancelable, so the key press itself is the guard.
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
-      var list = document.querySelectorAll("dialog.md-dialog[data-open][open]");
+      var list = document.querySelectorAll("dialog.md-dialog[open]");
       if (list.length === 0) return;
       var dialog = list[list.length - 1];
       if (dialog.getAttribute("data-close-on-escape") === "false") event.preventDefault();
@@ -893,6 +893,11 @@ mergeInto(LibraryManager.library, {
       var dialog = event.target;
       if (!dialog || dialog.tagName !== "DIALOG") return;
       if (!dialog.hasAttribute("data-open")) {
+        // A C# dialog whose page keeps Escape open stops the close here.
+        if (dialog.getAttribute("data-close-on-escape") === "false") {
+          event.preventDefault();
+          return;
+        }
         // A C# dialog closes itself, and the browser holds back the close event,
         // so the control gets one here, before the dialog goes.
         dialog.dispatchEvent(new Event("close"));
@@ -1814,6 +1819,8 @@ mergeInto(LibraryManager.library, {
     if (!dialog) return 0;
     var onBackdrop = function (event) {
       if (!dialog.open || event.target !== dialog) return;
+      // A C# dialog whose page keeps the click outside open stays open there.
+      if (dialog.getAttribute("data-close-on-outside-click") === "false") return;
       var box = dialog.getBoundingClientRect();
       var inside =
         event.clientX >= box.left &&

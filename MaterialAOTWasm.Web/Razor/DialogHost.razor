@@ -1,12 +1,17 @@
 @* The dialog service. Put one host on the page, and call DialogHost.Show from any
    handler. The next paint shows the dialog, so the page holds no flag of its own. *@
 @implements IDisposable
-<Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="Size" FixedHeader="@UseFixedHeader" FixedFooter="@UseFixedFooter">
+<Dialog Title="@_title" Open="@_open" OpenChanged="Changed" Size="@UseSize" CloseOnEscape="@UseCloseOnEscape" CloseOnOutsideClick="@UseCloseOnOutsideClick" FixedHeader="@UseFixedHeader" FixedFooter="@UseFixedFooter" CloseOnAction="false">
     <ChildContent>
-        @_body
+        @_content
     </ChildContent>
     <Actions>
-        <DialogAction Label="@_action" Primary="true" OnClick="Close" />
+        @for (var i = 0; i < _actions.Count; i++)
+        {
+            var index = i;
+            var item = _actions[i];
+            <DialogAction Label="@item.Label" Primary="@item.Primary" OnClick="@((MouseEventArgs args) => PickAsync(index))" />
+        }
     </Actions>
 </Dialog>
 
@@ -14,11 +19,56 @@
     private static DialogHost? _current;
 
     private string _title = string.Empty;
-    private string _body = string.Empty;
-    private string _action = "Close";
+    private RenderFragment _content = _ => { };
+    private IReadOnlyList<Action> _actions = Array.Empty<Action>();
     private bool _open;
+    private ControlSize? _size;
     private bool? _fixedHeader;
     private bool? _fixedFooter;
+    private bool? _closeOnEscape;
+    private bool? _closeOnOutsideClick;
+    private TaskCompletionSource<string?>? _pending;
+    private bool _picked;
+
+    /// <summary>One action of a service dialog.</summary>
+    public sealed class Action
+    {
+        /// <summary>The text on the button, and the value that Show returns.</summary>
+        public string Label { get; }
+
+        /// <summary>Runs when the user picks this action, before the dialog closes.</summary>
+        public Func<Task>? Handler { get; }
+
+        /// <summary>True for the filled button, false for the text button.</summary>
+        public bool Primary { get; }
+
+        /// <summary>An action without a handler.</summary>
+        public Action(string label, bool primary = false)
+        {
+            Label = label;
+            Primary = primary;
+        }
+
+        /// <summary>An action with synchronous work before the dialog closes.</summary>
+        public Action(string label, System.Action handler, bool primary = false)
+            : this(label, Wrap(handler), primary)
+        {
+        }
+
+        /// <summary>An action with async work before the dialog closes.</summary>
+        public Action(string label, Func<Task> handler, bool primary = false)
+        {
+            Label = label;
+            Handler = handler;
+            Primary = primary;
+        }
+
+        private static Func<Task> Wrap(System.Action handler) => () =>
+        {
+            handler();
+            return Task.CompletedTask;
+        };
+    }
 
     /// <summary>The size of the control. Null uses the global size.</summary>
     [Parameter] public ControlSize? Size { get; set; }
@@ -29,26 +79,71 @@
     /// <summary>True keeps the action in view while the dialog body scrolls.</summary>
     [Parameter] public bool FixedFooter { get; set; }
 
-    /// <summary>
-    /// Shows a dialog with a title, one line of text and one button. Null fixed
-    /// options use the host settings.
-    /// </summary>
-    public static void Show(string title, string body, string action = "Close", bool? fixedHeader = null, bool? fixedFooter = null)
-    {
-        if (_current is null) return;
+    /// <summary>True closes the dialog on Escape. False keeps it open until an action or code closes it.</summary>
+    [Parameter] public bool CloseOnEscape { get; set; } = true;
 
-        _current._title = title;
-        _current._body = body;
-        _current._action = action;
-        _current._fixedHeader = fixedHeader;
-        _current._fixedFooter = fixedFooter;
-        _current._open = true;
+    /// <summary>True closes the dialog on a click behind it. False keeps it open until an action or code closes it.</summary>
+    [Parameter] public bool CloseOnOutsideClick { get; set; } = true;
+
+    /// <summary>
+    /// Shows a dialog with a title, one line of text and one action. Returns the
+    /// text of the picked action, or null when the dialog closes without one.
+    /// Null fixed options use the host settings.
+    /// </summary>
+    public static Task<string?> Show(string title, string body, string action = "Close", bool? fixedHeader = null, bool? fixedFooter = null,
+        ControlSize? size = null, bool? closeOnEscape = null, bool? closeOnOutsideClick = null)
+        => Show(title, Text(body), new[] { new Action(action, true) }, fixedHeader, fixedFooter, size, closeOnEscape, closeOnOutsideClick);
+
+    /// <summary>
+    /// Shows a dialog with a title, one line of text and actions. Each action runs
+    /// its own handler before the dialog closes. Returns the text of the picked
+    /// action, or null when Escape, an outside click or Hide closes the dialog.
+    /// Null fixed options use the host settings.
+    /// </summary>
+    public static Task<string?> Show(string title, string body, IReadOnlyList<Action> actions, bool? fixedHeader = null, bool? fixedFooter = null,
+        ControlSize? size = null, bool? closeOnEscape = null, bool? closeOnOutsideClick = null)
+        => Show(title, Text(body), actions, fixedHeader, fixedFooter, size, closeOnEscape, closeOnOutsideClick);
+
+    /// <summary>
+    /// Shows a dialog with a title, custom markup and one action. Returns the text
+    /// of the picked action, or null when the dialog closes without one.
+    /// </summary>
+    public static Task<string?> Show(string title, RenderFragment body, string action = "Close", bool? fixedHeader = null, bool? fixedFooter = null,
+        ControlSize? size = null, bool? closeOnEscape = null, bool? closeOnOutsideClick = null)
+        => Show(title, body, new[] { new Action(action, true) }, fixedHeader, fixedFooter, size, closeOnEscape, closeOnOutsideClick);
+
+    /// <summary>
+    /// Shows a dialog with a title, custom markup and actions. Each action runs
+    /// its own handler before the dialog closes. Returns the text of the picked
+    /// action, or null when Escape, an outside click or Hide closes the dialog.
+    /// Null fixed options use the host settings.
+    /// </summary>
+    public static Task<string?> Show(string title, RenderFragment body, IReadOnlyList<Action> actions, bool? fixedHeader = null, bool? fixedFooter = null,
+        ControlSize? size = null, bool? closeOnEscape = null, bool? closeOnOutsideClick = null)
+    {
+        if (_current is null || body is null || actions is null || actions.Count == 0) return Task.FromResult<string?>(null);
+
+        var host = _current;
+        host.Dismiss();
+        var pending = new TaskCompletionSource<string?>();
+        host._title = title;
+        host._content = body;
+        host._actions = actions;
+        host._size = size;
+        host._fixedHeader = fixedHeader;
+        host._fixedFooter = fixedFooter;
+        host._closeOnEscape = closeOnEscape;
+        host._closeOnOutsideClick = closeOnOutsideClick;
+        host._pending = pending;
+        host._picked = false;
+        host._open = true;
+        return pending.Task;
     }
 
-    /// <summary>Closes the dialog the service shows.</summary>
+    /// <summary>Closes the dialog the service shows. The waiting Show returns null.</summary>
     public static void Hide()
     {
-        if (_current is not null) _current._open = false;
+        _current?.Finish(null);
     }
 
     /// <summary>The page keeps one host, so the service writes into this one.</summary>
@@ -64,13 +159,79 @@
         // A new host may have taken the service already, so only the host that
         // holds the field clears it.
         if (ReferenceEquals(_current, this)) _current = null;
+        Dismiss();
     }
+
+    private ControlSize? UseSize => _size ?? Size;
 
     private bool UseFixedHeader => _fixedHeader ?? FixedHeader;
 
     private bool UseFixedFooter => _fixedFooter ?? FixedFooter;
 
-    private void Close(MouseEventArgs args) => _open = false;
+    private bool UseCloseOnEscape => _closeOnEscape ?? CloseOnEscape;
 
-    private void Changed(bool open) => _open = open;
+    private bool UseCloseOnOutsideClick => _closeOnOutsideClick ?? CloseOnOutsideClick;
+
+    private static RenderFragment Text(string text) => builder => builder.AddContent(0, text);
+
+    /// <summary>A new Show replaces the old dialog, so the old Show returns null.</summary>
+    private void Dismiss()
+    {
+        var pending = _pending;
+        _pending = null;
+        _picked = false;
+        pending?.TrySetResult(null);
+    }
+
+    private async Task PickAsync(int index)
+    {
+        var pending = _pending;
+        if (pending is null || _picked || index < 0 || index >= _actions.Count) return;
+
+        _picked = true;
+        var action = _actions[index];
+        Exception? error = null;
+        try
+        {
+            if (action.Handler is not null) await action.Handler();
+        }
+        catch (Exception ex)
+        {
+            error = ex;
+        }
+
+        // Hide, Escape or a new Show while the handler ran took this dialog away.
+        if (!ReferenceEquals(_pending, pending)) return;
+        Finish(action.Label, error);
+    }
+
+    private void Finish(string? result, Exception? error = null)
+    {
+        var pending = _pending;
+        _pending = null;
+        _picked = false;
+        _open = false;
+
+        // Paint the closed dialog before the caller runs work after its await.
+        StateHasChanged();
+
+        if (pending is null) return;
+        if (error is not null) pending.TrySetException(error);
+        else pending.TrySetResult(result);
+
+        // A caller that changes page state right after the await sees its change.
+        StateHasChanged();
+    }
+
+    private void Changed(bool open)
+    {
+        if (open)
+        {
+            _open = true;
+            return;
+        }
+
+        if (_pending is not null) Finish(null);
+        else _open = false;
+    }
 }

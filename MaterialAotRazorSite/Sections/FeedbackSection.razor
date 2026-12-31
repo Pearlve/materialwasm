@@ -142,9 +142,18 @@
         <p>Two services. The page calls one from any handler, and one host on the page shows the result.</p>
         <div class="md-row">
             <Button Label="Open a dialog" OnClick="OpenFromService" />
+            <Button Label="Open a choice dialog" Variant="ButtonVariant.Outlined" OnClick="OpenChoiceFromService" />
+            <Button Label="Open a form dialog" Variant="ButtonVariant.Outlined" OnClick="OpenFormFromService" />
             <Button Label="Open a plain dialog" Variant="ButtonVariant.Outlined" OnClick="OpenPlainFromService" />
+            <Button Label="Open a held dialog" Variant="ButtonVariant.Outlined" OnClick="OpenHeldFromService" />
             <Button Label="Show a snackbar" Variant="ButtonVariant.Outlined" OnClick="SnackFromService" />
+            <Button Label="Show a short snackbar" Variant="ButtonVariant.Outlined" OnClick="SnackShortFromService" />
+            <Button Label="Show a longer snackbar" Variant="ButtonVariant.Outlined" OnClick="SnackLongFromService" />
+            <Button Label="Show an async snackbar" Variant="ButtonVariant.Outlined" OnClick="SnackAsyncFromService" />
         </div>
+        <p class="site-note">Service dialog result: <span id="service-result">@_serviceResult</span></p>
+        <p class="site-note">Action handler: <span id="service-handler">@_serviceHandler</span></p>
+        <p class="site-note">Snackbar action: <span id="snackbar-result">@_snackResult</span></p>
         <DialogHost FixedHeader="true" FixedFooter="true" />
         <SnackbarHost />
 
@@ -152,14 +161,122 @@
 </Section>
 
 @code {
-    private void OpenFromService(MouseEventArgs args) =>
-        DialogHost.Show("Publish the site?", "The build is ready. This dialog came from a service call.", "Publish");
+    private string _serviceResult = "none";
+    private string _serviceHandler = "none";
 
-    private void OpenPlainFromService(MouseEventArgs args) =>
-        DialogHost.Show("Quick note", "This service dialog turns off the fixed header and footer for this call.", "Dismiss", fixedHeader: false, fixedFooter: false);
+    private async Task OpenFromService(MouseEventArgs args)
+    {
+        _serviceResult = "waiting";
+        var picked = await DialogHost.Show("Publish the site?", "The build is ready. This dialog came from a service call.", "Publish");
+        _serviceResult = picked ?? "dismissed";
+        StateHasChanged();
+    }
+
+    private async Task OpenChoiceFromService(MouseEventArgs args)
+    {
+        _serviceResult = "waiting";
+        _serviceHandler = "none";
+        var picked = await DialogHost.Show("Choose an action",
+            "Pick Cancel or Publish. The Publish handler waits before the dialog closes.",
+            new[]
+            {
+                new DialogHost.Action("Cancel"),
+                new DialogHost.Action("Publish", PublishFromServiceAsync, primary: true),
+            });
+        _serviceResult = picked ?? "dismissed";
+        StateHasChanged();
+    }
+
+    private async Task PublishFromServiceAsync()
+    {
+        _serviceHandler = "started";
+        StateHasChanged();
+        await Task.Delay(300);
+        _serviceHandler = "finished";
+        StateHasChanged();
+    }
+
+    private string _serviceName = "Apollo";
+
+    private RenderFragment FormDialogBody => builder =>
+    {
+        builder.OpenElement(0, "p");
+        builder.AddAttribute(1, "class", "md-text");
+        builder.AddContent(2, "Type a project name. Cancel keeps it, and Confirm reads it before closing.");
+        builder.CloseElement();
+        builder.OpenComponent<TextField>(3);
+        builder.AddComponentParameter(4, "Label", "Project name");
+        builder.AddComponentParameter(5, "Value", _serviceName);
+        builder.AddComponentParameter(6, "ValueChanged", EventCallback.Factory.Create<string>(this, FormNameChanged));
+        builder.CloseComponent();
+    };
+
+    private void FormNameChanged(string value) => _serviceName = value;
+
+    private async Task OpenFormFromService(MouseEventArgs args)
+    {
+        _serviceResult = "waiting";
+        _serviceHandler = "none";
+        var picked = await DialogHost.Show("Project name", FormDialogBody, new[]
+        {
+            new DialogHost.Action("Cancel"),
+            new DialogHost.Action("Confirm", ConfirmForm, primary: true),
+        });
+        _serviceResult = picked ?? "dismissed";
+        StateHasChanged();
+    }
+
+    private void ConfirmForm()
+    {
+        _serviceHandler = "confirmed " + _serviceName;
+        StateHasChanged();
+    }
+
+    private async Task OpenPlainFromService(MouseEventArgs args)
+    {
+        _serviceResult = "waiting";
+        var picked = await DialogHost.Show("Quick note", "This service dialog turns off the fixed header and footer for this call.", "Dismiss", fixedHeader: false, fixedFooter: false);
+        _serviceResult = picked ?? "dismissed";
+        StateHasChanged();
+    }
+
+    private async Task OpenHeldFromService(MouseEventArgs args)
+    {
+        _serviceResult = "waiting";
+        var picked = await DialogHost.Show("Short wait", "This large dialog waits for its action and ignores Escape and outside clicks.", "Dismiss",
+            closeOnEscape: false, closeOnOutsideClick: false, size: ControlSize.Large);
+        _serviceResult = picked ?? "dismissed";
+        StateHasChanged();
+    }
+
+    private string _snackResult = "none";
 
     private void SnackFromService(MouseEventArgs args) =>
-        SnackbarHost.Show("The site is published.", "Undo");
+        SnackbarHost.Show("The site is published.", "Undo", UndoFromService);
+
+    private void SnackShortFromService(MouseEventArgs args) =>
+        SnackbarHost.Show("This one leaves quickly.", duration: 600);
+
+    private void SnackLongFromService(MouseEventArgs args) =>
+        SnackbarHost.Show("The replacement stays longer.", duration: 1800);
+
+    private void UndoFromService()
+    {
+        _snackResult = "Undo ran.";
+        StateHasChanged();
+    }
+
+    private void SnackAsyncFromService(MouseEventArgs args) =>
+        SnackbarHost.Show("This waits for async undo.", "Undo", UndoFromServiceAsync);
+
+    private async Task UndoFromServiceAsync()
+    {
+        _snackResult = "Undo started";
+        StateHasChanged();
+        await Task.Delay(700);
+        _snackResult = "Undo finished";
+        StateHasChanged();
+    }
 
     private bool _dialogOpen;
     private bool _sheetOpen;

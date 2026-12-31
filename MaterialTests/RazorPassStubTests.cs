@@ -201,6 +201,8 @@ public sealed class RazorPassStubTests
         "DescriptionList",
         "Dialog",
         "DialogAction",
+        "DialogHost",
+        "DialogHost+Action",
         "Divider",
         "Element",
         "EmptyState",

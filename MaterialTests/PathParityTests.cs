@@ -41,16 +41,14 @@ public sealed class PathParityTests
     /// <summary>
     /// The .razor files with no C# class of the same name. Each does a job that
     /// the C# path does with a class of another name: MatForm, Form and
-    /// FormRules hold the rules that FormModel and the providers hold; DialogHost
-    /// and SnackbarHost hold the one dialog and the one snackbar that the C# path
-    /// keeps itself; MaterialControl holds the sizes and the rule set;
-    /// ValidationMessage shows the text that ErrorProvider shows; PageLayout is a
-    /// page frame made of named slots.
+    /// FormRules hold the rules that FormModel and the providers hold; SnackbarHost
+    /// holds the one snackbar that the C# path keeps itself; MaterialControl
+    /// holds the sizes and the rule set; ValidationMessage shows the text that
+    /// ErrorProvider shows; PageLayout is a page frame made of named slots.
     /// </summary>
     private static readonly string[] RazorOnly =
     {
         "MatForm",
-        "DialogHost",
         "Form",
         "FormRules",
         "MaterialControl",

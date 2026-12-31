@@ -1,5 +1,6 @@
 @* A transient status message, as markup you own. The behavior stays in the package. *@
 @using MaterialWasm
+@implements IDisposable
 <div class="@Css" role="status" aria-live="polite" @attributes="Attributes">
     <span class="md-snackbar__message">@Message</span>
     @if (ActionLabel is not null)
@@ -87,6 +88,9 @@
         });
     }
 
+    /// <summary>Stops the pending time-out when the message leaves the page.</summary>
+    public void Dispose() => Cancel();
+
     private void Cancel()
     {
         // A timer still running finds its generation stale, so it does nothing.
@@ -97,11 +101,13 @@
     private async Task ActionClicked(MouseEventArgs args)
     {
         // The pending time-out goes away with the click, so the message reports
-        // its close once, and not twice.
+        // its close once, and not twice. The handler runs first, and an async
+        // handler is awaited before the message finishes closing.
         Cancel();
-        _open = false;
         await OnAction.InvokeAsync(args);
+        _open = false;
         await OpenChanged.InvokeAsync(false);
         await OnDismiss.InvokeAsync();
+        StateHasChanged();
     }
 }

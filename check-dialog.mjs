@@ -10,9 +10,20 @@
 //   on its DialogAction
 // - FixedHeader and FixedFooter keep the title and actions in view while the
 //   dialog body scrolls
-// - Header and Footer templates replace the title and actions markup
+// - Header and Footer templates replace the title and actions markup, and the
+//   dialog, custom header heading and footer action keep accessible names
+// - a dialog moves focus inside on open and returns focus to its opener when it
+//   closes
 // - DialogHost passes FixedHeader and FixedFooter to its service dialog, and
 //   Show overrides them per call when given
+// - DialogHost.Show returns the picked action, runs each action handler before
+//   it closes, waits for async handlers, and returns null on Escape
+// - DialogHost.Show renders custom body markup and reads a form field
+// - DialogHost.Show overrides Size, CloseOnEscape and CloseOnOutsideClick for one call
+// - SnackbarHost.Show runs its action handler and uses its per-call duration
+// - SnackbarHost.Show awaits an async action handler before the message closes
+// - a second SnackbarHost.Show replaces an open snackbar and its new timer
+//   outlives the old timer
 // - in the dark scheme the dialog stays white, and its title, body and action
 //   label meet the WCAG AA text contrast ratio
 //
@@ -70,6 +81,8 @@ async function main() {
   try {
     browser = await openBrowser(browserPath, 'material-dialog-');
     const { send, evaluate } = browser;
+    await send('DOM.enable');
+    await send('Accessibility.enable');
 
     const until = async (expression, timeout = 30000) => {
       const limit = Date.now() + timeout;
@@ -99,6 +112,57 @@ async function main() {
 
     const isOpen = (title) => evaluate(`!!(${activeDialog(title)})`);
     const waitClosed = (title) => until(`!(${activeDialog(title)})`);
+
+    const clickButton = (buttonText) => evaluate(`(() => {
+      const button = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === ${JSON.stringify(buttonText)} && b.getBoundingClientRect().width > 0);
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+
+    const clickRealButton = async (buttonText) => {
+      const point = await evaluate(`(() => {
+        const button = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === ${JSON.stringify(buttonText)} && b.getBoundingClientRect().width > 0);
+        if (!button) return null;
+        window.__clickedButton = button;
+        button.scrollIntoView({ block: 'center', inline: 'center' });
+        const rect = button.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      })()`);
+      if (!point) return false;
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y });
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', buttons: 0, clickCount: 1 });
+      return true;
+    };
+
+    const axName = async (selector, role) => {
+      const { root } = await send('DOM.getDocument', { depth: 0 });
+      const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector });
+      if (!nodeId) return null;
+      const { nodes } = await send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+      const pick = nodes.find((node) => !node.ignored && node.role && node.role.value === role)
+        || nodes.find((node) => !node.ignored)
+        || nodes[0];
+      return pick ? { role: pick.role?.value || '', name: pick.name?.value || '', ignored: !!pick.ignored } : null;
+    };
+
+    const activeFocus = () => evaluate(`(() => {
+      const active = document.activeElement;
+      const opener = window.__clickedButton;
+      return {
+        ok: !!active && !!opener && active === opener,
+        active: active ? active.tagName.toLowerCase() + (typeof active.className === 'string' && active.className ? '.' + active.className.split(/\\s+/)[0] : '') : 'none',
+        opener: opener ? opener.tagName.toLowerCase() : 'none',
+      };
+    })()`);
+
+    const snackbar = (message) => `Array.from((document.querySelector('#feedback') || document).querySelectorAll('.md-snackbar')).find(s => s.querySelector('.md-snackbar__message')?.textContent.trim() === ${JSON.stringify(message)})`;
+    const snackbarOpen = (message) => `(() => {
+      const bar = ${snackbar(message)};
+      return !!bar && bar.classList.contains('md-snackbar--open');
+    })()`;
 
     const closeByAction = async (title) => {
       const clicked = await evaluate(`(() => {
@@ -144,7 +208,16 @@ async function main() {
 
     // Default: Escape, outside click and the dialog action all close it.
     const defaultTitle = 'Rename the file';
-    check('default dialog opens', await openDialog('Open the dialog', defaultTitle));
+    check('default dialog opens', await clickRealButton('Open the dialog') && await until(`!!(${activeDialog(defaultTitle)})`));
+    const openFocus = await evaluate(`(() => {
+      const dialog = ${activeDialog(defaultTitle)};
+      const active = document.activeElement;
+      return {
+        inside: !!dialog && !!active && dialog.contains(active),
+        active: active ? active.tagName.toLowerCase() + (typeof active.className === 'string' && active.className ? '.' + active.className.split(/\\s+/)[0] : '') : 'none',
+      };
+    })()`);
+    check('dialog moves focus inside on open', openFocus && openFocus.inside, JSON.stringify(openFocus));
     const defaults = await attributes(defaultTitle);
     check(
       'default dialog allows Escape and outside click',
@@ -154,13 +227,19 @@ async function main() {
     );
     await pressEscape();
     check('default: Escape closes the dialog', await waitClosed(defaultTitle));
+    await until('(() => { const active = document.activeElement; return !!active && active === window.__clickedButton; })()', 3000);
+    const escapeFocus = await activeFocus();
+    check('focus returns to the opener after Escape', escapeFocus.ok, JSON.stringify(escapeFocus));
 
     check('default dialog opens again', await openDialog('Open the dialog', defaultTitle));
     await clickOutside();
     check('default: outside click closes the dialog', await waitClosed(defaultTitle));
 
-    check('default dialog opens for its action', await openDialog('Open the dialog', defaultTitle));
+    check('default dialog opens for its action', await clickRealButton('Open the dialog') && await until(`!!(${activeDialog(defaultTitle)})`));
     check('default: DialogAction closes the dialog', await closeByAction(defaultTitle));
+    await until('(() => { const active = document.activeElement; return !!active && active === window.__clickedButton; })()', 3000);
+    const actionFocus = await activeFocus();
+    check('focus returns to the opener after DialogAction', actionFocus.ok, JSON.stringify(actionFocus));
 
     // CloseOnEscape=false: Escape holds it open, outside click and the action close it.
     const escapeTitle = 'Holds on Escape';
@@ -276,6 +355,14 @@ async function main() {
       template && template.footerText.includes('Any footer markup') && template.footerText.includes('Close') && template.bodyText.includes('header and footer templates'),
       JSON.stringify(template),
     );
+    const templateNames = {
+      dialog: await axName(`dialog.md-dialog[aria-label="${templateTitle}"]`, 'dialog'),
+      heading: await axName(`dialog.md-dialog[aria-label="${templateTitle}"] .md-dialog__header h2`, 'heading'),
+      action: await axName(`dialog.md-dialog[aria-label="${templateTitle}"] .md-dialog__actions button`, 'button'),
+    };
+    check('template dialog keeps an accessible name from Title', templateNames.dialog && templateNames.dialog.name === templateTitle, JSON.stringify(templateNames.dialog));
+    check('template header heading has an accessible name', templateNames.heading && templateNames.heading.name === 'Template header', JSON.stringify(templateNames.heading));
+    check('template footer action has an accessible name', templateNames.action && templateNames.action.name === 'Close', JSON.stringify(templateNames.action));
     check('template dialog: footer click closes the dialog', await closeByAction(templateTitle));
 
     // Dark scheme: the dialog stays white and its text meets WCAG AA contrast.
@@ -346,6 +433,7 @@ async function main() {
         return true;
       })()`);
       check('service dialog: footer action closes the dialog', serviceClosed && await waitClosed(serviceTitle));
+      check('service dialog returns the picked action', await until("document.querySelector('#service-result')?.textContent === 'Publish'"));
 
       const plainTitle = 'Quick note';
       check('plain service dialog opens', await openDialog('Open a plain dialog', plainTitle));
@@ -375,6 +463,190 @@ async function main() {
         return true;
       })()`);
       check('plain service dialog: footer action closes the dialog', plainClosed && await waitClosed(plainTitle));
+      check('plain service dialog returns the picked action', await until("document.querySelector('#service-result')?.textContent === 'Dismiss'"));
+
+      const heldTitle = 'Short wait';
+      check('held service dialog opens', await openDialog('Open a held dialog', heldTitle));
+      const held = await evaluate(`(() => {
+        const dialog = ${activeDialog(heldTitle)};
+        if (!dialog) return null;
+        return {
+          escape: dialog.getAttribute('data-close-on-escape'),
+          outside: dialog.getAttribute('data-close-on-outside-click'),
+          closedby: dialog.getAttribute('closedby'),
+          sizeLarge: dialog.classList.contains('md-size--large'),
+        };
+      })()`);
+      check(
+        'Show overrides Size, CloseOnEscape and CloseOnOutsideClick for one call',
+        held && held.escape === 'false' && held.outside === 'false' && held.closedby === 'none' && held.sizeLarge,
+        JSON.stringify(held),
+      );
+      await pressEscape();
+      check('held service dialog ignores Escape', await isOpen(heldTitle));
+      await clickOutside();
+      check('held service dialog ignores outside click', await isOpen(heldTitle));
+      const heldClosed = await evaluate(`(() => {
+        const dialog = ${activeDialog(heldTitle)};
+        if (!dialog) return false;
+        const action = dialog.querySelector('.md-dialog__actions button');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      check('held service dialog action closes the dialog', heldClosed && await waitClosed(heldTitle));
+      check('held service dialog returns the picked action', await until("document.querySelector('#service-result')?.textContent === 'Dismiss'"));
+
+      const choiceTitle = 'Choose an action';
+      check('choice service dialog opens', await openDialog('Open a choice dialog', choiceTitle));
+      const choiceLabels = await evaluate(`(() => {
+        const dialog = ${activeDialog(choiceTitle)};
+        if (!dialog) return null;
+        return Array.from(dialog.querySelectorAll('.md-dialog__actions button')).map((button) => button.textContent.trim());
+      })()`);
+      check('choice service dialog shows both actions', choiceLabels && choiceLabels.join('|') === 'Cancel|Publish', JSON.stringify(choiceLabels));
+      const choiceClicked = await evaluate(`(() => {
+        const dialog = ${activeDialog(choiceTitle)};
+        if (!dialog) return false;
+        const action = Array.from(dialog.querySelectorAll('.md-dialog__actions button')).find((button) => button.textContent.trim() === 'Publish');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      check('choice service dialog action starts its handler', choiceClicked && await until("document.querySelector('#service-handler')?.textContent === 'started'"));
+      check('choice service dialog stays open while the async handler runs', await isOpen(choiceTitle));
+      check('choice service dialog closes after the async handler', await waitClosed(choiceTitle));
+      check('choice service dialog returns the picked action', await until("document.querySelector('#service-result')?.textContent === 'Publish'"));
+      check('choice service dialog runs its action handler to the end', await until("document.querySelector('#service-handler')?.textContent === 'finished'"));
+
+      check('choice service dialog opens again for Cancel', await openDialog('Open a choice dialog', choiceTitle));
+      const cancelClicked = await evaluate(`(() => {
+        const dialog = ${activeDialog(choiceTitle)};
+        if (!dialog) return false;
+        const action = Array.from(dialog.querySelectorAll('.md-dialog__actions button')).find((button) => button.textContent.trim() === 'Cancel');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      check('choice service dialog Cancel closes the dialog', cancelClicked && await waitClosed(choiceTitle));
+      check('choice service dialog Cancel returns without a handler', await until("document.querySelector('#service-result')?.textContent === 'Cancel' && document.querySelector('#service-handler')?.textContent === 'none'"));
+
+      const formTitle = 'Project name';
+      check('form service dialog opens', await openDialog('Open a form dialog', formTitle));
+      const form = await evaluate(`(() => {
+        const dialog = ${activeDialog(formTitle)};
+        if (!dialog) return null;
+        const body = dialog.querySelector('.md-dialog__body');
+        const input = body ? body.querySelector('input') : null;
+        return {
+          text: body ? body.textContent.trim() : '',
+          input: input ? input.value : '',
+          actions: Array.from(dialog.querySelectorAll('.md-dialog__actions button')).map((button) => button.textContent.trim()),
+        };
+      })()`);
+      check(
+        'form service dialog shows custom markup and the field',
+        form && form.text.includes('Type a project name.') && form.input === 'Apollo' && form.actions.join('|') === 'Cancel|Confirm',
+        JSON.stringify(form),
+      );
+      const formCancelClicked = await evaluate(`(() => {
+        const dialog = ${activeDialog(formTitle)};
+        if (!dialog) return false;
+        const action = Array.from(dialog.querySelectorAll('.md-dialog__actions button')).find((button) => button.textContent.trim() === 'Cancel');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      check('form service dialog Cancel closes the dialog', formCancelClicked && await waitClosed(formTitle));
+      check('form service dialog Cancel returns without a handler', await until("document.querySelector('#service-result')?.textContent === 'Cancel' && document.querySelector('#service-handler')?.textContent === 'none'"));
+
+      check('form service dialog opens again for Confirm', await openDialog('Open a form dialog', formTitle));
+      const formTyped = await evaluate(`(() => {
+        const dialog = ${activeDialog(formTitle)};
+        const input = dialog ? dialog.querySelector('.md-dialog__body input') : null;
+        if (!input) return false;
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(input, 'Zephyr');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      })()`);
+      check('form service dialog accepts field input', formTyped);
+      await pause(150);
+      const formConfirmClicked = await evaluate(`(() => {
+        const dialog = ${activeDialog(formTitle)};
+        if (!dialog) return false;
+        const action = Array.from(dialog.querySelectorAll('.md-dialog__actions button')).find((button) => button.textContent.trim() === 'Confirm');
+        if (!action) return false;
+        action.click();
+        return true;
+      })()`);
+      check('form service dialog Confirm closes the dialog', formConfirmClicked && await waitClosed(formTitle));
+      check('form service dialog Confirm returns the action and reads the field', await until("document.querySelector('#service-result')?.textContent === 'Confirm' && document.querySelector('#service-handler')?.textContent === 'confirmed Zephyr'"));
+
+      check('service dialog opens for Escape', await openDialog('Open a dialog', serviceTitle));
+      await pressEscape();
+      check('service dialog: Escape closes the dialog', await waitClosed(serviceTitle));
+      check('service dialog returns null on Escape', await until("document.querySelector('#service-result')?.textContent === 'dismissed'"));
+
+      const snackMessage = 'The site is published.';
+      check('service snackbar opens', await clickButton('Show a snackbar') && await until(snackbarOpen(snackMessage)));
+      const snackActionClicked = await evaluate(`(() => {
+        const bar = ${snackbar(snackMessage)};
+        if (!bar) return false;
+        const action = bar.querySelector('.md-snackbar__action');
+        if (!action || action.textContent.trim() !== 'Undo') return false;
+        action.click();
+        return true;
+      })()`);
+      check('service snackbar action runs its handler', snackActionClicked && await until("document.querySelector('#snackbar-result')?.textContent === 'Undo ran.'"));
+      check('service snackbar action closes the snackbar', await until(`!(${snackbarOpen(snackMessage)})`));
+
+      const shortMessage = 'This one leaves quickly.';
+      const shortOpened = await clickButton('Show a short snackbar') && await until(snackbarOpen(shortMessage));
+      check('short snackbar opens', shortOpened);
+      if (shortOpened) {
+        const startedAt = Date.now();
+        const shortClosed = await until(`!(${snackbarOpen(shortMessage)})`, 3000);
+        const elapsed = Date.now() - startedAt;
+        check('short snackbar hides after its per-call duration', shortClosed && elapsed < 3000, elapsed + ' ms');
+      }
+
+      const replacementMessage = 'The replacement stays longer.';
+      const firstReplacementOpened = await clickButton('Show a short snackbar') && await until(snackbarOpen(shortMessage));
+      check('replacement starts with the short snackbar', firstReplacementOpened);
+      if (firstReplacementOpened) {
+        const replacedAt = Date.now();
+        const secondClicked = await clickButton('Show a longer snackbar');
+        const replaced = secondClicked && await until(`(() => {
+          const oldBar = ${snackbar(shortMessage)};
+          const newBar = ${snackbar(replacementMessage)};
+          return !(oldBar && oldBar.classList.contains('md-snackbar--open')) && !!newBar && newBar.classList.contains('md-snackbar--open');
+        })()`);
+        check('second SnackbarHost.Show replaces the open snackbar', replaced);
+        if (replaced) {
+          await pause(1100);
+          const stillOpen = await evaluate(snackbarOpen(replacementMessage));
+          check('old snackbar timer does not close the replacement', stillOpen);
+          const closed = await until(`!(${snackbarOpen(replacementMessage)})`, 4000);
+          const elapsed = Date.now() - replacedAt;
+          check('replacement snackbar uses the new duration', closed && elapsed >= 1100 && elapsed < 4000, elapsed + ' ms');
+        }
+      }
+
+      const asyncMessage = 'This waits for async undo.';
+      check('async snackbar opens', await clickButton('Show an async snackbar') && await until(snackbarOpen(asyncMessage)));
+      const asyncActionClicked = await evaluate(`(() => {
+        const bar = ${snackbar(asyncMessage)};
+        if (!bar) return false;
+        const action = bar.querySelector('.md-snackbar__action');
+        if (!action || action.textContent.trim() !== 'Undo') return false;
+        action.click();
+        return true;
+      })()`);
+      check('async snackbar action starts its handler', asyncActionClicked && await until("document.querySelector('#snackbar-result')?.textContent === 'Undo started'"));
+      check('async snackbar stays open while its handler runs', await evaluate(snackbarOpen(asyncMessage)));
+      check('async snackbar closes after its handler', await until(`!(${snackbarOpen(asyncMessage)})`));
+      check('async snackbar handler runs to the end', await until("document.querySelector('#snackbar-result')?.textContent === 'Undo finished'"));
     }
   } finally {
     if (browser) await browser.close();

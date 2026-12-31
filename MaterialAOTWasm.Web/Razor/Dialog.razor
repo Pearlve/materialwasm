@@ -56,6 +56,9 @@
     /// <summary>True keeps the footer actions in view while the dialog body scrolls.</summary>
     [Parameter] public bool FixedFooter { get; set; }
 
+    /// <summary>True closes the dialog on a click in the footer. False lets code close it.</summary>
+    [Parameter] public bool CloseOnAction { get; set; } = true;
+
     /// <summary>Runs when the dialog opens.</summary>
     [Parameter] public EventCallback OnOpen { get; set; }
 
@@ -68,10 +71,10 @@
     /// <summary>The header template. When set, it replaces the Title heading.</summary>
     [Parameter] public RenderFragment? Header { get; set; }
 
-    /// <summary>The footer buttons: one <c>DialogAction</c> for each. A click on any footer button closes the dialog.</summary>
+    /// <summary>The footer buttons: one <c>DialogAction</c> for each. A click on any footer button closes the dialog when <see cref="CloseOnAction"/> is true.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
-    /// <summary>The footer template. When set, it replaces Actions. A click in the footer closes the dialog.</summary>
+    /// <summary>The footer template. When set, it replaces Actions. A click in the footer closes the dialog when <see cref="CloseOnAction"/> is true.</summary>
     [Parameter] public RenderFragment? Footer { get; set; }
 
     /// <summary>Any other attribute the element takes.</summary>
@@ -109,8 +112,11 @@
         StateHasChanged();
     }
 
-    /// <summary>A click on any footer button closes the dialog.</summary>
-    private async Task ActionsClicked(MouseEventArgs args) => await Close();
+    /// <summary>A click on any footer button closes the dialog when CloseOnAction is true.</summary>
+    private async Task ActionsClicked(MouseEventArgs args)
+    {
+        if (CloseOnAction) await Close();
+    }
 
     /// <summary>Escape closes the dialog through the same callback as a footer action.</summary>
     private async Task KeyDown(KeyboardEventArgs args)

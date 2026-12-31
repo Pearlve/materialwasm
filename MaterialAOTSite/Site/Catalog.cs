@@ -1588,6 +1588,24 @@ page.Add(note);"),
         var holder = Dom.Div("md-stack");
         holder.Add(new Button("Open dialog", ButtonVariant.Tonal, dialog.Open).Root);
         holder.Add(new Button("Open fixed dialog", ButtonVariant.Outlined, fixedDialog.Open).Root);
+        holder.Add(new Button("Open service dialog", ButtonVariant.Outlined, () =>
+        {
+            _ = DialogHost.Show("Ready to publish?", "This dialog comes from DialogHost.Show.", new[]
+            {
+                new DialogHost.Action("Cancel"),
+                new DialogHost.Action("Publish", async () =>
+                {
+                    await Task.Delay(300);
+                    Ui.Notify("Build queued.");
+                }, primary: true),
+            });
+        }).Root);
+        holder.Add(new Button("Open held service dialog", ButtonVariant.Outlined, () =>
+        {
+            _ = DialogHost.Show("Held service dialog", "Escape and outside clicks keep this dialog open.", "Dismiss",
+                fixedHeader: true, fixedFooter: true, size: ControlSize.Large,
+                closeOnEscape: false, closeOnOutsideClick: false);
+        }).Root);
         holder.Add(dialog.Root);
         holder.Add(fixedDialog.Root);
         return holder;

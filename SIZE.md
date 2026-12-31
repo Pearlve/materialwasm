@@ -45,14 +45,17 @@ size numbers in `README.md`, `MaterialAOTSite/README.md` and
 `MaterialAotRazorSite/Sections/SiteInfo.razor` come from the same report.
 Run `node scripts/size-report.mjs --update-docs` after a size change. The CI
 check runs `node scripts/size-report.mjs --check-docs` and fails when a doc
-value does not match the built sites. The example leaves out the build-file
-byte total and extra page files because their size changes with the page base
-path.
+value does not match the built sites. Raw sizes must match exactly. Gzip and
+brotli sizes may differ by up to 0.5% between SDK and zlib versions on different
+machines, so the check accepts that small difference. The example leaves out the
+build-file byte total and extra page files because their size changes with the
+page base path.
 
 The overall page budget lives in `scripts/page-size-baseline.json`. It limits
 the raw and brotli bytes for wasm, JavaScript, CSS and the core total on both
 sites. The Deploy and Compatibility workflows run
-`node scripts/size-report.mjs --check-budget` after both site builds. After you
+`node scripts/size-report.mjs --check-budget` after both site builds. Raw budgets
+must match exactly; brotli budgets allow the same 0.5% difference. After you
 review a size change, update the file with
 `node scripts/size-report.mjs --update-budget`.
 
@@ -60,21 +63,21 @@ review a size change, update the file with
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.65 MB   901.7 KB   652.8 KB
+  materialaotrazorsite.wasm    wasm     2.67 MB   909.9 KB   657.7 KB
   materialaotrazorsite.js      js      113.9 KB    30.7 KB    27.1 KB
   material.css                 css     184.2 KB    31.5 KB    24.8 KB
   ...
-  core total (wasm + js + css)          2.94 MB   964.0 KB   704.7 KB
-  raw bytes: 3,080,077 B core; 256 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.96 MB   972.1 KB   709.6 KB
+  raw bytes: 3,106,204 B core; 256 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.43 MB    1.33 MB   977.8 KB
-  MaterialAOTSite.js           js      123.8 KB    33.1 KB    29.2 KB
+  MaterialAOTSite.wasm         wasm     3.45 MB    1.34 MB   980.9 KB
+  MaterialAOTSite.js           js      123.9 KB    33.1 KB    29.2 KB
   material.css                 css     184.2 KB    31.5 KB    24.8 KB
   ...
-  core total (wasm + js + css)          3.74 MB    1.40 MB    1.01 MB
-  raw bytes: 3,916,833 B core; 254 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.75 MB    1.40 MB    1.01 MB
+  raw bytes: 3,928,542 B core; 254 build files (no .pdb/.map)
 ```
 <!-- size-report:sites:end -->
 
