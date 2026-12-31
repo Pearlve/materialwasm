@@ -15,7 +15,8 @@
 // - an outside pointer click closes the open panel and clears its ARIA state
 // - the required multi field links its error with aria-required,
 //   aria-invalid and aria-describedby
-// - a disabled multi field disables its trigger, options and chip remove
+// - a disabled multi field marks its trigger aria-disabled, keeps it
+//   focusable and disables its options and chip remove
 // - Autocomplete multi keeps chips in order, honors Max, removes a chip with
 //   focus and opens again, and picks with the keyboard
 // - a query with no match shows the empty message and no option
@@ -395,6 +396,7 @@ async function checkSelectField(site, send, evaluate) {
       rootClass: root?.className || '',
       ariaDisabled: trigger?.getAttribute('aria-disabled') || '',
       triggerDisabled: !!trigger?.disabled,
+      focused: false,
       options: optionNodes(root).map((el) => ({ text: optionText(el), disabled: !!el.disabled })),
       chips: chipState(root),
       statusText: (root?.querySelector('.md-combo__status')?.textContent || '').trim(),
@@ -402,6 +404,7 @@ async function checkSelectField(site, send, evaluate) {
     };
     if (trigger) {
       trigger.focus();
+      inputState.focused = document.activeElement === trigger;
       trigger.click();
     }
     optionNodes(root)[0]?.click();
@@ -419,9 +422,11 @@ async function checkSelectField(site, send, evaluate) {
       statusText: (root?.querySelector('.md-combo__status')?.textContent || '').trim(),
     };`));
   check(
-    prefix + 'disabled SelectField multi disables its options and ignores pick attempts',
+    prefix + 'disabled SelectField multi marks its trigger aria-disabled, keeps focus and ignores pick attempts',
     disabled.rootClass.includes('md-field--disabled')
       && disabled.ariaDisabled === 'true'
+      && disabled.triggerDisabled === false
+      && disabled.focused
       && disabled.options.length === 3
       && disabled.options.every((option) => option.disabled)
       && disabled.chips.length === 1

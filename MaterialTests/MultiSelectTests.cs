@@ -99,7 +99,8 @@ public sealed class MultiSelectTests
 
         field.Disabled();
         Assert.True(root.HasClass("md-field--disabled"));
-        Assert.True(trigger.Disabled);
+        Assert.False(trigger.Disabled);
+        Assert.Equal("true", trigger.Attributes["aria-disabled"]);
         Assert.True(Option(root, "Dev").Disabled);
         Assert.True(Find(root, "md-chip__remove")!.Disabled);
 
@@ -109,6 +110,11 @@ public sealed class MultiSelectTests
         Option(root, "Dev").Click();
         Assert.Equal(new[] { "Staging" }, field.Values);
         Assert.False(root.HasClass("md-combo--open"));
+
+        field.Disabled(false);
+        Assert.False(root.HasClass("md-field--disabled"));
+        Assert.False(trigger.Disabled);
+        Assert.False(trigger.Attributes.ContainsKey("aria-disabled"));
     }
 
     [Fact]
@@ -468,7 +474,7 @@ public sealed class MultiSelectTests
         var root = Element(multi.Root);
         var trigger = Find(root, "md-select__trigger")!;
         Assert.False(Find(root, "md-field__label")!.Attributes.ContainsKey("for"));
-        Assert.True(trigger.Disabled);
+        Assert.False(trigger.Disabled);
         Assert.Equal("true", trigger.Attributes["aria-disabled"]);
         Assert.True(Option(root, "Dev").Disabled);
     }

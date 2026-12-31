@@ -12,6 +12,7 @@
 //   dialog body scrolls
 // - fixed dialog screenshots on both sites show a white surface, a dim
 //   backdrop outside the dialog and a full-width fixed header
+// - a fixed header and footer paint above scrolled body content on both sites
 // - Header and Footer templates replace the title and actions markup, and the
 //   dialog, custom header heading and footer action keep accessible names
 // - a dialog moves focus inside on open and returns focus to its opener when it
@@ -351,6 +352,41 @@ async function main() {
         siteName + ' fixed dialog screenshot: fixed header spans full dialog width',
         probePainted && isWhite(probeLeft) && isWhite(probeRight),
         'probe header left ' + JSON.stringify(probeLeft) + ' right ' + JSON.stringify(probeRight),
+      );
+
+      const stacking = await evaluate(`(() => {
+        const dialog = ${visibleDialog(title)};
+        const body = dialog?.querySelector('.md-dialog__body');
+        const header = dialog?.querySelector('.md-dialog__header');
+        const actions = dialog?.querySelector('.md-dialog__actions');
+        if (!body || !header || !actions) return null;
+        const probe = document.createElement('div');
+        probe.style.position = 'relative';
+        probe.style.zIndex = '99';
+        probe.style.height = '48px';
+        probe.style.background = '#ffffff';
+        body.prepend(probe);
+        const hitInside = (x, y, target) => {
+          const hit = document.elementFromPoint(x, y);
+          return !!hit && (hit === target || target.contains(hit));
+        };
+        const headerY = header.getBoundingClientRect().bottom - 6;
+        dialog.scrollTop = 0;
+        let box = probe.getBoundingClientRect();
+        dialog.scrollTop += (box.top + box.height / 2) - headerY;
+        box = probe.getBoundingClientRect();
+        const topOnHeader = hitInside(box.left + 18, headerY, header);
+        const footerY = actions.getBoundingClientRect().top + 6;
+        dialog.scrollTop += (box.top + box.height / 2) - footerY;
+        box = probe.getBoundingClientRect();
+        const bottomOnFooter = hitInside(box.left + 18, footerY, actions);
+        probe.remove();
+        return { topOnHeader, bottomOnFooter };
+      })()`);
+      check(
+        siteName + ' fixed dialog header and footer paint above scrolled body content',
+        stacking && stacking.topOnHeader && stacking.bottomOnFooter,
+        JSON.stringify(stacking),
       );
     };
 

@@ -13,31 +13,31 @@
         "brotli": 27768
       },
       "css": {
-        "raw": 190914,
-        "brotli": 25622
+        "raw": 191099,
+        "brotli": 25713
       },
       "total": {
-        "raw": 3129334,
-        "brotli": 731287
+        "raw": 3129519,
+        "brotli": 731378
       }
     },
     "aot": {
       "name": "C# site",
       "wasm": {
-        "raw": 3636525,
-        "brotli": 1010846
+        "raw": 3636519,
+        "brotli": 1011250
       },
       "js": {
         "raw": 127651,
         "brotli": 30051
       },
       "css": {
-        "raw": 190914,
-        "brotli": 25622
+        "raw": 191099,
+        "brotli": 25713
       },
       "total": {
-        "raw": 3955090,
-        "brotli": 1066519
+        "raw": 3955269,
+        "brotli": 1067014
       }
     }
   }

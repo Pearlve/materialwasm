@@ -900,10 +900,12 @@ public sealed class SelectField
     public SelectField Disabled(bool disabled = true)
     {
         _disabled = disabled;
-        Select.SetDisabled(disabled);
-        _trigger.SetDisabled(disabled);
+        // The multi trigger is a div, not a form control, so it uses
+        // aria-disabled and stays focusable, as the Razor control does. The
+        // single select is a native select and keeps its native disabled state.
         if (disabled) _trigger.Aria("disabled", "true");
         else _trigger.RemoveAttr("aria-disabled");
+        if (!_multi) Select.SetDisabled(disabled);
         foreach (var option in _optionNodes) option.SetDisabled(disabled);
         foreach (var chip in _chipList) chip.RemoveButton?.SetDisabled(disabled);
         Root.ToggleClass("md-field--disabled", disabled);
