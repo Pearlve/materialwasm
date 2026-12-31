@@ -1892,10 +1892,12 @@ mergeInto(LibraryManager.library, {
     var setOpen = function (open) {
       if (open) {
         menu.classList.add("md-menu--open");
+        trigger.setAttribute("aria-expanded", "true");
         menu.dispatchEvent(new CustomEvent("md-menu-open"));
         place();
       } else if (menu.classList.contains("md-menu--open")) {
         menu.classList.remove("md-menu--open");
+        trigger.setAttribute("aria-expanded", "false");
         menu.dispatchEvent(new CustomEvent("md-menu-close"));
       }
     };
@@ -1911,6 +1913,7 @@ mergeInto(LibraryManager.library, {
     };
     // This menu closes itself, so the markup close leaves it alone.
     menu.__mdBound = true;
+    menu.__mdTrigger = trigger;
     trigger.addEventListener("click", onTrigger);
     document.addEventListener("click", onDocument);
     document.addEventListener("keydown", onKey);
@@ -1929,6 +1932,7 @@ mergeInto(LibraryManager.library, {
   dom_closeMenu: function (handle) {
     var menu = domGet(handle);
     if (!menu || !menu.classList.contains("md-menu--open")) return;
+    if (menu.__mdTrigger) menu.__mdTrigger.setAttribute("aria-expanded", "false");
     menu.classList.remove("md-menu--open");
     menu.dispatchEvent(new CustomEvent("md-menu-close"));
   },

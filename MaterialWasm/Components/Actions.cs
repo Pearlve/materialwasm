@@ -288,6 +288,7 @@ public sealed class SpeedDial
             .Aria("haspopup", "true");
         _toggle.Add(Icons.Create(icon));
         _toggle.On("click", Toggle);
+        Root.On("close", Close);
         Root.Add(_toggle);
     }
 

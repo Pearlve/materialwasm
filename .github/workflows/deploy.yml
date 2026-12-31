@@ -95,6 +95,7 @@ jobs:
           node check-theme.mjs
           node check-data.mjs
           node check-multi-select.mjs
+          node check-popups.mjs
           node check-presets.mjs
           node check-report.mjs
 

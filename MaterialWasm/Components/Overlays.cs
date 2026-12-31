@@ -7,6 +7,7 @@ namespace MaterialWasm;
 public sealed class Popover
 {
     private readonly Subscription _binding;
+    private readonly DomNode _anchor;
     private Action? _opened;
     private Action? _closed;
     private bool _bound;
@@ -20,6 +21,8 @@ public sealed class Popover
         Root = Dom.Div("md-popover-anchor");
         ControlSizeCss.ApplyDefault(Root);
         Root.Add(anchor);
+        _anchor = anchor;
+        anchor.Aria("expanded", "false");
 
         Panel = Dom.Div("md-popover");
         Panel.Add(content);
@@ -49,6 +52,7 @@ public sealed class Popover
     public Popover Open()
     {
         Panel.Class("md-menu--open");
+        _anchor.Aria("expanded", "true");
 
         // A click on the anchor is reported by the binding, and a call from the
         // page is reported here, so the handler runs for both.

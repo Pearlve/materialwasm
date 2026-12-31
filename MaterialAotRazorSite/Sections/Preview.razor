@@ -410,11 +410,12 @@
     case "Menu":
         <Menu Open="@_menuOpen" OpenChanged="MenuChanged">
             <Trigger>
-                <Button Variant="ButtonVariant.Outlined" OnClick="ToggleMenu">Actions</Button>
+                <Button Variant="ButtonVariant.Outlined" OnClick="ToggleMenu"
+                        aria-haspopup="menu" aria-expanded="@(_menuOpen ? "true" : "false")">Actions</Button>
             </Trigger>
             <ChildContent>
-                <button class="md-menu__item" type="button" @onclick="RenameItem">Rename</button>
-                <button class="md-menu__item" type="button" @onclick="DeleteItem">Delete</button>
+                <button class="md-menu__item" type="button" role="menuitem" @onclick="RenameItem">Rename</button>
+                <button class="md-menu__item" type="button" role="menuitem" @onclick="DeleteItem">Delete</button>
             </ChildContent>
         </Menu>
         <p class="site-note">@_menuText</p>
@@ -492,7 +493,8 @@
     case "Popover":
         <Popover Open="@_popOpen" OpenChanged="PopChanged">
             <Anchor>
-                <Button Variant="ButtonVariant.Text" OnClick="TogglePopover">Show the panel</Button>
+                <Button Variant="ButtonVariant.Text"
+                        aria-expanded="@(_popOpen ? "true" : "false")">Show the panel</Button>
             </Anchor>
             <Panel>
                 <p class="md-text">A panel under the anchor.</p>
@@ -1320,7 +1322,6 @@
     // Popover.
     private bool _popOpen;
 
-    private void TogglePopover(MouseEventArgs args) => _popOpen = !_popOpen;
 
     private void PopChanged(bool open) => _popOpen = open;
 

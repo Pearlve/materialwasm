@@ -2,7 +2,7 @@
     A panel under the node you click, as markup you own. The C# control binds the
     anchor to the panel through dom.js, so Escape and a click outside close it.
     This one keeps the same classes and takes the open state as a parameter; your
-    page sets it from the anchor click.
+    page sets it from the anchor click and gives the anchor <c>aria-expanded</c>.
 *@
 <div class="md-popover-anchor@(MaterialControl.SizeCss(Size))" @onclick="OpenAsync" @attributes="Attributes">
     @Anchor

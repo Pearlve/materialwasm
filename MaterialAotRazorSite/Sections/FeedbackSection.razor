@@ -77,13 +77,14 @@
         <Stack Direction="StackDirection.Horizontal" Gap="8px">
             <Menu Open="@_menuOpen" OpenChanged="MenuChanged">
                 <Trigger>
-                    <Button Variant="ButtonVariant.Outlined" OnClick="ToggleMenu">Actions</Button>
+                    <Button Variant="ButtonVariant.Outlined" OnClick="ToggleMenu"
+                            aria-haspopup="menu" aria-expanded="@(_menuOpen ? "true" : "false")">Actions</Button>
                 </Trigger>
                 <ChildContent>
-                    <button class="md-menu__item" type="button" @onclick="Rename">Rename</button>
-                    <button class="md-menu__item" type="button" @onclick="Duplicate">Duplicate</button>
+                    <button class="md-menu__item" type="button" role="menuitem" @onclick="Rename">Rename</button>
+                    <button class="md-menu__item" type="button" role="menuitem" @onclick="Duplicate">Duplicate</button>
                     <div class="md-menu__divider"></div>
-                    <button class="md-menu__item" type="button" @onclick="Delete">Delete</button>
+                    <button class="md-menu__item" type="button" role="menuitem" @onclick="Delete">Delete</button>
                 </ChildContent>
             </Menu>
 
@@ -94,7 +95,8 @@
 
             <Popover Open="@_popoverOpen" OpenChanged="PopoverChanged">
                 <Anchor>
-                    <Button Variant="ButtonVariant.Text">Show the panel</Button>
+                    <Button Variant="ButtonVariant.Text"
+                            aria-expanded="@(_popoverOpen ? "true" : "false")">Show the panel</Button>
                 </Anchor>
                 <Panel>
                     <p class="md-text">A panel under the anchor.</p>

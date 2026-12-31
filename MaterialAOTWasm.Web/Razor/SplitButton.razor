@@ -8,14 +8,14 @@
         <span class="md-button__label">@Label</span>
     </button>
     <button class="md-button md-button--@VariantName md-split__toggle" type="button" aria-label="More actions"
-            title="More actions" aria-expanded="@(IsOpen ? "true" : "false")" @onclick="Toggle">
+            title="More actions" aria-haspopup="menu" aria-expanded="@(IsOpen ? "true" : "false")" @onclick="Toggle">
         <span class="md-icon md-button__icon">@Chevron</span>
     </button>
     <div class="md-split__anchor md-menu @(IsOpen ? "md-menu--open" : string.Empty)" @onclose="Closed">
-        <div class="md-split__menu md-menu__surface">
+        <div class="md-split__menu md-menu__surface" role="menu">
             @foreach (var item in Items)
             {
-                <button class="md-menu__item" type="button" @onclick="e => Pick(item.Label)">
+                <button class="md-menu__item" type="button" role="menuitem" @onclick="e => Pick(item.Label)">
                     @if (item.Icon is not null)
                     {
                         <span class="md-icon">@item.Icon</span>

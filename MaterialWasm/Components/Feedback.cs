@@ -267,6 +267,7 @@ public sealed class Menu
         MenuNode = Dom.Div("md-menu");
         ControlSizeCss.ApplyDefault(MenuNode);
         MenuNode.SetAttr("role", "menu");
+        trigger.Aria("haspopup", "menu").Aria("expanded", "false");
         Root.Add(MenuNode);
         _subscription = Dom.BindMenu(trigger.Handle, MenuNode.Handle);
     }

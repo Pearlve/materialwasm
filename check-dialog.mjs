@@ -184,6 +184,63 @@ async function main() {
       return false;
     };
 
+    // Navigates and waits for the page to show its ready element. A fresh
+    // browser can drop the first navigation, and an empty app after the load
+    // event can recover with another try. The detail says why the last try failed.
+    const openReady = async (url, readyExpression, timeout = 30000) => {
+      const expected = new URL(url);
+      const deadline = Date.now() + timeout;
+      let attempts = 0;
+      let navError = '';
+      let state = null;
+      while (Date.now() < deadline && attempts < 8) {
+        attempts++;
+        const navigatedAt = Date.now();
+        navError = '';
+        try {
+          const result = await send('Page.navigate', { url });
+          if (result && result.errorText) navError = result.errorText;
+        } catch (error) {
+          navError = String(error && error.message ? error.message : error);
+        }
+        let blankAt = 0;
+        while (Date.now() < deadline) {
+          const snapshot = await evaluate(`(() => {
+            const href = location.href;
+            const load = document.readyState;
+            return {
+              ready: !!(${readyExpression}),
+              href,
+              title: document.title,
+              load,
+              buttons: document.querySelectorAll('button').length,
+              appChildren: document.getElementById('app')?.children.length ?? 0,
+            };
+          })()`).catch(() => null);
+          if (snapshot) {
+            state = snapshot;
+            if (snapshot.ready) return { ready: true, attempts };
+            let at = null;
+            try { at = new URL(snapshot.href); } catch {}
+            const onPage = !!at && at.origin === expected.origin && at.pathname === expected.pathname;
+            if (onPage) {
+              if (snapshot.load === 'complete' && snapshot.appChildren === 0) {
+                if (!blankAt) blankAt = Date.now();
+                else if (Date.now() - blankAt >= 10000) break;
+              } else {
+                blankAt = 0;
+              }
+            } else if (navError || Date.now() - navigatedAt >= 2500) {
+              break;
+            }
+          }
+          await pause(150);
+        }
+        if (Date.now() < deadline && attempts < 8) await pause(300);
+      }
+      return { ready: false, attempts, detail: JSON.stringify({ url, attempts, navError, state }) };
+    };
+
     const activeDialog = (title) => `Array.from(document.querySelectorAll('dialog.md-dialog[data-open][open]')).find(d => d.getBoundingClientRect().width > 0 && d.getAttribute('aria-label') === ${JSON.stringify(title)})`;
     const visibleDialog = (title) => `Array.from(document.querySelectorAll('dialog.md-dialog[open]')).find(d => d.getBoundingClientRect().width > 0 && d.getAttribute('aria-label') === ${JSON.stringify(title)})`;
 
@@ -194,10 +251,9 @@ async function main() {
 
     const checkFixedDialogPixels = async (siteName, root) => {
       const title = 'Fixed header and footer';
-      await send('Page.navigate', { url: root + route });
-      const ready = await until("Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open fixed dialog' && b.getBoundingClientRect().width > 0)");
-      check(siteName + ' fixed dialog screenshot page is ready', ready);
-      if (!ready) return;
+      const ready = await openReady(root + route, "Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open fixed dialog' && b.getBoundingClientRect().width > 0)");
+      check(siteName + ' fixed dialog screenshot page is ready', ready.ready, ready.detail);
+      if (!ready.ready) return;
 
       await evaluate('window.scrollTo(0, 0)');
       await pause(250);
@@ -400,10 +456,9 @@ async function main() {
       await pause(500);
     };
 
-    await send('Page.navigate', { url: pageUrl });
-    const ready = await until("Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open the dialog' && b.getBoundingClientRect().width > 0)");
-    check('dialog control page is ready', ready);
-    if (!ready) return;
+    const ready = await openReady(pageUrl, "Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open the dialog' && b.getBoundingClientRect().width > 0)");
+    check('dialog control page is ready', ready.ready, ready.detail);
+    if (!ready.ready) return;
 
     // Default: Escape, outside click and the dialog action all close it.
     const defaultTitle = 'Rename the file';
@@ -614,10 +669,9 @@ async function main() {
     check('dark scheme DialogAction closes the dialog', await closeByAction(defaultTitle));
 
     // DialogHost passes FixedHeader and FixedFooter to its service dialog.
-    await send('Page.navigate', { url: siteRoot + 'feedback' });
-    const feedbackReady = await until("Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open a dialog' && b.getBoundingClientRect().width > 0)");
-    check('feedback page is ready for the service dialog', feedbackReady);
-    if (feedbackReady) {
+    const feedbackReady = await openReady(siteRoot + 'feedback', "Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open a dialog' && b.getBoundingClientRect().width > 0)");
+    check('feedback page is ready for the service dialog', feedbackReady.ready, feedbackReady.detail);
+    if (feedbackReady.ready) {
       const serviceTitle = 'Publish the site?';
       check('service dialog opens', await openDialog('Open a dialog', serviceTitle));
       const service = await evaluate(`(() => {

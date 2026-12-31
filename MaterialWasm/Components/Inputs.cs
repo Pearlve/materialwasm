@@ -859,7 +859,8 @@ public sealed class SelectField
         _singleBody.SetAttr("hidden", string.Empty);
         _multiBody.RemoveAttr("hidden");
         _label.RemoveAttr("for");
-        Select.RemoveAttr("name").RemoveAttr("required").RemoveAttr("aria-required");
+        Select.RemoveAttr("name").RemoveAttr("required").RemoveAttr("aria-required")
+            .RemoveAttr("aria-invalid").RemoveAttr("aria-describedby");
         Select.SetDisabled(true);
         Select = _trigger;
         if (_required) Required();
