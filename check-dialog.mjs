@@ -10,6 +10,8 @@
 //   on its DialogAction
 // - FixedHeader and FixedFooter keep the title and actions in view while the
 //   dialog body scrolls
+// - fixed dialog screenshots on both sites show a white surface, a dim
+//   backdrop outside the dialog and a full-width fixed header
 // - Header and Footer templates replace the title and actions markup, and the
 //   dialog, custom header heading and footer action keep accessible names
 // - a dialog moves focus inside on open and returns focus to its opener when it
@@ -32,15 +34,19 @@
 //
 // It needs Node 22 or later, for `fetch` and `WebSocket`, and a browser of its
 // own: Chromium, Chrome or Edge. It speaks to that browser over the DevTools
-// protocol, so no package is installed. It serves the built page with serve.js:
-//   MaterialAotRazorSite/out/
-// Build the page first: bash MaterialAotRazorSite/build.sh.
+// protocol, so no package is installed. It serves the built pages with serve.js:
+//   MaterialAotRazorSite/out/ and MaterialAOTSite/out/
+// Build the pages first:
+//   bash MaterialAotRazorSite/build.sh
+//   bash MaterialAOTSite/build.sh
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { basePathOf, check, findBrowser, openBrowser, pause, repo, startServer, summary } from './browser-check.mjs';
 
 const pageDir = join(repo, 'MaterialAotRazorSite', 'out');
+const aotPageDir = join(repo, 'MaterialAOTSite', 'out');
 const route = 'components/dialog';
 const minimumContrast = 4.5;
 
@@ -60,9 +66,89 @@ const contrast = (foreground, background) => {
   return (high + 0.05) / (low + 0.05);
 };
 
+// Reads an 8-bit RGB or RGBA PNG from a CDP screenshot.
+function decodePng(buffer) {
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  for (let i = 0; i < signature.length; i++) {
+    if (buffer[i] !== signature[i]) throw new Error('The screenshot is not a PNG.');
+  }
+
+  let width = 0;
+  let height = 0;
+  let colorType = 0;
+  const idat = [];
+  let at = 8;
+  while (at < buffer.length) {
+    const length = buffer.readUInt32BE(at);
+    const type = buffer.toString('ascii', at + 4, at + 8);
+    const data = buffer.subarray(at + 8, at + 8 + length);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      if (data[8] !== 8) throw new Error('The screenshot PNG is not 8-bit.');
+      colorType = data[9];
+      if (colorType !== 2 && colorType !== 6) throw new Error('The screenshot PNG has an unexpected color type: ' + colorType);
+      if (data[12] !== 0) throw new Error('The screenshot PNG is interlaced.');
+    } else if (type === 'IDAT') {
+      idat.push(data);
+    } else if (type === 'IEND') {
+      break;
+    }
+    at += 12 + length;
+  }
+  if (!width || !height) throw new Error('The screenshot PNG has no size.');
+
+  const channels = colorType === 6 ? 4 : 3;
+  const stride = width * channels;
+  const raw = inflateSync(Buffer.concat(idat));
+  if (raw.length < height * (stride + 1)) throw new Error('The screenshot PNG data is short.');
+
+  const pixels = Buffer.alloc(stride * height);
+  let readAt = 0;
+  for (let y = 0; y < height; y++) {
+    const filter = raw[readAt++];
+    const rowStart = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const value = raw[readAt++];
+      const left = x >= channels ? pixels[rowStart + x - channels] : 0;
+      const up = y > 0 ? pixels[rowStart - stride + x] : 0;
+      const upLeft = y > 0 && x >= channels ? pixels[rowStart - stride + x - channels] : 0;
+      let out;
+      if (filter === 0) out = value;
+      else if (filter === 1) out = value + left;
+      else if (filter === 2) out = value + up;
+      else if (filter === 3) out = value + Math.floor((left + up) / 2);
+      else if (filter === 4) {
+        const p = left + up - upLeft;
+        const pa = Math.abs(p - left);
+        const pb = Math.abs(p - up);
+        const pc = Math.abs(p - upLeft);
+        const predictor = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
+        out = value + predictor;
+      } else {
+        throw new Error('The screenshot PNG uses an unknown filter: ' + filter);
+      }
+      pixels[rowStart + x] = out & 0xff;
+    }
+  }
+
+  return { width, height, channels, pixels };
+}
+
+function pixelAt(image, point) {
+  const x = Math.round(point.x);
+  const y = Math.round(point.y);
+  if (x < 0 || y < 0 || x >= image.width || y >= image.height) return null;
+  const at = (y * image.width + x) * image.channels;
+  return [image.pixels[at], image.pixels[at + 1], image.pixels[at + 2]];
+}
+
+const isWhite = (rgb) => Array.isArray(rgb) && rgb.every((value) => value >= 245);
+const brightness = (rgb) => (Array.isArray(rgb) ? (rgb[0] + rgb[1] + rgb[2]) / 3 : NaN);
+
 async function main() {
-  if (!existsSync(join(pageDir, 'index.html'))) {
-    console.error('No built .razor page in ' + pageDir + '. Build it first: bash MaterialAotRazorSite/build.sh');
+  if (!existsSync(join(pageDir, 'index.html')) || !existsSync(join(aotPageDir, 'index.html'))) {
+    console.error('No built page in ' + pageDir + ' or ' + aotPageDir + '. Build both sites first.');
     process.exit(2);
   }
   const browserPath = findBrowser();
@@ -77,6 +163,7 @@ async function main() {
   const siteRoot = started.base.replace(/\/$/, '') + basePath;
   const pageUrl = siteRoot + route;
   let browser = null;
+  let aotServer = null;
 
   try {
     browser = await openBrowser(browserPath, 'material-dialog-');
@@ -98,6 +185,118 @@ async function main() {
     };
 
     const activeDialog = (title) => `Array.from(document.querySelectorAll('dialog.md-dialog[data-open][open]')).find(d => d.getBoundingClientRect().width > 0 && d.getAttribute('aria-label') === ${JSON.stringify(title)})`;
+    const visibleDialog = (title) => `Array.from(document.querySelectorAll('dialog.md-dialog[open]')).find(d => d.getBoundingClientRect().width > 0 && d.getAttribute('aria-label') === ${JSON.stringify(title)})`;
+
+    const capturePng = async () => {
+      const shot = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+      return decodePng(Buffer.from(shot.data, 'base64'));
+    };
+
+    const checkFixedDialogPixels = async (siteName, root) => {
+      const title = 'Fixed header and footer';
+      await send('Page.navigate', { url: root + route });
+      const ready = await until("Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open fixed dialog' && b.getBoundingClientRect().width > 0)");
+      check(siteName + ' fixed dialog screenshot page is ready', ready);
+      if (!ready) return;
+
+      await evaluate('window.scrollTo(0, 0)');
+      await pause(250);
+      const before = await capturePng();
+      const opened = await evaluate(`(() => {
+        const button = Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Open fixed dialog' && b.getBoundingClientRect().width > 0);
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`);
+      const isDialogOpen = opened && await until(`!!(${visibleDialog(title)})`);
+      check(siteName + ' fixed dialog screenshot opens', isDialogOpen);
+      if (!isDialogOpen) return;
+      await pause(300);
+
+      const geometry = await evaluate(`(() => {
+        const dialog = ${visibleDialog(title)};
+        if (!dialog) return null;
+        const header = dialog.querySelector('.md-dialog__header');
+        if (!header) return null;
+        const box = dialog.getBoundingClientRect();
+        const head = header.getBoundingClientRect();
+        return {
+          dialog: { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height },
+          header: { left: head.left, top: head.top, right: head.right, bottom: head.bottom },
+          scrollbar: dialog.offsetWidth - dialog.clientWidth,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+        };
+      })()`);
+      if (!geometry) {
+        check(siteName + ' fixed dialog screenshot has geometry', false);
+        return;
+      }
+
+      const box = geometry.dialog;
+      const head = geometry.header;
+      const points = {
+        surface: { x: box.left + 8, y: box.top + box.height * 0.55 },
+        headerLeft: { x: box.left + 12, y: head.top + 20 },
+        headerRight: { x: box.right - geometry.scrollbar - 12, y: head.top + 20 },
+        outside: {
+          x: Math.min(geometry.viewport.width - 4, box.right + 20),
+          y: box.top + box.height / 2,
+        },
+      };
+
+      const after = await capturePng();
+      const surface = pixelAt(after, points.surface);
+      const headerLeft = pixelAt(after, points.headerLeft);
+      const headerRight = pixelAt(after, points.headerRight);
+      const beforeOutside = pixelAt(before, points.outside);
+      const afterOutside = pixelAt(after, points.outside);
+      const dimmed = brightness(beforeOutside) - brightness(afterOutside);
+
+      check(
+        siteName + ' fixed dialog screenshot: white dialog surface',
+        isWhite(surface),
+        'surface ' + JSON.stringify(surface) + ' at ' + JSON.stringify(points.surface),
+      );
+      check(
+        siteName + ' fixed dialog screenshot: dim backdrop outside dialog',
+        points.outside.x > box.right + 4 && dimmed >= 20,
+        'outside ' + JSON.stringify(beforeOutside) + ' -> ' + JSON.stringify(afterOutside) + ' dimmed ' + dimmed.toFixed(1),
+      );
+      check(
+        siteName + ' fixed dialog screenshot: fixed header edges are white',
+        isWhite(headerLeft) && isWhite(headerRight),
+        'left ' + JSON.stringify(headerLeft) + ' right ' + JSON.stringify(headerRight),
+      );
+
+      await evaluate(`(() => {
+        const dialog = ${visibleDialog(title)};
+        if (!dialog) return false;
+        dialog.style.setProperty('background', 'rgb(255, 0, 0)', 'important');
+        return true;
+      })()`);
+      await pause(100);
+      const probe = await capturePng();
+      await evaluate(`(() => {
+        const dialog = ${visibleDialog(title)};
+        if (dialog) dialog.style.removeProperty('background');
+      })()`);
+      const probeSurface = pixelAt(probe, points.surface);
+      const probeLeft = pixelAt(probe, points.headerLeft);
+      const probeRight = pixelAt(probe, points.headerRight);
+      const probePainted =
+        Array.isArray(probeSurface) && probeSurface[0] >= 220 && probeSurface[1] <= 40 && probeSurface[2] <= 40;
+
+      check(
+        siteName + ' fixed dialog screenshot: probe paints dialog outside header',
+        probePainted,
+        'probe surface ' + JSON.stringify(probeSurface),
+      );
+      check(
+        siteName + ' fixed dialog screenshot: fixed header spans full dialog width',
+        probePainted && isWhite(probeLeft) && isWhite(probeRight),
+        'probe header left ' + JSON.stringify(probeLeft) + ' right ' + JSON.stringify(probeRight),
+      );
+    };
 
     const openDialog = async (buttonText, title) => {
       const clicked = await evaluate(`(() => {
@@ -662,9 +861,16 @@ async function main() {
       check('async snackbar closes after its handler', await until(`!(${snackbarOpen(asyncMessage)})`));
       check('async snackbar handler runs to the end', await until("document.querySelector('#snackbar-result')?.textContent === 'Undo finished'"));
     }
+
+    await checkFixedDialogPixels('.razor site', siteRoot);
+    const aotBasePath = basePathOf(aotPageDir);
+    const aotStarted = await startServer(aotPageDir, 8158, aotBasePath);
+    aotServer = aotStarted.server;
+    await checkFixedDialogPixels('C# site', aotStarted.base.replace(/\/$/, '') + aotBasePath);
   } finally {
     if (browser) await browser.close();
     server.kill();
+    if (aotServer) aotServer.kill();
   }
 }
 
