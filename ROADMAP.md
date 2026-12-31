@@ -10,7 +10,7 @@ in this repository.
 - `Autocomplete` caps `SetValues` and Razor `SelectedValues` at `Max`, and the new C# and Razor `Fieldset` control groups fields under a native `legend`.
 - `SelectField` and `Autocomplete` add multi-select with chips, ordered picks, keyboard and ARIA support, a pick limit for `Autocomplete`, and localized labels on both the C# and Razor paths.
 - Both dialog paths keep modal surfaces clear and fixed headers full width; `check-dialog.mjs` adds fixed pixel checks on both sites.
-- Publish writes `.br` files with fixed Brotli settings, checks the packaged Brotli script in both AOT packages and reuses one demo-site build; the size docs and budget checks compare exact bytes.
+- Publish writes `.br` files with fixed Brotli settings, checks the packaged Brotli script in both AOT packages and reuses one demo-site build; the size docs and budget checks keep raw bytes exact and allow a 0.5% difference in compressed bytes between build machines.
 - Headless browser checks disable extensions in the test browser, so idle pages do not reload during checks.
 
 ### 0.7.13

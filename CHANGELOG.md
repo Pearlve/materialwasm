@@ -12,7 +12,7 @@ https://www.nuget.org/packages/MaterialWasm
 - `Autocomplete` respects `Max` when C# `SetValues` or Razor `SelectedValues` holds more picks than the limit: it keeps the first picks. The new C# and Razor `Fieldset` control groups fields under a native `legend`, with `Size` and extra classes.
 - `SelectField` and `Autocomplete` support multi-select on both paths. C# `SelectField` adds `Multi`, `Values`, `SetValues` and `OnSelectionChanged`; C# `Autocomplete` adds `SetValues`, `OnSelectionChanged`, a max limit and comma-list `Value` compatibility. Razor `SelectField` completes `Multiple`/`SelectedValues`/`SelectedValuesChanged`; Razor `Autocomplete` adds `SelectedValues`/`SelectedValuesChanged`. Both show removable chips in pick order, ignore unknown or duplicate values, keep callbacks to user changes, and add combobox/listbox/listbox-option ARIA, keyboard handling, live selection status and localized labels. Tests, both demo sites, localization and docs cover the feature.
 - Both dialog paths keep modal surfaces clear and fixed headers full width; `check-dialog.mjs` adds fixed pixel checks on both sites.
-- Publish writes `.br` files with fixed Brotli settings, checks the packaged Brotli script in both AOT packages and reuses one demo-site build; the size docs and page budget checks compare exact bytes.
+- Publish writes `.br` files with fixed Brotli settings, checks the packaged Brotli script in both AOT packages and reuses one demo-site build; the size docs and page budget checks keep raw bytes exact and allow a 0.5% difference in compressed bytes between build machines.
 - Headless browser checks disable extensions in the test browser, so idle pages do not reload during checks.
 
 ## 0.7.13

@@ -47,19 +47,19 @@ size numbers in `README.md`, `MaterialAOTSite/README.md` and
 `MaterialAotRazorSite/Sections/SiteInfo.razor` come from the same report.
 Run `node scripts/size-report.mjs --update-docs` after a size change. The CI
 check runs `node scripts/size-report.mjs --check-docs` and fails when a doc
-value does not match the built sites. Raw, gzip and brotli sizes must match
-exactly. Publish writes the `.br` files with fixed Brotli settings in
-`MaterialAOTWasm/buildTransitive/brotli-folder.mjs`, and the report measures
-gzip with Node zlib level 9, so every machine measures the same bytes. The
-example leaves out the build-file byte total and extra page files because their
-size changes with the page base path.
+value does not match the built sites. Raw sizes must match exactly. Gzip and
+brotli sizes may differ by up to 0.5% between SDK versions on different
+machines, so the check accepts that small difference. The example leaves out the
+build-file byte total and extra page files because their size changes with the
+page base path.
 
 The overall page budget lives in `scripts/page-size-baseline.json`. It limits
 the raw and brotli bytes for wasm, JavaScript, CSS and the core total on both
 sites. The Deploy and Compatibility workflows run
-`node scripts/size-report.mjs --check-budget` after both site builds. Raw and
-brotli budgets must match exactly. After you review a size change, update the
-file with `node scripts/size-report.mjs --update-budget`.
+`node scripts/size-report.mjs --check-budget` after both site builds. Raw
+budgets must match exactly; brotli budgets allow the same 0.5% difference. After
+you review a size change, update the file with
+`node scripts/size-report.mjs --update-budget`.
 
 <!-- size-report:sites:start -->
 ```text

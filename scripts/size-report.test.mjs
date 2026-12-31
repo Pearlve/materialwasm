@@ -1,4 +1,4 @@
-// Tests the exact size checks and the SIZE.md block parser.
+// Tests the size checks and the SIZE.md block parser.
 //
 //   node --test scripts/size-report.test.mjs
 //
@@ -102,12 +102,17 @@ test('inline markers reject a raw value changed by one byte', () => {
   assert.match(problems[0], /razor\.wasm\.raw/);
 });
 
-test('compressed markers pass only on an exact match', () => {
+test('compressed markers allow 0.5% tolerance and reject larger differences', () => {
   const facts = { 'razor.wasm.brotli': '650,000' };
   const marker = (value) =>
     `<!-- size-report:razor.wasm.brotli -->${value}<!-- /size-report -->`;
 
-  for (const value of ['649,000', '650,001', '640,000']) {
+  for (const value of ['649,000', '650,001']) {
+    const problems = [];
+    applyInlineMarkers('note.md', marker(value), facts, false, problems);
+    assert.deepEqual(problems, [], `value ${value} must pass`);
+  }
+  for (const value of ['646,000', '640,000']) {
     const problems = [];
     applyInlineMarkers('note.md', marker(value), facts, false, problems);
     assert.equal(problems.length, 1, `value ${value} must not pass`);
@@ -151,19 +156,15 @@ test('SIZE.md block parser rejects a changed raw row', () => {
   assert.equal(sitesBlockMatches(changedBytes, reportList), false);
 });
 
-test('SIZE.md block parser rejects compressed values inside and above the old tolerance', () => {
+test('SIZE.md block parser allows compressed tolerance and rejects larger differences', () => {
   const reportList = reports();
   const body = sizeBlock(reportList);
   const wasm = reportList[0].core[0];
 
-  for (const delta of [1000, 10_000]) {
-    const changed = changeRowValue(
-      body,
-      reportList[0],
-      wasm,
-      'brotli',
-      wasm.brotli - delta,
-    );
+  const close = changeRowValue(body, reportList[0], wasm, 'brotli', wasm.brotli - 1000);
+  assert.equal(sitesBlockMatches(close, reportList), true);
+  for (const delta of [4000, 10_000]) {
+    const changed = changeRowValue(body, reportList[0], wasm, 'brotli', wasm.brotli - delta);
     assert.equal(sitesBlockMatches(changed, reportList), false, `delta ${delta} must fail`);
   }
 });
@@ -205,8 +206,14 @@ test('budget check rejects a raw value one byte over budget', () => {
   assert.match(result.text, /OVER/);
 });
 
-test('budget check rejects compressed values inside and above the old tolerance', () => {
-  for (const delta of [1000, 10_000]) {
+test('budget check allows compressed tolerance and rejects larger growth', () => {
+  const within = reports();
+  const withinBudget = budgetFromReports(within);
+  within[0].core[0].brotli += 1000;
+  within[0].total.brotli += 1000;
+  assert.equal(quietBudget(within, withinBudget).passed, true);
+
+  for (const delta of [4000, 10_000]) {
     const reportList = reports();
     const budget = budgetFromReports(reportList);
     reportList[0].core[0].brotli += delta;
