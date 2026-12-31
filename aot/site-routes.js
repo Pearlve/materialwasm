@@ -49,7 +49,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-autocomplete": {
     "title": "Autocomplete — MaterialWasm",
-    "description": "A text field that suggests options as the user types."
+    "description": "A text field that suggests options as the user types, with one pick or chips in multi mode."
   },
   "control-avatar": {
     "title": "Avatar — MaterialWasm",
@@ -195,6 +195,10 @@ window.MATERIAL_ROUTES = {
     "title": "Field — MaterialWasm",
     "description": "A label and a helper or error line around any control."
   },
+  "control-fieldset": {
+    "title": "Fieldset — MaterialWasm",
+    "description": "A group of related fields with a legend."
+  },
   "control-file-field": {
     "title": "File field — MaterialWasm",
     "description": "A field that takes one or more files."
@@ -329,7 +333,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-select-field": {
     "title": "Select field — MaterialWasm",
-    "description": "A list of options with one choice."
+    "description": "A list of options with one choice, or several choices shown as chips."
   },
   "control-show": {
     "title": "Show — MaterialWasm",

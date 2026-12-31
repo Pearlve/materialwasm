@@ -781,6 +781,52 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .md-field--select.md-field--filled-label:not(:focus-within) .md-field__label { color: var(--md-on-surface-variant); }
 .md-select__chevron { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--md-on-surface-variant); pointer-events: none; }
+.md-field--disabled { opacity: 0.6; pointer-events: none; }
+.md-field--multi .md-field__body {
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 56px;
+  padding: 8px 48px 8px 10px;
+  border: 1px solid var(--md-outline);
+  border-radius: var(--md-shape-xs);
+  background: transparent;
+}
+.md-field--multi .md-field__body:focus-within { border-color: var(--md-primary); box-shadow: inset 0 0 0 1px var(--md-primary); }
+.md-field--filled.md-field--multi .md-field__body {
+  border: 0;
+  border-bottom: 1px solid var(--md-outline);
+  border-radius: var(--md-shape-xs) var(--md-shape-xs) 0 0;
+  background: var(--md-surface-container-highest);
+}
+.md-field--multi .md-combo__chips { position: relative; z-index: 2; margin-top: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.md-field--multi .md-chip__action { cursor: default; }
+.md-field--multi .md-select__trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.md-field--multi .md-select__trigger:focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+.md-field--multi .md-combo__panel { top: calc(100% + 6px); }
+.md-field--error.md-field--multi .md-field__body { border-color: var(--md-error); box-shadow: inset 0 0 0 1px var(--md-error); }
+.md-combo__item--selected { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.md-combo__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .md-field--error .md-field__input { border-color: var(--md-error); }
 .md-field--error .md-field__input:focus { border-color: var(--md-error); box-shadow: inset 0 0 0 1px var(--md-error); }
@@ -801,6 +847,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .md-field-wrap__label { color: var(--md-on-surface-variant); font-size: 0.875rem; font-weight: 550; }
 .md-field-wrap__support { padding: 0 2px; color: var(--md-on-surface-variant); font-size: 0.75rem; line-height: 1.4; }
 .md-field-wrap--error .md-field-wrap__support { color: var(--md-error); }
+
+/* A group of related fields with a legend. */
+.md-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+}
+.md-fieldset__legend {
+  padding: 0 6px;
+  margin-inline-start: -6px;
+  color: var(--md-on-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.md-fieldset__body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 /* A required field marks its label with a star, before and after the float. */
 .md-field--required .md-field__label::after,
@@ -1754,8 +1821,8 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   position: sticky;
   top: 0;
   z-index: 1;
-  margin: 0;
-  padding: 26px 0 10px;
+  margin: 0 -26px;
+  padding: 26px 26px 10px;
   background: #ffffff;
 }
 .md-dialog--fixed-footer .md-dialog__actions {
@@ -3574,7 +3641,7 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
   .md-footer__brand { grid-column: span 2; }
   .md-dialog__content { padding: 22px 20px 8px; }
   .md-dialog__actions { padding: 8px 14px 18px; }
-  .md-dialog--fixed-header .md-dialog__header { padding-top: 22px; }
+  .md-dialog--fixed-header .md-dialog__header { margin: 0 -20px; padding: 22px 20px 10px; }
   .md-snackbar { bottom: 14px; width: calc(100vw - 24px); }
   .md-token-grid { grid-template-columns: 1fr 1fr; }
   .md-size-samples { grid-template-columns: 1fr; }
@@ -4099,7 +4166,7 @@ textarea.md-scheduler__input { resize: vertical; }
 /* Tag input and the chips of a multi-select autocomplete. */
 .md-tags__list:empty,
 .md-combo__chips:empty { display: none; }
-.md-combo__chips { margin-top: 8px; }
+.md-combo__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 /* Copy button: a check mark flashes over the icon. The two classes alternate,
    so the animation starts again on each copy without a timer. */
@@ -4154,7 +4221,8 @@ textarea.md-scheduler__input { resize: vertical; }
 .md-table__arrow { font-size: 0.8rem; }
 
 /* A dialog the page opens with the open attribute sits above the page, centred,
-   with a dim background. showModal is not used, so the page keeps its scroll. */
+   with a dim background. showModal is not used, so the page keeps its scroll.
+   A modal dialog gets its dim layer from ::backdrop instead. */
 .md-dialog[open] {
   position: fixed;
   inset: 0;
@@ -4163,7 +4231,7 @@ textarea.md-scheduler__input { resize: vertical; }
   z-index: 200;
 }
 
-.md-dialog[open]::before {
+.md-dialog[open]:not(:modal)::before {
   content: "";
   position: fixed;
   inset: 0;

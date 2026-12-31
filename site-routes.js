@@ -219,6 +219,10 @@ window.MATERIAL_ROUTES = {
     "title": "Field — MaterialWasm",
     "description": "A label, a helper line and an error line around another control. Use it when a control has no label of its own."
   },
+  "control-fieldset": {
+    "title": "Fieldset — MaterialWasm",
+    "description": "A group of related fields with a legend. Use it to name a set of fields or controls that belong together."
+  },
   "control-file-field": {
     "title": "File field — MaterialWasm",
     "description": "A field that takes one or more files, with a drop area too. Use Accept to limit the file types and Multiple to allow more than one."
