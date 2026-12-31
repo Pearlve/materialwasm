@@ -11,7 +11,7 @@ https://www.nuget.org/packages/MaterialWasm
 
 - The C# path adds the `DialogHost` service with the same API as `.razor`: `DialogHost.Show` takes a title and text or `DomNode` body, one action label or a list of `DialogHost.Action` items with sync or async handlers and a primary flag. Each handler runs before the dialog closes. `Show` returns the picked action label, or null when Escape, an outside click, `Hide()` or a new dialog closes it. `Size`, `FixedHeader`, `FixedFooter`, `CloseOnEscape` and `CloseOnOutsideClick` set host defaults and per-call overrides; `Dialog` adds `CloseOnAction`, `CloseOnEscape` and `CloseOnOutsideClick` on the C# path.
 - The Razor `Dialog` adds `CloseOnAction`. The Razor `DialogHost.Show` returns a task with the picked action or null, supports a list of actions with sync or async handlers and custom markup, and adds size, Escape and outside-click options. `SnackbarHost.Show` adds an action handler, sync or async, and a duration; an async handler is awaited before the message closes, and `Snackbar` stops its timer on dispose.
-- Both demo sites and `check-dialog.mjs` cover service dialogs, async handlers, close options and snackbar handlers. The size docs and page budget checks allow a 0.5% difference for compressed sizes between SDK builds while raw sizes must match.
+- Both demo sites and `check-dialog.mjs` cover service dialogs, async handlers, close options and snackbar handlers. Publish writes deterministic `.br` files with fixed Brotli settings, and the size docs and page budget checks compare sizes exactly.
 
 ## 0.7.12
 

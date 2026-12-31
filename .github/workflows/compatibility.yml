@@ -31,6 +31,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Test the size report checks
+        run: node --test scripts/size-report.test.mjs
+
       - name: Install the wasm workload when emscripten is missing
         run: |
           root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"

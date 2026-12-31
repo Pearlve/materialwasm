@@ -69,6 +69,7 @@
     <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="contentFiles\any\any\" />
     <None Include="buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\" />
     <None Include="buildTransitive\MaterialAOTWasm.targets" Pack="true" PackagePath="buildTransitive\" />
+    <None Include="buildTransitive\brotli-folder.mjs" Pack="true" PackagePath="buildTransitive\" />
     <None Include="buildTransitive\serve.js" Pack="true" PackagePath="buildTransitive\" />
     <!-- No Razor pass here: a .razor control comes from MaterialAOTWasm.Web. -->
   </ItemGroup>

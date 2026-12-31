@@ -104,8 +104,17 @@ jobs:
 
       - name: Test
         run: |
+          node --test scripts/size-report.test.mjs
           dotnet test MaterialTests -c Release
           dotnet test MaterialRealTests -c Release
+
+      # Build both demo sites so the per-control wasm sizes can be checked
+      # against scripts/control-size-baseline.json before packing.
+      - name: Check the per-control wasm sizes
+        run: |
+          bash MaterialAotRazorSite/build.sh
+          bash MaterialAOTSite/build.sh
+          node scripts/check-control-sizes.mjs
 
       - name: Pack
         run: |
@@ -120,8 +129,8 @@ jobs:
           dotnet pack MaterialAOTWasm.Controls.Template -c Release -o nupkg
           ls nupkg
 
-      # Checks the tree, version, changelog, size docs, page budget and packed
-      # packages before any package reaches nuget.org.
+      # Checks the tree, version, changelog, size docs, page budget, per-control
+      # wasm sizes and packed packages before any package reaches nuget.org.
       - name: Run the release preflight
         run: node scripts/release-preflight.mjs
 

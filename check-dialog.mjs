@@ -309,6 +309,10 @@ async function main() {
         footerClass: dialog.classList.contains('md-dialog--fixed-footer'),
         headerPosition: getComputedStyle(header).position,
         actionsPosition: getComputedStyle(actions).position,
+        modal: dialog.matches(':modal'),
+        beforeContent: getComputedStyle(dialog, '::before').content,
+        headerLeftGap: Math.abs(header.getBoundingClientRect().left - dialog.getBoundingClientRect().left),
+        headerWidthGap: Math.abs(header.getBoundingClientRect().width - dialog.clientWidth),
         scrollable,
         scrollTop: dialog.scrollTop,
         titleShift: Math.abs(title.getBoundingClientRect().top - titleBefore),
@@ -318,6 +322,16 @@ async function main() {
     check(
       'FixedHeader and FixedFooter mark the header and actions sticky',
       fixed && fixed.headerClass && fixed.footerClass && fixed.headerPosition === 'sticky' && fixed.actionsPosition === 'sticky',
+      JSON.stringify(fixed),
+    );
+    check(
+      'modal dialog uses the native backdrop and no ::before overlay',
+      fixed && fixed.modal && fixed.beforeContent === 'none',
+      JSON.stringify(fixed),
+    );
+    check(
+      'fixed dialog header spans the full dialog width',
+      fixed && fixed.headerLeftGap <= 1 && fixed.headerWidthGap <= 1,
       JSON.stringify(fixed),
     );
     check(

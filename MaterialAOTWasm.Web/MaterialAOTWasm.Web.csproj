@@ -78,6 +78,7 @@
     <None Include="..\MaterialWasm\wwwroot\material.css" Pack="true" PackagePath="contentFiles\any\any\material.css" />
     <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.props" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Base.props" />
     <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Base.targets" />
+    <None Include="..\MaterialAOTWasm\buildTransitive\brotli-folder.mjs" Pack="true" PackagePath="buildTransitive\brotli-folder.mjs" />
     <None Include="..\MaterialAOTWasm\buildTransitive\serve.js" Pack="true" PackagePath="buildTransitive\serve.js" />
     <None Include="..\MaterialAOTWasm\buildTransitive\MaterialAOTWasm.Razor.targets" Pack="true" PackagePath="buildTransitive\MaterialAOTWasm.Razor.targets" />
     <!-- The folder of each file is named here, so NuGet does not add it twice. -->

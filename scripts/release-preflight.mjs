@@ -4,7 +4,8 @@
 //
 // Run this after `dotnet pack` writes the six release packages to nupkg/.
 // It checks the clean tree, version, tag, changelog and packed packages, then
-// builds both demo sites and checks the size docs and page size budget.
+// builds both demo sites and checks the per-control wasm sizes, the size docs
+// and the page size budget.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -83,8 +84,10 @@ function main() {
   checkCleanTree();
   const version = checkVersionAndChangelog();
   checkPackages(version);
+  run('Test the size report checks', process.execPath, ['--test', 'scripts/size-report.test.mjs']);
   run('Build the .razor control site', 'bash', ['MaterialAotRazorSite/build.sh']);
   run('Build the C# site', 'bash', ['MaterialAOTSite/build.sh']);
+  run('Check the per-control wasm sizes', process.execPath, ['scripts/check-control-sizes.mjs']);
   run('Check the size docs', process.execPath, ['scripts/size-report.mjs', '--check-docs']);
   run('Check the page size budget', process.execPath, ['scripts/size-report.mjs', '--check-budget']);
   console.log('\nRelease preflight passed.');

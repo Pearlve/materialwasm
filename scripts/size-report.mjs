@@ -23,10 +23,6 @@ import { gzipSync } from 'node:zlib';
 
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
 
-// Compressed bytes can differ a little between SDK and zlib versions on
-// different machines. Raw bytes must match exactly.
-const COMPRESSED_TOLERANCE = 0.005;
-
 const SITES = [
   {
     id: 'razor',
@@ -61,39 +57,19 @@ function hasFlag(name) {
   return process.argv.includes('--' + name);
 }
 
-function comma(value) {
+export function comma(value) {
   return value.toLocaleString('en-US');
 }
 
-function bytes(value) {
+export function bytes(value) {
   return comma(value) + ' B';
 }
 
-function human(value) {
+export function human(value) {
   if (value === null) return 'missing';
   if (value < 1024) return value + ' B';
   if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
   return (value / (1024 * 1024)).toFixed(2) + ' MB';
-}
-
-function compressedClose(actual, expected) {
-  return Math.abs(actual - expected) <= Math.max(1, Math.ceil(expected * COMPRESSED_TOLERANCE));
-}
-
-function parseHuman(text) {
-  const match = /^(\d+(?:\.\d+)?) (B|KB|MB)$/.exec(text.trim());
-  if (!match) return null;
-  const value = Number(match[1]);
-  if (match[2] === 'KB') return value * 1024;
-  if (match[2] === 'MB') return value * 1024 * 1024;
-  return value;
-}
-
-function humanClose(text, expected) {
-  const actual = parseHuman(text);
-  if (actual === null) return false;
-  const unit = text.trim().endsWith('MB') ? 1024 * 1024 * 0.01 : text.trim().endsWith('KB') ? 1024 * 0.1 : 1;
-  return Math.abs(actual - expected) <= expected * COMPRESSED_TOLERANCE + unit / 2;
 }
 
 function measure(path) {
@@ -220,7 +196,7 @@ const REQUIRED_MARKERS = {
   },
 };
 
-function docReportText(reports) {
+export function docReportText(reports) {
   const lines = [];
   reports.forEach((site, index) => {
     if (index > 0) lines.push('');
@@ -240,7 +216,7 @@ function docReportText(reports) {
   return ['```text', ...lines, '```'].join('\n');
 }
 
-function docFacts(reports) {
+export function docFacts(reports) {
   const facts = {};
   for (const report of reports) {
     const core = (role) => {
@@ -288,7 +264,7 @@ function buildsReady(reports, purpose) {
   return true;
 }
 
-function applyInlineMarkers(file, text, facts, update, problems) {
+export function applyInlineMarkers(file, text, facts, update, problems) {
   const seen = {};
   const marker = /<!-- size-report:([a-z0-9.-]+) -->([^<]*)<!-- \/size-report -->/g;
   const next = text.replace(marker, (whole, id, value) => {
@@ -299,13 +275,6 @@ function applyInlineMarkers(file, text, facts, update, problems) {
     }
     const expected = facts[id];
     if (value === expected) return whole;
-    if (!update && (id.endsWith('.brotli') || id.endsWith('.gzip'))) {
-      const actualNumber = Number(value.replaceAll(',', ''));
-      const expectedNumber = Number(expected.replaceAll(',', ''));
-      if (Number.isFinite(actualNumber) && Number.isFinite(expectedNumber) && compressedClose(actualNumber, expectedNumber)) {
-        return whole;
-      }
-    }
     if (update) return `<!-- size-report:${id} -->${expected}<!-- /size-report -->`;
     problems.push(`${file}: ${id} is "${value}", report says "${expected}".`);
     return whole;
@@ -318,7 +287,7 @@ function applyInlineMarkers(file, text, facts, update, problems) {
   return next;
 }
 
-function sitesBlockMatches(body, reports) {
+export function sitesBlockMatches(body, reports) {
   const normalized = body.replaceAll('\r\n', '\n');
   if (!normalized.startsWith('\n') || !normalized.endsWith('\n')) return false;
   const lines = normalized.slice(1, -1).split('\n');
@@ -339,13 +308,13 @@ function sitesBlockMatches(body, reports) {
       const match = linePattern.exec(next() || '');
       if (!match) return false;
       if (match[1] !== file.file || match[2] !== file.role || match[3] !== human(file.raw)) return false;
-      if (!humanClose(match[4], file.gzip) || !humanClose(match[5], file.brotli)) return false;
+      if (match[4] !== human(file.gzip) || match[5] !== human(file.brotli)) return false;
     }
     if (next() !== '  ...') return false;
     const total = totalPattern.exec(next() || '');
     if (!total) return false;
     if (total[1] !== human(report.total.raw)) return false;
-    if (!humanClose(total[2], report.total.gzip) || !humanClose(total[3], report.total.brotli)) return false;
+    if (total[2] !== human(report.total.gzip) || total[3] !== human(report.total.brotli)) return false;
     const rawBytes = bytesPattern.exec(next() || '');
     if (!rawBytes) return false;
     if (rawBytes[1] !== comma(report.total.raw) || rawBytes[2] !== comma(report.fileCount)) return false;
@@ -353,7 +322,7 @@ function sitesBlockMatches(body, reports) {
   return index === content.length;
 }
 
-function applySitesBlock(file, text, reports, update, problems) {
+export function applySitesBlock(file, text, reports, update, problems) {
   const pattern = /(<!-- size-report:sites:start -->)([\s\S]*?)(<!-- size-report:sites:end -->)/g;
   const matches = [...text.matchAll(pattern)];
   if (matches.length !== 1) {
@@ -418,7 +387,7 @@ const BUDGET_PATH = join(repo, 'scripts', 'page-size-baseline.json');
 const BUDGET_ROLES = ['wasm', 'js', 'css'];
 const BUDGET_METRICS = ['raw', 'brotli'];
 
-function budgetFromReports(reports) {
+export function budgetFromReports(reports) {
   const sites = {};
   for (const report of reports) {
     const site = { name: report.name };
@@ -466,41 +435,39 @@ function readBudget() {
   return budget;
 }
 
-function checkBudget(reports, budget) {
-  console.log('MaterialWasm page size budget check');
-  console.log('Budgets limit the raw and brotli bytes for wasm, JS glue, CSS and the core total on both sites.');
-  console.log('Brotli budgets allow a 0.5% difference for compressor versions on different machines.');
+export function checkBudget(reports, budget, log = console.log, logError = console.error) {
+  log('MaterialWasm page size budget check');
+  log('Budgets limit the raw and brotli bytes for wasm, JS glue, CSS and the core total on both sites.');
   const failures = [];
   for (const report of reports) {
     const limits = budget.sites[report.id];
-    console.log(`\n${report.name} (${report.dir})`);
-    console.log(`  ${'role'.padEnd(7)} ${'metric'.padEnd(6)} ${'actual'.padStart(12)} ${'budget'.padStart(12)}  status`);
+    log(`\n${report.name} (${report.dir})`);
+    log(`  ${'role'.padEnd(7)} ${'metric'.padEnd(6)} ${'actual'.padStart(12)} ${'budget'.padStart(12)}  status`);
     const rows = BUDGET_ROLES.map((role) => [role, report.core.find((entry) => entry.role === role)]);
     rows.push(['total', report.total]);
     for (const [role, values] of rows) {
       for (const metric of BUDGET_METRICS) {
         const actual = values[metric];
         const limit = limits[role][metric];
-        const allowed = metric === 'brotli' ? Math.floor(limit * (1 + COMPRESSED_TOLERANCE)) : limit;
-        const over = actual > allowed;
-        if (over) failures.push({ site: report.name, role, metric, actual, limit, allowed });
-        const status = over ? 'OVER' : actual > limit ? 'ok (tolerance)' : 'ok';
-        console.log(`  ${role.padEnd(7)} ${metric.padEnd(6)} ${comma(actual).padStart(12)} ${comma(limit).padStart(12)}  ${status}`);
+        const over = actual > limit;
+        if (over) failures.push({ site: report.name, role, metric, actual, limit });
+        const status = over ? 'OVER' : 'ok';
+        log(`  ${role.padEnd(7)} ${metric.padEnd(6)} ${comma(actual).padStart(12)} ${comma(limit).padStart(12)}  ${status}`);
       }
     }
   }
   if (failures.length === 0) {
-    console.log('\nPage sizes are within budget.');
+    log('\nPage sizes are within budget.');
     return true;
   }
-  console.error('\nPage size budget exceeded:');
+  logError('\nPage size budget exceeded:');
   for (const failure of failures) {
-    console.error(
-      `  ${failure.site} / ${failure.role} / ${failure.metric}: ${comma(failure.actual)} B is ${comma(failure.actual - failure.allowed)} B over the allowed budget ${comma(failure.allowed)} B (baseline ${comma(failure.limit)} B).`,
+    logError(
+      `  ${failure.site} / ${failure.role} / ${failure.metric}: ${comma(failure.actual)} B is ${comma(failure.actual - failure.limit)} B over the budget ${comma(failure.limit)} B.`,
     );
   }
-  console.error('Review the change. If the growth is intended, update scripts/page-size-baseline.json with:');
-  console.error('  node scripts/size-report.mjs --update-budget');
+  logError('Review the change. If the growth is intended, update scripts/page-size-baseline.json with:');
+  logError('  node scripts/size-report.mjs --update-budget');
   return false;
 }
 
@@ -580,4 +547,4 @@ function main() {
   if (broken) process.exitCode = 1;
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

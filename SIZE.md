@@ -35,7 +35,9 @@ node scripts/size-report.mjs --check-budget  # fail when a page size is over bud
 
 The script needs Node 18 or later and no packages. It skips `.pdb` and `.map`
 files in the build-folder total. If a site is not built, the script says so. If
-a built site is missing a core file, the script exits with status 1.
+a built site is missing a core file, the script exits with status 1. The checks
+have tests in `scripts/size-report.test.mjs`; run them with
+`node --test scripts/size-report.test.mjs`.
 
 ### Example output
 
@@ -45,39 +47,39 @@ size numbers in `README.md`, `MaterialAOTSite/README.md` and
 `MaterialAotRazorSite/Sections/SiteInfo.razor` come from the same report.
 Run `node scripts/size-report.mjs --update-docs` after a size change. The CI
 check runs `node scripts/size-report.mjs --check-docs` and fails when a doc
-value does not match the built sites. Raw sizes must match exactly. Gzip and
-brotli sizes may differ by up to 0.5% between SDK and zlib versions on different
-machines, so the check accepts that small difference. The example leaves out the
-build-file byte total and extra page files because their size changes with the
-page base path.
+value does not match the built sites. Raw, gzip and brotli sizes must match
+exactly. Publish writes the `.br` files with fixed Brotli settings in
+`MaterialAOTWasm/buildTransitive/brotli-folder.mjs`, and the report measures
+gzip with Node zlib level 9, so every machine measures the same bytes. The
+example leaves out the build-file byte total and extra page files because their
+size changes with the page base path.
 
 The overall page budget lives in `scripts/page-size-baseline.json`. It limits
 the raw and brotli bytes for wasm, JavaScript, CSS and the core total on both
 sites. The Deploy and Compatibility workflows run
-`node scripts/size-report.mjs --check-budget` after both site builds. Raw budgets
-must match exactly; brotli budgets allow the same 0.5% difference. After you
-review a size change, update the file with
-`node scripts/size-report.mjs --update-budget`.
+`node scripts/size-report.mjs --check-budget` after both site builds. Raw and
+brotli budgets must match exactly. After you review a size change, update the
+file with `node scripts/size-report.mjs --update-budget`.
 
 <!-- size-report:sites:start -->
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.67 MB   909.9 KB   657.7 KB
+  materialaotrazorsite.wasm    wasm     2.67 MB   909.9 KB   658.1 KB
   materialaotrazorsite.js      js      113.9 KB    30.7 KB    27.1 KB
-  material.css                 css     184.2 KB    31.5 KB    24.8 KB
+  material.css                 css     184.3 KB    31.5 KB    24.9 KB
   ...
-  core total (wasm + js + css)          2.96 MB   972.1 KB   709.6 KB
-  raw bytes: 3,106,204 B core; 256 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.96 MB   972.2 KB   710.0 KB
+  raw bytes: 3,106,310 B core; 256 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.45 MB    1.34 MB   980.9 KB
+  MaterialAOTSite.wasm         wasm     3.45 MB    1.34 MB   981.4 KB
   MaterialAOTSite.js           js      123.9 KB    33.1 KB    29.2 KB
-  material.css                 css     184.2 KB    31.5 KB    24.8 KB
+  material.css                 css     184.3 KB    31.5 KB    24.9 KB
   ...
   core total (wasm + js + css)          3.75 MB    1.40 MB    1.01 MB
-  raw bytes: 3,928,542 B core; 254 build files (no .pdb/.map)
+  raw bytes: 3,928,648 B core; 254 build files (no .pdb/.map)
 ```
 <!-- size-report:sites:end -->
 
@@ -186,8 +188,9 @@ intended growth, update the baseline and commit it:
 node scripts/check-control-sizes.mjs --update-baseline
 ```
 
-The Deploy and Compatibility workflows run the check after both site builds.
-When `GITHUB_STEP_SUMMARY` is set, the check also writes the largest controls and
+The Deploy, Compatibility and Publish workflows run the check after both site
+builds. The release preflight also runs it before any package is pushed to
+NuGet. When `GITHUB_STEP_SUMMARY` is set, the check also writes the largest controls and
 any guard failures to the workflow summary. The full table is in the step log.
 
 For an end-to-end estimate that includes shared code, build a baseline app that

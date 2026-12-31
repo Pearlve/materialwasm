@@ -44,6 +44,9 @@ jobs:
             dotnet workload install wasm-tools
           fi
 
+      - name: Test the size report checks
+        run: node --test scripts/size-report.test.mjs
+
       - name: Test the pure logic
         run: |
           dotnet test MaterialTests -c Release
