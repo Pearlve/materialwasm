@@ -352,6 +352,45 @@ public sealed class DllPathTests
         }
     }
 
+    [Fact]
+    public void ThePackagesCarryTheBrotliFolderScript()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "material-package-" + Guid.NewGuid().ToString("N"));
+        var feed = Path.Combine(root, "feed");
+        Directory.CreateDirectory(feed);
+
+        try
+        {
+            var repoRoot = Path.GetDirectoryName(Path.GetDirectoryName(RepoFile("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj")))!;
+            var baseBuild = Run(repoRoot, "build",
+                Path.Combine("MaterialAOTWasm.Base", "MaterialAOTWasm.Base.csproj"),
+                "-c", "Release");
+            Assert.True(baseBuild.Code == 0, "The base build failed:\n" + baseBuild.Output);
+
+            var source = File.ReadAllText(RepoFile("MaterialAOTWasm", "buildTransitive", "brotli-folder.mjs"));
+            var projects = new[]
+            {
+                (Id: "MaterialAOTWasm", Project: Path.Combine("MaterialAOTWasm", "MaterialAOTWasm.csproj")),
+                (Id: "MaterialAOTWasm.Web", Project: Path.Combine("MaterialAOTWasm.Web", "MaterialAOTWasm.Web.csproj")),
+            };
+
+            foreach (var item in projects)
+            {
+                var package = Pack(repoRoot, feed, item.Id, item.Project);
+                using var zip = ZipFile.OpenRead(package);
+                var entry = zip.GetEntry("buildTransitive/brotli-folder.mjs");
+                Assert.True(entry is not null, item.Id + " does not include buildTransitive/brotli-folder.mjs.");
+
+                using var reader = new StreamReader(entry!.Open());
+                Assert.Equal(source, reader.ReadToEnd());
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
     /// <summary>Packs the controls into a feed and returns the package path.</summary>
     private static string PackControls(string repoRoot, string feed)
     {

@@ -108,13 +108,15 @@ jobs:
           dotnet test MaterialTests -c Release
           dotnet test MaterialRealTests -c Release
 
-      # Build both demo sites so the per-control wasm sizes can be checked
+      # Build both demo sites once, then check the per-control wasm sizes
       # against scripts/control-size-baseline.json before packing.
-      - name: Check the per-control wasm sizes
+      - name: Build both demo sites
         run: |
           bash MaterialAotRazorSite/build.sh
           bash MaterialAOTSite/build.sh
-          node scripts/check-control-sizes.mjs
+
+      - name: Check the per-control wasm sizes
+        run: node scripts/check-control-sizes.mjs
 
       - name: Pack
         run: |
@@ -131,8 +133,9 @@ jobs:
 
       # Checks the tree, version, changelog, size docs, page budget, per-control
       # wasm sizes and packed packages before any package reaches nuget.org.
+      # The demo sites were built once above, so the preflight reuses them.
       - name: Run the release preflight
-        run: node scripts/release-preflight.mjs
+        run: node scripts/release-preflight.mjs --skip-site-build
 
       # Restore, build and open every template from the packages packed above.
       # A compile error, a missing file or a browser console error stops the
