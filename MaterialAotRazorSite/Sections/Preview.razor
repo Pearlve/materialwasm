@@ -37,6 +37,8 @@
         <Autocomplete Label="Team" Options="@_teams" LeadingIcon="Icons.Search" ValueChanged="TeamPicked" />
         <Autocomplete Label="Reviewers" Options="@_teams" Multi="true" Max="2" LeadingIcon="Icons.Search"
                       SelectedValues="@_reviewers" SelectedValuesChanged="ReviewersChanged" />
+        <Autocomplete Label="Disabled reviewers" Options="@_teams" Multi="true" Max="2" LeadingIcon="Icons.Search"
+                      Disabled="true" SelectedValues="@_disabledReviewers" />
         <p class="site-note">Team: @_team</p>
         break;
 
@@ -595,6 +597,10 @@
                      ValueChanged="RegionChanged" />
         <SelectField Label="Environments" Options="@_environmentOptions" Multiple="true"
                      SelectedValues="@_environments" SelectedValuesChanged="EnvironmentsChanged" />
+        <SelectField Label="Required environments" Options="@_environmentOptions" Multiple="true"
+                     Required="true" Error="Choose at least one environment." />
+        <SelectField Label="Disabled environments" Options="@_environmentOptions" Multiple="true"
+                     Disabled="true" SelectedValues="@_disabledEnvironments" />
         <p class="site-note">Region: @_region</p>
         break;
 
@@ -969,6 +975,7 @@
     // Autocomplete.
     private string _team = string.Empty;
     private IReadOnlyList<string> _reviewers = new[] { "Design" };
+    private IReadOnlyList<string> _disabledReviewers = new[] { "Design" };
 
     private void TeamPicked(string value) => _team = value;
 
@@ -1355,6 +1362,7 @@
     // Select field.
     private string _region = "Europe";
     private IReadOnlyList<string> _environments = new[] { "Development" };
+    private IReadOnlyList<string> _disabledEnvironments = new[] { "Development" };
 
     private void RegionChanged(string value) => _region = value;
 

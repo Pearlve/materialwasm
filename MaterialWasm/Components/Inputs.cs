@@ -586,7 +586,7 @@ public sealed class Autocomplete
     {
         _itemValues.Clear();
         _active = -1;
-        _field.Input.RemoveAttr("activedescendant");
+        _field.Input.RemoveAttr("aria-activedescendant");
 
         var all = _search is null ? _options : _search(query);
         if (_search is not null) _options = all;
@@ -713,7 +713,7 @@ public sealed class Autocomplete
         else
         {
             _active = -1;
-            _field.Input.RemoveAttr("activedescendant");
+            _field.Input.RemoveAttr("aria-activedescendant");
         }
     }
 }
@@ -1125,7 +1125,7 @@ public sealed class SelectField
         }
 
         if (_open && _active >= 0) _trigger.Aria("activedescendant", OptionId(_active));
-        else _trigger.RemoveAttr("activedescendant");
+        else _trigger.RemoveAttr("aria-activedescendant");
     }
 }
 

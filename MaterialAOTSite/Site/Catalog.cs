@@ -1344,6 +1344,11 @@ page.Add(note);"),
             .Multi(2)
             .SetValues(new[] { "Ada" })
             .Root);
+        stack.Add(new Autocomplete("Disabled reviewers", people)
+            .Multi(2)
+            .SetValues(new[] { "Ada" })
+            .Disabled()
+            .Root);
         return stack.Root;
     }
 
@@ -1354,6 +1359,16 @@ page.Add(note);"),
         stack.Add(new SelectField("Environments", new[] { "Development", "Staging", "Production" })
             .Multi()
             .SetValues(new[] { "Development" })
+            .Root);
+        stack.Add(new SelectField("Required environments", new[] { "Development", "Staging", "Production" })
+            .Multi()
+            .Required()
+            .Error("Choose at least one environment.")
+            .Root);
+        stack.Add(new SelectField("Disabled environments", new[] { "Development", "Staging", "Production" })
+            .Multi()
+            .SetValues(new[] { "Development" })
+            .Disabled()
             .Root);
         return stack.Root;
     }
