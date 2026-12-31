@@ -322,10 +322,13 @@ public sealed class TextArea
 /// <summary>A text field that suggests matching options while the user types.</summary>
 public sealed class Autocomplete
 {
+    private static int _names;
+
     private readonly TextField _field;
     private readonly DomNode _panel;
     private readonly DomNode _empty;
     private readonly DomNode _chips;
+    private readonly DomNode _status;
     private readonly List<DomNode> _items = new();
     private readonly List<DomNode> _labels = new();
     private readonly List<string> _itemValues = new();
@@ -333,44 +336,61 @@ public sealed class Autocomplete
     private readonly List<Chip> _chipList = new();
     private readonly Subscription _outside;
     private readonly Action<string>? _changed;
+    private Action<IReadOnlyList<string>>? _onSelectionChanged;
     private Func<string, string[]>? _search;
     private string[] _options;
     private bool _multi;
     private int _max;
     private int _active = -1;
     private int _shown;
+    private bool _disabled;
     private ControlSize? _size;
+    private readonly string _prefix = "md-combo-" + System.Threading.Interlocked.Increment(ref _names);
 
     public DomNode Root { get; }
 
     public Autocomplete(string label, string[] options, Action<string>? onChange = null, string? leadingIcon = "search")
     {
-        _options = options;
+        _options = options ?? Array.Empty<string>();
         _changed = onChange;
 
         Root = Dom.Div("md-combo");
         ControlSizeCss.ApplyDefault(Root);
         _field = new TextField(label, leadingIcon: leadingIcon).Autocomplete("off");
+        _field.Input.Id(_prefix + "-input").Role("combobox").Aria("autocomplete", "list")
+            .Aria("haspopup", "listbox").Aria("expanded", "false").Aria("controls", _prefix + "-listbox");
         Root.Add(_field.Root);
 
         _chips = Dom.Div("md-combo__chips");
+        _chips.Role("group").Aria("label", MaterialLocale.Text("select.selectedValues"));
         Root.Add(_chips);
 
         _panel = Dom.Div("md-combo__panel");
-        _panel.SetAttr("role", "listbox");
+        _panel.Id(_prefix + "-listbox").SetAttr("role", "listbox");
         Root.Add(_panel);
 
-        _empty = Dom.Span("md-combo__empty", "No matches");
+        _empty = Dom.Span("md-combo__empty", MaterialLocale.Text("select.noMatches"));
         _panel.Add(_empty);
+
+        _status = Dom.Span("md-combo__status");
+        _status.Role("status").Aria("live", "polite");
+        Root.Add(_status);
 
         _field.OnInput(text =>
         {
+            if (_disabled) return;
             Build(text);
-            Root.Class("md-combo--open");
+            Root.ToggleClass("md-combo--open", true);
+            _field.Input.Aria("expanded", "true");
         });
-        _field.Input.On("focus", () => Open(true));
+        _field.Input.On("focus", () =>
+        {
+            if (!_disabled) Open(true);
+        });
         _field.Input.OnKey(HandleKey);
         _outside = Dom.BindOutside(Root.Handle, _field.Root.Handle);
+        Root.Keep(_outside);
+        Root.On("close", () => Open(false));
 
         Build(string.Empty);
     }
@@ -379,10 +399,44 @@ public sealed class Autocomplete
     public string Value
     {
         get => _multi ? string.Join(", ", _picked) : _field.Value;
-        set => _field.SetValue(value);
+        set
+        {
+            if (_multi)
+            {
+                SetValues((value ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                return;
+            }
+
+            _field.SetValue(value);
+        }
     }
 
     public string[] Values => _picked.ToArray();
+
+    /// <summary>Sets the picked values in multi mode. Unknown or repeated values are ignored.</summary>
+    public Autocomplete SetValues(IEnumerable<string> values)
+    {
+        if (!_multi)
+        {
+            _multi = true;
+            _panel.Aria("multiselectable", "true");
+        }
+
+        _picked.Clear();
+        if (values is not null)
+        {
+            foreach (var value in values)
+            {
+                if (_max > 0 && _picked.Count >= _max) break;
+                if (value is null || Array.IndexOf(_options, value) < 0 || _picked.Contains(value)) continue;
+                _picked.Add(value);
+            }
+        }
+
+        _field.SetValue(string.Empty);
+        ApplyPicks();
+        return this;
+    }
 
     public Autocomplete Name(string name)
     {
@@ -399,6 +453,24 @@ public sealed class Autocomplete
     public Autocomplete OnChange(Action<string> handler)
     {
         _field.Input.OnValue("change", handler);
+        return this;
+    }
+
+    /// <summary>Runs with the picked values after a user pick or chip removal.</summary>
+    public Autocomplete OnSelectionChanged(Action<IReadOnlyList<string>> handler)
+    {
+        _onSelectionChanged = handler;
+        return this;
+    }
+
+    /// <summary>True makes the control unavailable, so it cannot be opened or changed.</summary>
+    public Autocomplete Disabled(bool disabled = true)
+    {
+        _disabled = disabled;
+        Root.ToggleClass("md-field--disabled", disabled);
+        _field.Input.SetDisabled(disabled);
+        foreach (var item in _items) item.SetDisabled(disabled);
+        foreach (var chip in _chipList) chip.RemoveButton?.SetDisabled(disabled);
         return this;
     }
 
@@ -428,15 +500,24 @@ public sealed class Autocomplete
     public Autocomplete Multi(int max = 0)
     {
         _multi = true;
-        _max = max;
+        _max = max < 0 ? 0 : max;
+        _panel.Aria("multiselectable", "true");
+        if (_max > 0 && _picked.Count > _max)
+        {
+            _picked.RemoveRange(_max, _picked.Count - _max);
+            ApplyPicks();
+        }
         return this;
     }
 
     private void HandleKey(string key)
     {
+        if (_disabled) return;
+
         switch (key)
         {
             case "Backspace":
+            case "Delete":
                 if (_multi && _field.Value.Length == 0 && _picked.Count > 0)
                 {
                     RemovePick(_picked[_picked.Count - 1]);
@@ -475,6 +556,29 @@ public sealed class Autocomplete
         {
             _items[i].ToggleClass("md-combo__item--active", i == _active);
         }
+
+        _field.Input.Aria("activedescendant", _prefix + "-option-" + _active);
+    }
+
+    private void ApplyPicks()
+    {
+        foreach (var chip in _chipList) chip.Remove();
+        _chipList.Clear();
+
+        foreach (var pick in _picked)
+        {
+            var value = pick;
+            var chip = new Chip(value, null, false, false, true, null, () => RemovePick(value));
+            if (_size is not null) chip.Size(_size.Value);
+            chip.RemoveButton?.SetDisabled(_disabled);
+            _chips.Add(chip.Root);
+            _chipList.Add(chip);
+        }
+
+        _status.SetText(_picked.Count == 0
+            ? string.Empty
+            : MaterialLocale.Text("select.selected", MaterialLocale.Number(_picked.Count, 0)));
+        Build(string.Empty);
     }
 
     /// <summary>Builds the list for one query. The query part of each match is bold.</summary>
@@ -482,6 +586,7 @@ public sealed class Autocomplete
     {
         _itemValues.Clear();
         _active = -1;
+        _field.Input.RemoveAttr("activedescendant");
 
         var all = _search is null ? _options : _search(query);
         if (_search is not null) _options = all;
@@ -508,7 +613,9 @@ public sealed class Autocomplete
                 // query, so a keystroke adds no handler and no node.
                 var position = _items.Count;
                 item = Dom.Create("button", "md-combo__item");
-                item.SetAttr("type", "button").Role("option");
+                item.SetAttr("type", "button").SetAttr("tabindex", "-1")
+                    .Role("option").Id(_prefix + "-option-" + position).Aria("selected", "false");
+                if (_disabled) item.SetDisabled(true);
                 item.Add(Icons.Create("search", "md-icon md-combo__item-icon"));
                 label = Dom.Span("md-combo__item-label");
                 item.Add(label);
@@ -554,6 +661,8 @@ public sealed class Autocomplete
 
     private void Choose(int position)
     {
+        if (_disabled || position < 0 || position >= _itemValues.Count) return;
+
         var value = _itemValues[position];
         if (_multi)
         {
@@ -568,57 +677,99 @@ public sealed class Autocomplete
 
     private void AddPick(string value)
     {
-        if (_picked.Contains(value)) return;
+        if (_disabled || _picked.Contains(value)) return;
         if (_max > 0 && _picked.Count >= _max) return;
 
         _picked.Add(value);
-        var chip = new Chip(value, null, false, false, true, null, () => RemovePick(value));
-        if (_size is not null) chip.Size(_size.Value);
-        _chips.Add(chip.Root);
-        _chipList.Add(chip);
-
         _field.SetValue(string.Empty);
-        Build(string.Empty);
+        ApplyPicks();
         _changed?.Invoke(Value);
+        _onSelectionChanged?.Invoke(Values);
     }
 
     private void RemovePick(string value)
     {
+        if (_disabled) return;
+
         var index = _picked.IndexOf(value);
         if (index < 0) return;
 
         _picked.RemoveAt(index);
-        _chipList[index].Remove();
-        _chipList.RemoveAt(index);
-        Build(string.Empty);
+        ApplyPicks();
         _changed?.Invoke(Value);
+        _onSelectionChanged?.Invoke(Values);
         Open(true);
+        _field.Input.Focus();
     }
 
     private void Open(bool open)
     {
         Root.ToggleClass("md-combo--open", open);
-        if (open) Build(_multi ? string.Empty : _field.Value);
-        else _active = -1;
+        _field.Input.Aria("expanded", open ? "true" : "false");
+        if (open)
+        {
+            Build(_field.Value);
+        }
+        else
+        {
+            _active = -1;
+            _field.Input.RemoveAttr("activedescendant");
+        }
     }
 }
 
-/// <summary>A native select presented as a filled Material field.</summary>
+/// <summary>A select field with one value or several values, shown as chips.</summary>
 public sealed class SelectField
 {
+    private static int _names;
+
+    private readonly string[] _options;
+    private readonly List<string> _picked = new();
+    private readonly List<Chip> _chipList = new();
+    private readonly List<DomNode> _optionNodes = new();
+    private readonly List<Action> _watchers = new();
+    private readonly string _prefix = "md-select-" + System.Threading.Interlocked.Increment(ref _names);
+    private readonly string _labelId;
+    private readonly string _selectId;
+    private readonly DomNode _label;
+    private readonly DomNode _singleBody;
+    private readonly DomNode _multiBody;
+    private readonly DomNode _trigger;
+    private readonly DomNode _chips;
+    private readonly DomNode _panel;
+    private readonly DomNode _status;
+    private readonly Action<string>? _changed;
+    private Action<IReadOnlyList<string>>? _onSelectionChanged;
     private DomNode? _support;
+    private string? _errorMessage;
+    private bool _multi;
+    private bool _open;
+    private bool _disabled;
+    private bool _required;
+    private int _active = -1;
+    private ControlSize? _size;
 
     public DomNode Root { get; }
 
-    public DomNode Select { get; }
+    public DomNode Select { get; private set; }
+
+    internal bool IsMulti => _multi;
 
     public SelectField(string label, string[] options, string? selected = null, Action<string>? onChange = null, FieldVariant variant = FieldVariant.Outlined)
     {
-        Root = Dom.Create("label", "md-field md-field--select " + (variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined"));
+        _options = options ?? Array.Empty<string>();
+        _changed = onChange;
+        _labelId = _prefix + "label";
+        _selectId = _prefix + "select";
+
+        Root = Dom.Create("div", "md-field md-field--select " + (variant == FieldVariant.Filled ? "md-field--filled" : "md-field--outlined"));
         ControlSizeCss.ApplyDefault(Root);
-        Root.Add(Dom.Span("md-field__label", label));
-        var body = Dom.Div("md-field__body");
-        Select = Dom.Create("select", "md-field__input");
+        _label = Dom.Create("label", "md-field__label", label).Id(_labelId);
+        _label.SetAttr("for", _selectId);
+        Root.Add(_label);
+
+        _singleBody = Dom.Div("md-field__body");
+        Select = Dom.Create("select", "md-field__input").Id(_selectId).Aria("labelledby", _labelId);
         if (selected is null)
         {
             // An empty, hidden first option keeps the label inside the field
@@ -627,15 +778,38 @@ public sealed class SelectField
             placeholder.SetAttr("value", string.Empty).SetAttr("hidden", string.Empty);
             Select.Add(placeholder);
         }
-        foreach (var option in options)
+        foreach (var option in _options)
         {
             var item = Dom.Create("option");
             item.SetAttr("value", option).SetText(option);
             Select.Add(item);
         }
-        body.Add(Select);
-        body.Add(Icons.Create("expand_more", "md-icon md-select__chevron"));
-        Root.Add(body);
+        _singleBody.Add(Select);
+        _singleBody.Add(Icons.Create("expand_more", "md-icon md-select__chevron"));
+        Root.Add(_singleBody);
+
+        _multiBody = Dom.Div("md-field__body");
+        _multiBody.SetAttr("hidden", string.Empty);
+        _trigger = Dom.Create("div", "md-select__trigger").SetAttr("tabindex", "0")
+            .Role("combobox").Aria("labelledby", _labelId).Aria("haspopup", "listbox")
+            .Aria("expanded", "false").Aria("controls", _prefix + "listbox");
+        _trigger.On("click", ToggleOpen);
+        _trigger.OnKey(TriggerKey);
+        _multiBody.Add(_trigger);
+
+        _chips = Dom.Div("md-combo__chips");
+        _chips.Role("group").Aria("label", MaterialLocale.Text("select.selectedValues"));
+        _multiBody.Add(_chips);
+        _multiBody.Add(Icons.Create("expand_more", "md-icon md-select__chevron"));
+        Root.Add(_multiBody);
+
+        _panel = Dom.Div("md-combo__panel");
+        _panel.Id(_prefix + "listbox").SetAttr("role", "listbox").Aria("multiselectable", "true");
+        Root.Add(_panel);
+
+        _status = Dom.Span("md-combo__status");
+        _status.Role("status").Aria("live", "polite");
+        Root.Add(_status);
 
         if (selected is not null)
         {
@@ -646,18 +820,93 @@ public sealed class SelectField
         Select.OnValue("change", value =>
         {
             Root.ToggleClass("md-field--filled-label", !string.IsNullOrEmpty(value));
-            onChange?.Invoke(value);
+            _changed?.Invoke(value);
+        });
+
+        Root.Keep(Dom.BindOutside(Root.Handle, Root.Handle));
+        Root.On("close", () =>
+        {
+            if (_open) Open(false);
         });
     }
 
     public string Value
     {
-        get => Select.Value;
+        get => _multi ? string.Join(", ", _picked) : Select.Value;
         set
         {
+            if (_multi)
+            {
+                SetValues((value ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                return;
+            }
+
             Select.Value = value;
             Root.ToggleClass("md-field--filled-label", !string.IsNullOrEmpty(value));
         }
+    }
+
+    /// <summary>The picked values in multi mode, in pick order.</summary>
+    public IReadOnlyList<string> Values => _picked.ToArray();
+
+    /// <summary>Takes several values. It turns the field into a multi-select field.</summary>
+    public SelectField Multi()
+    {
+        if (_multi) return this;
+
+        _multi = true;
+        Root.Class("md-field--multi").Class("md-combo");
+        _singleBody.SetAttr("hidden", string.Empty);
+        _multiBody.RemoveAttr("hidden");
+        _label.RemoveAttr("for");
+        Select.RemoveAttr("name").RemoveAttr("required").RemoveAttr("aria-required");
+        Select.SetDisabled(true);
+        Select = _trigger;
+        if (_required) Required();
+        if (_errorMessage is not null) Error(_errorMessage);
+        BuildOptions();
+        ApplyPicks();
+        return this;
+    }
+
+    /// <summary>Replaces the picked values in multi mode. Unknown or repeated values are ignored.</summary>
+    public SelectField SetValues(IEnumerable<string> values)
+    {
+        if (!_multi) Multi();
+
+        _picked.Clear();
+        if (values is not null)
+        {
+            foreach (var value in values)
+            {
+                if (value is null || Array.IndexOf(_options, value) < 0 || _picked.Contains(value)) continue;
+                _picked.Add(value);
+            }
+        }
+
+        ApplyPicks();
+        return this;
+    }
+
+    /// <summary>Runs with the picked values after a user pick or chip removal.</summary>
+    public SelectField OnSelectionChanged(Action<IReadOnlyList<string>> handler)
+    {
+        _onSelectionChanged = handler;
+        return this;
+    }
+
+    /// <summary>True makes the control unavailable, so it cannot be opened or changed.</summary>
+    public SelectField Disabled(bool disabled = true)
+    {
+        _disabled = disabled;
+        Select.SetDisabled(disabled);
+        _trigger.SetDisabled(disabled);
+        if (disabled) _trigger.Aria("disabled", "true");
+        else _trigger.RemoveAttr("aria-disabled");
+        foreach (var option in _optionNodes) option.SetDisabled(disabled);
+        foreach (var chip in _chipList) chip.RemoveButton?.SetDisabled(disabled);
+        Root.ToggleClass("md-field--disabled", disabled);
+        return this;
     }
 
     public SelectField Name(string name)
@@ -668,13 +917,16 @@ public sealed class SelectField
 
     public SelectField Required()
     {
-        Select.SetAttr("required", "").Aria("required", "true");
+        _required = true;
         Root.Class("md-field--required");
+        if (_multi) _trigger.Aria("required", "true");
+        else Select.SetAttr("required", "").Aria("required", "true");
         return this;
     }
 
     public SelectField Error(string? message)
     {
+        _errorMessage = message;
         Root.ToggleClass("md-field--error", message is not null);
         Select.Aria("invalid", message is null ? "false" : "true");
         if (message is null)
@@ -705,8 +957,175 @@ public sealed class SelectField
 
     public SelectField Size(ControlSize size)
     {
+        _size = size;
         ControlSizeCss.Apply(Root, size);
+        foreach (var chip in _chipList) chip.Size(size);
         return this;
+    }
+
+    internal void WhenSelectionChanged(Action handler)
+    {
+        _watchers.Add(handler);
+        Root.Keep(new Subscription(() => _watchers.Remove(handler)));
+    }
+
+    private void BuildOptions()
+    {
+        if (_optionNodes.Count > 0) return;
+
+        for (var i = 0; i < _options.Length; i++)
+        {
+            var option = _options[i];
+            var index = i;
+            var button = Dom.Create("button", "md-combo__item")
+                .SetAttr("type", "button").SetAttr("tabindex", "-1")
+                .Role("option").Id(OptionId(index)).Aria("selected", "false");
+            if (_disabled) button.SetDisabled(true);
+            button.Add(Dom.Span("md-combo__item-label", option));
+            button.On("click", () => TogglePick(index));
+            _panel.Add(button);
+            _optionNodes.Add(button);
+        }
+    }
+
+    private string OptionId(int index) => _prefix + "option-" + Numbers.Digits(index);
+
+    private void ApplyPicks()
+    {
+        foreach (var chip in _chipList) chip.Remove();
+        _chipList.Clear();
+
+        foreach (var pick in _picked)
+        {
+            var value = pick;
+            var chip = new Chip(value, null, false, false, true, null, () => RemovePick(value));
+            if (_size is not null) chip.Size(_size.Value);
+            chip.RemoveButton?.SetDisabled(_disabled);
+            _chips.Add(chip.Root);
+            _chipList.Add(chip);
+        }
+
+        Root.ToggleClass("md-field--filled-label", _picked.Count > 0);
+        for (var i = 0; i < _optionNodes.Count; i++)
+        {
+            var on = _picked.Contains(_options[i]);
+            _optionNodes[i].ToggleClass("md-combo__item--selected", on)
+                .ToggleClass("md-combo__item--active", i == _active)
+                .Aria("selected", on ? "true" : "false");
+        }
+
+        _status.SetText(_picked.Count == 0
+            ? string.Empty
+            : MaterialLocale.Text("select.selected", MaterialLocale.Number(_picked.Count, 0)));
+    }
+
+    private void TogglePick(int index)
+    {
+        if (_disabled || index < 0 || index >= _options.Length) return;
+
+        var option = _options[index];
+        var at = _picked.IndexOf(option);
+        if (at >= 0) _picked.RemoveAt(at);
+        else _picked.Add(option);
+
+        _active = index;
+        ApplyPicks();
+        UpdateActive();
+        NotifySelection();
+    }
+
+    private void RemovePick(string value)
+    {
+        if (_disabled) return;
+
+        var index = _picked.IndexOf(value);
+        if (index < 0) return;
+
+        _picked.RemoveAt(index);
+        ApplyPicks();
+        NotifySelection();
+        _trigger.Focus();
+    }
+
+    private void NotifySelection()
+    {
+        _onSelectionChanged?.Invoke(Values);
+        foreach (var watcher in _watchers.ToArray()) watcher();
+    }
+
+    private void ToggleOpen()
+    {
+        if (_disabled) return;
+        Open(!_open);
+    }
+
+    private void Open(bool open)
+    {
+        _open = open;
+        Root.ToggleClass("md-combo--open", open);
+        _trigger.Aria("expanded", open ? "true" : "false");
+        if (!open)
+        {
+            _active = -1;
+            UpdateActive();
+        }
+    }
+
+    private void TriggerKey(string key)
+    {
+        if (_disabled) return;
+
+        switch (key)
+        {
+            case "ArrowDown":
+                if (!_open) Open(true);
+                MoveActive(1);
+                break;
+            case "ArrowUp":
+                if (!_open) Open(true);
+                MoveActive(-1);
+                break;
+            case "Home":
+                if (!_open) Open(true);
+                _active = _options.Length > 0 ? 0 : -1;
+                UpdateActive();
+                break;
+            case "End":
+                if (!_open) Open(true);
+                _active = _options.Length - 1;
+                UpdateActive();
+                break;
+            case "Enter":
+            case " ":
+                if (_open && _active >= 0) TogglePick(_active);
+                else Open(!_open);
+                break;
+            case "Escape":
+                if (_open) Open(false);
+                break;
+        }
+    }
+
+    private void MoveActive(int step)
+    {
+        var count = _options.Length;
+        if (count == 0) return;
+
+        _active = _active < 0
+            ? (step > 0 ? 0 : count - 1)
+            : (_active + step + count) % count;
+        UpdateActive();
+    }
+
+    private void UpdateActive()
+    {
+        for (var i = 0; i < _optionNodes.Count; i++)
+        {
+            _optionNodes[i].ToggleClass("md-combo__item--active", i == _active);
+        }
+
+        if (_open && _active >= 0) _trigger.Aria("activedescendant", OptionId(_active));
+        else _trigger.RemoveAttr("activedescendant");
     }
 }
 

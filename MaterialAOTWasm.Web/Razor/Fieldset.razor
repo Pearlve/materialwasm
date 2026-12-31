@@ -1,0 +1,34 @@
+@* A group of related fields with a legend, as markup you own. The behavior stays in the package. *@
+<fieldset class="@Css" @attributes="Attributes">
+    <legend class="md-fieldset__legend">@Legend</legend>
+    <div class="md-fieldset__body">
+        @ChildContent
+    </div>
+</fieldset>
+
+@code {
+    /// <summary>The text above the group.</summary>
+    [Parameter] public string Legend { get; set; } = string.Empty;
+
+    /// <summary>The size of the control. Null uses the global size.</summary>
+    [Parameter] public ControlSize? Size { get; set; }
+
+    /// <summary>Any extra class.</summary>
+    [Parameter] public string? ClassName { get; set; }
+
+    /// <summary>The content inside the group.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Any other attribute the element takes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string Css
+    {
+        get
+        {
+            var css = string.IsNullOrEmpty(ClassName) ? "md-fieldset" : "md-fieldset " + ClassName;
+            return css + MaterialControl.SizeCss(Size);
+        }
+    }
+}

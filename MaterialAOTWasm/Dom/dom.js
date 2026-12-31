@@ -1533,7 +1533,18 @@ mergeInto(LibraryManager.library, {
     var element = domGet(handle);
     if (!element) return 0;
     return domAddSub(element, "keydown", function (event) {
-      wasmTable.get(callback)(id, domWrite(event.key ?? ""));
+      var key = event.key ?? "";
+      // A combobox trigger that is not a native input takes the arrow keys,
+      // Home, End, Enter, Space and Escape, so the page must not scroll or
+      // activate another control on the same key.
+      var tag = element.tagName;
+      if (element.getAttribute && element.getAttribute("role") === "combobox"
+          && tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA"
+          && (key === "ArrowDown" || key === "ArrowUp" || key === "Home" || key === "End"
+              || key === "Enter" || key === " " || key === "Escape")) {
+        event.preventDefault();
+      }
+      wasmTable.get(callback)(id, domWrite(key));
     }, id);
   },
 
@@ -1969,15 +1980,29 @@ mergeInto(LibraryManager.library, {
     var panel = domGet(panelHandle);
     var except = domGet(exceptHandle);
     if (!panel) return 0;
+    var close = function () {
+      if (!panel.classList.contains("md-combo--open")) return;
+      panel.classList.remove("md-combo--open");
+      panel.dispatchEvent(new CustomEvent("close", { bubbles: true }));
+    };
     var listener = function (event) {
       if (panel.contains(event.target)) return;
       if (except && except.contains(event.target)) return;
-      panel.classList.remove("md-combo--open");
+      close();
+    };
+    var onKey = function (event) {
+      if (event.key === "Escape") close();
     };
     // This panel closes itself, so the markup close leaves it alone.
     panel.__mdBound = true;
     document.addEventListener("pointerdown", listener);
-    return domAddEntry({ element: document, name: "pointerdown", listener: listener });
+    document.addEventListener("keydown", onKey);
+    return domAddEntry({
+      element: document,
+      name: "pointerdown",
+      listener: listener,
+      extra: [[document, "keydown", onKey]],
+    });
   },
 
   dom_sortTable__deps: ["$domGet"],

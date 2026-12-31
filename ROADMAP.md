@@ -7,6 +7,8 @@ in this repository.
 ## Shipped
 
 ### 0.7.13
+- `Autocomplete` caps `SetValues` and Razor `SelectedValues` at `Max`, and the new C# and Razor `Fieldset` control groups fields under a native `legend`.
+- `SelectField` and `Autocomplete` add multi-select with chips, ordered picks, keyboard and ARIA support, a pick limit for `Autocomplete`, and localized labels on both the C# and Razor paths.
 - The C# `DialogHost` service matches the `.razor` service with text or node body, action lists, sync and async handlers, close options and host defaults.
 - The Razor `Dialog` adds `CloseOnAction`; `DialogHost.Show` returns the picked action and supports async handlers; `SnackbarHost.Show` adds action handlers and a duration.
 - The size docs and page budget checks allow a small compressed-size difference between build machines.

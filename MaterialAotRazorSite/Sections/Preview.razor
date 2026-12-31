@@ -35,6 +35,8 @@
 
     case "Autocomplete":
         <Autocomplete Label="Team" Options="@_teams" LeadingIcon="Icons.Search" ValueChanged="TeamPicked" />
+        <Autocomplete Label="Reviewers" Options="@_teams" Multi="true" Max="2" LeadingIcon="Icons.Search"
+                      SelectedValues="@_reviewers" SelectedValuesChanged="ReviewersChanged" />
         <p class="site-note">Team: @_team</p>
         break;
 
@@ -330,6 +332,13 @@
         </div>
         break;
 
+    case "Fieldset":
+        <Fieldset Legend="Notifications">
+            <Switch Label="Email alerts" Value="true" />
+            <Switch Label="Product news" />
+        </Fieldset>
+        break;
+
     case "File field":
         <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder" Names="@_fileName"
                    OnChange="FileChanged" />
@@ -584,6 +593,8 @@
     case "Select field":
         <SelectField Label="Region" Options="@_regions" Selected="@_region" Chevron="Icons.ExpandMore"
                      ValueChanged="RegionChanged" />
+        <SelectField Label="Environments" Options="@_environmentOptions" Multiple="true"
+                     SelectedValues="@_environments" SelectedValuesChanged="EnvironmentsChanged" />
         <p class="site-note">Region: @_region</p>
         break;
 
@@ -830,6 +841,7 @@
     // Fixed lists the previews share.
     private static readonly string[] _teams = new[] { "Design", "Platform", "Growth" };
     private static readonly string[] _regions = new[] { "Europe", "Asia", "Americas" };
+    private static readonly string[] _environmentOptions = new[] { "Development", "Staging", "Production" };
     private static readonly string[] _plans = new[] { "Starter", "Team", "Enterprise" };
     private static readonly string[] _views = new[] { "Day", "Week", "Month" };
     private static readonly string[] _steps = new[] { "Account", "Address", "Pay" };
@@ -956,8 +968,11 @@
 
     // Autocomplete.
     private string _team = string.Empty;
+    private IReadOnlyList<string> _reviewers = new[] { "Design" };
 
     private void TeamPicked(string value) => _team = value;
+
+    private void ReviewersChanged(IReadOnlyList<string> values) => _reviewers = values;
 
     // Badge.
     private string _badgeText = string.Empty;
@@ -1339,8 +1354,11 @@
 
     // Select field.
     private string _region = "Europe";
+    private IReadOnlyList<string> _environments = new[] { "Development" };
 
     private void RegionChanged(string value) => _region = value;
+
+    private void EnvironmentsChanged(IReadOnlyList<string> values) => _environments = values;
 
     // Side sheet.
     private bool _sideOpen;

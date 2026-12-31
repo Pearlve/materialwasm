@@ -487,8 +487,10 @@ members follow the C# controls of the package:
   and `DebounceInterval`, the wait before `ValueChanged` runs. 0 raises at
   once, and the newest keystroke is the one that runs. `TextField` also takes
   `OnInput`, which runs with the same wait.
-- Select and autocomplete: `Open` and `OpenChanged`; the select adds `Multiple`
-  with `SelectedValues` and `SelectedValuesChanged`.
+- Select and autocomplete: `Open` and `OpenChanged`. Both add `SelectedValues`
+  and `SelectedValuesChanged` for multi mode: `SelectField` turns it on with
+  `Multiple`, and `Autocomplete` turns it on with `Multi` and can cap the picks
+  with `Max`.
 - Fields: `Error`, `Supporting` and `ErrorChanged`, so a form shows a broken
   value the same way on every input. `OtpField` keeps the old bool `Error`
   flag; `ErrorText` gives the message.
@@ -753,6 +755,31 @@ repaints.
 - `Button`: `Type` is `ButtonType.Button` or `ButtonType.Submit`.
 - `TextField`: `Type` is a `TextFieldType`, such as `TextFieldType.Email` or
   `TextFieldType.Date`.
+- `SelectField`: `Multiple` turns the select into a combobox trigger with a
+  multiselectable listbox and removable chips below it. `SelectedValues` and
+  `SelectedValuesChanged` hold the picks in pick order; unknown or repeated
+  values are ignored. Arrow keys, Home, End, Enter, Space and Escape work on the
+  trigger, and removing a chip returns focus to it. `Disabled`, `Required`,
+  `Error`, `Supporting` and `Size` work in both modes. The trigger and options
+  carry ARIA state, and a polite status reads the count of picks.
+- `Autocomplete`: `Multi` turns picks into chips, `Max` sets the limit (0 means
+  no limit), and `SelectedValues` and `SelectedValuesChanged` hold the picks.
+  The control keeps the first picks when `SelectedValues` holds more than
+  `Max`. The input is a combobox linked to the listbox, the chips have a group label,
+  and a polite status reads the count. Arrow keys and Enter choose an option,
+  Escape closes the list, and Backspace or Delete in an empty field removes the
+  last chip. Chips remove with a labelled button that returns focus to the
+  input, and `Disabled` blocks changes.
+
+```razor
+<SelectField Label="Environments" Options="Environments" Multiple="true"
+             SelectedValues="@_environments" SelectedValuesChanged="EnvironmentsChanged" />
+<Autocomplete Label="Reviewers" Options="Teams" Multi="true" Max="2"
+              SelectedValues="@_reviewers" SelectedValuesChanged="ReviewersChanged" />
+```
+- `Fieldset`: `Legend` is the text of the native legend, `ChildContent` is the
+  group of fields, and `Size` and `ClassName` set the size and extra classes.
+  Any other attribute lands on the `fieldset` element.
 - `Hide` and `Show`: `Mode` is `VisibilityMode.Above` or `VisibilityMode.Below`,
   and `Breakpoint` is a `Breakpoint`.
 - `Stepper`: `Linear` keeps the user from a step past the next one,

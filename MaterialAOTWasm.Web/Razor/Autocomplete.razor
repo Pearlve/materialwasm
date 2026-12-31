@@ -7,8 +7,13 @@
                 <span class="md-icon md-field__leading">@LeadingIcon</span>
             }
             <input class="md-field__input" placeholder=" " autocomplete="off" disabled="@Disabled"
+                   id="@InputId" role="combobox" aria-autocomplete="list"
+                   aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")"
+                   aria-controls="@ListId" aria-activedescendant="@ActiveOptionId"
                    aria-invalid="@(HasError ? "true" : null)"
-                   aria-describedby="@(HasError ? ErrorId : null)" @bind="Query" @onclick="e => ShowOptions()" />
+                   aria-describedby="@(HasError ? ErrorId : null)" @ref="_input"
+                   @bind="Query" @bind:event="oninput" @onclick="e => ShowOptions()"
+                   @onfocus="e => ShowOptions()" @onkeydown="KeyDown" />
             <span class="md-field__label">@Label</span>
         </div>
         @if (Supporting is not null)
@@ -23,37 +28,52 @@
 
     @if (Multi && _picked.Count > 0)
     {
-        <div class="md-combo__chips">
+        <div class="md-combo__chips" role="group" aria-label="@SelectedValuesLabel">
             @foreach (var pick in _picked)
             {
+                var value = pick;
                 <span class="md-chip md-chip--selected">
-                    <span class="md-chip__label">@pick</span>
-                    <button class="md-chip__remove" type="button" aria-label="@("Remove " + pick)" @onclick="e => RemovePick(pick)"></button>
+                    <span class="md-chip__action">
+                        <span class="md-chip__label">@value</span>
+                    </span>
+                    <button class="md-chip__remove" type="button" aria-label="@RemoveLabel(value)"
+                            disabled="@Disabled" @onclick="e => RemovePick(value)">@Close</button>
                 </span>
             }
         </div>
     }
 
-    <div class="md-combo__panel" role="listbox">
+    <div class="md-combo__panel" id="@ListId" role="listbox" aria-multiselectable="@(Multi ? "true" : null)">
         @if (_shown.Count == 0)
         {
-            <span class="md-combo__empty">No matches</span>
+            <span class="md-combo__empty">@NoMatches</span>
         }
-        @foreach (var option in _shown)
+        @for (var i = 0; i < _shown.Count; i++)
         {
-            <button class="md-combo__item" type="button" role="option" @onclick="e => Choose(option)">
+            var index = i;
+            var option = _shown[i];
+            <button class="@OptionCss(index)" id="@OptionId(index)" type="button" role="option"
+                    tabindex="-1" aria-selected="@(IsPicked(option) ? "true" : "false")"
+                    disabled="@Disabled" @onclick="e => Choose(option)">
                 <span class="md-combo__item-label">@option</span>
             </button>
         }
     </div>
+
+    <span class="md-combo__status" role="status" aria-live="polite">@SelectedStatus</span>
 </div>
 
 @code {
+    private static readonly MarkupString Close = new("<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"currentColor\"><path d=\"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\"/></svg>");
+
     private readonly List<string> _matched = new();
     private readonly List<string> _picked = new();
     private string _query = string.Empty;
     private bool _open;
     private bool? _givenOpen;
+    private IReadOnlyList<string>? _givenValues;
+    private int _active = -1;
+    private ElementReference _input;
     private readonly MaterialControl.ErrorReporter _error = new();
 
     /// <summary>The name of this field on the page, so its error id is unique
@@ -61,6 +81,15 @@
     private readonly string _prefix = MaterialControl.UniqueName("md-autocomplete-");
 
     private string ErrorId => _prefix + "error";
+
+    private string InputId => _prefix + "input";
+
+    private string ListId => _prefix + "list";
+
+    private string OptionId(int index) => _prefix + "option-" + index.ToString();
+
+    private string? ActiveOptionId =>
+        _open && _active >= 0 && _active < _shown.Count ? OptionId(_active) : null;
 
     private bool HasError => !string.IsNullOrEmpty(Error);
 
@@ -77,6 +106,12 @@
 
     /// <summary>A maximum of 0 means no limit.</summary>
     [Parameter] public int Max { get; set; }
+
+    /// <summary>The picked values when <see cref="Multi"/> is on.</summary>
+    [Parameter] public IReadOnlyList<string>? SelectedValues { get; set; }
+
+    /// <summary>Runs with the new list when the user picks or drops a value.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> SelectedValuesChanged { get; set; }
 
     /// <summary>A short hint under the control.</summary>
     [Parameter] public string? Supporting { get; set; }
@@ -114,7 +149,9 @@
 
     private IReadOnlyList<string> _shown => _open ? _matched : Array.Empty<string>();
 
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => SyncParameters();
+
+    private void SyncParameters()
     {
         _error.Report(Error, ErrorChanged);
 
@@ -124,12 +161,42 @@
         {
             _givenOpen = Open;
             _open = Open;
+            if (!_open) _active = -1;
+        }
+
+        if (!ReferenceEquals(SelectedValues, _givenValues))
+        {
+            _givenValues = SelectedValues;
+            _picked.Clear();
+            if (SelectedValues is not null)
+            {
+                for (var i = 0; i < SelectedValues.Count; i++)
+                {
+                    if (Max > 0 && _picked.Count >= Max) break;
+                    var value = SelectedValues[i];
+                    if (value is null || Array.IndexOf(Options, value) < 0 || _picked.Contains(value)) continue;
+                    _picked.Add(value);
+                }
+            }
+        }
+
+        if (Max > 0 && _picked.Count > Max)
+        {
+            _picked.RemoveRange(Max, _picked.Count - Max);
         }
 
         Rebuild();
     }
 
-    private string Css => "md-combo" + (_open ? " md-combo--open" : string.Empty) + MaterialControl.SizeCss(Size);
+    private string Css
+    {
+        get
+        {
+            SyncParameters();
+            return "md-combo" + (_open ? " md-combo--open" : string.Empty)
+                + (Disabled ? " md-field--disabled" : string.Empty) + MaterialControl.SizeCss(Size);
+        }
+    }
 
     private string Query
     {
@@ -138,6 +205,7 @@
         {
             if (_query == value) return;
             _query = value ?? string.Empty;
+            _active = -1;
             SetOpen(true);
             Rebuild();
         }
@@ -155,9 +223,16 @@
             if (Multi && _picked.Contains(option)) continue;
             _matched.Add(option);
         }
+
+        if (_active >= _matched.Count) _active = -1;
     }
 
-    private void ShowOptions() => SetOpen(true);
+    private void ShowOptions()
+    {
+        if (Disabled) return;
+        SetOpen(true);
+        Rebuild();
+    }
 
     /// <summary>A click outside the field or Escape closes the options.</summary>
     private void CloseMenu(EventArgs args) => SetOpen(false);
@@ -166,11 +241,61 @@
     {
         if (_open == open) return;
         _open = open;
+        if (!open) _active = -1;
         _ = OpenChanged.InvokeAsync(open);
+    }
+
+    private void KeyDown(KeyboardEventArgs args)
+    {
+        if (Disabled) return;
+
+        switch (args.Key)
+        {
+            case "ArrowDown":
+                Move(1);
+                break;
+            case "ArrowUp":
+                Move(-1);
+                break;
+            case "Enter":
+                if (_open && _active >= 0 && _active < _shown.Count)
+                {
+                    Choose(_shown[_active]);
+                }
+                break;
+            case "Escape":
+                SetOpen(false);
+                break;
+            case "Backspace":
+            case "Delete":
+                if (Multi && _query.Length == 0 && _picked.Count > 0)
+                {
+                    RemovePick(_picked[_picked.Count - 1]);
+                }
+                break;
+        }
+    }
+
+    private void Move(int step)
+    {
+        if (!_open)
+        {
+            SetOpen(true);
+            Rebuild();
+        }
+
+        var count = _matched.Count;
+        if (count == 0) return;
+
+        _active = _active < 0
+            ? (step > 0 ? 0 : count - 1)
+            : (_active + step + count) % count;
     }
 
     private void Choose(string option)
     {
+        if (Disabled) return;
+
         if (Multi)
         {
             if (_picked.Contains(option)) return;
@@ -178,8 +303,9 @@
 
             _picked.Add(option);
             _query = string.Empty;
-            _ = ValueChanged.InvokeAsync(Joined());
+            _active = -1;
             Rebuild();
+            NotifyChanged();
             return;
         }
 
@@ -190,10 +316,36 @@
 
     private void RemovePick(string pick)
     {
+        if (Disabled) return;
         if (!_picked.Remove(pick)) return;
-        _ = ValueChanged.InvokeAsync(Joined());
+
+        _active = -1;
         Rebuild();
+        NotifyChanged();
+        _input.Node().Focus();
+        ShowOptions();
     }
+
+    private void NotifyChanged()
+    {
+        _ = ValueChanged.InvokeAsync(Joined());
+        _ = SelectedValuesChanged.InvokeAsync(_picked.ToArray());
+    }
+
+    private bool IsPicked(string option) => _picked.Contains(option);
+
+    private string OptionCss(int index) =>
+        _open && index == _active ? "md-combo__item md-combo__item--active" : "md-combo__item";
+
+    private static string NoMatches => MaterialLocale.Text("select.noMatches");
+
+    private static string SelectedValuesLabel => MaterialLocale.Text("select.selectedValues");
+
+    private static string RemoveLabel(string value) => MaterialLocale.Text("select.remove", value);
+
+    private string SelectedStatus => _picked.Count == 0
+        ? string.Empty
+        : MaterialLocale.Text("select.selected", MaterialLocale.Number(_picked.Count, 0));
 
     private string Joined()
     {

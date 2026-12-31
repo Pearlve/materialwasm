@@ -179,7 +179,7 @@ export async function openBrowser(browserPath, prefix) {
   const profile = mkdtempSync(join(tmpdir(), prefix));
   const browser = spawn(browserPath, [
     '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profilePathForBrowser(profile),
-    '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+    '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--disable-extensions',
     '--disable-dev-shm-usage', '--window-size=1280,900', 'about:blank',
   ], { stdio: 'ignore' });
 

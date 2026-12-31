@@ -34,10 +34,11 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `TextField` — outlined and filled, floating labels, leading/trailing icons,
   supporting and error text, native input types.
 - `TextArea` — multiline field with a floating label.
-- `SelectField` — native select styled as a Material field. The label sits
-  inside the field until the user picks a value, then floats to the top edge.
+- `SelectField` — select styled as a Material field. It has one native value,
+  or `Multi()` with ordered chips, `Values`, `SetValues` and `OnSelectionChanged`.
 - `Autocomplete` — text field that filters a list of suggestions while the user
-  types, with arrow-key, Enter and Escape handling.
+  types, with arrow-key, Enter and Escape handling. `Multi(max)` turns picks into
+  chips; Razor adds `SelectedValues` and `SelectedValuesChanged`.
 - `DatePicker` — docked month calendar with previous/next month, today marker
   and a selected day.
 - `TimePicker` — clock dial with an hour step, a minute step and an AM/PM
@@ -384,7 +385,7 @@ carries the DOM layer, the theme, the icons, the sizes and the signals. Its
 `MaterialRazorLibrary`, so nothing is declared twice. Do not add
 `MaterialAOTWasm` next to it: the two carry the same types, and the build stops.
 
-Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 124
+Every control also ships as a `.razor` file you own: `MaterialAOTWasm.Web/Razor/` has 125
 of them, and `material add <name> --razor` copies one and tops up `_Imports.razor`.
 A copied control names no `MaterialWasm` type: a variant is a string, an icon is
 markup the page passes in with `Icon="@((MarkupString)Icons.Svg("add"))"`, and
@@ -476,7 +477,7 @@ scratch feed and builds a scratch app from it with plain `dotnet build`. The
 test `DllPathTests.APageNamesAControlFromADll` makes a small control DLL and an
 app by hand, to check the references themselves.
 
-`MaterialAotRazorSite/` is a site built only from those files. It takes all 124
+`MaterialAotRazorSite/` is a site built only from those files. It takes all 125
 controls from `MaterialAOTWasm.Web/Razor/`, not from copies: the project adds
 those files to its build under `Components/Material`. The site shows only the
 controls: it has no routed accounts demo, sign-in gate or report demo. It runs
@@ -484,7 +485,7 @@ on the component model this repository owns: the build reads `@page` and
 `@layout` into the route and layout tables, `Program.cs` mounts `PageRenderer`
 on a host with `Router`, and `SiteLayout` wraps the `Site` page. `bash
 MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-<!-- size-report:razor.wasm.human -->2.67 MB<!-- /size-report --> and no `_framework` folder, and the page shows each control with its
+<!-- size-report:razor.wasm.human -->2.69 MB<!-- /size-report --> and no `_framework` folder, and the page shows each control with its
 icon.
 
 ## Using the library
@@ -646,7 +647,7 @@ MaterialWasm/               Component sources, shared by both packages
   wwwroot/material.css      Material 3 tokens and component styles
 MaterialAOTWasm.Web/        The .razor path: the controls as source, with the
                             runtime they call
-  Razor/                    the 124 .razor controls `material add` copies
+  Razor/                    the 125 .razor controls `material add` copies
   buildTransitive/          the Razor pass, dom.js and material.css
 MaterialAOTWasm/            Ahead-of-time package (net10.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error
@@ -682,15 +683,15 @@ narrow.
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
   Emscripten pack. The `.razor` control site is one module of
-  <!-- size-report:razor.wasm.raw -->2,800,917<!-- /size-report --> bytes
-  (about <!-- size-report:razor.wasm.human -->2.67 MB<!-- /size-report -->), the C# page is one module of
-  <!-- size-report:aot.wasm.raw -->3,613,029<!-- /size-report --> bytes (about
-  <!-- size-report:aot.wasm.mb1 -->3.4 MB<!-- /size-report -->), and neither has a `_framework` folder.
-  The stylesheet is <!-- size-report:razor.css.raw -->188,724<!-- /size-report --> bytes (about
-  <!-- size-report:razor.css.kb0 -->184 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->673,869<!-- /size-report --> bytes for the `.razor` module,
-  <!-- size-report:aot.wasm.brotli -->1,004,999<!-- /size-report --> bytes for the C# module and
-  <!-- size-report:razor.css.brotli -->25,472<!-- /size-report --> bytes for the stylesheet.
+  <!-- size-report:razor.wasm.raw -->2,819,079<!-- /size-report --> bytes
+  (about <!-- size-report:razor.wasm.human -->2.69 MB<!-- /size-report -->), the C# page is one module of
+  <!-- size-report:aot.wasm.raw -->3,634,359<!-- /size-report --> bytes (about
+  <!-- size-report:aot.wasm.mb1 -->3.5 MB<!-- /size-report -->), and neither has a `_framework` folder.
+  The stylesheet is <!-- size-report:razor.css.raw -->190,914<!-- /size-report --> bytes (about
+  <!-- size-report:razor.css.kb0 -->186 KB<!-- /size-report -->). Their brotli files are
+  <!-- size-report:razor.wasm.brotli -->677,175<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,010,462<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.css.brotli -->25,622<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on
   `MaterialAotRazorSite/out/materialaotrazorsite.wasm`,

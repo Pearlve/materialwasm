@@ -28,7 +28,17 @@
         </GridItem>
 
         <GridItem xs="12" sm="6">
+            <SelectField Label="Environments" Options="Environments" Multiple="true"
+                         SelectedValues="@_environments" SelectedValuesChanged="EnvironmentsChanged" />
+        </GridItem>
+
+        <GridItem xs="12" sm="6">
             <Autocomplete Label="Team" Options="Teams" LeadingIcon="Icons.Search" ValueChanged="TeamChanged" />
+        </GridItem>
+
+        <GridItem xs="12" sm="6">
+            <Autocomplete Label="Reviewers" Options="Teams" Multi="true" Max="2" LeadingIcon="Icons.Search"
+                          SelectedValues="@_reviewers" SelectedValuesChanged="ReviewersChanged" />
         </GridItem>
         <GridItem xs="12" sm="6">
             <NumberField Label="Seats" Min="1" Max="50" Value="@Seats" PlusIcon="Icons.Add"
@@ -50,6 +60,13 @@
 
         <GridItem xs="12">
             <TagInput Label="Labels" Initial="Labels" AddIcon="Icons.Add" ValuesChanged="LabelsChanged" />
+        </GridItem>
+
+        <GridItem xs="12" sm="6">
+            <Fieldset Legend="Notifications">
+                <Switch Label="Email alerts" Value="true" />
+                <Switch Label="Product news" />
+            </Fieldset>
         </GridItem>
 
         <GridItem xs="12">
@@ -100,6 +117,8 @@
 
     private static readonly string[] Teams = new[] { "Design", "Platform", "Growth" };
 
+    private static readonly string[] Environments = new[] { "Development", "Staging", "Production" };
+
     private static readonly string[] Plans = new[] { "Free", "Team", "Enterprise" };
 
     private string Email = "ada@example.com";
@@ -107,6 +126,8 @@
     private string Search = string.Empty;
     private string Region = "Europe";
     private string Team = string.Empty;
+    private IReadOnlyList<string> _environments = new[] { "Development" };
+    private IReadOnlyList<string> _reviewers = new[] { "Design" };
     private double Seats = 8;
     private string Phone = "5551234567";
     private string Code = "123456";
@@ -132,6 +153,10 @@
     private void RegionChanged(string value) => Region = value;
 
     private void TeamChanged(string value) => Team = value;
+
+    private void EnvironmentsChanged(IReadOnlyList<string> values) => _environments = values;
+
+    private void ReviewersChanged(IReadOnlyList<string> values) => _reviewers = values;
 
     private void SeatsChanged(double value) => Seats = value;
 

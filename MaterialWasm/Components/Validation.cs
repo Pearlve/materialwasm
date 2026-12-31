@@ -201,11 +201,15 @@ public sealed class ValidationProvider
     public ValidationProvider Required(SelectField field, string message = "Choose an option.") =>
         Add(
             field,
-            () => field.Value,
+            () => field.IsMulti ? (field.Values.Count > 0 ? "selected" : string.Empty) : field.Value,
             text => string.IsNullOrWhiteSpace(text) ? message : null,
             message => field.Error(message),
             () => field.Select.Focus(),
-            handler => field.Select.OnValue("change", value => handler()));
+            handler =>
+            {
+                if (field.IsMulti) field.WhenSelectionChanged(handler);
+                else field.Select.OnValue("change", value => handler());
+            });
 
     public ValidationProvider Email(TextField field, string message = "Enter a valid email address.") =>
         Add(

@@ -399,6 +399,11 @@
                     case "Search bar":
                         <SearchBar Placeholder="Search the catalog" Icon="Icons.Search" Size="@size" />
                         break;
+                    case "Fieldset":
+                        <Fieldset Legend="Notifications" Size="@size">
+                            <Switch Label="Email alerts" Value="true" Size="@size" />
+                        </Fieldset>
+                        break;
                     case "File field":
                         <FileField Label="Attachment" Size="@size" />
                         break;
@@ -522,7 +527,7 @@
         "Carousel", "Checkbox", "Chip", "Chip set", "Circular progress", "Cluster", "Colour field",
         "Columns", "Command palette", "Confirm", "Container", "Context menu", "Copy button",
         "Data grid", "Date picker", "Date range picker", "Description list", "Dialog and Dialog action", "Divider",
-        "Empty state", "Expansion card", "File field", "Floating action button", "Form",
+        "Empty state", "Expansion card", "Fieldset", "File field", "Floating action button", "Form",
         "Form model", "Hide", "Icon button", "Linear progress", "List and List item",
         "Masked field", "Menu", "Navigation bar", "Navigation drawer", "Navigation rail",
         "Number field", "One-time code field", "Pagination", "Popover", "Progress button",

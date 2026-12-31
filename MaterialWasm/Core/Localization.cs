@@ -213,6 +213,11 @@ public static class MaterialLocale
         "datagrid.summary.max" => Pick(at, "Max", "Max", "Max", "Max", "Máx.", "最大", "الأعلى"),
         "datagrid.summary" => Pick(at, "{0}: {1}", "{0}: {1}", "{0}: {1}", "{0} : {1}", "{0}: {1}", "{0}: {1}", "{0}: {1}"),
 
+        "select.noMatches" => Pick(at, "No matches", "No matches", "Keine Treffer", "Aucun résultat", "Sin coincidencias", "一致なし", "لا توجد نتائج"),
+        "select.remove" => Pick(at, "Remove {0}", "Remove {0}", "{0} entfernen", "Supprimer {0}", "Quitar {0}", "{0} を削除", "إزالة {0}"),
+        "select.selected" => Pick(at, "{0} selected", "{0} selected", "{0} ausgewählt", "{0} sélectionné(s)", "{0} seleccionados", "{0} 件選択", "تم تحديد {0}"),
+        "select.selectedValues" => Pick(at, "Selected values", "Selected values", "Ausgewählte Werte", "Valeurs sélectionnées", "Valores seleccionados", "選択した値", "القيم المحددة"),
+
         "datePicker.aria" => Pick(at, "Date picker", "Date picker", "Datumsauswahl", "Sélecteur de date", "Selector de fecha", "日付ピッカー", "منتقي التاريخ"),
         "datePicker.select" => Pick(at, "Select date", "Select date", "Datum auswählen", "Choisir une date", "Seleccionar fecha", "日付を選択", "اختر التاريخ"),
         "datePicker.empty" => Pick(at, "No date selected", "No date selected", "Kein Datum ausgewählt", "Aucune date sélectionnée", "Sin fecha seleccionada", "日付が選択されていません", "لم يتم اختيار تاريخ"),

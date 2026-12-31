@@ -211,6 +211,7 @@ public sealed class RazorPassStubTests
         "ExpansionCard",
         "Fab",
         "Field",
+        "Fieldset",
         "FileField",
         "ForEach",
         "FormModel",

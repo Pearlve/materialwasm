@@ -44,10 +44,16 @@ internal sealed class FakeElement
 
     public List<Action> Clicks { get; } = new();
 
+    /// <summary>The handlers of a close event, as an outside click or Escape sends.</summary>
+    public List<Action> Closes { get; } = new();
+
     /// <summary>The handlers of an event that carries its own fields.</summary>
     public List<Action<string>> Events { get; } = new();
 
     public List<Action<string>> ValueChanges { get; } = new();
+
+    /// <summary>The handlers of a keydown event, with the key name.</summary>
+    public List<Action<string>> KeyChanges { get; } = new();
 
     public List<Action<bool>> CheckedChanges { get; } = new();
 
@@ -59,6 +65,12 @@ internal sealed class FakeElement
     public void Click()
     {
         foreach (var handler in Clicks.ToArray()) handler();
+    }
+
+    /// <summary>Calls the close handlers, as an outside click or Escape would.</summary>
+    public void Close()
+    {
+        foreach (var handler in Closes.ToArray()) handler();
     }
 
     /// <summary>
@@ -79,6 +91,12 @@ internal sealed class FakeElement
         // A listener that takes the fields of the event reads the value from them.
         var data = "type=input\nvalue=" + value;
         foreach (var handler in Events.ToArray()) handler(data);
+    }
+
+    /// <summary>Presses a key, as a keydown event would.</summary>
+    public void Key(string key)
+    {
+        foreach (var handler in KeyChanges.ToArray()) handler(key);
     }
 
     /// <summary>Gives a check event a new state, as a click on a box would.</summary>
@@ -283,8 +301,10 @@ internal static class DomBackend
     private static void Free(FakeElement element)
     {
         element.Clicks.Clear();
+        element.Closes.Clear();
         element.Events.Clear();
         element.ValueChanges.Clear();
+        element.KeyChanges.Clear();
         element.CheckedChanges.Clear();
         element.OpenChanges.Clear();
 
@@ -490,7 +510,7 @@ internal static class DomBackend
     }
 
     internal static Subscription On(object element, string eventName, Action handler) =>
-        Listen(Live(element).Clicks, handler);
+        Listen(eventName == "close" ? Live(element).Closes : Live(element).Clicks, handler);
 
     /// <summary>
     /// A listener that gives its handler the fields of the event. A plain click
@@ -525,7 +545,8 @@ internal static class DomBackend
 
     internal static Subscription OnSubmit(object form, Action handler) => None();
 
-    internal static Subscription OnKey(object element, Action<string> handler) => None();
+    internal static Subscription OnKey(object element, Action<string> handler) =>
+        Listen(Live(element).KeyChanges, handler);
 
     internal static string GetValue(object element) => Live(element).Value;
 

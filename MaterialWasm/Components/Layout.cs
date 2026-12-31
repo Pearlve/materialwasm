@@ -300,6 +300,43 @@ public sealed class Paper
     };
 }
 
+/// <summary>A group of related fields with a legend.</summary>
+public sealed class Fieldset
+{
+    public DomNode Root { get; }
+
+    public DomNode Legend { get; }
+
+    public DomNode Body { get; }
+
+    public Fieldset(string legend, string className = "")
+    {
+        Root = Dom.Create("fieldset", ("md-fieldset " + className).Trim());
+        ControlSizeCss.ApplyDefault(Root);
+        Legend = Dom.Create("legend", "md-fieldset__legend", legend);
+        Body = Dom.Div("md-fieldset__body");
+        Root.Add(Legend, Body);
+    }
+
+    public Fieldset Add(DomNode node)
+    {
+        Body.Add(node);
+        return this;
+    }
+
+    public Fieldset Add(params DomNode[] nodes)
+    {
+        Body.Add(nodes);
+        return this;
+    }
+
+    public Fieldset Size(ControlSize size)
+    {
+        ControlSizeCss.Apply(Root, size);
+        return this;
+    }
+}
+
 /// <summary>A panel that opens and closes with a slide, for content that is not always needed.</summary>
 public sealed class Collapse
 {

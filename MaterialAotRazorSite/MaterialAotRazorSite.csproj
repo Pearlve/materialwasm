@@ -13,7 +13,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultContentItems Condition="'$(Configuration)' == 'Debug'">false</EnableDefaultContentItems>
-    <!-- The 128 .razor files, 124 controls among them, come from
+    <!-- The 129 .razor files, 125 controls among them, come from
          MaterialAOTWasm.Web, not from copies. -->
     <MaterialRazorLibrary>true</MaterialRazorLibrary>
     <!-- The .razor project builds with C# 15. The target framework stays

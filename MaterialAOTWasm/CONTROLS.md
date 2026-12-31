@@ -187,9 +187,9 @@ returns a built-in phrase in that locale, and `Text(key, args)` fills each
 `{0}` placeholder from the arguments. `Digits("2026")` writes ASCII digits in
 the digits of the locale, and `Number` and `ShortDate` format values. A locale
 change repaints the built-in text of `DataGrid` paging, export, row details and
-group controls, the `Table` row details labels, the date and time pickers, and
-the scheduler month and editor controls on the page. Custom labels stay
-as you set them.
+group controls, the `Table` row details labels, the date and time pickers, the
+multi-select `SelectField` and `Autocomplete`, and the scheduler month and
+editor controls on the page. Custom labels stay as you set them.
 
 The `.razor` path uses the same `MaterialTheme` calls and has a
 `ThemeProvider` component; see [RAZOR.md](../MaterialAOTWasm.Web/RAZOR.md).
@@ -357,6 +357,25 @@ page.Add(field.Root);
 Members: `Root`, `Content`. An `error` takes the place of `supporting` and
 marks the line in the error colour.
 
+### Fieldset
+
+A group of related fields with a legend, as a native `fieldset`.
+
+```csharp
+public Fieldset(string legend, string className = "")
+```
+
+```csharp
+var group = new Fieldset("Notifications")
+    .Add(new Switch("Email alerts", true).Root)
+    .Add(new Switch("Product news").Root);
+page.Add(group.Root);
+```
+
+Members: `Root`, `Legend`, `Body`, `Add(DomNode)`, `Add(params DomNode[])`,
+`Size(ControlSize)`. `Legend` and `Body` are the legend and the body node, so
+a page can set attributes on them.
+
 ### TextField
 
 One line of text, with a floating label.
@@ -413,11 +432,13 @@ var city = new Autocomplete("City", new[] { "Oslo", "Oulu", "Oulu region" },
 page.Add(city.Root);
 ```
 
-Members: `Value`, `Values`, `OnChange(Action<string>)`, `Name`, `Required`,
-`Error`, `Size`.
+Members: `Value`, `Values`, `SetValues(IEnumerable<string>)`,
+`OnSelectionChanged(Action<IReadOnlyList<string>>)`, `OnChange(Action<string>)`,
+`Disabled(bool)`, `Name`, `Required`, `Error`, `Size`.
 
 Arrow keys move in the list, Enter picks, Escape closes. The part of each
-option that matches the typed text is bold.
+option that matches the typed text is bold. The input is a combobox linked to
+the listbox, with a live status for the count of picks.
 
 **`Source`** replaces the fixed array with a function. The function runs on
 each keystroke and returns the options for that text.
@@ -430,15 +451,21 @@ page.Add(city.Root);
 ```
 
 **`Multi`** turns a pick into a chip in the field and keeps the list open. The
-second number is the limit; 0 means no limit. `Values` returns the picks.
+second number is the limit; 0 means no limit. `Values` returns the picks in pick
+order. `SetValues` sets the picks without a callback, ignores unknown or
+repeated values, and stops at the `Max` limit. `OnSelectionChanged` runs with the new list after a user pick
+or chip removal; the older `OnChange` receives the same picks as a comma list,
+and `Value` reads and writes that comma list. The panel is a multiselectable
+listbox, the chips have a group label, and each chip has a labelled remove
+button. Backspace or Delete in an empty field removes the last chip.
 
 ```csharp
 var tags = new Autocomplete("Labels", new[] { "Design", "Docs", "Build" }, value => Aot.Log(value))
-    .Multi(3);
+    .Multi(3)
+    .SetValues(new[] { "Design" })
+    .OnSelectionChanged(values => Aot.Log(string.Join(", ", values)));
 page.Add(tags.Root);
 ```
-
-Backspace in an empty field removes the last chip.
 
 ### NumberField
 
@@ -551,7 +578,7 @@ Without `Colors` the picker shows six colours of the theme.
 
 ### SelectField
 
-A list of options, one of them chosen.
+A list of options, with one value or several values shown as chips.
 
 ```csharp
 public SelectField(string label, string[] options, string? selected = null,
@@ -565,8 +592,27 @@ var size = new SelectField("Size", new[] { "Small", "Normal", "Large" }, "Normal
 page.Add(size.Root);
 ```
 
-Members: `Value`, `OnChange(Action<string>)`, `Name`, `Required`, `Error`,
-`Size`, `Select`.
+Members: `Value`, `OnChange(Action<string>)`, `Multi()`, `Values`,
+`SetValues(IEnumerable<string>)`, `OnSelectionChanged(Action<IReadOnlyList<string>>)`,
+`Disabled(bool)`, `Name`, `Required`, `Error`, `Size`, `Select`.
+
+Single mode is a native select. `Multi()` swaps it for a combobox trigger that
+opens a multiselectable listbox, with one removable chip per pick below the
+control. `Values` gives the picks in pick order. `SetValues` sets the picks
+without a callback and ignores unknown or repeated values. `OnSelectionChanged`
+runs with the new list after a user pick or chip removal. `Value` reads and
+writes the picks as a comma list in multi mode. Arrow keys, Home, End, Enter,
+Space and Escape work on the trigger; removing a chip returns focus to it. A
+polite status reads the count of picks, and the required rule clears when a
+pick is added.
+
+```csharp
+var envs = new SelectField("Environments", new[] { "Dev", "Staging", "Prod" })
+    .Multi()
+    .SetValues(new[] { "Dev" })
+    .OnSelectionChanged(values => Aot.Log(string.Join(", ", values)));
+page.Add(envs.Root);
+```
 
 ### SearchBar
 

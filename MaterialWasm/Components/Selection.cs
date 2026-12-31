@@ -383,6 +383,9 @@ public sealed class Chip
 
     public bool IsSelected => _selected;
 
+    /// <summary>The remove button of a removable chip, or null when the chip has none.</summary>
+    public DomNode? RemoveButton => _remove;
+
     /// <summary>
     /// Takes the chip off the page and frees the handlers on its own buttons, so
     /// a list that you add to and clear again keeps nothing.

@@ -43,6 +43,9 @@ internal static class SizeSamples
         ["search-bar"] = size => new SearchBar("Search the catalog").Size(size).Root,
         ["file-field"] = size => new FileField("Attachment").Size(size).Root,
         ["otp-field"] = size => new OtpField("Verification code", 6).Size(size).Root,
+        ["fieldset"] = size => new Fieldset("Notifications")
+            .Add(new Switch("Email alerts", true).Root)
+            .Size(size).Root,
         ["number-field"] = size => new NumberField("Seats", 1, 50, 4).Size(size).Root,
         ["copy-button"] = size => new CopyButton("dotnet new mataot", "Copy").Size(size).Root,
         ["data-grid"] = size =>

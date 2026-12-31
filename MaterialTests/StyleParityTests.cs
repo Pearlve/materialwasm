@@ -63,7 +63,6 @@ public sealed class StyleParityTests
         "md-chart--area",
         "md-chart--bar",
         "md-datagrid--details",
-        "md-field--disabled",
         "md-field--outlined",
         "md-range--reversed",
         "md-size--normal",

@@ -296,11 +296,18 @@ shell.Add(Dom.Paragraph(""md-text-sm"", ""The content sits here.""));
 page.Add(shell.Root);"),
 
         new Entry("autocomplete", "search", "Autocomplete",
-            "A text field that suggests options as the user types.",
-            () => new Autocomplete("Find a component", new[] { "Button", "Card", "Dialog" }).Root,
+            "A text field that suggests options as the user types, with one pick or chips in multi mode.",
+            () => AutocompletePreview(),
             @"var find = new Autocomplete(
     ""Find a component"", new[] { ""Button"", ""Card"", ""Dialog"" });
-page.Add(find.Root);"),
+page.Add(find.Root);
+
+var people = new[] { ""Ada"", ""Grace"", ""Linus"", ""Margaret"" };
+var reviewers = new Autocomplete(""Reviewers"", people)
+    .Multi(2)
+    .SetValues(new[] { ""Ada"" })
+    .OnSelectionChanged(values => Aot.Log(string.Join("", "", values)));
+page.Add(reviewers.Root);"),
 
         new Entry("avatar", "person", "Avatar",
             "One or two letters, or an icon, for a person.",
@@ -598,6 +605,14 @@ page.Add(create.Root);"),
                       ""You can change this later."");
 page.Add(field.Root);"),
 
+        new Entry("fieldset", "label", "Fieldset",
+            "A group of related fields with a legend.",
+            () => FieldsetPreview(),
+            @"var group = new Fieldset(""Notifications"")
+    .Add(new Switch(""Email alerts"", true).Root)
+    .Add(new Switch(""Product news"").Root);
+page.Add(group.Root);"),
+
         new Entry("file-field", "upload", "File field",
             "A field that takes one or more files.",
             () => new FileField("Attachment").Root,
@@ -878,12 +893,18 @@ root.Add(part.Root);"),
 page.Add(view.Root);"),
 
         new Entry("select-field", "expand_more", "Select field",
-            "A list of options with one choice.",
-            () => new SelectField("Plan", new[] { "Free", "Team", "Company" }, "Team").Root,
+            "A list of options with one choice, or several choices shown as chips.",
+            () => SelectFieldPreview(),
             @"var plan = new SelectField(
     ""Plan"", new[] { ""Free"", ""Team"", ""Company"" }, ""Team"");
 plan.OnChange(value => Aot.Log(value));
-page.Add(plan.Root);"),
+page.Add(plan.Root);
+
+var envs = new SelectField(""Environments"", new[] { ""Development"", ""Staging"", ""Production"" })
+    .Multi()
+    .SetValues(new[] { ""Development"" })
+    .OnSelectionChanged(values => Aot.Log(string.Join("", "", values)));
+page.Add(envs.Root);"),
 
         new Entry("show", "visibility", "Show",
             "Shows a node above or below one breakpoint. No JavaScript.",
@@ -1314,12 +1335,43 @@ page.Add(note);"),
         return ErrorExamples(range.Root, invalid.Root);
     }
 
+    private static DomNode AutocompletePreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "16px");
+        var people = new[] { "Ada", "Grace", "Linus", "Margaret" };
+        stack.Add(new Autocomplete("Find a component", new[] { "Button", "Card", "Dialog" }).Root);
+        stack.Add(new Autocomplete("Reviewers", people)
+            .Multi(2)
+            .SetValues(new[] { "Ada" })
+            .Root);
+        return stack.Root;
+    }
+
+    private static DomNode SelectFieldPreview()
+    {
+        var stack = new Stack(StackDirection.Vertical, "16px");
+        stack.Add(new SelectField("Plan", new[] { "Free", "Team", "Company" }, "Team").Root);
+        stack.Add(new SelectField("Environments", new[] { "Development", "Staging", "Production" })
+            .Multi()
+            .SetValues(new[] { "Development" })
+            .Root);
+        return stack.Root;
+    }
+
     private static DomNode FieldPreview()
     {
         var stack = new Stack(StackDirection.Vertical, "10px");
         stack.Add(new Field("Notifications", new Switch("Email alerts", true).Root, "You can change this later.").Root);
         stack.Add(new Field("Two-step login", new Switch("Use an authenticator app").Root, null, "Turn on email alerts first.").Root);
         return stack.Root;
+    }
+
+    private static DomNode FieldsetPreview()
+    {
+        return new Fieldset("Notifications")
+            .Add(new Switch("Email alerts", true).Root)
+            .Add(new Switch("Product news").Root)
+            .Root;
     }
 
     private static DomNode ContainerPreview()

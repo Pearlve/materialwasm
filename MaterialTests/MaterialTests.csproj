@@ -39,6 +39,12 @@
                        TargetPath="Razor\Snackbar.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MaterialControl.razor"
                        TargetPath="Razor\MaterialControl.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Autocomplete.razor"
+                       TargetPath="Razor\Autocomplete.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\SelectField.razor"
+                       TargetPath="Razor\SelectField.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Fieldset.razor"
+                       TargetPath="Razor\Fieldset.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MatForm.razor"
                        TargetPath="Razor\MatForm.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DataGrid.razor"
