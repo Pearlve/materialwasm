@@ -15,10 +15,10 @@ code is in `Site/`.
 | Long input | Works: a 200,000 byte value grows the buffer to 256 KB and arrives whole. |
 | Console | Works: `Console.WriteLine` reaches the browser console. |
 | Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
-| wasm | <!-- size-report:aot.wasm.raw -->3,634,359<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,010,462<!-- /size-report --> brotli** |
+| wasm | <!-- size-report:aot.wasm.raw -->3,634,359<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,010,105<!-- /size-report --> brotli** |
 | JS glue | <!-- size-report:aot.js.raw -->127,460<!-- /size-report --> raw, <!-- size-report:aot.js.brotli -->30,007<!-- /size-report --> brotli |
 | CSS | <!-- size-report:aot.css.raw -->190,914<!-- /size-report --> raw, <!-- size-report:aot.css.brotli -->25,622<!-- /size-report --> brotli |
-| Total over the wire | **<!-- size-report:aot.total.brotli -->1,066,091<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
+| Total over the wire | **<!-- size-report:aot.total.brotli -->1,065,734<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
 
 ## How the package and the page share one tree
 

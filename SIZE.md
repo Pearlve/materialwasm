@@ -65,16 +65,16 @@ file with `node scripts/size-report.mjs --update-budget`.
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.69 MB   915.2 KB   661.3 KB
+  materialaotrazorsite.wasm    wasm     2.69 MB   915.2 KB   661.8 KB
   materialaotrazorsite.js      js      114.2 KB    30.8 KB    27.2 KB
   material.css                 css     186.4 KB    31.8 KB    25.0 KB
   ...
-  core total (wasm + js + css)          2.98 MB   977.8 KB   713.5 KB
+  core total (wasm + js + css)          2.98 MB   977.8 KB   714.0 KB
   raw bytes: 3,126,945 B core; 258 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.47 MB    1.34 MB   986.8 KB
+  MaterialAOTSite.wasm         wasm     3.47 MB    1.34 MB   986.4 KB
   MaterialAOTSite.js           js      124.5 KB    33.2 KB    29.3 KB
   material.css                 css     186.4 KB    31.8 KB    25.0 KB
   ...

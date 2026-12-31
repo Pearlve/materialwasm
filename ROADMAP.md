@@ -6,9 +6,14 @@ in this repository.
 
 ## Shipped
 
-### 0.7.13
+### 0.7.14
 - `Autocomplete` caps `SetValues` and Razor `SelectedValues` at `Max`, and the new C# and Razor `Fieldset` control groups fields under a native `legend`.
 - `SelectField` and `Autocomplete` add multi-select with chips, ordered picks, keyboard and ARIA support, a pick limit for `Autocomplete`, and localized labels on both the C# and Razor paths.
+- Both dialog paths keep modal surfaces clear and fixed headers full width; `check-dialog.mjs` adds fixed pixel checks on both sites.
+- Publish writes `.br` files with fixed Brotli settings, checks the packaged Brotli script in both AOT packages and reuses one demo-site build; the size docs and budget checks compare exact bytes.
+- Headless browser checks disable extensions in the test browser, so idle pages do not reload during checks.
+
+### 0.7.13
 - The C# `DialogHost` service matches the `.razor` service with text or node body, action lists, sync and async handlers, close options and host defaults.
 - The Razor `Dialog` adds `CloseOnAction`; `DialogHost.Show` returns the picked action and supports async handlers; `SnackbarHost.Show` adds action handlers and a duration.
 - The size docs and page budget checks allow a small compressed-size difference between build machines.
