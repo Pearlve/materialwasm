@@ -1811,7 +1811,15 @@ button.md-list-item:hover { background: var(--md-surface-container-high); }
 .md-dialog__header { margin-bottom: 10px; }
 .md-dialog__title { font-size: 1.5rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; margin-bottom: 10px; }
 .md-dialog__header .md-dialog__title { margin-bottom: 0; }
-.md-dialog__body { color: var(--md-on-surface-variant); font-size: 0.95rem; line-height: 1.6; }
+.md-dialog__body {
+  /* Its own stacking context keeps body content, including positioned labels
+     and multi-select chips, below a fixed header and footer. */
+  position: relative;
+  z-index: 0;
+  color: var(--md-on-surface-variant);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
 .md-dialog__body .md-field { margin-top: 16px; }
 .md-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 18px 20px; }
 
