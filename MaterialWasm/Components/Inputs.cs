@@ -1240,7 +1240,11 @@ public sealed class FileField
         Root.Add(pick);
 
         _actions = Dom.Div("md-upload__actions").SetAttr("hidden", string.Empty);
-        _actions.Add(ActionButton("close", "Clear file", () => Clear()));
+        _actions.Add(ActionButton("close", "Clear file", () =>
+        {
+            Clear();
+            Dom.Focus(Input.Handle);
+        }));
 
         _audioControls = Dom.Div("md-upload__audio-controls").SetAttr("hidden", string.Empty);
         _audio = Dom.Create("audio", "md-upload__audio").SetAttr("preload", "metadata");

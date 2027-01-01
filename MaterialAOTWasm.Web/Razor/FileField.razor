@@ -11,7 +11,7 @@
         </span>
     </label>
     <div class="md-upload__actions" hidden="@(_names.Length == 0)">
-        <button class="md-icon-button md-size--small md-upload__action" type="button" aria-label="Clear file" title="Clear file" @onclick="Clear">
+        <button class="md-icon-button md-size--small md-upload__action" type="button" aria-label="Clear file" title="Clear file" @onclick="ClearClicked">
             <span class="md-icon">@CloseIcon</span>
         </button>
         <div class="md-upload__audio-controls" hidden="@(!_hasAudio)">
@@ -158,6 +158,15 @@
         _names = string.Empty;
         _hasAudio = false;
         _ = OnChange.InvokeAsync(new ChangeEventArgs { Value = string.Empty });
+        StateHasChanged();
+    }
+
+    /// <summary>Clears the field, then hands focus back to the picker.</summary>
+    private void ClearClicked()
+    {
+        Clear();
+        var input = _input.Node();
+        if (input is not null) Dom.Focus(input.Handle);
     }
 
     private void PlayAudio()

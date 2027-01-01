@@ -344,7 +344,6 @@ public sealed class RazorPassStubTests
         "MaterialWasm.Dom: static method Void CloseMenu(Object)",
         "MaterialWasm.Dom: static method Void Detach(Object)",
         "MaterialWasm.Dom: static method Void Error(String)",
-        "MaterialWasm.Dom: static method Void Focus(Object)",
         "MaterialWasm.Dom: static method Void FocusHeading()",
         "MaterialWasm.Dom: static method Void HideSnackbar(Object)",
         "MaterialWasm.Dom: static method Void InsertAfter(Object, Object, Object)",

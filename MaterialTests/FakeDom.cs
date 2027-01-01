@@ -683,7 +683,25 @@ internal static class DomBackend
 
     internal static bool Validate(object form) => true;
 
-    internal static void Reset(object form) { }
+    internal static void Reset(object form) => ResetFiles(Live(form));
+
+    /// <summary>A reset clears each file input and sends its change event.</summary>
+    private static void ResetFiles(FakeElement element)
+    {
+        foreach (var child in element.Children.ToArray())
+        {
+            if (child.Tag == "input" && child.Attributes.TryGetValue("type", out var type) && type == "file")
+            {
+                if (child.Files.Count == 0 && child.Value.Length == 0) continue;
+                child.Files.Clear();
+                child.Value = string.Empty;
+                child.Click();
+                foreach (var handler in child.ValueChanges.ToArray()) handler(string.Empty);
+                continue;
+            }
+            ResetFiles(child);
+        }
+    }
 
     internal static Subscription BindMenu(object trigger, object menu) => None();
 

@@ -47,7 +47,8 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
 - `OtpField` — a row of single-digit boxes for a one-time code. Typing moves
   to the next box, Backspace steps back, a paste spreads over the boxes, and a
   full code calls `onComplete`.
-- `FileField` — dashed drop-zone style picker that lists selected file names.
+- `FileField` — dashed drop-zone style picker that lists selected file names,
+  clears the file, and plays audio files.
 - `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()`,
   `NoValidate()` and `Reset()`.
 - `ValidationProvider` — one rule per field. `Validate()` marks each field with
@@ -683,14 +684,14 @@ narrow.
 
 - `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
   Emscripten pack. The `.razor` control site is one module of
-  <!-- size-report:razor.wasm.raw -->2,828,576<!-- /size-report --> bytes
+  <!-- size-report:razor.wasm.raw -->2,828,695<!-- /size-report --> bytes
   (about <!-- size-report:razor.wasm.human -->2.70 MB<!-- /size-report -->), the C# page is one module of
-  <!-- size-report:aot.wasm.raw -->3,640,721<!-- /size-report --> bytes (about
+  <!-- size-report:aot.wasm.raw -->3,640,830<!-- /size-report --> bytes (about
   <!-- size-report:aot.wasm.mb1 -->3.5 MB<!-- /size-report -->), and neither has a `_framework` folder.
   The stylesheet is <!-- size-report:razor.css.raw -->191,614<!-- /size-report --> bytes (about
   <!-- size-report:razor.css.kb0 -->187 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->677,689<!-- /size-report --> bytes for the `.razor` module,
-  <!-- size-report:aot.wasm.brotli -->1,011,234<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.wasm.brotli -->678,556<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,011,852<!-- /size-report --> bytes for the C# module and
   <!-- size-report:razor.css.brotli -->25,779<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on

@@ -67,6 +67,8 @@
                        TargetPath="Razor\BottomSheet.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\SideSheet.razor"
                        TargetPath="Razor\SideSheet.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\FileField.razor"
+                       TargetPath="Razor\FileField.razor" />
   </ItemGroup>
 
   <ItemGroup>

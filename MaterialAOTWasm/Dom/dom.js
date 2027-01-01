@@ -2091,13 +2091,15 @@ mergeInto(LibraryManager.library, {
   dom_audioLoad__deps: ["$domGet", "$domDropAudioUrl", "$domStopAudio"],
   dom_audioLoad: function (audioHandle, inputHandle) {
     var audio = domGet(audioHandle);
-    var input = domGet(inputHandle);
-    if (!audio || !input || !input.files) return 0;
+    if (!audio) return 0;
 
     domDropAudioUrl(audio);
     domStopAudio(audio);
     try { audio.removeAttribute("src"); } catch (e) {}
     try { audio.load(); } catch (e) {}
+
+    var input = domGet(inputHandle);
+    if (!input || !input.files) return 0;
 
     for (var i = 0; i < input.files.length; i++) {
       var file = input.files[i];
@@ -2153,6 +2155,22 @@ mergeInto(LibraryManager.library, {
   dom_reset__deps: ["$domGet"],
   dom_reset: function (handle) {
     var form = domGet(handle);
-    if (form) form.reset();
+    if (!form) return;
+
+    // A file input gets no change event from a form reset. Keep the inputs that
+    // held a file, so each field hears that it is empty and stops its audio.
+    var files = [];
+    try {
+      var inputs = form.querySelectorAll ? form.querySelectorAll('input[type="file"]') : [];
+      for (var i = 0; i < inputs.length; i++) {
+        if (inputs[i].value || (inputs[i].files && inputs[i].files.length)) files.push(inputs[i]);
+      }
+    } catch (e) {}
+
+    form.reset();
+
+    for (var j = 0; j < files.length; j++) {
+      try { files[j].dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {}
+    }
   },
 });

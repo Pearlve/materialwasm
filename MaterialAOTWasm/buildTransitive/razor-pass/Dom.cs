@@ -40,6 +40,10 @@ public static class Dom
     {
     }
 
+    public static void Focus(object element)
+    {
+    }
+
     public static int[] ChildHeights(object element) => Array.Empty<int>();
 
     public static string CurrentHash() => string.Empty;

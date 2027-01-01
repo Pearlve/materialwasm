@@ -808,6 +808,7 @@ public sealed class ControlParityTests
 
         Button("Clear file").Click();
 
+        Assert.Equal(1, input.FocusCount);
         Assert.Empty(input.Files);
         Assert.Equal(string.Empty, input.Value);
         Assert.Equal("No file selected", name.Text);
@@ -836,6 +837,41 @@ public sealed class ControlParityTests
         Assert.True(audioControls.Attributes.ContainsKey("hidden"));
         Assert.Equal(string.Empty, audio.Source);
         Assert.Equal("photo.png", name.Text);
+    }
+
+    [Fact]
+    public void AFileFieldFollowsAFormReset()
+    {
+        var form = new MaterialForm();
+        var field = new FileField("Voice note", "audio/*");
+        form.Add(field.Root);
+
+        var root = Element(field.Root);
+        var input = Element(field.Input);
+        var actions = Find(root, item => item.HasClass("md-upload__actions"));
+        var audioControls = Find(root, item => item.HasClass("md-upload__audio-controls"));
+        var audio = Find(root, item => item.Tag == "audio");
+        var name = Find(root, item => item.HasClass("md-upload__name"));
+        FakeElement Button(string labelText) =>
+            Find(root, item => item.Tag == "button" &&
+                               item.Attributes.TryGetValue("aria-label", out var text) && text == labelText);
+
+        input.Files.Add(new PickedFile("voice.mp3", 2048, "audio/mpeg"));
+        input.Value = "C:\\fakepath\\voice.mp3";
+        input.Click();
+        Button("Play audio").Click();
+        Assert.True(audio.Playing);
+
+        form.Reset();
+
+        Assert.Empty(input.Files);
+        Assert.Equal(string.Empty, input.Value);
+        Assert.Equal("No file selected", name.Text);
+        Assert.True(actions.Attributes.ContainsKey("hidden"));
+        Assert.True(audioControls.Attributes.ContainsKey("hidden"));
+        Assert.Equal(string.Empty, audio.Source);
+        Assert.False(audio.Playing);
+        Assert.Equal(0, audio.CurrentTime);
     }
 
     private static FakeElement Find(FakeElement root, Func<FakeElement, bool> match)
