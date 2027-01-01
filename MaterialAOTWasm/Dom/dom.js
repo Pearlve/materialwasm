@@ -107,6 +107,22 @@ mergeInto(LibraryManager.library, {
     return serial;
   },
 
+  // Lets go of the object URL of an audio element, so a removed file does not
+  // stay in memory for the life of the page.
+  $domDropAudioUrl: function (element) {
+    if (!element || !element.__mdObjectUrl) return;
+    try {
+      if (typeof URL !== "undefined" && URL.revokeObjectURL) URL.revokeObjectURL(element.__mdObjectUrl);
+    } catch (e) {}
+    element.__mdObjectUrl = null;
+  },
+
+  // Stops an audio element and moves it back to the start.
+  $domStopAudio: function (audio) {
+    try { audio.pause(); } catch (e) {}
+    try { audio.currentTime = 0; } catch (e) {}
+  },
+
   // A Material ripple on the interactive surfaces, delegated once per page.
   $domRipple: function () {
     document.addEventListener("pointerdown", function (event) {
@@ -1076,7 +1092,7 @@ mergeInto(LibraryManager.library, {
   // a handle that a release already used, or that C# calls again by mistake,
   // finds no element and cannot give back the slot of the element that holds it
   // now.
-  dom_release__deps: ["$domState", "$domStopSubsOf"],
+  dom_release__deps: ["$domState", "$domStopSubsOf", "$domDropAudioUrl"],
   dom_release: function (handle, forget) {
     var slot = domState.elementSlots[handle];
     if (slot === undefined) return;
@@ -1088,6 +1104,7 @@ mergeInto(LibraryManager.library, {
     domState.elements[slot] = null;
     domState.freeElements.push(slot);
     element.__mdSerial = undefined;
+    domDropAudioUrl(element);
 
     // The listeners of this element go while it still has its own slot.
     domStopSubsOf(element, forget);
@@ -1105,6 +1122,7 @@ mergeInto(LibraryManager.library, {
         domState.freeElements.push(childSlot);
       }
       children[i].__mdSerial = undefined;
+      domDropAudioUrl(children[i]);
       domStopSubsOf(children[i], forget);
     }
   },
@@ -2059,6 +2077,71 @@ mergeInto(LibraryManager.library, {
       lines.push(file.name + "\t" + file.size + "\t" + file.type);
     }
     return domWrite(lines.join("\n"));
+  },
+
+  dom_clearFile__deps: ["$domGet"],
+  dom_clearFile: function (handle) {
+    var input = domGet(handle);
+    if (!input) return;
+    // A file input keeps its chosen file until the value is cleared. This lets
+    // the user pick the same file again and tells the form it is now empty.
+    input.value = "";
+  },
+
+  dom_audioLoad__deps: ["$domGet", "$domDropAudioUrl", "$domStopAudio"],
+  dom_audioLoad: function (audioHandle, inputHandle) {
+    var audio = domGet(audioHandle);
+    var input = domGet(inputHandle);
+    if (!audio || !input || !input.files) return 0;
+
+    domDropAudioUrl(audio);
+    domStopAudio(audio);
+    try { audio.removeAttribute("src"); } catch (e) {}
+    try { audio.load(); } catch (e) {}
+
+    for (var i = 0; i < input.files.length; i++) {
+      var file = input.files[i];
+      if (!file) continue;
+      var type = String(file.type || "").toLowerCase();
+      var name = String(file.name || "").toLowerCase();
+      if (type.indexOf("audio/") !== 0 &&
+          !/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|mid|midi)$/.test(name)) continue;
+
+      var url = null;
+      try {
+        if (typeof URL !== "undefined" && URL.createObjectURL) url = URL.createObjectURL(file);
+      } catch (e) {}
+      if (!url) return 0;
+
+      audio.__mdObjectUrl = url;
+      audio.src = url;
+      try { audio.load(); } catch (e) {}
+      return 1;
+    }
+    return 0;
+  },
+
+  dom_audioPlay__deps: ["$domGet"],
+  dom_audioPlay: function (handle) {
+    var audio = domGet(handle);
+    if (!audio) return;
+    try {
+      var result = audio.play();
+      if (result && result.catch) result.catch(function () {});
+    } catch (e) {}
+  },
+
+  dom_audioPause__deps: ["$domGet"],
+  dom_audioPause: function (handle) {
+    var audio = domGet(handle);
+    if (!audio) return;
+    try { audio.pause(); } catch (e) {}
+  },
+
+  dom_audioStop__deps: ["$domGet", "$domStopAudio"],
+  dom_audioStop: function (handle) {
+    var audio = domGet(handle);
+    if (audio) domStopAudio(audio);
   },
 
   dom_validate__deps: ["$domGet"],

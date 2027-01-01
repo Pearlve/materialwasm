@@ -395,6 +395,22 @@ public static class Dom
 
     public static string[] FileInfo(object input) => DomBackend.FileInfo(input);
 
+    /// <summary>Empties the input, so the user can pick the same file again.</summary>
+    public static void ClearFile(object input) => DomBackend.ClearFile(input);
+
+    /// <summary>
+    /// Loads the first audio file of the input into the audio element, or clears
+    /// the audio when the input holds no audio file. True when it loaded one.
+    /// </summary>
+    public static bool AudioLoad(object audio, object input) => DomBackend.AudioLoad(audio, input);
+
+    public static void AudioPlay(object audio) => DomBackend.AudioPlay(audio);
+
+    public static void AudioPause(object audio) => DomBackend.AudioPause(audio);
+
+    /// <summary>Stops the audio and moves it back to the start.</summary>
+    public static void AudioStop(object audio) => DomBackend.AudioStop(audio);
+
     public static bool Validate(object form) => DomBackend.Validate(form);
 
     public static void Reset(object form) => DomBackend.Reset(form);

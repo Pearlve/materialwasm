@@ -84,9 +84,13 @@
             <p class="site-note">Accent: @_accent</p>
         </GridItem>
         <GridItem xs="12" sm="6">
-            <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder" Names="@FileName"
-                       OnChange="FileChanged" OnDragEnter="FileDraggedIn" OnDragLeave="FileDraggedOut" OnDrop="FileDropped" />
+            <FileField Label="Attach a file" Accept="image/*" Icon="Icons.Folder"
+                       OnDragEnter="FileDraggedIn" OnDragLeave="FileDraggedOut" OnDrop="FileDropped" />
             <p class="site-note">@_dragNote</p>
+        </GridItem>
+        <GridItem xs="12" sm="6">
+            <FileField Label="Attach a voice note" Accept="audio/*" Icon="Icons.Folder" />
+            <p class="site-note">An audio file gets play, pause and stop controls.</p>
         </GridItem>
 
         <GridItem xs="12" sm="6">
@@ -134,7 +138,6 @@
     private string Notes = "Ship it on Friday.";
     private string[] Labels = new[] { "design", "code" };
     private string Color = "#6750a4";
-    private string FileName = string.Empty;
     private int Replicas = 3;
     private int Low = 20;
     private int High = 80;
@@ -173,8 +176,6 @@
     private string _accent = "#6750a4";
 
     private void AccentPicked(string color) => _accent = color;
-
-    private void FileChanged(ChangeEventArgs args) => FileName = args.Value?.ToString() ?? string.Empty;
 
     private DateTime? _from = new DateTime(2026, 12, 1);
     private DateTime? _to = new DateTime(2026, 12, 12);

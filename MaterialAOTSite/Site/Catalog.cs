@@ -614,9 +614,9 @@ page.Add(field.Root);"),
 page.Add(group.Root);"),
 
         new Entry("file-field", "upload", "File field",
-            "A field that takes one or more files.",
-            () => new FileField("Attachment").Root,
-            @"var files = new FileField(""Attachment"");
+            "A field that takes one or more files. It can clear a file and play audio files.",
+            () => new FileField("Voice note", "audio/*").Root,
+            @"var files = new FileField(""Voice note"", ""audio/*"");
 files.OnChange(names => Aot.Log(names.Length + "" files""));
 page.Add(files.Root);"),
 

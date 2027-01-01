@@ -323,7 +323,6 @@ public sealed class RazorPassStubTests
         "MaterialWasm.Dom: static method DomNode Span(String = \"\", String? = null)",
         "MaterialWasm.Dom: static method String GetValue(Object)",
         "MaterialWasm.Dom: static method String[] FileInfo(Object)",
-        "MaterialWasm.Dom: static method String[] FileNames(Object)",
         "MaterialWasm.Dom: static method Subscription BindContextMenu(Object, Object)",
         "MaterialWasm.Dom: static method Subscription BindDialogBackdrop(Object)",
         "MaterialWasm.Dom: static method Subscription BindDialogBackdrop(Object, Action)",

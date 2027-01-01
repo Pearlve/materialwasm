@@ -695,6 +695,16 @@ internal static unsafe class DomBackend
         return text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 
+    public static void ClearFile(object input) => DomClearFile(H(input));
+
+    public static bool AudioLoad(object audio, object input) => DomAudioLoad(H(audio), H(input)) != 0;
+
+    public static void AudioPlay(object audio) => DomAudioPlay(H(audio));
+
+    public static void AudioPause(object audio) => DomAudioPause(H(audio));
+
+    public static void AudioStop(object audio) => DomAudioStop(H(audio));
+
     public static bool Validate(object form) => DomValidate(H(form)) != 0;
 
     public static void Reset(object form) => DomReset(H(form));
@@ -833,6 +843,11 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_bindDialogBackdrop")] private static extern int DomBindDialogBackdrop(int dialog, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_fileNames")] private static extern byte* DomFileNames(int input);
     [DllImport(Library, EntryPoint = "dom_fileInfo")] private static extern byte* DomFileInfo(int input);
+    [DllImport(Library, EntryPoint = "dom_clearFile")] private static extern void DomClearFile(int input);
+    [DllImport(Library, EntryPoint = "dom_audioLoad")] private static extern int DomAudioLoad(int audio, int input);
+    [DllImport(Library, EntryPoint = "dom_audioPlay")] private static extern void DomAudioPlay(int audio);
+    [DllImport(Library, EntryPoint = "dom_audioPause")] private static extern void DomAudioPause(int audio);
+    [DllImport(Library, EntryPoint = "dom_audioStop")] private static extern void DomAudioStop(int audio);
     [DllImport(Library, EntryPoint = "dom_validate")] private static extern int DomValidate(int form);
     [DllImport(Library, EntryPoint = "dom_reset")] private static extern void DomReset(int form);
     [DllImport(Library, EntryPoint = "dom_scrollTop")] private static extern void DomScrollTop();

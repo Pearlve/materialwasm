@@ -577,7 +577,7 @@ internal static class ComponentsSection
 
         var uploads = Dom.Div("md-form__row").Style("align-items", "start");
         uploads.Add(new FileField("Small upload", "image/*").Size(ControlSize.Small).Root);
-        uploads.Add(new FileField("Large upload", "image/*").Size(ControlSize.Large).Root);
+        uploads.Add(new FileField("Large audio upload", "audio/*").Size(ControlSize.Large).Root);
         demo.Add(uploads);
 
         var tabsRow = Dom.Div("md-row");
@@ -618,7 +618,7 @@ internal static class ComponentsSection
 
         demo.Add(new SearchBar("Search components").Root);
         demo.Add(new TextArea("Message", 3).Root);
-        demo.Add(new FileField("Attach a brief", "application/pdf,image/*").Root);
+        demo.Add(new FileField("Attach a brief or voice note", "application/pdf,image/*,audio/*").Root);
 
         // Typing, Backspace and a paste all run in C# through the DOM layer.
         demo.Add(new OtpField(

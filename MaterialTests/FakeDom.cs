@@ -25,6 +25,14 @@ internal sealed class FakeElement
 
     public string Value { get; set; } = string.Empty;
 
+    public List<PickedFile> Files { get; } = new();
+
+    public string Source { get; set; } = string.Empty;
+
+    public bool Playing { get; set; }
+
+    public double CurrentTime { get; set; }
+
     public bool Checked { get; set; }
 
     public bool Disabled { get; set; }
@@ -609,9 +617,69 @@ internal static class DomBackend
 
     internal static void CloseMenu(object menu) { }
 
-    internal static string[] FileNames(object input) => Array.Empty<string>();
+    internal static string[] FileNames(object input)
+    {
+        var files = Live(input).Files;
+        var names = new string[files.Count];
+        for (var i = 0; i < files.Count; i++) names[i] = files[i].Name;
+        return names;
+    }
 
-    internal static string[] FileInfo(object input) => Array.Empty<string>();
+    internal static string[] FileInfo(object input)
+    {
+        var files = Live(input).Files;
+        var lines = new string[files.Count];
+        for (var i = 0; i < files.Count; i++)
+            lines[i] = files[i].Name + "\t" + files[i].Size + "\t" + files[i].Type;
+        return lines;
+    }
+
+    internal static void ClearFile(object input)
+    {
+        var live = Write(input);
+        live.Files.Clear();
+        live.Value = string.Empty;
+    }
+
+    internal static bool AudioLoad(object audio, object input)
+    {
+        var live = Write(audio);
+        live.Playing = false;
+        live.CurrentTime = 0;
+        live.Source = string.Empty;
+
+        var files = Live(input).Files;
+        for (var i = 0; i < files.Count; i++)
+        {
+            var type = (files[i].Type ?? string.Empty).ToLowerInvariant();
+            var name = (files[i].Name ?? string.Empty).ToLowerInvariant();
+            if (!type.StartsWith("audio/", StringComparison.Ordinal) &&
+                !name.EndsWith(".mp3", StringComparison.Ordinal) && !name.EndsWith(".wav", StringComparison.Ordinal) &&
+                !name.EndsWith(".ogg", StringComparison.Ordinal) && !name.EndsWith(".oga", StringComparison.Ordinal) &&
+                !name.EndsWith(".m4a", StringComparison.Ordinal) && !name.EndsWith(".aac", StringComparison.Ordinal) &&
+                !name.EndsWith(".flac", StringComparison.Ordinal) && !name.EndsWith(".opus", StringComparison.Ordinal) &&
+                !name.EndsWith(".weba", StringComparison.Ordinal) && !name.EndsWith(".mid", StringComparison.Ordinal) &&
+                !name.EndsWith(".midi", StringComparison.Ordinal)) continue;
+            live.Source = files[i].Name;
+            return true;
+        }
+        return false;
+    }
+
+    internal static void AudioPlay(object audio)
+    {
+        var live = Write(audio);
+        if (live.Source.Length > 0) live.Playing = true;
+    }
+
+    internal static void AudioPause(object audio) => Write(audio).Playing = false;
+
+    internal static void AudioStop(object audio)
+    {
+        var live = Write(audio);
+        live.Playing = false;
+        live.CurrentTime = 0;
+    }
 
     internal static bool Validate(object form) => true;
 

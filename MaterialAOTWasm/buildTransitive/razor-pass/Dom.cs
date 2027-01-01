@@ -48,6 +48,26 @@ public static class Dom
 
     public static string BaseUrl() => "http://localhost/";
 
+    public static string[] FileNames(object input) => Array.Empty<string>();
+
+    public static void ClearFile(object input)
+    {
+    }
+
+    public static bool AudioLoad(object audio, object input) => false;
+
+    public static void AudioPlay(object audio)
+    {
+    }
+
+    public static void AudioPause(object audio)
+    {
+    }
+
+    public static void AudioStop(object audio)
+    {
+    }
+
     public static string GetStorage(string key) => string.Empty;
 
     public static void SetStorage(string key, string value)

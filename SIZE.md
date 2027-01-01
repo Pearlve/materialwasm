@@ -65,21 +65,21 @@ you review a size change, update the file with
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.69 MB   915.6 KB   662.0 KB
-  materialaotrazorsite.js      js      114.2 KB    30.8 KB    27.1 KB
-  material.css                 css     186.6 KB    31.9 KB    25.1 KB
+  materialaotrazorsite.wasm    wasm     2.70 MB   917.1 KB   661.8 KB
+  materialaotrazorsite.js      js      116.0 KB    31.3 KB    27.6 KB
+  material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          2.98 MB   978.3 KB   714.2 KB
-  raw bytes: 3,129,519 B core; 258 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.99 MB   980.4 KB   714.6 KB
+  raw bytes: 3,139,013 B core; 258 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.47 MB    1.34 MB   987.5 KB
-  MaterialAOTSite.js           js      124.7 KB    33.3 KB    29.3 KB
-  material.css                 css     186.6 KB    31.9 KB    25.1 KB
+  MaterialAOTSite.wasm         wasm     3.47 MB    1.35 MB   987.5 KB
+  MaterialAOTSite.js           js      126.3 KB    33.7 KB    29.7 KB
+  material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          3.77 MB    1.41 MB    1.02 MB
-  raw bytes: 3,955,269 B core; 256 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.78 MB    1.41 MB    1.02 MB
+  raw bytes: 3,961,622 B core; 256 build files (no .pdb/.map)
 ```
 <!-- size-report:sites:end -->
 

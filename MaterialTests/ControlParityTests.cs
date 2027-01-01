@@ -752,4 +752,109 @@ public sealed class ControlParityTests
         Assert.Equal("datetime-local", Element(local.Input).Attributes["type"]);
         Assert.True(Element(local.Root).HasClass("md-field--fixed-label"));
     }
+
+    [Fact]
+    public void AFileFieldClearsShowsAudioAndLetsTheUserPickAgain()
+    {
+        var changes = new List<string[]>();
+        var picks = new List<PickedFile[]>();
+        var field = new FileField("Voice note", "audio/*", false, names => changes.Add(names));
+        field.OnFiles(files => picks.Add(files));
+
+        var root = Element(field.Root);
+        var input = Element(field.Input);
+        var pick = Find(root, item => item.HasClass("md-upload__pick"));
+        var label = Find(root, item => item.HasClass("md-upload__label"));
+        var actions = Find(root, item => item.HasClass("md-upload__actions"));
+        var audioControls = Find(root, item => item.HasClass("md-upload__audio-controls"));
+        var audio = Find(root, item => item.Tag == "audio");
+        var name = Find(root, item => item.HasClass("md-upload__name"));
+        FakeElement Button(string labelText) =>
+            Find(root, item => item.Tag == "button" &&
+                               item.Attributes.TryGetValue("aria-label", out var text) && text == labelText);
+
+        Assert.Equal("div", root.Tag);
+        Assert.Equal("label", pick.Tag);
+        Assert.Equal(pick.Attributes["for"], input.Attributes["id"]);
+        Assert.Equal(label.Attributes["id"], input.Attributes["aria-labelledby"]);
+        Assert.Equal("polite", name.Attributes["aria-live"]);
+        Assert.False(Inside(Button("Clear file"), pick));
+        Assert.True(actions.Attributes.ContainsKey("hidden"));
+        Assert.True(audioControls.Attributes.ContainsKey("hidden"));
+
+        input.Files.Add(new PickedFile("voice.mp3", 2048, "audio/mpeg"));
+        input.Value = "C:\\fakepath\\voice.mp3";
+        input.Click();
+
+        Assert.Equal("voice.mp3", name.Text);
+        Assert.False(actions.Attributes.ContainsKey("hidden"));
+        Assert.False(audioControls.Attributes.ContainsKey("hidden"));
+        Assert.Equal("voice.mp3", audio.Source);
+        Assert.Equal(new[] { "voice.mp3" }, changes[0]);
+        Assert.Equal("audio/mpeg", picks[0][0].Type);
+
+        Button("Play audio").Click();
+        Assert.True(audio.Playing);
+
+        audio.CurrentTime = 2.5;
+        Button("Pause audio").Click();
+        Assert.False(audio.Playing);
+        Assert.Equal(2.5, audio.CurrentTime);
+
+        Button("Play audio").Click();
+        Button("Stop audio").Click();
+        Assert.False(audio.Playing);
+        Assert.Equal(0, audio.CurrentTime);
+
+        Button("Clear file").Click();
+
+        Assert.Empty(input.Files);
+        Assert.Equal(string.Empty, input.Value);
+        Assert.Equal("No file selected", name.Text);
+        Assert.True(actions.Attributes.ContainsKey("hidden"));
+        Assert.True(audioControls.Attributes.ContainsKey("hidden"));
+        Assert.Equal(string.Empty, audio.Source);
+        Assert.False(audio.Playing);
+        Assert.Equal(0, audio.CurrentTime);
+        Assert.Empty(changes[changes.Count - 1]);
+        Assert.Empty(picks[picks.Count - 1]);
+
+        // The reset input takes the same file again.
+        input.Files.Add(new PickedFile("voice.mp3", 2048, "audio/mpeg"));
+        input.Click();
+
+        Assert.False(actions.Attributes.ContainsKey("hidden"));
+        Assert.False(audioControls.Attributes.ContainsKey("hidden"));
+        Assert.Equal("voice.mp3", audio.Source);
+
+        // A file that is not audio keeps the clear action and hides the audio controls.
+        input.Files.Clear();
+        input.Files.Add(new PickedFile("photo.png", 1024, "image/png"));
+        input.Click();
+
+        Assert.False(actions.Attributes.ContainsKey("hidden"));
+        Assert.True(audioControls.Attributes.ContainsKey("hidden"));
+        Assert.Equal(string.Empty, audio.Source);
+        Assert.Equal("photo.png", name.Text);
+    }
+
+    private static FakeElement Find(FakeElement root, Func<FakeElement, bool> match)
+    {
+        if (match(root)) return root;
+        foreach (var child in root.Children)
+        {
+            var found = Find(child, match);
+            if (found is not null) return found;
+        }
+        return null!;
+    }
+
+    private static bool Inside(FakeElement node, FakeElement ancestor)
+    {
+        for (var parent = node.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (ReferenceEquals(parent, ancestor)) return true;
+        }
+        return false;
+    }
 }

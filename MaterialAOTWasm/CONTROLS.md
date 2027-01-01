@@ -632,7 +632,8 @@ Members: `Value`, `Size`.
 
 ### FileField
 
-A file picker that shows the chosen names.
+A file picker that shows the chosen names. It has a clear button, and an audio
+file gets play, pause and stop controls.
 
 ```csharp
 public FileField(string label, string accept = "*/*", bool multiple = false,
@@ -645,9 +646,13 @@ page.Add(new FileField("Images", "image/*", true,
 ```
 
 Members: `Files`, which gives the name, the `Size` in bytes and the `Type` of
-each file, `OnFiles(Action<PickedFile[]>)`, `Required`, `Name`, `Size`.
-`Required()` puts the `required` attribute on the input and the star on the
-label, as a required text field does.
+each file, `OnFiles(Action<PickedFile[]>)`, `Clear`, `Required`, `Name`,
+`Size`.
+`Clear()` empties the input, stops the audio and sends the empty lists to the
+callbacks. After a clear the user can pick the same file again. A selected file
+whose type starts with `audio/`, or whose name has an audio extension, shows
+Play, Pause and Stop. `Required()` puts the `required` attribute on the input
+and the star on the label, as a required text field does.
 
 ### OtpField
 

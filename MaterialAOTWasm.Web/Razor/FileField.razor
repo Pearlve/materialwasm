@@ -1,16 +1,36 @@
 @* A dashed file picker, as markup you own. The behavior stays in the package. *@
-<label class="@Css" data-drop="@(Droppable ? "true" : "false")" @attributes="Attributes" @ondragenter="DragEntered" @ondragleave="DragLeft" @ondrop="Dropped">
-    @if (Icon is not null)
-    {
-        <span class="md-icon md-upload__icon">@Icon</span>
-    }
-    <div class="md-upload__text">
-        <span class="md-upload__label">@Label</span>
-        <span class="md-upload__name">@(string.IsNullOrEmpty(Names) ? (Dragging ? "Drop the file here" : "No file selected") : Names)</span>
+<div class="@Css" data-drop="@(Droppable ? "true" : "false")" @attributes="Attributes" @ondragenter="DragEntered" @ondragleave="DragLeft" @ondrop="Dropped">
+    <label class="md-upload__pick" for="@InputId">
+        @if (Icon is not null)
+        {
+            <span class="md-icon md-upload__icon">@Icon</span>
+        }
+        <span class="md-upload__text">
+            <span class="md-upload__label" id="@LabelId">@Label</span>
+            <span class="md-upload__name" aria-live="polite">@ShownName</span>
+        </span>
+    </label>
+    <div class="md-upload__actions" hidden="@(_names.Length == 0)">
+        <button class="md-icon-button md-size--small md-upload__action" type="button" aria-label="Clear file" title="Clear file" @onclick="Clear">
+            <span class="md-icon">@CloseIcon</span>
+        </button>
+        <div class="md-upload__audio-controls" hidden="@(!_hasAudio)">
+            <audio class="md-upload__audio" preload="metadata" @ref="_audio"></audio>
+            <button class="md-icon-button md-size--small md-upload__action" type="button" aria-label="Play audio" title="Play audio" @onclick="PlayAudio">
+                <span class="md-icon">@PlayIcon</span>
+            </button>
+            <button class="md-icon-button md-size--small md-upload__action" type="button" aria-label="Pause audio" title="Pause audio" @onclick="PauseAudio">
+                <span class="md-icon">@PauseIcon</span>
+            </button>
+            <button class="md-icon-button md-size--small md-upload__action" type="button" aria-label="Stop audio" title="Stop audio" @onclick="StopAudio">
+                <span class="md-icon">@StopIcon</span>
+            </button>
+        </div>
     </div>
-    <input class="md-upload__input" type="file" accept="@Accept" multiple="@Multiple" required="@Required"
+    <input class="md-upload__input" id="@InputId" type="file" accept="@Accept" multiple="@Multiple" required="@Required"
+           aria-labelledby="@LabelId"
            aria-invalid="@(HasError ? "true" : null)"
-           aria-describedby="@(HasError ? ErrorId : null)" @onchange="Changed" />
+           aria-describedby="@(HasError ? ErrorId : null)" @ref="_input" @onchange="Changed" />
     @if (Supporting is not null)
     {
         <span class="md-upload__support">@Supporting</span>
@@ -19,7 +39,7 @@
     {
         <span class="md-upload__support md-upload__support--error" id="@ErrorId" aria-live="polite">@Error</span>
     }
-</label>
+</div>
 
 @code {
     /// <summary>The text above the field.</summary>
@@ -68,20 +88,95 @@
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private static readonly MarkupString CloseIcon = new("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z\"/></svg>");
+
+    private static readonly MarkupString PlayIcon = new("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg>");
+
+    private static readonly MarkupString PauseIcon = new("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 19h4V5H6v14zm8-14v14h4V5h-4z\"/></svg>");
+
+    private static readonly MarkupString StopIcon = new("<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 6h12v12H6z\"/></svg>");
+
     private bool _dragging;
+    private bool _hasAudio;
+    private string _names = string.Empty;
+    private string? _givenNames;
+    private ElementReference _input;
+    private ElementReference _audio;
     private readonly MaterialControl.ErrorReporter _error = new();
 
-    /// <summary>The name of this control on the page, so its error id is unique
-    /// and the input can point at it with aria-describedby.</summary>
+    /// <summary>The name of this control on the page, so its ids are unique.</summary>
     private readonly string _prefix = MaterialControl.UniqueName("md-filefield-");
+
+    private string InputId => _prefix + "-input";
+
+    private string LabelId => _prefix + "-label";
 
     private string ErrorId => _prefix + "error";
 
     private bool HasError => !string.IsNullOrEmpty(Error);
 
-    protected override void OnParametersSet() => _error.Report(Error, ErrorChanged);
+    private string ShownName => _dragging ? "Drop the file here" : (_names.Length > 0 ? _names : "No file selected");
 
-    private Task Changed(ChangeEventArgs args) => OnChange.InvokeAsync(args);
+    protected override void OnParametersSet()
+    {
+        _error.Report(Error, ErrorChanged);
+
+        if (Names == _givenNames) return;
+        _givenNames = Names;
+        if (string.IsNullOrEmpty(Names))
+        {
+            _names = string.Empty;
+            _hasAudio = false;
+            return;
+        }
+        _names = Names!;
+    }
+
+    private Task Changed(ChangeEventArgs args)
+    {
+        var input = _input.Node();
+        if (input is not null)
+        {
+            var names = Dom.FileNames(input.Handle);
+            _names = string.Join(", ", names);
+            var audio = _audio.Node();
+            _hasAudio = audio is not null && Dom.AudioLoad(audio.Handle, input.Handle);
+        }
+        return OnChange.InvokeAsync(args);
+    }
+
+    /// <summary>Empties the field, stops its audio and tells the page that the field is empty.</summary>
+    public void Clear()
+    {
+        var input = _input.Node();
+        if (input is not null)
+        {
+            Dom.ClearFile(input.Handle);
+            var audio = _audio.Node();
+            if (audio is not null) Dom.AudioLoad(audio.Handle, input.Handle);
+        }
+        _names = string.Empty;
+        _hasAudio = false;
+        _ = OnChange.InvokeAsync(new ChangeEventArgs { Value = string.Empty });
+    }
+
+    private void PlayAudio()
+    {
+        var audio = _audio.Node();
+        if (audio is not null) Dom.AudioPlay(audio.Handle);
+    }
+
+    private void PauseAudio()
+    {
+        var audio = _audio.Node();
+        if (audio is not null) Dom.AudioPause(audio.Handle);
+    }
+
+    private void StopAudio()
+    {
+        var audio = _audio.Node();
+        if (audio is not null) Dom.AudioStop(audio.Handle);
+    }
 
     /// <summary>True when the page takes a drop, so the page says yes to the drag.</summary>
     private bool Droppable => OnDragEnter.HasDelegate || OnDragLeave.HasDelegate || OnDrop.HasDelegate;

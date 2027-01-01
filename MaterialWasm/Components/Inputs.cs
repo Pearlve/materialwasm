@@ -1204,7 +1204,14 @@ public sealed class SearchBar
 /// <summary>A dashed file picker that shows the selected file names.</summary>
 public sealed class FileField
 {
+    private static int _names;
+    private readonly string _inputId;
+    private readonly string _labelId;
     private readonly DomNode _name;
+    private readonly DomNode _actions;
+    private readonly DomNode _audio;
+    private readonly DomNode _audioControls;
+    private readonly Action<string[]>? _onChange;
     private DomNode? _support;
     private Action<PickedFile[]>? _onFiles;
 
@@ -1214,28 +1221,42 @@ public sealed class FileField
 
     public FileField(string label, string accept = "*/*", bool multiple = false, Action<string[]>? onChange = null)
     {
-        Root = Dom.Create("label", "md-upload");
+        _onChange = onChange;
+        _inputId = "md-upload-" + System.Threading.Interlocked.Increment(ref _names);
+        _labelId = _inputId + "-label";
+        Root = Dom.Div("md-upload");
         ControlSizeCss.ApplyDefault(Root);
-        Input = Dom.Create("input", "md-upload__input");
+        Input = Dom.Create("input", "md-upload__input").Id(_inputId).Aria("labelledby", _labelId);
         Input.SetAttr("type", "file").SetAttr("accept", accept);
         if (multiple) Input.SetAttr("multiple", "");
 
-        Root.Add(Icons.Create("cloud_upload", "md-icon md-upload__icon"));
+        var pick = Dom.Create("label", "md-upload__pick").SetAttr("for", _inputId);
+        pick.Add(Icons.Create("cloud_upload", "md-icon md-upload__icon"));
         var text = Dom.Div("md-upload__text");
-        text.Add(Dom.Span("md-upload__label", label));
-        _name = Dom.Span("md-upload__name", "No file selected");
+        text.Add(Dom.Span("md-upload__label", label).Id(_labelId));
+        _name = Dom.Span("md-upload__name", "No file selected").Aria("live", "polite");
         text.Add(_name);
-        Root.Add(text);
+        pick.Add(text);
+        Root.Add(pick);
+
+        _actions = Dom.Div("md-upload__actions").SetAttr("hidden", string.Empty);
+        _actions.Add(ActionButton("close", "Clear file", () => Clear()));
+
+        _audioControls = Dom.Div("md-upload__audio-controls").SetAttr("hidden", string.Empty);
+        _audio = Dom.Create("audio", "md-upload__audio").SetAttr("preload", "metadata");
+        _audioControls.Add(_audio);
+        _audioControls.Add(ActionButton("play_arrow", "Play audio", () => Dom.AudioPlay(_audio.Handle)));
+        _audioControls.Add(ActionButton("pause", "Pause audio", () => Dom.AudioPause(_audio.Handle)));
+        _audioControls.Add(ActionButton("stop", "Stop audio", () => Dom.AudioStop(_audio.Handle)));
+        _actions.Add(_audioControls);
+        Root.Add(_actions);
         Root.Add(Input);
 
         Input.On("change", () =>
         {
             var files = Files;
-            var names = new string[files.Length];
-            for (var i = 0; i < files.Length; i++) names[i] = files[i].Name;
-
-            _name.SetText(names.Length == 0 ? "No file selected" : string.Join(", ", names));
-            onChange?.Invoke(names);
+            var names = ShowFiles(files);
+            _onChange?.Invoke(names);
             _onFiles?.Invoke(files);
         });
     }
@@ -1260,6 +1281,42 @@ public sealed class FileField
     {
         _onFiles = handler;
         return this;
+    }
+
+    /// <summary>
+    /// Empties the field, stops its audio and tells the callbacks that the field
+    /// is empty. The user can then pick the same file again.
+    /// </summary>
+    public FileField Clear()
+    {
+        Dom.ClearFile(Input.Handle);
+        ShowFiles(Array.Empty<PickedFile>());
+        _onChange?.Invoke(Array.Empty<string>());
+        _onFiles?.Invoke(Array.Empty<PickedFile>());
+        return this;
+    }
+
+    private static DomNode ActionButton(string icon, string label, Action action)
+    {
+        var button = new IconButton(icon, label, action).Small();
+        button.Root.Class("md-upload__action");
+        return button.Root;
+    }
+
+    private static string[] NamesOf(PickedFile[] files)
+    {
+        var names = new string[files.Length];
+        for (var i = 0; i < files.Length; i++) names[i] = files[i].Name;
+        return names;
+    }
+
+    private string[] ShowFiles(PickedFile[] files)
+    {
+        var names = NamesOf(files);
+        _name.SetText(names.Length == 0 ? "No file selected" : string.Join(", ", names));
+        _actions.SetAttr("hidden", files.Length == 0 ? string.Empty : null);
+        _audioControls.SetAttr("hidden", Dom.AudioLoad(_audio.Handle, Input.Handle) ? null : string.Empty);
+        return names;
     }
 
     public FileField Error(string? message)
