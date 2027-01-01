@@ -980,6 +980,34 @@ mergeInto(LibraryManager.library, {
     }, true);
   },
 
+  // A native form reset, from a button with type="reset" or form.reset(),
+  // clears a file input without a change event. Wait for the browser to clear
+  // the input, then send its change event so a FileField shows no file, stops
+  // its audio and lets go of its object URL.
+  $formResets: function () {
+    document.addEventListener("reset", function (event) {
+      var form = event.target;
+      if (!form || form.tagName !== "FORM" || event.defaultPrevented) return;
+      if (form.__mdResetSync) return;
+      var inputs = [];
+      try {
+        var found = form.querySelectorAll('input.md-upload__input[type="file"]');
+        for (var i = 0; i < found.length; i++) {
+          if (found[i].value || (found[i].files && found[i].files.length)) inputs.push(found[i]);
+        }
+      } catch (e) {}
+      if (inputs.length === 0) return;
+      setTimeout(function () {
+        for (var j = 0; j < inputs.length; j++) {
+          var input = inputs[j];
+          // A reset listener can stop the reset, which keeps the file in place.
+          if (input.value || (input.files && input.files.length)) continue;
+          try { input.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {}
+        }
+      }, 0);
+    });
+  },
+
   // Gives dom.js's list engine a row maker, so a list the page makes costs only
   // the rows in view.
   dom_virtualList__deps: ["$domGet", "$virtualList"],
@@ -989,7 +1017,7 @@ mergeInto(LibraryManager.library, {
     virtualList().register(items, count, hint, callback, id);
   },
 
-  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys", "$tabKeys", "$paletteKeys", "$virtualList", "$outsideClose", "$modalDialogs", "$dropTargets"],
+  dom_set_start__deps: ["$watchPanels", "$focusTrap", "$menuKeys", "$tabKeys", "$paletteKeys", "$virtualList", "$outsideClose", "$modalDialogs", "$dropTargets", "$formResets"],
   dom_set_start: function (start) {
     var call = wasmTable.get(start);
     Module["md_start"] = call;
@@ -1002,6 +1030,7 @@ mergeInto(LibraryManager.library, {
     outsideClose();
     modalDialogs();
     dropTargets();
+    formResets();
     virtualList();
     var hook = typeof Module["onMaterialStart"] === "function"
       ? Module["onMaterialStart"]
@@ -2167,7 +2196,14 @@ mergeInto(LibraryManager.library, {
       }
     } catch (e) {}
 
-    form.reset();
+    // The reset event listener skips this reset, because the change events go
+    // out here and must not go out a second time.
+    form.__mdResetSync = true;
+    try {
+      form.reset();
+    } finally {
+      form.__mdResetSync = false;
+    }
 
     for (var j = 0; j < files.length; j++) {
       try { files[j].dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {}

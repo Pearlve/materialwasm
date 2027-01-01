@@ -278,9 +278,8 @@ async function main() {
 
     // Add the freshly packed folder as the first source. Package source
     // mapping sends every MaterialAOTWasm package there, so the sample cannot
-    // restore an older package of the same version from nuget.org. The other
-    // packages (the targeting and linker packs that the SDK does not carry)
-    // still restore from nuget.org and dotnet-experimental.
+    // restore an older package of the same version from nuget.org. The
+    // NativeAOT-LLVM SDK and its packages restore from nuget.org.
     const nugetConfig = join(projectDir, 'nuget.config');
     const freshSource = packagesDir
       .replace(/&/g, '&amp;')
@@ -298,11 +297,7 @@ async function main() {
       <package pattern="MaterialAOTWasm*" />
       <package pattern="MaterialWasm*" />
     </packageSource>
-    <packageSource key="dotnet-experimental">
-      <package pattern="Microsoft.DotNet.ILCompiler*" />
-      <package pattern="runtime.*" />
-    </packageSource>
-    <packageSource key="nuget.org">
+    <packageSource key="nuget">
       <package pattern="*" />
     </packageSource>
   </packageSourceMapping>

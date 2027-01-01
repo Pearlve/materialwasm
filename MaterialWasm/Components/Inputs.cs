@@ -1371,35 +1371,6 @@ public sealed class FileField
     }
 }
 
-/// <summary>One file that the user chose, with its name, size in bytes and type.</summary>
-public sealed class PickedFile
-{
-    public string Name { get; }
-
-    public long Size { get; }
-
-    public string Type { get; }
-
-    public PickedFile(string name, long size, string type)
-    {
-        Name = name;
-        Size = size;
-        Type = type;
-    }
-
-    /// <summary>Reads one line of the file list: name, size and type, told apart by a tab.</summary>
-    internal static PickedFile Parse(string line)
-    {
-        var parts = line.Split('\t');
-        long size = 0;
-        if (parts.Length > 1) long.TryParse(parts[1], out size);
-
-        return new PickedFile(
-            parts.Length > 0 ? parts[0] : string.Empty,
-            size,
-            parts.Length > 2 ? parts[2] : string.Empty);
-    }
-}
 
 /// <summary>A row of single-digit boxes that collects a one-time code.</summary>
 public sealed class OtpField
@@ -1624,6 +1595,8 @@ public sealed class MaterialForm
 {
     private readonly ErrorProvider _errors = new();
 
+    private Action? _onReset;
+
     private bool _attached;
 
     public DomNode Root { get; }
@@ -1678,6 +1651,15 @@ public sealed class MaterialForm
         return this;
     }
 
+    /// <summary>
+    /// Runs when Reset clears the form, so the page can put its own values back.
+    /// </summary>
+    public MaterialForm OnReset(Action handler)
+    {
+        _onReset = handler;
+        return this;
+    }
+
     /// <summary>Stops the browser's own validation bubbles so C# can report errors.</summary>
     public MaterialForm NoValidate()
     {
@@ -1687,5 +1669,14 @@ public sealed class MaterialForm
 
     public bool Validate() => Dom.Validate(Root.Handle);
 
-    public void Reset() => Dom.Reset(Root.Handle);
+    /// <summary>
+    /// Resets the fields of the form, clears every error and runs
+    /// <see cref="OnReset"/>.
+    /// </summary>
+    public void Reset()
+    {
+        Dom.Reset(Root.Handle);
+        _errors.Clear();
+        _onReset?.Invoke();
+    }
 }

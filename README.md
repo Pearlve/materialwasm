@@ -48,9 +48,11 @@ No virtual DOM, no JavaScript framework, no runtime CSS-in-JS.
   to the next box, Backspace steps back, a paste spreads over the boxes, and a
   full code calls `onComplete`.
 - `FileField` — dashed drop-zone style picker that lists selected file names,
-  clears the file, and plays audio files.
+  clears the file, and plays audio files. A form reset clears it, stops the
+  audio and releases the object URL.
 - `MaterialForm` — form wrapper with submit routed to C#, plus `Validate()`,
-  `NoValidate()` and `Reset()`.
+  `NoValidate()`, `Reset()` and `OnReset(Action)`. `Reset()` clears the form
+  errors.
 - `ValidationProvider` — one rule per field. `Validate()` marks each field with
   its message and focuses the first one that fails. Fields clear their own error
   when the user edits them. Rules: `Required`, `Email` and `Check`.
@@ -148,8 +150,7 @@ dotnet add package MaterialAOTWasm
 
 It carries the C# library, `dom.js`, `material.css`, `Aot.SetStart` and the
 build settings this app type needs. A targets file in the package links
-`dom.js` into the module and lets a P/Invoke to `__Internal` resolve inside
-it.
+`dom.js` into the module and lets the DOM P/Invoke calls resolve inside it.
 
 Every control, with the call that makes it and an example, is in
 [MaterialAOTWasm/CONTROLS.md](MaterialAOTWasm/CONTROLS.md).
@@ -166,20 +167,23 @@ dotnet run             # Debug (Mono): C# debugging
 dotnet publish -c Release -o out  # Release: one .wasm, no _framework
 ```
 
-The package finds the Emscripten packs from `wasm-tools` and sets the linker
-values. `dotnet publish -c Release -o out` writes the static site, with a
-Brotli `.br` file beside each static web file. Set `MaterialAOTWasmBrotli` to
-`false` to turn this off.
+The `GerardSmit.NativeAOT.LLVM` 11.0.1-llvm.6 SDK brings the compiler, runtime
+and Emscripten 6.0.2 packages from nuget.org, and sets the linker values.
+`dotnet publish -c Release -o out` writes the static site, with a Brotli `.br`
+file beside each static web file. Set `MaterialAOTWasmBrotli` to `false` to turn
+this off.
 
 ## Quick start
 
-Requirements: **.NET SDK 11** and the wasm tools (Emscripten 3.1.56, which the
-build script finds or restores). The two .razor projects build with C# 15, and
-C# 15 needs SDK 11.
+Requirements: **.NET SDK 11** and **Node.js 22 or later** for the build scripts
+and browser checks. Release builds use the `GerardSmit.NativeAOT.LLVM`
+11.0.1-llvm.6 SDK, which restores the compiler, runtime and Emscripten 6.0.2
+packages from nuget.org. Debug builds use the Mono browser-wasm runtime and the
+`wasm-tools` workload (`dotnet workload install wasm-tools`). The two .razor
+projects build with C# 15, and C# 15 needs SDK 11.
 
 The code builds with **C# 14** and the libraries target both `net10.0` and
-`net11.0`: Release builds target `net10.0` for the NativeAOT-LLVM compiler, and
-Debug builds target `net11.0` for the Mono browser-wasm runtime. The version is
+`net11.0`. The apps target `net11.0` for both Debug and Release. The version is
 pinned in `Directory.Build.props` at the repository root, so every project uses
 the same one. Do not set `LangVersion` to `latest`: that value follows the
 installed SDK and can put C# 15 on an older runtime, which is unsupported.
@@ -217,7 +221,7 @@ the printed address and opens the browser debug proxy. The Razor pass emits
 `#line` directives to the original `.razor` files, and portable PDBs carry the
 `.razor` source paths, so a breakpoint opens the `.razor` source you wrote.
 
-**Release** builds target `net10.0` and publish the NativeAOT-LLVM single-`.wasm`
+**Release** builds target `net11.0` and publish the NativeAOT-LLVM single-`.wasm`
 output, with no `_framework` folder.
 
 ```bash
@@ -486,7 +490,7 @@ on the component model this repository owns: the build reads `@page` and
 `@layout` into the route and layout tables, `Program.cs` mounts `PageRenderer`
 on a host with `Router`, and `SiteLayout` wraps the `Site` page. `bash
 MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-<!-- size-report:razor.wasm.human -->2.70 MB<!-- /size-report --> and no `_framework` folder, and the page shows each control with its
+<!-- size-report:razor.wasm.human -->2.77 MB<!-- /size-report --> and no `_framework` folder, and the page shows each control with its
 icon.
 
 ## Using the library
@@ -650,7 +654,7 @@ MaterialAOTWasm.Web/        The .razor path: the controls as source, with the
                             runtime they call
   Razor/                    the 125 .razor controls `material add` copies
   buildTransitive/          the Razor pass, dom.js and material.css
-MaterialAOTWasm/            Ahead-of-time package (net10.0)
+MaterialAOTWasm/            Ahead-of-time package (net10.0 and net11.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error
   Dom/                      the NativeAOT-LLVM back end and dom.js
   buildTransitive/          the props and targets the package supplies
@@ -682,16 +686,16 @@ narrow.
 
 ## Verification
 
-- `dotnet publish -c Release` passes with the .NET 10 SDK and the pinned
-  Emscripten pack. The `.razor` control site is one module of
-  <!-- size-report:razor.wasm.raw -->2,829,309<!-- /size-report --> bytes
-  (about <!-- size-report:razor.wasm.human -->2.70 MB<!-- /size-report -->), the C# page is one module of
-  <!-- size-report:aot.wasm.raw -->3,640,830<!-- /size-report --> bytes (about
-  <!-- size-report:aot.wasm.mb1 -->3.5 MB<!-- /size-report -->), and neither has a `_framework` folder.
+-   `dotnet publish -c Release` passes with the .NET 11 SDK and the
+  NativeAOT-LLVM 11.0.1-llvm.6 SDK. The `.razor` control site is one module of
+  <!-- size-report:razor.wasm.raw -->2,904,653<!-- /size-report --> bytes
+  (about <!-- size-report:razor.wasm.human -->2.77 MB<!-- /size-report -->), the C# page is one module of
+  <!-- size-report:aot.wasm.raw -->3,774,049<!-- /size-report --> bytes (about
+  <!-- size-report:aot.wasm.mb1 -->3.6 MB<!-- /size-report -->), and neither has a `_framework` folder.
   The stylesheet is <!-- size-report:razor.css.raw -->191,614<!-- /size-report --> bytes (about
   <!-- size-report:razor.css.kb0 -->187 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->678,145<!-- /size-report --> bytes for the `.razor` module,
-  <!-- size-report:aot.wasm.brotli -->1,011,852<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.wasm.brotli -->691,688<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,032,149<!-- /size-report --> bytes for the C# module and
   <!-- size-report:razor.css.brotli -->25,779<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on

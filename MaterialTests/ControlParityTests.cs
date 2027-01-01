@@ -840,6 +840,34 @@ public sealed class ControlParityTests
     }
 
     [Fact]
+    public void AFormResetClearsErrorsAndRunsTheResetHandler()
+    {
+        var form = new MaterialForm();
+        var field = new TextField("Email");
+        form.Add(field.Root);
+
+        var resets = 0;
+        var errorsAtReset = true;
+        form.OnReset(() =>
+        {
+            resets++;
+            errorsAtReset = form.HasErrors;
+        });
+
+        form.SetError(field.Input, "This email is already registered.");
+        Assert.True(form.HasErrors);
+        Assert.Equal("true", Element(field.Input).Attributes["aria-invalid"]);
+
+        form.Reset();
+
+        Assert.Equal(1, resets);
+        Assert.False(errorsAtReset);
+        Assert.False(form.HasErrors);
+        Assert.Null(form.Errors.Message(field.Input));
+        Assert.Equal("false", Element(field.Input).Attributes["aria-invalid"]);
+    }
+
+    [Fact]
     public void AFileFieldFollowsAFormReset()
     {
         var form = new MaterialForm();

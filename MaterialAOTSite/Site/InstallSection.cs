@@ -18,7 +18,7 @@ internal static class InstallSection
 
         Step(card,
             "Requirements",
-            "Use .NET SDK 11. Debug builds target net11.0 with the Mono browser-wasm runtime; Release builds target net10.0 with NativeAOT-LLVM. Install the wasm tools once.",
+            "Use .NET SDK 11. Debug and Release builds target net11.0. Release uses the GerardSmit.NativeAOT.LLVM 11.0.1-llvm.6 SDK, which restores the compiler, runtime and Emscripten 6.0.2 packages from nuget.org. Debug uses the Mono browser-wasm runtime; install the wasm tools once for it.",
             "dotnet workload install wasm-tools");
 
         Step(card,
@@ -37,18 +37,18 @@ internal static class InstallSection
             "dotnet new mataotrazor -n MyRazorApp\n\ndotnet new install MaterialAOTWasm.Controls.Template::0.7.15\ndotnet new matcontrols -n MyControlsApp");
 
         Step(card,
-            "Compiler feed for existing apps",
-            "The compiler package is a release candidate from the dotnet-experimental feed. The templates include this nuget.config; add the same feed to an existing app before you add the compiler packages.",
-            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"dotnet-experimental\"\n         value=\"https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-experimental/nuget/v3/index.json\" />\n    <add key=\"nuget\" value=\"https://api.nuget.org/v3/index.json\" />\n  </packageSources>\n</configuration>");
+            "Compiler SDK for existing apps",
+            "Release builds use the GerardSmit.NativeAOT.LLVM 11.0.1-llvm.6 SDK from nuget.org. The templates include this nuget.config; add nuget.org to an existing app.",
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"nuget\" value=\"https://api.nuget.org/v3/index.json\" />\n  </packageSources>\n</configuration>");
 
         Step(card,
             "Add to an existing C# app",
-            "Add the 0.7.15 control package and the ahead-of-time compiler. Use runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM on Linux. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true, TargetFramework net10.0 for Release or net11.0 for Debug. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports Microsoft.NET.Sdk.",
-            "dotnet add package MaterialAOTWasm --version 0.7.15\ndotnet add package Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"\ndotnet add package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM --version \"10.0.0-*\"");
+            "Add the 0.7.15 control package. Set the project as in a template: RuntimeIdentifier browser-wasm, OutputType Exe, SelfContained true, PublishTrimmed true and TargetFramework net11.0. Debug imports Microsoft.NET.Sdk.WebAssembly; Release imports the GerardSmit.NativeAOT.LLVM SDK, version 11.0.1-llvm.6, at the top and bottom of the project file.",
+            "dotnet add package MaterialAOTWasm --version 0.7.15\n\n<Import Project=\"Sdk.props\" Sdk=\"GerardSmit.NativeAOT.LLVM\"\n        Version=\"11.0.1-llvm.6\" Condition=\"'$(Configuration)' != 'Debug'\" />\n<Import Project=\"Sdk.targets\" Sdk=\"GerardSmit.NativeAOT.LLVM\"\n        Version=\"11.0.1-llvm.6\" Condition=\"'$(Configuration)' != 'Debug'\" />");
 
         Step(card,
             "Add to an existing .razor app",
-            "MaterialAOTWasm.Web gives you the controls as .razor source at 0.7.15. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.7.15. Add the compiler packages and project settings above too.",
+            "MaterialAOTWasm.Web gives you the controls as .razor source at 0.7.15. MaterialAOTWasm.Controls gives you the same controls as one DLL at 0.7.15. Add the SDK imports and project settings above too.",
             "# .razor controls as source\ndotnet add package MaterialAOTWasm.Web --version 0.7.15\n\n# .razor controls as one DLL\ndotnet add package MaterialAOTWasm.Controls --version 0.7.15");
 
         Step(card,

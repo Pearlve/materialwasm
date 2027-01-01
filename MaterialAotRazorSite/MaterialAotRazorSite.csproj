@@ -1,10 +1,9 @@
 <Project>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
-  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
+  <Import Project="Sdk.props" Sdk="GerardSmit.NativeAOT.LLVM" Version="11.0.1-llvm.6" Condition="'$(Configuration)' != 'Debug'" />
 
   <PropertyGroup>
-    <TargetFramework Condition="'$(Configuration)' == 'Debug'">net11.0</TargetFramework>
-    <TargetFramework Condition="'$(Configuration)' != 'Debug'">net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
     <AssemblyName>materialaotrazorsite</AssemblyName>
@@ -16,8 +15,7 @@
     <!-- The 129 .razor files, 125 controls among them, come from
          MaterialAOTWasm.Web, not from copies. -->
     <MaterialRazorLibrary>true</MaterialRazorLibrary>
-    <!-- The .razor project builds with C# 15. The target framework stays
-         net10.0, because the AOT compiler is net10.0. -->
+    <!-- The .razor project builds with C# 15. -->
     <LangVersion>15.0</LangVersion>
   </PropertyGroup>
 
@@ -58,13 +56,6 @@
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
-    <!-- The compiler is a release candidate, so it comes from the
-         dotnet-experimental feed that nuget.config beside this file adds. -->
-    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
-    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-rc.1.26357.1" />
-  </ItemGroup>
-
+  <Import Project="Sdk.targets" Sdk="GerardSmit.NativeAOT.LLVM" Version="11.0.1-llvm.6" Condition="'$(Configuration)' != 'Debug'" />
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
-  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
 </Project>

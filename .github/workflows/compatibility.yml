@@ -34,15 +34,6 @@ jobs:
       - name: Test the size report checks
         run: node --test scripts/size-report.test.mjs
 
-      - name: Install the wasm workload when emscripten is missing
-        run: |
-          root="$(cd "$(dirname "$(command -v dotnet)")" && pwd)"
-          if ls "$root/packs" | grep -qi emscripten; then
-            echo "emscripten packs already present"
-          else
-            dotnet workload install wasm-tools
-          fi
-
       - name: Build both demo sites
         run: |
           bash MaterialAotRazorSite/build.sh

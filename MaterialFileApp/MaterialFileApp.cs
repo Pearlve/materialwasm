@@ -1,9 +1,6 @@
+#:sdk GerardSmit.NativeAOT.LLVM@11.0.1-llvm.6
 #:package MaterialAOTWasm.Controls@0.7.15
-#:package Microsoft.DotNet.ILCompiler.LLVM@10.0.0-*
-#:package runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM@10.0.0-*
-#:package runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM@10.0.0-*
-#:property PublishAot=
-#:property TargetFramework=net10.0
+#:property TargetFramework=net11.0
 #:property RuntimeIdentifier=browser-wasm
 #:property OutputType=Exe
 #:property SelfContained=true
@@ -15,9 +12,8 @@
 // folder is the page; the Razor pass turns it into C#, and the compiler links
 // the controls from MaterialAOTWasm.Controls into one WebAssembly module.
 //
-// PublishAot is empty on purpose: file-based apps set it to true by default,
-// and the SDK rejects NativeAOT for browser-wasm. The empty value keeps the
-// same NativeAOT-LLVM path that the templates use.
+// The SDK directive gets the NativeAOT-LLVM compiler, its runtime for
+// browser-wasm and Emscripten 6.0.2.
 
 using System;
 using System.Runtime.InteropServices;

@@ -7,8 +7,8 @@ renderer. `App.razor` is the page, and the controls come from the
 
 ## Build and run
 
-Install the WebAssembly workload and .NET SDK 11 first. The `nuget.config` file
-adds the experimental feed that holds the NativeAOT-LLVM compiler packages.
+Install .NET SDK 11 first. The `nuget.config` file uses nuget.org, which holds
+the NativeAOT-LLVM SDK and its packages.
 
 ```sh
 cd MaterialFileApp

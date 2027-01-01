@@ -1,9 +1,8 @@
 <Project>
   <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
-  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
+  <Import Project="Sdk.props" Sdk="GerardSmit.NativeAOT.LLVM" Version="11.0.1-llvm.6" Condition="'$(Configuration)' != 'Debug'" />
   <PropertyGroup>
-    <TargetFramework Condition="'$(Configuration)' == 'Debug'">net11.0</TargetFramework>
-    <TargetFramework Condition="'$(Configuration)' != 'Debug'">net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
@@ -24,17 +23,10 @@
        cannot set it, because NuGet reads no props of a package before that
        package is restored. The package adds the rest of the wasm settings.
 
-       NativeAOT-LLVM needs two packages of its own: the compiler, and the
-       compiler's native tools for the machine that builds. -->
+       Release uses the NativeAOT-LLVM 11.0.1-llvm.6 SDK, which brings the
+       compiler, the runtime and Emscripten 6.0.2. -->
   <ItemGroup>
     <PackageReference Include="MaterialAOTWasm" Version="0.7.15" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
-    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
-    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
-                      Condition="$([MSBuild]::IsOSPlatform('windows'))" />
-    <PackageReference Include="runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*"
-                      Condition="$([MSBuild]::IsOSPlatform('linux'))" />
   </ItemGroup>
 
   <ItemGroup>
@@ -43,6 +35,6 @@
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="GerardSmit.NativeAOT.LLVM" Version="11.0.1-llvm.6" Condition="'$(Configuration)' != 'Debug'" />
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
-  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Configuration)' != 'Debug'" />
 </Project>

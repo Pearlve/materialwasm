@@ -20,7 +20,7 @@ The DLL path has its own package and its own template: `dotnet new matcontrols`,
 from `MaterialAOTWasm.Controls.Template`. Its controls come from
 `MaterialAOTWasm.Controls` as one DLL, and the project holds no control file.
 
-Debug runs as standard .NET 11 browser-wasm (Mono) for C# debugging. Release publishes one NativeAOT-LLVM `.wasm` file (net10.0), with no `_framework` folder.
+Debug runs as standard .NET 11 browser-wasm (Mono) for C# debugging. Release publishes one NativeAOT-LLVM `.wasm` file (net11.0), with no `_framework` folder.
 
 ## Install and make a project
 
@@ -53,13 +53,13 @@ dotnet publish -c Release -o out  # Release: NativeAOT-LLVM, one .wasm, no _fram
 for `mataotrazor`, `5203` for `matcontrols`, `5204` for `mataotstarter` and
 `5205` for `mataotpwa`). The browser debug proxy lets VS / VS Code debug C#,
 including `.razor` through `#line` mapping. `dotnet publish -c Release`
-produces the trimmed `net10.0` NativeAOT-LLVM single-`.wasm` output.
+produces the trimmed `net11.0` NativeAOT-LLVM single-`.wasm` output.
 
 ## Run and debug
 
 **Debug** uses the .NET 11 browser-wasm (Mono) runtime for normal managed C#
 debugging. **Release** keeps the NativeAOT-LLVM single-`.wasm` publish
-(net10.0). Each template includes `.vscode` launch and task files for Chrome
+(net11.0). Each template includes `.vscode` launch and task files for Chrome
 and Edge, and `Properties/launchSettings.json`; the task runs
 `dotnet run -c Debug --launch-profile http`.
 
@@ -133,13 +133,15 @@ Add `-c Release` for the Release AOT configuration. In a Release run,
   development; any other host counts as production.
 - `.vscode` and `Properties/launchSettings.json`: the editor launch and task
   files for the Debug Mono run.
-- `nuget.config`: adds the feed that holds the NativeAOT-LLVM release
-  candidate.
+- `nuget.config`: uses nuget.org, which supplies the NativeAOT-LLVM SDK and its
+  packages.
 
 ## What you need
 
-- .NET SDK 11. Release builds target `net10.0` and Debug builds target
-  `net11.0`. The `.razor` templates build with C# 15.
-- The wasm tools, which bring emscripten: `dotnet workload install wasm-tools`.
+- .NET SDK 11. Release and Debug builds target `net11.0`. Release uses the
+  `GerardSmit.NativeAOT.LLVM` 11.0.1-llvm.6 SDK, which restores the compiler,
+  runtime and Emscripten 6.0.2 packages from nuget.org. The `.razor` templates
+  build with C# 15.
+- The wasm tools for Debug Mono builds: `dotnet workload install wasm-tools`.
 - You do not need Git Bash or Python.
 

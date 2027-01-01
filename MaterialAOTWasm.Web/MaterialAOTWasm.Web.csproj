@@ -17,8 +17,8 @@
     <OutputType>Library</OutputType>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Nullable>enable</Nullable>
-    <!-- The .razor library builds with C# 15. The target framework stays
-         net10.0, because the app and the AOT compiler are net10.0. -->
+    <!-- The .razor library builds with C# 15. The package targets both
+         net10.0 and net11.0. -->
     <LangVersion>15.0</LangVersion>
     <PackageId>MaterialAOTWasm.Web</PackageId>
     <Authors>Pearlve</Authors>

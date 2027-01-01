@@ -3,7 +3,7 @@
 **Material Design 3 components in C#, compiled ahead of time to WebAssembly.**
 
 This package holds the Material Design 3 components in C#, compiled ahead of
-time to WebAssembly. Debug uses the standard .NET 11 browser-wasm (Mono) runtime for C# debugging; Release publishes one NativeAOT-LLVM .wasm (net10.0).
+time to WebAssembly. Debug uses the standard .NET 11 browser-wasm (Mono) runtime for C# debugging; Release publishes one NativeAOT-LLVM .wasm (net11.0).
 
 **Version:** 0.7.15 · **License:** MIT
 
@@ -53,53 +53,52 @@ any other host counts as production. The app also sets `AuthApi.BaseUrl` and
 
 ```bash
 dotnet add package MaterialAOTWasm
-dotnet add package Microsoft.DotNet.ILCompiler.LLVM --version "10.0.0-*"
 ```
 
-`10.0.0-*` asks NuGet for the newest build of the compiler, so the app takes a
-later one as soon as it is published. Write an exact version instead when two
-builds of the same commit must use the same compiler.
-
-NuGet does not let one package add a package reference to an app, so add the
-compiler yourself. It also needs its native tools for the machine that builds:
-`runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM` or
-`runtime.linux-x64.Microsoft.DotNet.ILCompiler.LLVM`, with the same range.
-
-The project file then needs only this:
+Release builds use the `GerardSmit.NativeAOT.LLVM` SDK, version
+`11.0.1-llvm.6`, from nuget.org. An app that also builds Debug adds the Mono
+browser-wasm SDK. Import the SDK props and targets at the top and bottom of the
+project, as the templates do:
 
 ```xml
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
+  <Import Project="Sdk.props" Sdk="GerardSmit.NativeAOT.LLVM" Version="11.0.1-llvm.6" Condition="'$(Configuration)' != 'Debug'" />
+
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.4.3" />
-    <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
-    <PackageReference Include="runtime.win-x64.Microsoft.DotNet.ILCompiler.LLVM" Version="10.0.0-*" />
-  </ItemGroup>
-
-  <ItemGroup>
+    <PackageReference Include="MaterialAOTWasm" Version="0.7.15" />
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="GerardSmit.NativeAOT.LLVM" Version="11.0.1-llvm.6" Condition="'$(Configuration)' != 'Debug'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Configuration)' == 'Debug'" />
 </Project>
 ```
 
+The SDK carries the compiler, its runtime and the Emscripten 6.0.2 packages. It
+restores them from nuget.org, so an existing `nuget.config` must include
+nuget.org.
+
 ## Publish
 
-`dotnet publish` finds the Emscripten packs that the `wasm-tools` workload
-installs, sets the four values emcc reads, and writes the static site:
+`dotnet publish` uses the Emscripten 6.0.2 tools that the NativeAOT-LLVM SDK
+restores, sets the linker values, and writes the static site:
 
 ```bash
 dotnet publish -c Release -o out
 ```
-
-`EMSDK` also works: a full Emscripten install carries its own paths, and the
-compiler reads it before the packs.
 
 ## Controls
 
@@ -118,7 +117,7 @@ starts WasmAppHost. It serves the page files at the printed address with the
 browser debug proxy. Press Ctrl+C to stop it. A Debug build targets `net11.0`.
 
 A Release `dotnet run`, or a run with `-p:MaterialAOTWasmRuntime=Aot`, publishes
-the app into `bin/<Configuration>/net10.0/browser-wasm/run` and serves that
+the app into `bin/<Configuration>/net11.0/browser-wasm/run` and serves that
 folder with `serve.js`. That server sends `application/wasm` and `no-store`, so a
 change shows after a reload of the page. The Node binary it needs comes from the
 emscripten pack, so a machine that can publish the app can run it too. It opens

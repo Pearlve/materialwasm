@@ -15,10 +15,10 @@ code is in `Site/`.
 | Long input | Works: a 200,000 byte value grows the buffer to 256 KB and arrives whole. |
 | Console | Works: `Console.WriteLine` reaches the browser console. |
 | Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
-| wasm | <!-- size-report:aot.wasm.raw -->3,640,830<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,011,852<!-- /size-report --> brotli** |
-| JS glue | <!-- size-report:aot.js.raw -->129,636<!-- /size-report --> raw, <!-- size-report:aot.js.brotli -->30,506<!-- /size-report --> brotli |
+| wasm | <!-- size-report:aot.wasm.raw -->3,774,049<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,032,149<!-- /size-report --> brotli** |
+| JS glue | <!-- size-report:aot.js.raw -->127,165<!-- /size-report --> raw, <!-- size-report:aot.js.brotli -->30,564<!-- /size-report --> brotli |
 | CSS | <!-- size-report:aot.css.raw -->191,614<!-- /size-report --> raw, <!-- size-report:aot.css.brotli -->25,779<!-- /size-report --> brotli |
-| Total over the wire | **<!-- size-report:aot.total.brotli -->1,068,137<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
+| Total over the wire | **<!-- size-report:aot.total.brotli -->1,088,492<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
 
 ## How the package and the page share one tree
 
@@ -53,8 +53,8 @@ Debug info is the largest part of a wasm module, so a Release build stays stripp
 NativeAOT-LLVM has no `JSObject` bridge, so its back end works like this:
 
 1. A DOM element is an `int` handle: an index into an array in `dom.js`.
-2. Every call is a `[DllImport("__Internal")]` into `dom.js`, with UTF-8
-   pointers for strings.
+2. Every call is a `DllImport` into `dom.js` (`"material"` on net11.0,
+   `"__Internal"` on net10.0), with UTF-8 pointers for strings.
 3. Event handlers are `[UnmanagedCallersOnly]` methods. C# passes their address
    to `dom.js`, and `dom.js` calls it back with `wasmTable.get(ptr)(id)`.
 4. Strings that come back from the page (input values, file names) are written
@@ -115,9 +115,8 @@ page a pointer instead:
 
 ## How to build
 
-The demo page keeps `build.sh`, because it also restores the pinned Emscripten
-pack when needed, stamps the page with the base path and mode, and writes the
-route pages:
+The demo page keeps `build.sh`, because it stamps the page with the base path
+and mode, and writes the route pages:
 
 ```bash
 bash MaterialAOTSite/build.sh
@@ -130,9 +129,10 @@ For local work, `dotnet run` publishes the page and serves it on
 dotnet run -c Release
 ```
 
-A plain `dotnet publish -c Release -o out` works without the script. The package
-finds the Emscripten packs from `wasm-tools` and sets the linker values. The
-demo route pages and page stamp still need `build.sh`.
+A plain `dotnet publish -c Release -o out` works without the script. The
+NativeAOT-LLVM 11.0.1-llvm.6 SDK restores the compiler, runtime and Emscripten
+6.0.2 packages, and the package sets the linker values. The demo route pages
+and page stamp still need `build.sh`.
 
 ## Files
 
@@ -141,9 +141,9 @@ demo route pages and page stamp still need `build.sh`.
 - `Program.cs`: `Main` and `Start`.
 - `ConsoleShim.cs`: `Console`, which writes to the browser console.
 - `HttpSample.cs`: the HTTP card.
-- `build.sh`: the demo publish, with the emscripten values, page stamp and routes.
+- `build.sh`: the demo publish, with the page stamp and routes.
 - `serve.py`: an optional static server for `out/`.
 - `index.html`: the page shell.
-- `nuget.config`: adds the feed that holds the NativeAOT-LLVM release candidate.
+- `nuget.config`: uses nuget.org for the NativeAOT-LLVM SDK and its packages.
 - `Site/`: the page sections this site compiles.
 - `../MaterialAOTWasm`: the package project.

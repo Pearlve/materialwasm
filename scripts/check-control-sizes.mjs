@@ -11,8 +11,8 @@
 //   bash MaterialAOTSite/build.sh
 //
 // The script reads the wasm object files that publish writes under each site's
-// obj/Release/net10.0/browser-wasm/native folder and runs the pinned
-// toolchain's llvm-nm --print-size. The size of a control is the sum of the
+// obj/Release/net11.0/browser-wasm/native folder and runs the toolchain's
+// llvm-nm --print-size. The size of a control is the sum of the
 // function bytes whose symbols belong to its type (nested types, lambdas and
 // closures included). Shared runtime, BCL and site code are not included, and
 // link-time trimming is not included.
@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
 const baselinePath = join(repo, 'scripts', 'control-size-baseline.json');
-const EMSCRIPTEN_MAJOR = '3.1.56';
+const EMSCRIPTEN_MAJOR = '6.0.2';
 const MIN_ALLOWANCE_BYTES = 64;
 const ALLOWANCE_RATE = 0.01;
 const SUMMARY_TOP = 15;
@@ -35,7 +35,7 @@ const SITES = [
     id: 'razor',
     name: '.razor site',
     project: 'MaterialAotRazorSite',
-    objectDir: 'MaterialAotRazorSite/obj/Release/net10.0/browser-wasm/native',
+    objectDir: 'MaterialAotRazorSite/obj/Release/net11.0/browser-wasm/native',
     objectPattern: /^materialaotrazorsite(?:\.\d+)?\.o$/,
     symbolPrefix: 'materialaotrazorsite_MaterialRazorSite_Components_Material_',
     sourceKind: 'razor',
@@ -46,7 +46,7 @@ const SITES = [
     id: 'aot',
     name: 'C# site',
     project: 'MaterialAOTSite',
-    objectDir: 'MaterialAOTSite/obj/Release/net10.0/browser-wasm/native',
+    objectDir: 'MaterialAOTSite/obj/Release/net11.0/browser-wasm/native',
     objectPattern: /^MaterialAOTSite(?:\.\d+)?\.o$/,
     symbolPrefix: 'MaterialAOTWasm_MaterialWasm_',
     sourceKind: 'cs',

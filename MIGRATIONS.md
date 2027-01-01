@@ -81,6 +81,12 @@ For Debug breakpoints in a copied template, keep `dotnet run -c Debug
 These changes are in the current work on `open-runtime` and are not in a
 published package yet. No existing call is removed.
 
+- Release builds now target `net11.0` and use the `GerardSmit.NativeAOT.LLVM`
+  11.0.1-llvm.6 SDK from nuget.org. Remove the
+  `Microsoft.DotNet.ILCompiler.LLVM` and runtime package references and the
+  `dotnet-experimental` package source; the templates show the new SDK imports.
+  Debug and Release both target `net11.0`.
+
 ## Adopting the theme controls
 
 The Theming page on the demo site shows the current controls. In C#, call

@@ -9,6 +9,7 @@ https://www.nuget.org/packages/MaterialWasm
 
 ## 0.7.15
 
+- Release builds move to the `GerardSmit.NativeAOT.LLVM` 11.0.1-llvm.6 SDK and target `net11.0`. The SDK restores the compiler, runtime and Emscripten 6.0.2 packages from nuget.org; the templates, sample apps, file-based app and workflows use it, and no pinned Emscripten restore or `dotnet-experimental` feed is needed.
 - `check-multi-select.mjs` checks multi-select `SelectField`, multi-select `Autocomplete` and `Fieldset` on both demo sites. Both sites now show disabled and required multi-select examples, and the C# controls remove a stale `aria-activedescendant` when a closed list clears its active option.
 - Popup controls keep their ARIA state in step. C# `SpeedDial` clears its open state on an outside click or Escape. C# `Menu`, `Popover` and `SplitButton` triggers publish `aria-haspopup` and `aria-expanded`; Razor menus, popovers and split buttons set the matching trigger and item roles. `check-popups.mjs` checks these states on both sites, `PopupAriaTests` covers the C# controls, and `check-dialog.mjs` retries a failed page navigation before it reports a page as not ready.
 - Fixed dialog headers and footers paint above scrolled body content, including positioned field labels and multi-select chips; `check-dialog.mjs` checks the paint order on both sites.

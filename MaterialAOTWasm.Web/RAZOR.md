@@ -292,7 +292,7 @@ Code. Razor components are compiled to C# with `#line` directives that point at
 the original `.razor` files (not `obj/material-razor/gen`), so breakpoints map
 to `.razor` source.
 
-`Release` builds target `net10.0` and publish the NativeAOT-LLVM single-`.wasm`
+`Release` builds target `net11.0` and publish the NativeAOT-LLVM single-`.wasm`
 output, with no `_framework` folder.
 
 ```bash
@@ -399,7 +399,9 @@ them pass. `Rules.Reset()` removes every message, so the form is valid again.
 rules. `MatForm.Reset()` resets the fields of the form, clears the messages and
 runs `OnReset`, so the page can put its fields back to their first values. A
 file field then clears its file, stops its audio and lets go of its object URL.
-`Form` has the same `Reset()` method, for a form without rules. A page holds the
+`Form` has the same `Reset()` method, for a form without rules. A native reset,
+from a button with `type="reset"` or a direct `form.reset()` call, also clears
+each `FileField`, stops its audio and releases its object URL. A page holds the
 form with `@ref`, as in Blazor:
 
 ```razor

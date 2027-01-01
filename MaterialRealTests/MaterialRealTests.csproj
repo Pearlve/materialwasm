@@ -62,6 +62,7 @@
     <Compile Include="..\MaterialWasm\Theme\**\*.cs" />
     <Compile Include="..\MaterialWasm\Components\Sizes.cs" />
     <Compile Include="..\MaterialWasm\Components\Enums.cs" />
+    <Compile Include="..\MaterialWasm\Components\PickedFile.cs" />
     <Compile Include="..\MaterialWasm\Reactive\Binding.cs" />
     <!-- The browser handler that DataSection.razor uses, with its streamed session. -->
     <Compile Include="..\MaterialWasm\Dom\DomFetch.cs" />

@@ -652,7 +652,10 @@ each file, `OnFiles(Action<PickedFile[]>)`, `Clear`, `Required`, `Name`,
 callbacks. After a clear the user can pick the same file again. A selected file
 whose type starts with `audio/`, or whose name has an audio extension, shows
 Play, Pause and Stop. `Required()` puts the `required` attribute on the input
-and the star on the label, as a required text field does.
+and the star on the label, as a required text field does. A form reset also
+clears the field, stops its audio and lets go of its object URL. This includes
+`MaterialForm.Reset()`, a button with `type="reset"` and a direct `form.reset()`
+call.
 
 ### OtpField
 
@@ -687,8 +690,13 @@ var form = new MaterialForm("signup")
 page.Add(form.Root);
 ```
 
-Members: `Add(DomNode)`, `OnSubmit(Action)`, `NoValidate()`, `Validate()`,
-`Reset()`, `SetError(DomNode, string?)`, `ClearErrors()`, `HasErrors`, `Errors`.
+Members: `Add(DomNode)`, `OnSubmit(Action)`, `OnReset(Action)`, `NoValidate()`,
+`Validate()`, `Reset()`, `SetError(DomNode, string?)`, `ClearErrors()`,
+`HasErrors`, `Errors`.
+`Reset()` resets the fields of the form, clears every error and runs
+`OnReset(Action)`, so the page can put its own values back. A native reset, from
+a button with `type="reset"` or a direct `form.reset()` call, also clears each
+`FileField`, stops its audio and releases its object URL.
 
 `SetError` shows your own message under the control you name, such as an
 answer from your server. The list of messages sits at the end of the form, and

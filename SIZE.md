@@ -65,21 +65,21 @@ you review a size change, update the file with
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.70 MB   917.4 KB   662.3 KB
-  materialaotrazorsite.js      js      116.5 KB    31.4 KB    27.6 KB
+  materialaotrazorsite.wasm    wasm     2.77 MB   942.2 KB   675.5 KB
+  materialaotrazorsite.js      js      112.0 KB    30.9 KB    27.2 KB
   material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          2.99 MB   980.8 KB   715.1 KB
-  raw bytes: 3,140,182 B core; 258 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.06 MB  1005.0 KB   727.8 KB
+  raw bytes: 3,210,948 B core; 258 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.47 MB    1.35 MB   988.1 KB
-  MaterialAOTSite.js           js      126.6 KB    33.8 KB    29.8 KB
+  MaterialAOTSite.wasm         wasm     3.60 MB    1.37 MB  1008.0 KB
+  MaterialAOTSite.js           js      124.2 KB    33.9 KB    29.8 KB
   material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          3.78 MB    1.41 MB    1.02 MB
-  raw bytes: 3,962,080 B core; 256 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.90 MB    1.43 MB    1.04 MB
+  raw bytes: 4,092,828 B core; 256 build files (no .pdb/.map)
 ```
 <!-- size-report:sites:end -->
 
@@ -167,8 +167,9 @@ node scripts/check-control-sizes.mjs
 ```
 
 The check covers the `.razor` controls in `MaterialAOTWasm.Web/Razor` and the C#
-classes in `MaterialWasm/Components`. It uses the pinned Emscripten toolchain's
-`llvm-nm --print-size`, which the site builds already install. The script prints
+classes in `MaterialWasm/Components`. It uses the Emscripten 6.0.2 toolchain's
+`llvm-nm --print-size`, which the NativeAOT-LLVM SDK restores for the site
+builds. The script prints
 each active control in descending byte order, with its baseline and change.
 Options:
 

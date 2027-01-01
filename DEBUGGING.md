@@ -5,7 +5,7 @@ This guide covers the two ways to debug a MaterialWasm app:
 | Goal | Build | Debugger |
 | --- | --- | --- |
 | Debug C# and `.razor` quickly | Debug (`net11.0`, Mono browser-wasm) | VS Code or VS with the .NET WebAssembly debugger and the browser debug proxy |
-| Inspect a Release ahead-of-time module | Release (`net10.0`, NativeAOT-LLVM) with `MaterialAOTWasmDebug=true` | Chrome/Edge DevTools with the DWARF extension, or VS Code with WebAssembly DWARF Debugging |
+| Inspect a Release ahead-of-time module | Release (`net11.0`, NativeAOT-LLVM) with `MaterialAOTWasmDebug=true` | Chrome/Edge DevTools with the DWARF extension, or VS Code with WebAssembly DWARF Debugging |
 
 Use Debug first. It starts faster, keeps normal C# symbols, and works with
 breakpoints in `.razor` files. Use Release AOT DWARF when you need the exact
@@ -13,10 +13,12 @@ optimized module or a bug that only shows in the Release build.
 
 ## Prerequisites
 
-- **.NET SDK 11** (the libraries target `net10.0` and `net11.0`; Release builds
-  target `net10.0` and Debug builds target `net11.0`).
-- The WebAssembly tools: `dotnet workload install wasm-tools`. The build scripts
-  find the pinned Emscripten 3.1.56 packs or restore them from NuGet.
+- **.NET SDK 11** (the libraries target `net10.0` and `net11.0`; apps target
+  `net11.0` for both Debug and Release).
+- Release builds use the `GerardSmit.NativeAOT.LLVM` 11.0.1-llvm.6 SDK, which
+  restores the compiler, runtime and Emscripten 6.0.2 packages from NuGet.
+  Debug builds use the Mono browser-wasm runtime and the `wasm-tools` workload:
+  `dotnet workload install wasm-tools`.
 - **VS Code** with the C# extension (`ms-dotnetools.csharp` / C# Dev Kit for
   debugging) and Chrome or Edge.
 - For Release AOT DWARF in **Chrome or Edge**: the **C/C++ DevTools Support
@@ -287,6 +289,7 @@ and use Debug (`dotnet run`) for local debugging. Measure with
 `Aot.Error`, or keep a small console shim that writes to the page console.
 
 **A build fails while linking or at random in the linker.**
-The Emscripten tools are pinned to 3.1.56 by the build scripts. Retry once after
-a failure; a tool process can fail while it releases a file. In this repository,
-`dotnet build-server shutdown` clears a stuck compiler server before a rebuild.
+The NativeAOT-LLVM SDK restores the Emscripten 6.0.2 packages from NuGet. Retry
+once after a failure; a tool process can fail while it releases a file. In this
+repository, `dotnet build-server shutdown` clears a stuck compiler server before
+a rebuild.
