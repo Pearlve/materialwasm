@@ -1,5 +1,5 @@
 @* A form that sends only when the page says the fields are good. *@
-<form class="md-form@(MaterialControl.SizeCss(Size))" @onsubmit="Submit" @attributes="Attributes">
+<form class="md-form@(MaterialControl.SizeCss(Size))" @ref="_element" @onsubmit="Submit" @attributes="Attributes">
     @ChildContent
 </form>
 
@@ -16,6 +16,18 @@
     /// <summary>Any other attribute the element takes.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private ElementReference _element;
+
+    /// <summary>
+    /// Resets the fields of the form. A file field then clears its file, stops
+    /// its audio and lets go of its object URL.
+    /// </summary>
+    public void Reset()
+    {
+        var form = _element.Node();
+        if (form is not null) Dom.Reset(form.Handle);
+    }
 
     private Task Submit(EventArgs args) => OnSubmit.InvokeAsync();
 }

@@ -47,6 +47,8 @@
                        TargetPath="Razor\Fieldset.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\MatForm.razor"
                        TargetPath="Razor\MatForm.razor" />
+    <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Form.razor"
+                       TargetPath="Razor\Form.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\DataGrid.razor"
                        TargetPath="Razor\DataGrid.razor" />
     <MaterialRazorFile Include="..\MaterialAOTWasm.Web\Razor\Table.razor"

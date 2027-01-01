@@ -44,6 +44,10 @@ public static class Dom
     {
     }
 
+    public static void Reset(object form)
+    {
+    }
+
     public static int[] ChildHeights(object element) => Array.Empty<int>();
 
     public static string CurrentHash() => string.Empty;

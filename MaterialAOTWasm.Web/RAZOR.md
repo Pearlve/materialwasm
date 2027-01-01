@@ -396,9 +396,11 @@ new list. `Rules.Validate()` runs every rule again and returns true when all of
 them pass. `Rules.Reset()` removes every message, so the form is valid again.
 
 `MatForm` gives the same state: `IsValid`, `HasErrors` and `Errors` read the
-rules. `MatForm.Reset()` clears the messages and runs `OnReset`, so the page can
-put its fields back to their first values. A page holds the form with `@ref`,
-as in Blazor:
+rules. `MatForm.Reset()` resets the fields of the form, clears the messages and
+runs `OnReset`, so the page can put its fields back to their first values. A
+file field then clears its file, stops its audio and lets go of its object URL.
+`Form` has the same `Reset()` method, for a form without rules. A page holds the
+form with `@ref`, as in Blazor:
 
 ```razor
 <MatForm @ref="_form" Rules="Rules" OnSubmit="Send" OnReset="Restore">

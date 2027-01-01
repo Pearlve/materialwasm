@@ -1,4 +1,8 @@
+using System;
+using MaterialTests.Data;
 using MaterialWasm;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 
 namespace MaterialTests;
 
@@ -50,6 +54,104 @@ public sealed class FileFieldRazorTests
         Assert.True(actions.Attributes.ContainsKey("hidden"));
         Assert.Equal(string.Empty, audio.Source);
         Assert.Equal(string.Empty, input.Value);
+    }
+
+    [Fact]
+    public void AFileFieldInAFormFollowsAFormReset()
+    {
+        var host = new FormHost();
+        var field = MountHost(host);
+
+        AssertAFormResetClearsTheField(field, () => host.Form!.Reset());
+    }
+
+    [Fact]
+    public void AFileFieldInARulesFormFollowsAFormReset()
+    {
+        var host = new MatFormHost();
+        var field = MountHost(host);
+
+        AssertAFormResetClearsTheField(field, () => host.Form!.Reset());
+    }
+
+    private static (FakeElement Input, FakeElement Audio, FakeElement Name, FakeElement Actions, FakeElement AudioControls)
+        MountHost(ComponentBase host)
+    {
+        DomBackend.Created.Clear();
+        new PageRenderer(host).Mount("#app");
+
+        var input = DomBackend.Created.Find(item => item.Tag == "input" && item.Attributes.TryGetValue("type", out var type) && type == "file")!;
+        var audio = DomBackend.Created.Find(item => item.Tag == "audio")!;
+        var name = DomBackend.Created.Find(item => item.HasClass("md-upload__name"))!;
+        var actions = DomBackend.Created.Find(item => item.HasClass("md-upload__actions"))!;
+        var audioControls = DomBackend.Created.Find(item => item.HasClass("md-upload__audio-controls"))!;
+        return (input, audio, name, actions, audioControls);
+    }
+
+    private static void AssertAFormResetClearsTheField(
+        (FakeElement Input, FakeElement Audio, FakeElement Name, FakeElement Actions, FakeElement AudioControls) field,
+        Action reset)
+    {
+        var (input, audio, name, actions, audioControls) = field;
+
+        input.Files.Add(new PickedFile("voice.mp3", 2048, "audio/mpeg"));
+        input.Value = "C:\\fakepath\\voice.mp3";
+        input.Input(input.Value);
+        audio.Playing = true;
+        audio.CurrentTime = 1.5;
+
+        Assert.Equal("voice.mp3", name.Text);
+        Assert.False(actions.Attributes.ContainsKey("hidden"));
+        Assert.False(audioControls.Attributes.ContainsKey("hidden"));
+        Assert.Equal("voice.mp3", audio.Source);
+
+        reset();
+
+        Assert.Equal("No file selected", name.Text);
+        Assert.True(actions.Attributes.ContainsKey("hidden"));
+        Assert.True(audioControls.Attributes.ContainsKey("hidden"));
+        Assert.Equal(string.Empty, audio.Source);
+        Assert.Equal(string.Empty, input.Value);
+        Assert.False(audio.Playing);
+        Assert.Equal(0, audio.CurrentTime);
+    }
+
+    private sealed class FormHost : ComponentBase
+    {
+        public MaterialTests.Razor.Form? Form { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<MaterialTests.Razor.Form>(0);
+            builder.AddComponentReferenceCapture(1, value => Form = (MaterialTests.Razor.Form)value);
+            builder.AddAttribute(2, "ChildContent", (RenderFragment)(child =>
+            {
+                child.OpenComponent<MaterialTests.Razor.FileField>(0);
+                child.AddAttribute(1, "Label", "Voice note");
+                child.AddAttribute(2, "Accept", "audio/*");
+                child.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }
+    }
+
+    private sealed class MatFormHost : ComponentBase
+    {
+        public MaterialTests.Razor.MatForm? Form { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<MaterialTests.Razor.MatForm>(0);
+            builder.AddComponentReferenceCapture(1, value => Form = (MaterialTests.Razor.MatForm)value);
+            builder.AddAttribute(2, "ChildContent", (RenderFragment)(child =>
+            {
+                child.OpenComponent<MaterialTests.Razor.FileField>(0);
+                child.AddAttribute(1, "Label", "Voice note");
+                child.AddAttribute(2, "Accept", "audio/*");
+                child.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }
     }
 
     private static MaterialTests.Razor.FileField MountField(

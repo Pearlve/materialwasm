@@ -1,7 +1,7 @@
 @* A form that runs the rules of its fields first. The rules are the data
    annotations of the .NET library, and any rule you write yourself as a
    ValidationAttribute. The submit runs only when every rule passes. *@
-<form class="md-form" @onsubmit="Submit" @attributes="Attributes">
+<form class="md-form" @ref="_element" @onsubmit="Submit" @attributes="Attributes">
     @ChildContent
 </form>
 
@@ -35,15 +35,21 @@
     public string[] Errors => Rules?.Errors ?? Array.Empty<string>();
 
     /// <summary>
-    /// Clears the messages of the rules and runs <see cref="OnReset"/>, so the
-    /// page can put its fields back to their first values.
+    /// Resets the fields of the form, clears the messages of the rules and runs
+    /// <see cref="OnReset"/>, so the page can put its fields back to their first
+    /// values. A file field then clears its file, stops its audio and lets go of
+    /// its object URL.
     /// </summary>
     public void Reset()
     {
+        var form = _element.Node();
+        if (form is not null) Dom.Reset(form.Handle);
         Rules?.Reset();
         _ = OnReset.InvokeAsync();
         StateHasChanged();
     }
+
+    private ElementReference _element;
 
     private async Task Submit(EventArgs args)
     {

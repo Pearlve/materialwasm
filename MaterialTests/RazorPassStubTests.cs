@@ -353,7 +353,6 @@ public sealed class RazorPassStubTests
         "MaterialWasm.Dom: static method Void Remove(Object)",
         "MaterialWasm.Dom: static method Void RemoveAttribute(Object, String)",
         "MaterialWasm.Dom: static method Void RemoveClass(Object, String)",
-        "MaterialWasm.Dom: static method Void Reset(Object)",
         "MaterialWasm.Dom: static method Void ScrollIntoView(Object)",
         "MaterialWasm.Dom: static method Void ScrollTo(String)",
         "MaterialWasm.Dom: static method Void SetAccent(String)",

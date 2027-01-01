@@ -5,20 +5,20 @@
     "razor": {
       "name": ".razor site",
       "wasm": {
-        "raw": 2828695,
-        "brotli": 678556
+        "raw": 2829309,
+        "brotli": 678145
       },
       "js": {
-        "raw": 118834,
-        "brotli": 28256
+        "raw": 119259,
+        "brotli": 28296
       },
       "css": {
         "raw": 191614,
         "brotli": 25779
       },
       "total": {
-        "raw": 3139143,
-        "brotli": 732591
+        "raw": 3140182,
+        "brotli": 732220
       }
     },
     "aot": {
