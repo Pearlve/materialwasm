@@ -10,13 +10,14 @@
     one is the ground the site moves to.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>MaterialRealTests</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- The page's C# comes from the Razor pass, which writes C# 15. -->
     <LangVersion>15.0</LangVersion>
     <!-- The site's own page compiles into this project, so it keeps the site's
@@ -67,6 +68,7 @@
     <!-- The browser handler that DataSection.razor uses, with its streamed session. -->
     <Compile Include="..\MaterialWasm\Dom\DomFetch.cs" />
     <Compile Include="..\MaterialWasm\Hosting\BrowserHttpHandler.cs" />
+    <Compile Include="..\MaterialAOTWasm\Dom\MainThreadSynchronizationContext.cs" />
     <Compile Include="BrowserHttpHandlerTests.cs" />
     <Compile Include="..\MaterialAOTWasm\buildTransitive\razor-pass\ToggleEventArgs.cs" />
   </ItemGroup>

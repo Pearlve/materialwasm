@@ -13,12 +13,12 @@ namespace MaterialWasm;
 /// context posts that work to the main thread, so a page update lands on the
 /// page.
 /// </summary>
-internal sealed unsafe class MainThreadSynchronizationContext : SynchronizationContext
+internal sealed class MainThreadSynchronizationContext : SynchronizationContext
 {
     private static readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> Queue = new();
     private static int _scheduled;
     private static int _mainThreadId;
-    private static MainThreadSynchronizationContext? _instance;
+    private static MainThreadSynchronizationContext? _instance = null;
 
     private MainThreadSynchronizationContext()
     {
@@ -97,8 +97,12 @@ internal sealed unsafe class MainThreadSynchronizationContext : SynchronizationC
     public override void Post(SendOrPostCallback d, object? state)
     {
         Queue.Enqueue((d, state));
-        if (Interlocked.CompareExchange(ref _scheduled, 1, 0) == 0)
-            DomBackend.PostToMainThread(&Drain);
+        if (Interlocked.CompareExchange(ref _scheduled, 1, 0) != 0) return;
+#if NET11_0_OR_GREATER
+        unsafe { DomBackend.PostToMainThread(&Drain); }
+#else
+        DrainQueue();
+#endif
     }
 
     public override void Send(SendOrPostCallback d, object? state)
@@ -122,7 +126,9 @@ internal sealed unsafe class MainThreadSynchronizationContext : SynchronizationC
     }
 
     [UnmanagedCallersOnly]
-    private static void Drain(int id)
+    private static void Drain(int id) => DrainQueue();
+
+    private static void DrainQueue()
     {
         while (true)
         {

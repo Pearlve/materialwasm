@@ -517,6 +517,11 @@ internal static class DomBackend
         }
     }
 
+    internal static unsafe void PostToMainThread(delegate* unmanaged<int, void> callback)
+    {
+        if (callback != null) callback(0);
+    }
+
     internal static Subscription On(object element, string eventName, Action handler) =>
         Listen(eventName == "close" ? Live(element).Closes : Live(element).Clicks, handler);
 
