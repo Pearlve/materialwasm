@@ -95,6 +95,23 @@
     <PropertyGroup Condition="'$(MaterialAOTWasmDebug)' != 'true' and '$(MaterialAOTWasmDebugInfo)' != 'true'">
       <NativeDebugSymbols>false</NativeDebugSymbols>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(MaterialAOTWasmDebug)' == 'true' or '$(MaterialAOTWasmDebugInfo)' == 'true'">
+      <WasmOptimizeModule>false</WasmOptimizeModule>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    The post-link wasm-opt pass of the SDK gets no feature flags from the
+    project, so it rejects the module when it uses SIMD, bulk memory, reference
+    types, multivalue or exception handling. Add the feature flags to the flags
+    that the SDK chose (-Oz for size, -O3 for speed) just before the pass runs.
+    A build that keeps debug info turns the pass off above.
+  -->
+  <Target Name="MaterialAOTWasmWasmOptFeatures" BeforeTargets="OptimizeWasmModule"
+          Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' != 'Mono' and '$(WasmOptimizeModule)' != 'false' and '$(MaterialAOTWasmDebug)' != 'true' and '$(MaterialAOTWasmDebugInfo)' != 'true' and '$(NativeDebugSymbols)' != 'true'">
+    <PropertyGroup>
+      <WasmOptimizeModuleFlags>$(WasmOptimizeModuleFlags) $(_MaterialAOTWasmWasmOptFeatures)</WasmOptimizeModuleFlags>
+    </PropertyGroup>
   </Target>
 
   <!--

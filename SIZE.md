@@ -65,21 +65,21 @@ you review a size change, update the file with
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.77 MB   942.2 KB   675.5 KB
+  materialaotrazorsite.wasm    wasm     2.68 MB   907.8 KB   654.5 KB
   materialaotrazorsite.js      js      112.0 KB    30.9 KB    27.2 KB
   material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          3.06 MB  1005.0 KB   727.8 KB
-  raw bytes: 3,210,948 B core; 258 build files (no .pdb/.map)
+  core total (wasm + js + css)          2.97 MB   970.6 KB   706.9 KB
+  raw bytes: 3,112,877 B core; 258 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.60 MB    1.37 MB  1008.0 KB
+  MaterialAOTSite.wasm         wasm     3.49 MB    1.33 MB   980.8 KB
   MaterialAOTSite.js           js      124.2 KB    33.9 KB    29.8 KB
   material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          3.90 MB    1.43 MB    1.04 MB
-  raw bytes: 4,092,828 B core; 256 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.79 MB    1.40 MB    1.01 MB
+  raw bytes: 3,979,158 B core; 256 build files (no .pdb/.map)
 ```
 <!-- size-report:sites:end -->
 
@@ -96,8 +96,14 @@ A normal Release publish sets the small defaults for a `browser-wasm` build:
 - `PublishTrimmed=true`, `SelfContained=true` and
   `OptimizationPreference=Size`.
 - The final emcc link runs at `-Oz` for a size build, so the module and the
-  JavaScript glue shrink in the link.
-- `InvariantGlobalization=true`.
+  JavaScript glue shrink in the link. The post-link `wasm-opt` pass runs at
+  `-Oz` too, with the feature flags that the module needs. A build that keeps
+  debug info does not run that pass.
+- `WasmEnableSIMD=false`, because the controls do little bulk data work. Set
+  `-p:WasmEnableSIMD=true` to keep SIMD and accept a larger module.
+- `InvariantGlobalization=true` and `UseSystemResourceKeys=true`. Framework
+  exception messages become resource keys; set
+  `-p:UseSystemResourceKeys=false` to keep the full messages.
 - `StackTraceSupport=false` and no native debug symbols, so debug info stays
   out unless it is asked for.
 - A Brotli file sits beside each static web file in the publish folder

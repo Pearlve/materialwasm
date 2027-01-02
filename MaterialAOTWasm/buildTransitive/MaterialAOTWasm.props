@@ -54,12 +54,21 @@
     <AllowUnsafeBlocks Condition="'$(AllowUnsafeBlocks)' == ''">true</AllowUnsafeBlocks>
     <InvariantGlobalization Condition="'$(InvariantGlobalization)' == ''">true</InvariantGlobalization>
     <OptimizationPreference Condition="'$(OptimizationPreference)' == ''">Size</OptimizationPreference>
+    <!-- The controls do little bulk data work, so scalar code saves about 60 KB
+         of wasm. Set WasmEnableSIMD to true to get SIMD back. -->
+    <WasmEnableSIMD Condition="'$(WasmEnableSIMD)' == ''">false</WasmEnableSIMD>
+    <!-- Framework exception messages become resource keys; the app keeps its
+         own text. Set UseSystemResourceKeys to false to get the messages back. -->
+    <UseSystemResourceKeys Condition="'$(UseSystemResourceKeys)' == ''">true</UseSystemResourceKeys>
     <EmccExtraArgs Condition="'$(EmccExtraArgs)' == ''">-sEXPORTED_FUNCTIONS=["_main"]</EmccExtraArgs>
     <StackTraceSupport Condition="'$(StackTraceSupport)' == ''">false</StackTraceSupport>
-    <!-- NativeAOT-LLVM 11.0.1-llvm.6 runs wasm-opt after the link, and that
-         pass rejects the exception-handling features in the module. The emcc
-         -Oz flag below still optimizes the module. -->
-    <WasmOptimizeModule Condition="'$(WasmOptimizeModule)' == ''">false</WasmOptimizeModule>
+    <!-- The LLVM SDK runs wasm-opt after the link. It starts wasm-opt without
+         the features that the module uses, so it rejects SIMD, bulk memory,
+         reference types, multivalue and exception handling. The targets file
+         appends these flags when wasm-opt runs. A build that keeps debug info
+         does not run it. -->
+    <_MaterialAOTWasmWasmOptFeatures>--enable-exception-handling --enable-mutable-globals --enable-simd --enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-sign-ext --enable-multivalue --enable-reference-types</_MaterialAOTWasmWasmOptFeatures>
+    <WasmOptimizeModule Condition="'$(WasmOptimizeModule)' == '' and '$(Configuration)' == 'Debug'">false</WasmOptimizeModule>
     <!-- emcc makes the module, so the wasm SDK's own publish step must not run:
          it has no managed assemblies to bundle. -->
     <DisableAutoWasmPublishApp Condition="'$(DisableAutoWasmPublishApp)' != 'false'">true</DisableAutoWasmPublishApp>
