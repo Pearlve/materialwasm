@@ -101,6 +101,12 @@ A normal Release publish sets the small defaults for a `browser-wasm` build:
   debug info does not run that pass.
 - `WasmEnableSIMD=false`, because the controls do little bulk data work. Set
   `-p:WasmEnableSIMD=true` to keep SIMD and accept a larger module.
+- Threads are off by default. Set `-p:WasmEnableThreads=true` to build a
+  threaded module; the build also adds `--enable-threads` to the wasm-opt
+  flags. The host must send cross-origin isolation headers
+  (`Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp`) so the browser can use
+  `SharedArrayBuffer`.
 - `InvariantGlobalization=true` and `UseSystemResourceKeys=true`. Framework
   exception messages become resource keys; set
   `-p:UseSystemResourceKeys=false` to keep the full messages.
