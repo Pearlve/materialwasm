@@ -21,7 +21,7 @@
     real files, so the #line directives name the user's source file.
   -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <!-- The pass compiles the .razor files, so it needs the same language
          version as the app that compiles the C# it writes. -->
     <LangVersion>15.0</LangVersion>

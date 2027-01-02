@@ -737,7 +737,7 @@ public sealed class MaterialRazorValidatePassInput : Task
          the desktop, and its output uses direct factories for the browser. A
          project on the PageRenderer model also gets the typed parameter
          setters. -->
-    <Exec Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\tables\RazorTables.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\bin\Release\net10.0\MaterialRazorPass.dll&quot; &quot;$(MaterialRazorOutDir)\MaterialRouting.g.cs&quot; &quot;$(_MaterialRazorRootNamespace)&quot; $(_MaterialRazorSetters)" />
+    <Exec Command="dotnet run --project &quot;$(MaterialRazorWorkDir)\tables\RazorTables.csproj&quot; -c Release -- &quot;$(MaterialRazorWorkDir)\bin\Release\net11.0\MaterialRazorPass.dll&quot; &quot;$(MaterialRazorOutDir)\MaterialRouting.g.cs&quot; &quot;$(_MaterialRazorRootNamespace)&quot; $(_MaterialRazorSetters)" />
 
     <!-- Map the checkout path in the generated #line directives to one stable
          root. Without this, the app MVID and size change with the folder name. -->

@@ -10,11 +10,12 @@ https://www.nuget.org/packages/MaterialWasm
 ## 0.7.16
 
 - Release builds move to the `GerardSmit.NativeAOT.LLVM` 11.0.1-llvm.6 SDK and target `net11.0`. The SDK restores the compiler, runtime and Emscripten 6.0.2 packages from nuget.org; the templates, sample apps, file-based app and workflows use it, and no pinned Emscripten restore or `dotnet-experimental` feed is needed.
-- Release builds recover the wasm size growth of the new toolchain. Post-link `wasm-opt` now gets the feature flags that the module uses, `WasmEnableSIMD` is false by default and `UseSystemResourceKeys` is true by default. The threaded `.razor` demo module is 3,093,244 bytes (717,498 brotli) and the C# one is 4,061,507 bytes (1,060,132 brotli); set `WasmEnableSIMD=true` or `UseSystemResourceKeys=false` to restore the old settings.
+- Release builds recover the wasm size growth of the new toolchain. Post-link `wasm-opt` now gets the feature flags that the module uses, `WasmEnableSIMD` is false by default and `UseSystemResourceKeys` is true by default. The threaded `.razor` demo module is 3,093,204 bytes (718,254 brotli) and the C# one is 4,061,467 bytes (1,059,299 brotli); set `WasmEnableSIMD=true` or `UseSystemResourceKeys=false` to restore the old settings.
 - `WasmEnableThreads=true` adds `--enable-threads` to the post-link `wasm-opt` flags, so threaded Release builds pass wasm-opt, and links `-sEXIT_RUNTIME=0` so the runtime stays alive after `Main` returns and page callbacks keep working. A threaded page needs cross-origin isolation headers (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`) for `SharedArrayBuffer`; the default Release build stays single-threaded.
 - Both demo sites build Release with `WasmEnableThreads=true` and run a small worker thread at start. They include `coi-serviceworker.js`, which adds the cross-origin isolation headers on hosts such as GitHub Pages that cannot set response headers; `serve.js` sends the headers itself when a page has that file.
 - A threaded page keeps awaited work on the page thread. `Aot.SetStart` installs a main-thread `SynchronizationContext`, and `dom_post` proxies its callbacks to the main thread, so an `await` continuation or a `Task.Delay` handler updates the page instead of running on a worker thread. The HTTP body stream also sends its page calls back to the main thread, so a response read that resumes on a pool thread still reaches the page.
 - `check-report.mjs` waits for the report pages or the error text, so the loading placeholder no longer ends its wait early.
+- The libraries, tools, templates, sample apps and tests target `net11.0` only. The `net10.0` package assets and compatibility branches are gone; update an app that targets `net10.0` to `net11.0`.
 - `FileField` adds Clear, Reupload and audio play, pause and stop controls on both paths. `Form` and `MatForm` reset DOM fields so a `FileField` clears its file, stops audio and releases its object URL.
 
 ## 0.7.15
@@ -148,8 +149,8 @@ https://www.nuget.org/packages/MaterialWasm
 ## 0.4.17
 
 - Debug builds target `net11.0` and use the .NET 11 browser-wasm (Mono) runtime
-  for C# and `.razor` debugging; Release builds keep the `net10.0`
-  NativeAOT-LLVM single-`.wasm` output.
+  for C# and `.razor` debugging; Release builds keep the NativeAOT-LLVM
+  single-`.wasm` output.
 - `dotnet run` in Debug starts WasmAppHost and serves the page files, route pages
   and router in both demo sites and the templates. The page calls
   `dotnet.runMain()` so the Mono runtime stays alive, and Debug turns hot reload

@@ -6,7 +6,7 @@
     in tools/ is that world. A value the app sets itself still wins.
   -->
   <PropertyGroup Condition="'$(MaterialRazorRefs)' == ''">
-    <MaterialRazorRefs>$(MSBuildThisFileDirectory)..\tools\net10.0\MaterialRazorControls.Real.dll</MaterialRazorRefs>
+    <MaterialRazorRefs>$(MSBuildThisFileDirectory)..\tools\net11.0\MaterialRazorControls.Real.dll</MaterialRazorRefs>
   </PropertyGroup>
 
 </Project>

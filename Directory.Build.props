@@ -1,9 +1,9 @@
 <Project>
 
   <!-- One C# version for every project in the repo.
-       The projects target net10.0 or net11.0, and C# 14 is supported by both
-       .NET 10 and .NET 11. Do not use "latest": it follows the installed SDK, so a
-       different machine can compile a different language version. -->
+       The projects target net11.0, and C# 14 is supported by .NET 11. Do not use
+       "latest": it follows the installed SDK, so a different machine can
+       compile a different language version. -->
   <PropertyGroup>
     <LangVersion>14.0</LangVersion>
   </PropertyGroup>

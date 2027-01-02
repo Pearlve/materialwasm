@@ -99,7 +99,7 @@ public sealed class DllPathTests
             File.WriteAllText(Path.Combine(app, "App.csproj"), $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
+                    <TargetFramework>net11.0</TargetFramework>
                     <OutputType>Library</OutputType>
                     <AssemblyName>PackageApp</AssemblyName>
                     <RootNamespace>PackageApp</RootNamespace>
@@ -153,8 +153,8 @@ public sealed class DllPathTests
             var package = PackControls(repoRoot, feed);
 
             using var zip = ZipFile.OpenRead(package);
-            var lib = References(zip, "lib/net10.0/MaterialRazorControls.dll");
-            var tools = References(zip, "tools/net10.0/MaterialRazorControls.Real.dll");
+            var lib = References(zip, "lib/net11.0/MaterialRazorControls.dll");
+            var tools = References(zip, "tools/net11.0/MaterialRazorControls.Real.dll");
 
             // The MaterialWasm types live in the base package, and the real
             // types live in the ASP.NET Core framework, which has no such DLL.
@@ -193,7 +193,7 @@ public sealed class DllPathTests
             var baseBuilt = Run(repoRoot, "build", baseProject, "-c", "Release");
             Assert.True(baseBuilt.Code == 0, "The base build failed:\n" + baseBuilt.Output);
 
-            var baseDll = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net10.0", "MaterialAOTWasm.Base.dll");
+            var baseDll = Path.Combine(repoRoot, "MaterialAOTWasm.Base", "bin", "Release", "net11.0", "MaterialAOTWasm.Base.dll");
             var webDll = Path.Combine(Path.GetDirectoryName(baseDll)!, "Microsoft.AspNetCore.Components.Web.dll");
             Assert.True(File.Exists(baseDll), "The base package is missing: " + baseDll);
 
@@ -218,7 +218,7 @@ public sealed class DllPathTests
             File.WriteAllText(Path.Combine(controls, "Controls.csproj"), $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
+                    <TargetFramework>net11.0</TargetFramework>
                     <Nullable>enable</Nullable>
                     <LangVersion>15.0</LangVersion>
                     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -281,7 +281,7 @@ public sealed class DllPathTests
             File.WriteAllText(Path.Combine(app, "RefApp.csproj"), $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
+                    <TargetFramework>net11.0</TargetFramework>
                     <OutputType>Library</OutputType>
                     <AssemblyName>RefApp</AssemblyName>
                     <RootNamespace>RefApp</RootNamespace>
@@ -447,7 +447,7 @@ public sealed class DllPathTests
             File.WriteAllText(Path.Combine(app, "App.csproj"), $"""
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
+                    <TargetFramework>net11.0</TargetFramework>
                     <OutputType>Library</OutputType>
                   </PropertyGroup>
                   <ItemGroup>

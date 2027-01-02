@@ -13,8 +13,8 @@ optimized module or a bug that only shows in the Release build.
 
 ## Prerequisites
 
-- **.NET SDK 11** (the libraries target `net10.0` and `net11.0`; apps target
-  `net11.0` for both Debug and Release).
+- **.NET SDK 11** (all libraries, apps and tests target `net11.0` for both
+  Debug and Release).
 - Release builds use the `GerardSmit.NativeAOT.LLVM` 11.0.1-llvm.6 SDK, which
   restores the compiler, runtime and Emscripten 6.0.2 packages from NuGet.
   Debug builds use the Mono browser-wasm runtime and the `wasm-tools` workload:

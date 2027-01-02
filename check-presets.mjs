@@ -19,7 +19,7 @@ import { brotliCompressSync, brotliDecompressSync } from 'node:zlib';
 import { basePathOf, check, findBrowser, openBrowser, pause, removeFolder, repo, startServer, summary } from './browser-check.mjs';
 
 const pageDir = join(repo, 'MaterialAotRazorSite', 'out');
-const cliDll = join(repo, 'MaterialAOTWasm.Cli', 'bin', 'Release', 'net10.0', 'material.dll');
+const cliDll = join(repo, 'MaterialAOTWasm.Cli', 'bin', 'Release', 'net11.0', 'material.dll');
 const shapes = ['xs', 'sm', 'md', 'lg', 'xl'];
 const presets = {
   default: { accent: '#6750a4', shapes: ['4px', '8px', '12px', '16px', '28px'] },
@@ -95,7 +95,7 @@ async function main() {
   try {
     cpSync(pageDir, temp, { recursive: true });
     writeFileSync(join(temp, 'Demo.csproj'),
-      '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <EnableDefaultContentItems>false</EnableDefaultContentItems>\n  </PropertyGroup>\n</Project>\n');
+      '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n    <EnableDefaultContentItems>false</EnableDefaultContentItems>\n  </PropertyGroup>\n</Project>\n');
 
     const indexPath = join(temp, 'index.html');
     const cssPath = join(temp, 'material-preset.css');

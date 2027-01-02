@@ -11,13 +11,8 @@ namespace MaterialWasm;
 /// </summary>
 internal static unsafe class DomBackend
 {
-#if NET11_0_OR_GREATER
-    // .NET 11 browser-wasm uses the Mono runtime. A custom module name is
-    // resolved by the wasm import table; "__Internal" is the AOT/native path.
+    // .NET 11 browser-wasm resolves a custom module name through the wasm import table.
     private const string Library = "material";
-#else
-    private const string Library = "__Internal";
-#endif
 
     // The buffer that a string from the page lands in. It starts small and grows
     // when a value does not fit, so a long input is not cut without a word.

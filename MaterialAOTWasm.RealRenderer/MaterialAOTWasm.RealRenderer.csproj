@@ -6,7 +6,7 @@
     not packed.
   -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
     <OutputType>Library</OutputType>
     <AssemblyName>MaterialAOTWasm.RealRenderer</AssemblyName>
     <RootNamespace>MaterialWasm.Real</RootNamespace>

@@ -180,7 +180,7 @@ public sealed class SiteTests
             var project =
                 "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
                 "  <PropertyGroup>\n" +
-                "    <TargetFramework>net10.0</TargetFramework>\n" +
+                "    <TargetFramework>net11.0</TargetFramework>\n" +
                 "    <MaterialRazorLibrary>true</MaterialRazorLibrary>\n" +
                 "  </PropertyGroup>\n" +
                 "  <Import Project=\"" + props + "\" />\n" +
@@ -213,7 +213,7 @@ public sealed class SiteTests
             var project =
                 "<Project Sdk=\"Microsoft.NET.Sdk\">\n" +
                 "  <PropertyGroup>\n" +
-                "    <TargetFramework>net10.0</TargetFramework>\n" +
+                "    <TargetFramework>net11.0</TargetFramework>\n" +
                 "    <RootNamespace>Demo</RootNamespace>\n" +
                 "    <MaterialRazorLibrary>true</MaterialRazorLibrary>\n" +
                 "    <MaterialRazorPass>false</MaterialRazorPass>\n" +

@@ -11,14 +11,13 @@
     this one package and nothing else.
   -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
     <AssemblyName>Microsoft.AspNetCore.Components.Web</AssemblyName>
     <RootNamespace>Microsoft.AspNetCore.Components.Web</RootNamespace>
     <OutputType>Library</OutputType>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Nullable>enable</Nullable>
-    <!-- The .razor library builds with C# 15. The package targets both
-         net10.0 and net11.0. -->
+    <!-- The .razor library builds with C# 15. The package targets net11.0. -->
     <LangVersion>15.0</LangVersion>
     <PackageId>MaterialAOTWasm.Web</PackageId>
     <Authors>Pearlve</Authors>
@@ -30,11 +29,9 @@
     <PackageTags>material;wasm;aot;razor</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- The runtime assembly of the base project, packed here. -->
-    <_MaterialBaseDll10>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Base\bin\Release\net10.0\MaterialAOTWasm.Base.dll</_MaterialBaseDll10>
     <_MaterialBaseDll11>$(MSBuildThisFileDirectory)..\MaterialAOTWasm.Base\bin\Release\net11.0\MaterialAOTWasm.Base.dll</_MaterialBaseDll11>
     <!-- The DOM layer under the base: both travel together, so an app needs one
          reference and gets both assemblies. -->
-    <_MaterialRuntimeDll10>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll10>
     <_MaterialRuntimeDll11>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net11.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll11>
   </PropertyGroup>
 
@@ -46,8 +43,8 @@
        back: a package restore stops on a loop. Its assembly is packed from its
        output folder, so build it first. -->
   <Target Name="MaterialWebNeedsTheBaseAssembly" BeforeTargets="GenerateNuspec"
-          Condition="'$(IsPackable)' == 'true' and (!Exists('$(_MaterialBaseDll10)') or !Exists('$(_MaterialRuntimeDll10)') or !Exists('$(_MaterialBaseDll11)') or !Exists('$(_MaterialRuntimeDll11)'))">
-    <Error Text="The runtime is missing. Build MaterialWasm.Runtime and MaterialAOTWasm.Base in Release for net10.0 and net11.0." />
+          Condition="'$(IsPackable)' == 'true' and (!Exists('$(_MaterialBaseDll11)') or !Exists('$(_MaterialRuntimeDll11)'))">
+    <Error Text="The runtime is missing. Build MaterialWasm.Runtime and MaterialAOTWasm.Base in Release for net11.0." />
   </Target>
 
   <!-- The 125 .razor controls, as the library's source. An app compiles them with
@@ -67,8 +64,6 @@
        named after the package, so MaterialAOTWasm.Web.props and .targets import
        these files, which keep their own names. -->
   <ItemGroup>
-    <None Include="$(_MaterialBaseDll10)" Pack="true" PackagePath="lib\net10.0\" />
-    <None Include="$(_MaterialRuntimeDll10)" Pack="true" PackagePath="lib\net10.0\" />
     <None Include="$(_MaterialBaseDll11)" Pack="true" PackagePath="lib\net11.0\" />
     <None Include="$(_MaterialRuntimeDll11)" Pack="true" PackagePath="lib\net11.0\" />
     <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />

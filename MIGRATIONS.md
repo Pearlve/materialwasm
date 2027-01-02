@@ -4,6 +4,13 @@ This guide helps you move an app to a new MaterialWasm release. Each section
 lists the changes that can affect an existing project. The full release history
 is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.7.16
+
+No app code change is needed for a project that targets `net11.0`. This release
+targets `net11.0` only: the libraries, sample apps, tests, templates and tools
+no longer build for `net10.0`. Update a project that targets `net10.0` to
+`net11.0` before you upgrade.
+
 ## 0.5.0
 
 No app code change is needed to upgrade. This release adds the theme controls,
@@ -57,10 +64,11 @@ current block in `MaterialWasm/wwwroot/material.css`.
 
 This release changes where Debug and Release builds run and how you start them.
 
-- Debug builds target `net11.0` and use the .NET 11 browser-wasm (Mono) runtime.
-  Release builds keep `net10.0` and the NativeAOT-LLVM single-`.wasm` output.
+- Debug and Release builds target `net11.0`; Debug uses the .NET 11
+  browser-wasm (Mono) runtime and Release uses the NativeAOT-LLVM
+  single-`.wasm` output.
 - Install .NET SDK 11 and run `dotnet workload install wasm-tools` on a new
-  machine. The libraries now include both `net10.0` and `net11.0` targets.
+  machine. The libraries target `net11.0`.
 - `dotnet run` in Debug starts WasmAppHost and serves the page files, route
   pages and router. The page calls `dotnet.runMain()`, and Debug turns hot
   reload off so a missing browser-tools settings file gives no console error.

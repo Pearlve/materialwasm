@@ -182,11 +182,11 @@ packages from nuget.org. Debug builds use the Mono browser-wasm runtime and the
 `wasm-tools` workload (`dotnet workload install wasm-tools`). The two .razor
 projects build with C# 15, and C# 15 needs SDK 11.
 
-The code builds with **C# 14** and the libraries target both `net10.0` and
-`net11.0`. The apps target `net11.0` for both Debug and Release. The version is
-pinned in `Directory.Build.props` at the repository root, so every project uses
-the same one. Do not set `LangVersion` to `latest`: that value follows the
-installed SDK and can put C# 15 on an older runtime, which is unsupported.
+The code builds with **C# 14** and every project targets `net11.0` for both
+Debug and Release. The version is pinned in `Directory.Build.props` at the
+repository root, so every project uses the same one. Do not set `LangVersion`
+to `latest`: that value follows the installed SDK and can put C# 15 on an older
+runtime, which is unsupported.
 
 The **.razor projects** are the exception: `MaterialAOTWasm.Web`, the .razor app
 and the Razor pass that compiles the `.razor` files all set **C# 15**. The pass
@@ -423,9 +423,9 @@ that package alone: it brings the runtime, the stylesheet and the build steps,
 and every control comes from the DLL, so the app holds no control `.razor` file. The package carries two builds of the
 same controls:
 
-- `lib/net10.0/MaterialRazorControls.dll` is built against the MaterialWasm
+- `lib/net11.0/MaterialRazorControls.dll` is built against the MaterialWasm
   types. It is the DLL the page links.
-- `tools/net10.0/MaterialRazorControls.Real.dll` is built against the real
+- `tools/net11.0/MaterialRazorControls.Real.dll` is built against the real
   Blazor types, with the stubs a page gets (`Dom`, `ToggleEventArgs`). The props
   file of the package puts that path in `MaterialRazorRefs`, so the app's own
   pass reads the page together with the control types.
@@ -654,7 +654,7 @@ MaterialAOTWasm.Web/        The .razor path: the controls as source, with the
                             runtime they call
   Razor/                    the 125 .razor controls `material add` copies
   buildTransitive/          the Razor pass, dom.js and material.css
-MaterialAOTWasm/            Ahead-of-time package (net10.0 and net11.0)
+MaterialAOTWasm/            Ahead-of-time package (net11.0)
   Aot/                      Aot.SetStart, Aot.Log, Aot.Error
   Dom/                      the NativeAOT-LLVM back end and dom.js
   buildTransitive/          the props and targets the package supplies
@@ -688,14 +688,14 @@ narrow.
 
 -   `dotnet publish -c Release` passes with the .NET 11 SDK and the
   NativeAOT-LLVM 11.0.1-llvm.6 SDK. The `.razor` control site is one module of
-  <!-- size-report:razor.wasm.raw -->3,093,244<!-- /size-report --> bytes
+  <!-- size-report:razor.wasm.raw -->3,093,204<!-- /size-report --> bytes
   (about <!-- size-report:razor.wasm.human -->2.95 MB<!-- /size-report -->), the C# page is one module of
-  <!-- size-report:aot.wasm.raw -->4,061,507<!-- /size-report --> bytes (about
+  <!-- size-report:aot.wasm.raw -->4,061,467<!-- /size-report --> bytes (about
   <!-- size-report:aot.wasm.mb1 -->3.9 MB<!-- /size-report -->), and neither has a `_framework` folder.
   The stylesheet is <!-- size-report:razor.css.raw -->191,614<!-- /size-report --> bytes (about
   <!-- size-report:razor.css.kb0 -->187 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->717,498<!-- /size-report --> bytes for the `.razor` module,
-  <!-- size-report:aot.wasm.brotli -->1,060,132<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.wasm.brotli -->718,254<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,059,299<!-- /size-report --> bytes for the C# module and
   <!-- size-report:razor.css.brotli -->25,779<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on

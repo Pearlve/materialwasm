@@ -18,7 +18,7 @@ internal sealed class MainThreadSynchronizationContext : SynchronizationContext
     private static readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> Queue = new();
     private static int _scheduled;
     private static int _mainThreadId;
-    private static MainThreadSynchronizationContext? _instance = null;
+    private static MainThreadSynchronizationContext? _instance;
 
     private MainThreadSynchronizationContext()
     {
@@ -29,14 +29,12 @@ internal sealed class MainThreadSynchronizationContext : SynchronizationContext
     // its work on the main thread, and a desktop host has no page.
     public static void UseWhenThreaded()
     {
-#if NET11_0_OR_GREATER
         if (OperatingSystem.IsBrowser() && RuntimeFeature.IsMultithreadingSupported)
         {
             var context = new MainThreadSynchronizationContext();
             _instance = context;
             SetSynchronizationContext(context);
         }
-#endif
     }
 
     /// <summary>True when the caller is the thread that owns the page.</summary>
@@ -98,11 +96,7 @@ internal sealed class MainThreadSynchronizationContext : SynchronizationContext
     {
         Queue.Enqueue((d, state));
         if (Interlocked.CompareExchange(ref _scheduled, 1, 0) != 0) return;
-#if NET11_0_OR_GREATER
         unsafe { DomBackend.PostToMainThread(&Drain); }
-#else
-        DrainQueue();
-#endif
     }
 
     public override void Send(SendOrPostCallback d, object? state)
@@ -126,9 +120,7 @@ internal sealed class MainThreadSynchronizationContext : SynchronizationContext
     }
 
     [UnmanagedCallersOnly]
-    private static void Drain(int id) => DrainQueue();
-
-    private static void DrainQueue()
+    private static void Drain(int id)
     {
         while (true)
         {

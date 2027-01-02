@@ -15,10 +15,10 @@ code is in `Site/`.
 | Long input | Works: a 200,000 byte value grows the buffer to 256 KB and arrives whole. |
 | Console | Works: `Console.WriteLine` reaches the browser console. |
 | Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
-| wasm | <!-- size-report:aot.wasm.raw -->4,061,507<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,060,132<!-- /size-report --> brotli** |
+| wasm | <!-- size-report:aot.wasm.raw -->4,061,467<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,059,299<!-- /size-report --> brotli** |
 | JS glue | <!-- size-report:aot.js.raw -->141,958<!-- /size-report --> raw, <!-- size-report:aot.js.brotli -->33,569<!-- /size-report --> brotli |
 | CSS | <!-- size-report:aot.css.raw -->191,614<!-- /size-report --> raw, <!-- size-report:aot.css.brotli -->25,779<!-- /size-report --> brotli |
-| Total over the wire | **<!-- size-report:aot.total.brotli -->1,119,480<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
+| Total over the wire | **<!-- size-report:aot.total.brotli -->1,118,647<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
 
 ## How the package and the page share one tree
 
@@ -53,8 +53,8 @@ Debug info is the largest part of a wasm module, so a Release build stays stripp
 NativeAOT-LLVM has no `JSObject` bridge, so its back end works like this:
 
 1. A DOM element is an `int` handle: an index into an array in `dom.js`.
-2. Every call is a `DllImport` into `dom.js` (`"material"` on net11.0,
-   `"__Internal"` on net10.0), with UTF-8 pointers for strings.
+2. Every call is a `DllImport` into `dom.js` (`"material"`), with UTF-8
+   pointers for strings.
 3. Event handlers are `[UnmanagedCallersOnly]` methods. C# passes their address
    to `dom.js`, and `dom.js` calls it back with `wasmTable.get(ptr)(id)`.
 4. Strings that come back from the page (input values, file names) are written

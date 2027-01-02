@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFramework>net11.0</TargetFramework>
     <OutputType>Library</OutputType>
     <AssemblyName>MaterialAOTWasm</AssemblyName>
     <RootNamespace>MaterialWasm</RootNamespace>
@@ -48,17 +48,15 @@
        from one reference. Its file must be built first, so the pack stops with a
        message when it is missing. -->
   <PropertyGroup>
-    <_MaterialRuntimeDll10>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net10.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll10>
     <_MaterialRuntimeDll11>$(MSBuildThisFileDirectory)..\MaterialWasm.Runtime\bin\Release\net11.0\MaterialWasm.Runtime.dll</_MaterialRuntimeDll11>
   </PropertyGroup>
 
   <Target Name="MaterialAOTWasmNeedsTheRuntime" BeforeTargets="GenerateNuspec"
-          Condition="'$(IsPackable)' == 'true' and (!Exists('$(_MaterialRuntimeDll10)') or !Exists('$(_MaterialRuntimeDll11)'))">
-    <Error Text="The runtime is missing. Build MaterialWasm.Runtime in Release for net10.0 and net11.0." />
+          Condition="'$(IsPackable)' == 'true' and !Exists('$(_MaterialRuntimeDll11)')">
+    <Error Text="The runtime is missing. Build MaterialWasm.Runtime in Release for net11.0." />
   </Target>
 
   <ItemGroup>
-    <None Include="$(_MaterialRuntimeDll10)" Pack="true" PackagePath="lib\net10.0\" />
     <None Include="$(_MaterialRuntimeDll11)" Pack="true" PackagePath="lib\net11.0\" />
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="CONTROLS.md" Pack="true" PackagePath="\" />
