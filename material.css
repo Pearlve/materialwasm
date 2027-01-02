@@ -1000,6 +1000,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* ---------- Upload ---------- */
 
 .md-upload {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1010,14 +1011,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border: 1.5px dashed var(--md-outline);
   border-radius: var(--md-shape-md);
   background: var(--md-surface-container-low);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 .md-upload:hover { border-color: var(--md-primary); background: color-mix(in srgb, var(--md-primary) 5%, var(--md-surface-container-low)); }
+.md-upload:focus-within { border-color: var(--md-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 20%, transparent); }
+.md-upload__pick { display: flex; flex: 1 1 auto; align-items: center; gap: 14px; min-width: 0; cursor: pointer; }
 .md-upload__icon { font-size: 30px; color: var(--md-primary); }
-.md-upload__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.md-upload__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
 .md-upload__label { font-size: 0.9rem; font-weight: 600; }
 .md-upload__name { font-size: 0.78rem; color: var(--md-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-upload__actions { display: flex; align-items: center; gap: 2px; }
+.md-upload__action { flex: none; }
+.md-upload__audio-controls { display: flex; align-items: center; gap: 2px; }
+.md-upload__audio { display: none; }
 .md-upload__input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .md-upload__support { flex-basis: 100%; color: var(--md-on-surface-variant); font-size: 0.75rem; line-height: 1.4; }
 .md-upload__support--error { color: var(--md-error); }

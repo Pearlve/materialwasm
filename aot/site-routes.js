@@ -201,7 +201,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-file-field": {
     "title": "File field — MaterialWasm",
-    "description": "A field that takes one or more files."
+    "description": "A field that takes one or more files. It can clear a file and play audio files."
   },
   "control-for-each": {
     "title": "Keyed list — MaterialWasm",

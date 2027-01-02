@@ -225,7 +225,7 @@ window.MATERIAL_ROUTES = {
   },
   "control-file-field": {
     "title": "File field — MaterialWasm",
-    "description": "A field that takes one or more files, with a drop area too. Use Accept to limit the file types and Multiple to allow more than one."
+    "description": "A field that takes one or more files, with a drop area too. It clears a file and plays audio files. Use Accept to limit the file types and Multiple to allow more than one."
   },
   "control-for-each": {
     "title": "Keyed list — MaterialWasm",
