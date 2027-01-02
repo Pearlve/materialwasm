@@ -297,7 +297,7 @@ async function main() {
         evaluate,
         `(() => {
           const state = ${reportScript(site.container)};
-          return !!state && (state.pages > 0 || state.empty.length > 0);
+          return !!state && (state.pages > 0 || (state.empty.length > 0 && state.empty !== 'Loading the report…'));
         })()`,
         20000,
       );

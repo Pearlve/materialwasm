@@ -12,7 +12,11 @@ public static unsafe class Aot
     /// Gives the page a C# method it calls when the module loads. The page
     /// reads it from <c>Module.onMaterialStart</c>, once.
     /// </summary>
-    public static void SetStart(delegate* unmanaged<void> start) => DomBackend.SetStart(start);
+    public static void SetStart(delegate* unmanaged<void> start)
+    {
+        MainThreadSynchronizationContext.UseWhenThreaded();
+        DomBackend.SetStart(start);
+    }
 
     /// <summary>Writes a line to the browser console.</summary>
     public static void Log(string text) => DomBackend.Log(text);

@@ -217,7 +217,7 @@ passed through `Aot.SetStart` does work.
   runtime uses the SDK's debug settings and portable PDBs.
 - `System.Console` writes nothing in this runtime. Use `Aot.Log` and
   `Aot.Error`, or keep a small shim.
-- Everything runs on one thread, on the event loop.
+- A Release build runs single-threaded by default; set `WasmEnableThreads=true` to build with threads. In a threaded page, `Aot.SetStart` installs a main-thread `SynchronizationContext`, so awaited work and `Task.Delay` handlers continue on the page thread; the HTTP handler sends its page calls to the main thread as well. The host must send cross-origin isolation headers.
 - A static constructor in the back end allocates the string buffer before the
   first call. Do not call `Dom` from a field initializer: the buffer may not
   exist yet. Call it from the start method.

@@ -15,10 +15,10 @@ code is in `Site/`.
 | Long input | Works: a 200,000 byte value grows the buffer to 256 KB and arrives whole. |
 | Console | Works: `Console.WriteLine` reaches the browser console. |
 | Controls | Work: menus, dialogs, snackbars, sheets and side sheets, tabs, accordion, pagination, carousel, slider, rating, switch, checkbox, radio group, chips, tables, lists, split button, speed dial, date and time pickers, autocomplete, search bar, banner, breadcrumbs, navigation rail, bottom navigation, bottom app bar, context menu, empty state and timeline. A backdrop click closes a dialog, a bottom sheet and a side sheet. |
-| wasm | <!-- size-report:aot.wasm.raw -->4,041,033<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,056,932<!-- /size-report --> brotli** |
-| JS glue | <!-- size-report:aot.js.raw -->141,804<!-- /size-report --> raw, <!-- size-report:aot.js.brotli -->33,561<!-- /size-report --> brotli |
+| wasm | <!-- size-report:aot.wasm.raw -->4,061,467<!-- /size-report --> raw, **<!-- size-report:aot.wasm.brotli -->1,060,421<!-- /size-report --> brotli** |
+| JS glue | <!-- size-report:aot.js.raw -->141,958<!-- /size-report --> raw, <!-- size-report:aot.js.brotli -->33,569<!-- /size-report --> brotli |
 | CSS | <!-- size-report:aot.css.raw -->191,614<!-- /size-report --> raw, <!-- size-report:aot.css.brotli -->25,779<!-- /size-report --> brotli |
-| Total over the wire | **<!-- size-report:aot.total.brotli -->1,116,272<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
+| Total over the wire | **<!-- size-report:aot.total.brotli -->1,119,769<!-- /size-report --> brotli** in <!-- size-report:aot.core.count -->3<!-- /size-report --> files |
 
 ## How the package and the page share one tree
 
@@ -95,7 +95,6 @@ directive imports, so the page files reach the shim.
 
 ## What does not work
 
-- **No threads.** Everything runs on one thread.
 - **`Marshal.PtrToStringUTF8` returns nothing.** The back end walks the bytes
   itself.
 - **A field initializer may never run.** `DomBackend` has an explicit static

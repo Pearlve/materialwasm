@@ -1299,6 +1299,14 @@ mergeInto(LibraryManager.library, {
     }, ms);
   },
 
+  // Runs a callback on the main thread. A call from another thread queues the
+  // callback for the main thread's event loop, so it can change the page.
+  dom_post__sig: "vii",
+  dom_post__proxy: "async",
+  dom_post: function (callback, id) {
+    wasmTable.get(callback)(id);
+  },
+
   // Copies the next part of a stored answer into the buffer C# owns, and
   // returns how many bytes it copied. The entry keeps its read position, so a
   // body of any size travels a chunk at a time.

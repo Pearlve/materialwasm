@@ -490,7 +490,7 @@ on the component model this repository owns: the build reads `@page` and
 `@layout` into the route and layout tables, `Program.cs` mounts `PageRenderer`
 on a host with `Router`, and `SiteLayout` wraps the `Site` page. `bash
 MaterialAotRazorSite/build.sh` publishes `out/` with one module of about
-<!-- size-report:razor.wasm.human -->2.94 MB<!-- /size-report --> and no `_framework` folder, and the page shows each control with its
+<!-- size-report:razor.wasm.human -->2.95 MB<!-- /size-report --> and no `_framework` folder, and the page shows each control with its
 icon.
 
 ## Using the library
@@ -688,14 +688,14 @@ narrow.
 
 -   `dotnet publish -c Release` passes with the .NET 11 SDK and the
   NativeAOT-LLVM 11.0.1-llvm.6 SDK. The `.razor` control site is one module of
-  <!-- size-report:razor.wasm.raw -->3,082,092<!-- /size-report --> bytes
-  (about <!-- size-report:razor.wasm.human -->2.94 MB<!-- /size-report -->), the C# page is one module of
-  <!-- size-report:aot.wasm.raw -->4,041,033<!-- /size-report --> bytes (about
+  <!-- size-report:razor.wasm.raw -->3,093,204<!-- /size-report --> bytes
+  (about <!-- size-report:razor.wasm.human -->2.95 MB<!-- /size-report -->), the C# page is one module of
+  <!-- size-report:aot.wasm.raw -->4,061,467<!-- /size-report --> bytes (about
   <!-- size-report:aot.wasm.mb1 -->3.9 MB<!-- /size-report -->), and neither has a `_framework` folder.
   The stylesheet is <!-- size-report:razor.css.raw -->191,614<!-- /size-report --> bytes (about
   <!-- size-report:razor.css.kb0 -->187 KB<!-- /size-report -->). Their brotli files are
-  <!-- size-report:razor.wasm.brotli -->713,884<!-- /size-report --> bytes for the `.razor` module,
-  <!-- size-report:aot.wasm.brotli -->1,056,932<!-- /size-report --> bytes for the C# module and
+  <!-- size-report:razor.wasm.brotli -->718,378<!-- /size-report --> bytes for the `.razor` module,
+  <!-- size-report:aot.wasm.brotli -->1,060,421<!-- /size-report --> bytes for the C# module and
   <!-- size-report:razor.css.brotli -->25,779<!-- /size-report --> bytes for the stylesheet.
 - To measure the numbers again, run `bash MaterialAotRazorSite/build.sh` and
   `bash MaterialAOTSite/build.sh`, then `wc -c` on

@@ -8,7 +8,7 @@ in this repository.
 
 ### 0.7.16
 - Release builds move to NativeAOT-LLVM 11.0.1-llvm.6, recover the wasm size growth and pass the feature flags to wasm-opt; `WasmEnableThreads=true` adds `--enable-threads`.
-- Both demo sites build with threads enabled and run a worker thread at start, with cross-origin isolation headers from `serve.js` or `coi-serviceworker.js` on GitHub Pages.
+- Both demo sites build with threads enabled and run a worker thread at start, with cross-origin isolation headers from `serve.js` or `coi-serviceworker.js` on GitHub Pages. Awaited work, `Task.Delay` handlers and HTTP body reads continue on the page thread through a main-thread `SynchronizationContext` and page calls sent back from pool threads.
 - `FileField` adds Clear, Reupload and audio controls, and `Form` and `MatForm` reset DOM fields.
 
 ### 0.7.15

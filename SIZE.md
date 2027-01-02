@@ -65,21 +65,21 @@ you review a size change, update the file with
 ```text
 .razor site (MaterialAotRazorSite/out)
   file                         role         raw       gzip     brotli
-  materialaotrazorsite.wasm    wasm     2.94 MB   981.0 KB   697.2 KB
-  materialaotrazorsite.js      js      126.2 KB    34.5 KB    30.2 KB
+  materialaotrazorsite.wasm    wasm     2.95 MB   986.7 KB   701.5 KB
+  materialaotrazorsite.js      js      126.4 KB    34.5 KB    30.2 KB
   material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          3.25 MB    1.02 MB   752.5 KB
-  raw bytes: 3,402,941 B core; 256 build files (no .pdb/.map)
+  core total (wasm + js + css)          3.26 MB    1.03 MB   756.9 KB
+  raw bytes: 3,414,207 B core; 256 build files (no .pdb/.map)
 
 C# site (MaterialAOTSite/out)
   file                         role         raw       gzip     brotli
-  MaterialAOTSite.wasm         wasm     3.85 MB    1.42 MB    1.01 MB
-  MaterialAOTSite.js           js      138.5 KB    37.4 KB    32.8 KB
+  MaterialAOTSite.wasm         wasm     3.87 MB    1.43 MB    1.01 MB
+  MaterialAOTSite.js           js      138.6 KB    37.4 KB    32.8 KB
   material.css                 css     187.1 KB    32.0 KB    25.2 KB
   ...
-  core total (wasm + js + css)          4.17 MB    1.49 MB    1.06 MB
-  raw bytes: 4,374,451 B core; 254 build files (no .pdb/.map)
+  core total (wasm + js + css)          4.19 MB    1.50 MB    1.07 MB
+  raw bytes: 4,395,039 B core; 254 build files (no .pdb/.map)
 ```
 <!-- size-report:sites:end -->
 
@@ -106,7 +106,10 @@ A normal Release publish sets the small defaults for a `browser-wasm` build:
   flags. The host must send cross-origin isolation headers
   (`Cross-Origin-Opener-Policy: same-origin` and
   `Cross-Origin-Embedder-Policy: require-corp`) so the browser can use
-  `SharedArrayBuffer`.
+  `SharedArrayBuffer`. A threaded page installs a main-thread
+  `SynchronizationContext` at start, so an `await` continuation or a
+  `Task.Delay` handler updates the page on the main thread. The HTTP body
+  stream also sends its page calls back to the main thread.
 - `InvariantGlobalization=true` and `UseSystemResourceKeys=true`. Framework
   exception messages become resource keys; set
   `-p:UseSystemResourceKeys=false` to keep the full messages.

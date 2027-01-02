@@ -806,6 +806,8 @@ internal static unsafe class DomBackend
     [DllImport(Library, EntryPoint = "dom_onSubmit")] private static extern int DomOnSubmit(int form, delegate* unmanaged<int, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_onKey")] private static extern int DomOnKey(int element, delegate* unmanaged<int, byte*, void> callback, int id);
     [DllImport(Library, EntryPoint = "dom_after")] private static extern void DomAfter(int ms, delegate* unmanaged<int, void> callback, int id);
+    [DllImport(Library, EntryPoint = "dom_post")] private static extern void DomPost(delegate* unmanaged<int, void> callback, int id);
+    public static void PostToMainThread(delegate* unmanaged<int, void> callback) => DomPost(callback, 0);
     [DllImport(Library, EntryPoint = "dom_fetch")] private static extern void DomFetch(byte* method, byte* url, byte* headers, byte* body, int bodyLength, int cookie, int id, void* callback);
     [DllImport(Library, EntryPoint = "dom_fetchRead")] private static extern int DomFetchRead(int id, byte* buffer, int capacity);
     [DllImport(Library, EntryPoint = "dom_fetchHeaders")] private static extern byte* DomFetchHeaders(int id);
