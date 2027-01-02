@@ -17,10 +17,13 @@
     <MaterialRazorLibrary>true</MaterialRazorLibrary>
     <!-- The .razor project builds with C# 15. -->
     <LangVersion>15.0</LangVersion>
+    <!-- Release demo sites use the NativeAOT-LLVM worker threads. -->
+    <WasmEnableThreads Condition="'$(Configuration)' != 'Debug'">true</WasmEnableThreads>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="..\site-threads.cs" Link="SiteThreads.cs" />
   </ItemGroup>
 
   <!--
@@ -53,6 +56,7 @@
 
   <ItemGroup>
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\coi-serviceworker.js" Link="coi-serviceworker.js" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

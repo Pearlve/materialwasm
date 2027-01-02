@@ -31,6 +31,10 @@
          allocator saves a little more. A debug build and an explicit -O flag in
          EmccExtraArgs keep their own setting. -->
     <EmccExtraArgs Condition="'$(OptimizationPreference)' == 'Size' and '$(MaterialAOTWasmDebug)' != 'true' and !$(EmccExtraArgs.Contains('-O'))">$(EmccExtraArgs) -Oz -sMALLOC=emmalloc</EmccExtraArgs>
+    <!-- A page calls C# back from timers and events for the life of the tab.
+         With threads, EXIT_RUNTIME=1 tears the runtime down when Main returns,
+         so later callbacks corrupt the heap; keep the runtime alive. -->
+    <EmccExtraArgs Condition="'$(WasmEnableThreads)' == 'true' and !$(EmccExtraArgs.Contains('EXIT_RUNTIME'))">$(EmccExtraArgs) -sEXIT_RUNTIME=0</EmccExtraArgs>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(MaterialAOTWasmRuntime)' == 'Mono'">

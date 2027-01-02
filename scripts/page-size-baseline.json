@@ -5,39 +5,39 @@
     "razor": {
       "name": ".razor site",
       "wasm": {
-        "raw": 2806582,
-        "brotli": 670214
+        "raw": 3082092,
+        "brotli": 714324
       },
       "js": {
-        "raw": 114681,
-        "brotli": 27837
+        "raw": 129235,
+        "brotli": 30891
       },
       "css": {
         "raw": 191614,
         "brotli": 25779
       },
       "total": {
-        "raw": 3112877,
-        "brotli": 723830
+        "raw": 3402941,
+        "brotli": 770994
       }
     },
     "aot": {
       "name": "C# site",
       "wasm": {
-        "raw": 3660379,
-        "brotli": 1004322
+        "raw": 4041033,
+        "brotli": 1056936
       },
       "js": {
-        "raw": 127165,
-        "brotli": 30564
+        "raw": 141804,
+        "brotli": 33561
       },
       "css": {
         "raw": 191614,
         "brotli": 25779
       },
       "total": {
-        "raw": 3979158,
-        "brotli": 1060665
+        "raw": 4374451,
+        "brotli": 1116276
       }
     }
   }

@@ -6,6 +6,11 @@ in this repository.
 
 ## Shipped
 
+### 0.7.16
+- Release builds move to NativeAOT-LLVM 11.0.1-llvm.6, recover the wasm size growth and pass the feature flags to wasm-opt; `WasmEnableThreads=true` adds `--enable-threads`.
+- Both demo sites build with threads enabled and run a worker thread at start, with cross-origin isolation headers from `serve.js` or `coi-serviceworker.js` on GitHub Pages.
+- `FileField` adds Clear, Reupload and audio controls, and `Form` and `MatForm` reset DOM fields.
+
 ### 0.7.15
 - `check-multi-select.mjs`, `check-popups.mjs` and `PopupAriaTests` cover multi-select, popup ARIA state and Fieldset behavior on both paths. The C# path removes stale `aria-activedescendant`, and disabled multi-select triggers use `aria-disabled` and stay focusable.
 - Fixed dialog headers and footers paint above scrolled body content. Popup triggers keep their expanded state after outside clicks, Escape and item picks.

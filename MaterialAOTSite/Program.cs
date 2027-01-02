@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using MaterialWasm;
+using MaterialThreads;
 
 namespace MaterialSite;
 
@@ -25,6 +26,9 @@ public static unsafe class App
         MaterialTheme.Apply(ThemeMode.Light, Accent.Violet);
         MaterialSize.SetGlobal(Dom.GetStorage("material-size"));
         Ui.UseNotifier(new Snackbar("Welcome to MaterialWasm.", "Dismiss"));
+#if !DEBUG
+        BackgroundWork.Start("aot");
+#endif
 
         // The demo has no API, so the page answers the sign-in itself. A real
         // app removes this and sets AuthApi.BaseUrl from its own settings.

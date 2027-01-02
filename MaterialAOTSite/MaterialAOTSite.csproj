@@ -12,6 +12,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultContentItems Condition="'$(Configuration)' == 'Debug'">false</EnableDefaultContentItems>
+    <!-- Release demo sites use the NativeAOT-LLVM worker threads. -->
+    <WasmEnableThreads Condition="'$(Configuration)' != 'Debug'">true</WasmEnableThreads>
   </PropertyGroup>
 
   <!-- The components and the ahead-of-time back end come from the package
@@ -30,6 +32,7 @@
     <Compile Include="ConsoleShim.cs" />
     <Compile Include="HttpSample.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="..\site-threads.cs" Link="SiteThreads.cs" />
     <!-- The app owns its settings loader; BrowserHttpHandler comes from the runtime library. -->
     <Compile Include="..\MaterialWasm\Hosting\Env.cs" Link="Hosting\Env.cs" />
     <!-- The page sections: one source tree, no copy. -->
@@ -38,6 +41,7 @@
 
   <ItemGroup>
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\coi-serviceworker.js" Link="coi-serviceworker.js" CopyToPublishDirectory="PreserveNewest" />
     <!-- The settings files that Env reads with HttpClient. -->
     <Content Include="appsettings*.json" CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />

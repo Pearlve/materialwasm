@@ -1,5 +1,5 @@
 #:sdk GerardSmit.NativeAOT.LLVM@11.0.1-llvm.6
-#:package MaterialAOTWasm.Controls@0.7.15
+#:package MaterialAOTWasm.Controls@0.7.16
 #:property TargetFramework=net11.0
 #:property RuntimeIdentifier=browser-wasm
 #:property OutputType=Exe

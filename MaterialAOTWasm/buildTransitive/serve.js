@@ -5,10 +5,12 @@
 // When a .br file sits beside the file and the browser accepts brotli, it sends
 // the .br file with Content-Encoding: br.
 //
-//   node serve.js --root <folder> [--port 8123] [--base /materialwasm/] [--no-open]
+//   node serve.js --root <folder> [--port 8123] [--base /materialwasm/] [--no-open] [--isolated]
 //
 // --base serves the page under a path prefix, as GitHub Pages does, so a
-// check can open the page at its real base path.
+// check can open the page at its real base path. --isolated sends the
+// cross-origin isolation headers. A page with a coi-serviceworker.js file gets
+// those headers by default, because a threaded wasm module needs them.
 //
 // The Node binary comes from the emscripten pack that the wasm-tools workload
 // installs, so a machine that can publish this app also has Node.
@@ -30,6 +32,7 @@ const root = path.resolve(arg('root', '.'));
 const firstPort = Number(arg('port', '8123')) || 8123;
 const base = arg('base', '/');
 const open = !process.argv.includes('--no-open');
+const isolated = process.argv.includes('--isolated') || fs.existsSync(path.join(root, 'coi-serviceworker.js'));
 
 if (base.charAt(0) !== '/' || base.charAt(base.length - 1) !== '/') {
   console.error('serve.js: --base must start and end with /');
@@ -97,6 +100,10 @@ const server = http.createServer((request, response) => {
         'cache-control': 'no-store',
         vary: 'Accept-Encoding',
       };
+      if (isolated) {
+        headers['cross-origin-opener-policy'] = 'same-origin';
+        headers['cross-origin-embedder-policy'] = 'require-corp';
+      }
       if (useBrotli) headers['content-encoding'] = 'br';
       response.writeHead(200, headers);
       response.end(body);

@@ -7,11 +7,16 @@ there and add its section here.
 Earlier versions are on nuget.org:
 https://www.nuget.org/packages/MaterialWasm
 
-## 0.7.15
+## 0.7.16
 
 - Release builds move to the `GerardSmit.NativeAOT.LLVM` 11.0.1-llvm.6 SDK and target `net11.0`. The SDK restores the compiler, runtime and Emscripten 6.0.2 packages from nuget.org; the templates, sample apps, file-based app and workflows use it, and no pinned Emscripten restore or `dotnet-experimental` feed is needed.
-- Release builds recover the wasm size growth of the new toolchain. Post-link `wasm-opt` now gets the feature flags that the module uses, `WasmEnableSIMD` is false by default and `UseSystemResourceKeys` is true by default. The `.razor` module is 2,806,582 bytes (670,214 brotli) and the C# module is 3,660,379 bytes (1,004,322 brotli); set `WasmEnableSIMD=true` or `UseSystemResourceKeys=false` to restore the old settings.
-- `WasmEnableThreads=true` adds `--enable-threads` to the post-link `wasm-opt` flags, so threaded Release builds pass wasm-opt. A threaded page needs cross-origin isolation headers (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`) for `SharedArrayBuffer`; the default Release build stays single-threaded.
+- Release builds recover the wasm size growth of the new toolchain. Post-link `wasm-opt` now gets the feature flags that the module uses, `WasmEnableSIMD` is false by default and `UseSystemResourceKeys` is true by default. The threaded `.razor` demo module is 3,082,092 bytes (714,324 brotli) and the C# one is 4,041,033 bytes (1,056,936 brotli); set `WasmEnableSIMD=true` or `UseSystemResourceKeys=false` to restore the old settings.
+- `WasmEnableThreads=true` adds `--enable-threads` to the post-link `wasm-opt` flags, so threaded Release builds pass wasm-opt, and links `-sEXIT_RUNTIME=0` so the runtime stays alive after `Main` returns and page callbacks keep working. A threaded page needs cross-origin isolation headers (`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`) for `SharedArrayBuffer`; the default Release build stays single-threaded.
+- Both demo sites build Release with `WasmEnableThreads=true` and run a small worker thread at start. They include `coi-serviceworker.js`, which adds the cross-origin isolation headers on hosts such as GitHub Pages that cannot set response headers; `serve.js` sends the headers itself when a page has that file.
+- `FileField` adds Clear, Reupload and audio play, pause and stop controls on both paths. `Form` and `MatForm` reset DOM fields so a `FileField` clears its file, stops audio and releases its object URL.
+
+## 0.7.15
+
 - `check-multi-select.mjs` checks multi-select `SelectField`, multi-select `Autocomplete` and `Fieldset` on both demo sites. Both sites now show disabled and required multi-select examples, and the C# controls remove a stale `aria-activedescendant` when a closed list clears its active option.
 - Popup controls keep their ARIA state in step. C# `SpeedDial` clears its open state on an outside click or Escape. C# `Menu`, `Popover` and `SplitButton` triggers publish `aria-haspopup` and `aria-expanded`; Razor menus, popovers and split buttons set the matching trigger and item roles. `check-popups.mjs` checks these states on both sites, `PopupAriaTests` covers the C# controls, and `check-dialog.mjs` retries a failed page navigation before it reports a page as not ready.
 - Fixed dialog headers and footers paint above scrolled body content, including positioned field labels and multi-select chips; `check-dialog.mjs` checks the paint order on both sites.

@@ -5,7 +5,7 @@
 This package holds the Material Design 3 components in C#, compiled ahead of
 time to WebAssembly. Debug uses the standard .NET 11 browser-wasm (Mono) runtime for C# debugging; Release publishes one NativeAOT-LLVM .wasm (net11.0).
 
-**Version:** 0.7.15 · **License:** MIT
+**Version:** 0.7.16 · **License:** MIT
 
 ## What is inside
 
@@ -76,7 +76,7 @@ project, as the templates do:
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.7.15" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.7.16" />
     <Content Include="index.html" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(MaterialAOTWasmCss)" Link="material.css"
              CopyToPublishDirectory="PreserveNewest" />

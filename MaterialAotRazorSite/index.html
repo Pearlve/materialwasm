@@ -336,6 +336,19 @@
             globalThis.onMaterialStart = (start) => start();
             await dotnet.runMain();
         } else {
+            // A threaded module needs SharedArrayBuffer, which the browser gives
+            // only to a cross-origin isolated page. When the host sends no headers
+            // (GitHub Pages), coi-serviceworker.js adds them and reloads the page.
+            if (window.crossOriginIsolated !== true) {
+                await new Promise((done) => {
+                    const coi = document.createElement('script');
+                    coi.src = './coi-serviceworker.js?v=' + MATERIAL_BUILD;
+                    coi.onload = done;
+                    coi.onerror = done;
+                    document.head.appendChild(coi);
+                });
+                if (window.materialThreadsReady) await window.materialThreadsReady;
+            }
             const s = document.createElement('script');
             s.src = './materialaotrazorsite.js?v=' + MATERIAL_BUILD;
             document.body.appendChild(s);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using MaterialWasm;
+using MaterialThreads;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 
@@ -23,6 +24,9 @@ public static unsafe class App
         // The component model and the renderer this repository owns. The router
         // shows the page from the generated tables inside its layout.
         new PageRenderer(new Host()).Mount("#app");
+#if !DEBUG
+        BackgroundWork.Start("razor");
+#endif
 
         Console.WriteLine("[site] mounted the .razor control site");
     }

@@ -26,7 +26,7 @@
        Release uses the NativeAOT-LLVM 11.0.1-llvm.6 SDK, which brings the
        compiler, the runtime and Emscripten 6.0.2. -->
   <ItemGroup>
-    <PackageReference Include="MaterialAOTWasm" Version="0.7.15" />
+    <PackageReference Include="MaterialAOTWasm" Version="0.7.16" />
   </ItemGroup>
 
   <ItemGroup>
